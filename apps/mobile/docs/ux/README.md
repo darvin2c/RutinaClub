@@ -82,7 +82,32 @@ Video `05-comer-correcciones.mp4` y cuadros en `capturas/comer/correcciones/`.
 
 `flutter test`: 267 verdes.
 
+## Bloque 2 — Progreso y check-in
+
+Video `06-progreso-checkin.mp4` (Gym Titan claro → check-in real contra la API → Coach Karla oscuro) y cuadros en `capturas/progreso/`.
+
+**Progreso**
+- **Peso**: cifra grande que rueda (`RollingNumber`), píldora del cambio desde el inicio y curva propia (`fx/trend_chart.dart`): monotónica, se dibuja con degradado de la marca, los puntos brotan cuando la línea los alcanza y el último late. Al **deslizar el dedo** por la curva aparece una guía punteada con burbuja, la cifra grande y la fecha muestran ese punto, y vibra en cada punto. Dos check-ins el mismo día cuentan como uno (el último).
+- **Cifras**: check-ins, récords y % de grasa.
+- **Medidas**: barras "al inicio" contra "ahora" que crecen; cada medida usa su último valor conocido (un check-in sin cadera no la borra).
+- **Fotos**: comparador antes/ahora con divisor arrastrable (vibra al cruzar el centro) y visor a pantalla completa con Hero, zoom y arrastrar hacia abajo para cerrar. La demo no trae fotos de progreso; está cubierto por prueba de widget.
+- **Récords**: ordenados por fecha, los 3 primeros con medalla de la marca, "Nuevo" solo en los de la última sesión, "Ver los 13" despliega con tamaño animado.
+- **Check-ins**: línea de tiempo con "En revisión"/"Revisado" y el comentario del coach en burbuja con sus iniciales. Fechas amables ("Hoy", "Ayer", "Martes 8 dic").
+- Sin ningún dato: un solo estado vacío con su botón, no tarjetas con ceros.
+
+**Check-in** (`progress/checkin_screen.dart`)
+- Peso con **regla deslizable** (`fx/ruler_picker.dart`): arrastre con inercia, se asienta con resorte en 0,1 kg y vibra en cada medio kilo y cada kilo. También se puede tocar la cifra y escribirla; la regla va sola hasta lo escrito sin reescribirlo.
+- Arranca en el último peso **en gris**: solo se envía si lo tocas. Debajo, "+0.8 kg desde la última vez".
+- Medidas en rejilla con la anterior como pista gris; solo aceptan hasta 3 cifras y un decimal.
+- Hasta 3 fotos (cámara o galería, hoja de vidrio), que brotan al agregarse; nota libre.
+- Sin nada escrito avisa sin llamar a la API; al enviar, aviso y vuelta a Progreso, que se refresca.
+- Salir con algo escrito (flecha o "atrás" del sistema) pregunta "¿Descartar el check-in?". Tocar fuera de un campo cierra el teclado.
+
+**Fallos encontrados al revisarlo en el emulador y corregidos**: "kg" separado de la cifra (el campo reservaba ancho); la regla reescribía el número mientras iba hacia lo escrito; "73.26." se aceptaba en medidas; el "atrás" descartaba el formulario sin preguntar; medidas en "–" tras un check-in parcial; dos puntos del mismo día en la curva; en el primer check-in la pista decía "0.0" con la regla en 70; desbordes en pantallas de 360 px (cifra del peso, fecha de récords).
+
+`flutter test`: 274 verdes (Progreso con recorrido de la curva, récords y check-ins; comparador y visor de fotos; check-in vacío y con peso que envía solo lo tocado; descartar; medidas; fechas).
+
 ## Pendiente (siguientes pantallas, tras el visto bueno)
 
-- Entrar, organizaciones/invitación, Progreso, check-in, Mensajes, Perfil, notificaciones con este mismo lenguaje; ficha "Cómo se hace" con el video 3D (nuevo contrato `demo3d`).
+- Mensajes, Entrar/crear cuenta/invitación, Perfil y Mi cuenta, organizaciones y notificaciones con este mismo lenguaje; ficha "Cómo se hace" con el video 3D (nuevo contrato `demo3d`).
 - Perfil de rendimiento documentado (`rendimiento.md`) y video de recorrido completo en claro/oscuro con dos marcas, al final.

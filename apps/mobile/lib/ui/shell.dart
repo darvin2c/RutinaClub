@@ -28,7 +28,7 @@ class HomeShell extends ConsumerWidget {
   final Widget child;
 
   /// Pestañas ya rediseñadas: el contenido corre por detrás de la barra flotante.
-  static const _behindBar = ['/hoy', '/comer'];
+  static const _behindBar = ['/hoy', '/comer', '/progreso'];
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {

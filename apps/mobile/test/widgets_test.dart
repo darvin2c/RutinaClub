@@ -1,10 +1,17 @@
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:easygym/core/api/api_client.dart';
 import 'package:easygym/core/theme/app_theme.dart';
 import 'package:easygym/models/json.dart';
 import 'package:easygym/models/training.dart';
+import 'package:dio/dio.dart' show FormData;
 import 'package:flutter/services.dart';
+import 'package:easygym/ui/fx/trend_chart.dart';
+import 'package:easygym/ui/progress/photo_viewer.dart';
+import 'package:easygym/ui/progress/checkin_screen.dart' show measureFormatter;
+import 'package:easygym/ui/progress/progress_tab.dart' show latestMeasures, earliestMeasures;
+import 'package:easygym/core/format.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:easygym/ui/fx/brand_fx.dart';
 import 'package:easygym/ui/fx/kit.dart';
@@ -308,6 +315,154 @@ void main() {
     test('porción: sin repetir los gramos', () {
       expect(portionLabel(const Portion(label: '100 g', grams: 100)), '100 g');
       expect(portionLabel(const Portion(label: '1/4 unidad', grams: 50)), '1/4 unidad (50 g)');
+    });
+  });
+
+  group('Progreso', () {
+    testWidgets('peso con curva que se recorre con el dedo, cifras, medidas, récords que se despliegan y check-ins', (tester) async {
+      await pumpApp(tester, demoApi());
+      await tester.tap(find.text('Progreso').last);
+      await settle(tester);
+      expect(find.byKey(const Key('weight-card')), findsOneWidget);
+      expect(tester.widget<RollingNumber>(find.byKey(const Key('weight-now'))).text, '66.5');
+      expect(find.text('−1.8 kg'), findsOneWidget);
+
+      // Al tocar el inicio de la curva, la cifra grande muestra ese punto.
+      final chart = find.byType(TrendChart);
+      final box = tester.getRect(chart);
+      final g = await tester.startGesture(Offset(box.left + 12, box.center.dy));
+      await g.moveBy(const Offset(2, 0));
+      await tester.pump(const Duration(milliseconds: 300));
+      expect(tester.widget<RollingNumber>(find.byKey(const Key('weight-now'))).text, '68.3');
+      await g.up();
+      await settle(tester);
+      expect(tester.widget<RollingNumber>(find.byKey(const Key('weight-now'))).text, '66.5');
+
+      await scrollTo(tester, find.byKey(const Key('records-card')), const Key('progress-list'));
+      expect(find.text('Ver los 13'), findsOneWidget);
+      await scrollTo(tester, find.text('Ver los 13'), const Key('progress-list'));
+      await tester.tap(find.text('Ver los 13'));
+      await settle(tester);
+      expect(find.text('Ver menos'), findsOneWidget);
+      await scrollTo(tester, find.text('Tus check-ins'), const Key('progress-list'));
+      expect(find.text('En revisión'), findsWidgets);
+    });
+
+    testWidgets('check-in: vacío avisa; con peso escrito envía solo lo tocado', (tester) async {
+      final api = demoApi();
+      api.on('POST', '/api/checkins', (r) => (fixture('checkins') as List).first);
+      await pumpApp(tester, api);
+      await tester.tap(find.text('Progreso').last);
+      await settle(tester);
+      await tester.tap(find.byKey(const Key('new-checkin')));
+      await settle(tester);
+      expect(find.text('Check-in'), findsWidgets);
+      expect(find.text('El último: 66.5 kg'), findsOneWidget, reason: 'parte del último peso, sin enviarlo');
+
+      await scrollTo(tester, find.byKey(const Key('checkin-save')), const Key('checkin-list'));
+      await tester.tap(find.byKey(const Key('checkin-save')));
+      await settle(tester);
+      expect(find.text('Escribe al menos tu peso, una medida o agrega una foto.'), findsOneWidget);
+      expect(api.calls('POST', '/api/checkins'), isEmpty);
+
+      await tester.dragUntilVisible(find.byKey(const Key('checkin-weight')), find.byKey(const Key('checkin-list')), const Offset(0, 300));
+      await settle(tester);
+      await tester.enterText(find.byKey(const Key('checkin-weight')), '66.1');
+      await settle(tester);
+      expect(find.text('−0.4 kg desde la última vez'), findsOneWidget);
+      await scrollTo(tester, find.byKey(const Key('checkin-save')), const Key('checkin-list'));
+      await tester.tap(find.byKey(const Key('checkin-save')));
+      await settle(tester);
+      final form = api.calls('POST', '/api/checkins').single.body as FormData;
+      final data = jsonDecode(form.fields.firstWhere((f) => f.key == 'data').value) as Map;
+      expect(data['weightKg'], 66.1);
+      expect(data.containsKey('bodyFatPct'), isFalse);
+      expect(find.textContaining('Check-in enviado'), findsOneWidget);
+      await tester.pump(const Duration(seconds: 5));
+      await settle(tester);
+    });
+
+    testWidgets('fotos de dos fechas: comparador antes/ahora y visor', (tester) async {
+      final api = demoApi();
+      final progress = Map<String, dynamic>.from(fixture('progress') as Map);
+      progress['photos'] = [
+        {'date': '2026-11-10', 'url': '/api/files/a.jpg', 'checkinId': 'c1'},
+        {'date': '2026-12-08', 'url': '/api/files/b.jpg', 'checkinId': 'c2'},
+      ];
+      api.on('GET', '/api/progress', (_) => progress);
+      await pumpApp(tester, api);
+      await tester.tap(find.text('Progreso').last);
+      await settle(tester);
+      await scrollTo(tester, find.byType(CompareSlider), const Key('progress-list'));
+      expect(find.text('Antes · ${shortDate('2026-11-10')}'), findsOneWidget);
+      expect(find.text('Ahora · ${shortDate('2026-12-08')}'), findsOneWidget);
+      await tester.drag(find.byType(CompareSlider), const Offset(-80, 0));
+      await settle(tester);
+      await scrollTo(tester, find.byKey(const Key('photos-card')), const Key('progress-list'));
+      await tester.tap(find.byType(Hero).first);
+      await settle(tester);
+      expect(find.text('1 / 2'), findsOneWidget);
+      await tester.tap(find.byTooltip('Cerrar'));
+      await settle(tester);
+      expect(find.text('1 / 2'), findsNothing);
+    });
+
+    testWidgets('check-in: salir con algo escrito pregunta antes de descartar', (tester) async {
+      await pumpApp(tester, demoApi());
+      await tester.tap(find.text('Progreso').last);
+      await settle(tester);
+      await tester.tap(find.byKey(const Key('new-checkin')));
+      await settle(tester);
+      // Vacío: sale sin preguntar.
+      await tester.tap(find.byTooltip('Volver'));
+      await settle(tester);
+      expect(find.byKey(const Key('checkin-weight')), findsNothing);
+
+      await tester.tap(find.byKey(const Key('new-checkin')));
+      await settle(tester);
+      await tester.enterText(find.byKey(const Key('checkin-weight')), '66');
+      await settle(tester);
+      await tester.tap(find.byTooltip('Volver'));
+      await settle(tester);
+      expect(find.text('¿Descartar el check-in?'), findsOneWidget);
+      await tester.tap(find.text('Seguir editando'));
+      await settle(tester);
+      expect(find.byKey(const Key('checkin-weight')), findsOneWidget);
+      // El "atrás" del sistema también pregunta.
+      await tester.binding.handlePopRoute();
+      await settle(tester);
+      expect(find.text('¿Descartar el check-in?'), findsOneWidget);
+      await tester.tap(find.text('Descartar'));
+      await settle(tester);
+      expect(find.byKey(const Key('checkin-weight')), findsNothing);
+      expect(find.byKey(const Key('weight-card')), findsOneWidget);
+    });
+
+    test('medidas: tres cifras y un decimal como mucho', () {
+      TextEditingValue f(String old, String next) =>
+          measureFormatter.formatEditUpdate(TextEditingValue(text: old), TextEditingValue(text: next));
+      expect(f('73.2', '73.26').text, '73.2');
+      expect(f('73.2', '73.2.').text, '73.2');
+      expect(f('73', '73,5').text, '73,5');
+      expect(f('100', '1000').text, '100');
+      expect(f('', 'a').text, '');
+    });
+
+    test('medidas: un check-in sin cadera no la borra', () {
+      final rows = [
+        (date: '2026-11-10', values: {'waistCm': 76.0, 'hipCm': 100.0}),
+        (date: '2026-12-08', values: {'waistCm': 73.2}),
+      ];
+      expect(latestMeasures(rows), {'waistCm': 73.2, 'hipCm': 100.0});
+      expect(earliestMeasures(rows), {'waistCm': 76.0, 'hipCm': 100.0});
+    });
+
+    test('fechas amables', () {
+      final now = DateTime(2026, 12, 8);
+      expect(friendlyDate('2026-12-08', now: now), 'Hoy');
+      expect(friendlyDate('2026-12-07', now: now), 'Ayer');
+      expect(friendlyDate('2025-12-01', now: now), contains('2025'));
+      expect(weekdayDate('2026-12-08', now: now), startsWith('Martes 8'));
     });
   });
 

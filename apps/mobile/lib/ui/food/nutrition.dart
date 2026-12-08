@@ -156,11 +156,12 @@ class MacroLine extends StatelessWidget {
   }
 }
 
-/// Plato vacío: anillo punteado que gira despacio con el ícono de cubiertos.
+/// Vacío: anillo punteado que gira despacio con un ícono (cubiertos por defecto).
 class EmptyPlate extends StatefulWidget {
-  const EmptyPlate({super.key, required this.color, required this.track});
+  const EmptyPlate({super.key, required this.color, required this.track, this.icon = Icons.restaurant_rounded});
   final Color color;
   final Color track;
+  final IconData icon;
 
   @override
   State<EmptyPlate> createState() => _EmptyPlateState();
@@ -202,7 +203,7 @@ class _EmptyPlateState extends State<EmptyPlate> with SingleTickerProviderStateM
           width: 62,
           height: 62,
           decoration: BoxDecoration(shape: BoxShape.circle, color: widget.color.withValues(alpha: 0.14)),
-          child: Icon(Icons.restaurant_rounded, color: widget.color, size: 28),
+          child: Icon(widget.icon, color: widget.color, size: 28),
         ),
       ],
     ),

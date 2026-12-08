@@ -49,3 +49,23 @@ String factorLabel(double f) {
   if (half) return '$whole½';
   return decimal(f);
 }
+
+/// "Hoy", "Ayer", "8 dic" (este año) o "8 dic 2025".
+String friendlyDate(String day, {DateTime? now}) {
+  final d = DateTime.tryParse(day);
+  if (d == null) return day;
+  final n = now ?? DateTime.now();
+  final today = DateTime(n.year, n.month, n.day);
+  final diff = today.difference(DateTime(d.year, d.month, d.day)).inDays;
+  if (diff == 0) return 'Hoy';
+  if (diff == 1) return 'Ayer';
+  return DateFormat(d.year == n.year ? 'd MMM' : 'd MMM y', locale).format(d);
+}
+
+/// "Martes 8 dic" (con el año si no es este).
+String weekdayDate(String day, {DateTime? now}) {
+  final d = DateTime.tryParse(day);
+  if (d == null) return day;
+  final n = now ?? DateTime.now();
+  return _cap(DateFormat(d.year == n.year ? "EEEE d MMM" : "EEEE d MMM y", locale).format(d));
+}
