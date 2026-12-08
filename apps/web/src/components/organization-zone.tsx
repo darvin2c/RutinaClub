@@ -1,5 +1,5 @@
 import { useQueryClient } from "@tanstack/react-query"
-import { useNavigate } from "@tanstack/react-router"
+import { Link, useNavigate } from "@tanstack/react-router"
 import { useId, useState } from "react"
 import { toast } from "sonner"
 import { FormError } from "@/components/form"
@@ -59,7 +59,13 @@ function TransferPanel() {
         Pasa a su nombre, con acceso a todo. Tú sigues en el equipo con el rol Administrador.
       </p>
       {team.isPending ? null : candidates.length === 0 ? (
-        <p className="text-sm">Primero invita a alguien a tu equipo desde Equipo.</p>
+        <p className="text-sm">
+          Primero invita a alguien a tu equipo desde{" "}
+          <Link to="/equipo" className="font-semibold text-primary">
+            Equipo
+          </Link>
+          .
+        </p>
       ) : (
         <div className="flex flex-col gap-2 sm:flex-row sm:items-end">
           <div className="flex min-w-0 flex-1 flex-col gap-1.5">

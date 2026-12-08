@@ -25,7 +25,11 @@ function InboxPage() {
       <PageHeader
         title="Mensajes"
         subtitle={
-          threads.data ? (unreadCount ? `${unreadCount} sin leer` : "Todo leído") : "Conversaciones con tus clientes"
+          threads.data?.length
+            ? unreadCount
+              ? `${unreadCount} sin leer`
+              : "Todo leído"
+            : "Conversaciones con tus clientes"
         }
       />
       {threads.isPending ? (

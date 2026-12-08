@@ -1,6 +1,7 @@
-import { AlertCircleIcon, type LucideIcon } from "lucide-react"
+import { Link } from "@tanstack/react-router"
+import { AlertCircleIcon, LockIcon, type LucideIcon } from "lucide-react"
 import type * as React from "react"
-import { Button } from "@/components/ui/button"
+import { Button, buttonVariants } from "@/components/ui/button"
 import { SidebarTrigger } from "@/components/ui/sidebar"
 import { Skeleton } from "@/components/ui/skeleton"
 import { ApiError, errorMessage } from "@/lib/api"
@@ -215,7 +216,16 @@ export function Forbidden() {
   return (
     <PageShell>
       <PageHeader title="Sin acceso" />
-      <EmptyState title="Esta sección es para el dueño y los administradores." />
+      <EmptyState
+        icon={LockIcon}
+        title="Esta sección es para el dueño y los administradores."
+        description="Si necesitas cambiar algo aquí, pídeselo a alguno de ellos."
+        action={
+          <Link to="/" className={buttonVariants({ variant: "outline" })}>
+            Ir al inicio
+          </Link>
+        }
+      />
     </PageShell>
   )
 }

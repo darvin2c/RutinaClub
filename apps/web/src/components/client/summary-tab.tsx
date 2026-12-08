@@ -194,12 +194,18 @@ export function SummaryTab({ client }: { client: ClientDetail }) {
           <div className="grid gap-3 sm:grid-cols-2">
             <form.Field name="goal">
               {(field) => (
-                <TextField
-                  field={field}
-                  label="Objetivo"
-                  placeholder="Bajar 5 kg, ganar fuerza…"
-                  className="sm:col-span-2"
-                />
+                <FieldShell field={field} label="Objetivo" className="sm:col-span-2">
+                  <Textarea
+                    id={field.name}
+                    value={field.state.value}
+                    onChange={(e) => field.handleChange(e.target.value.replace(/\s*\n\s*/g, " "))}
+                    onBlur={field.handleBlur}
+                    rows={1}
+                    maxLength={200}
+                    className="min-h-9 resize-none"
+                    placeholder="Bajar 5 kg, ganar fuerza…"
+                  />
+                </FieldShell>
               )}
             </form.Field>
             <form.Field name="heightCm">

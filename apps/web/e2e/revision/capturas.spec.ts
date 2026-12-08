@@ -174,6 +174,7 @@ function staffScreens(c: Ctx, role: "owner" | "admin" | "trainer" | "nutritionis
       },
     },
   ]
+  list.push({ name: "21-cuenta", path: "/cuenta" })
   if (manager) {
     list.push(
       { name: "15-equipo", path: "/equipo" },
@@ -198,6 +199,12 @@ const EMPTY_SCREENS: Screen[] = [
   { name: "15-equipo", path: "/equipo" },
   { name: "16-marca", path: "/marca" },
   { name: "17-ajustes", path: "/ajustes" },
+  { name: "21-cuenta", path: "/cuenta" },
+  {
+    name: "22-eliminar-organizacion",
+    path: "/ajustes",
+    open: async (p) => p.getByRole("button", { name: "Eliminar organización" }).click(),
+  },
 ]
 
 function publicScreens(c: Ctx): Screen[] {
@@ -209,6 +216,9 @@ function publicScreens(c: Ctx): Screen[] {
     { name: "05-invitacion", path: `/invitacion/${c.invitationId}` },
     { name: "06-invitacion-no-existe", path: "/invitacion/no-existe" },
     { name: "07-no-encontrada", path: "/esta-pagina-no-existe" },
+    { name: "08-correo-verificado", path: "/correo-verificado" },
+    { name: "09-correo-enlace-vencido", path: "/correo-verificado?error=invalid_token" },
+    { name: "10-entrar-tras-restablecer", path: "/entrar?aviso=contrasena-nueva" },
   ]
 }
 

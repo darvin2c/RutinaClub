@@ -85,7 +85,9 @@ function ClientPage() {
           <header className="flex flex-wrap items-center gap-3">
             <Initials name={client.data.person.name} className="size-12 text-sm" />
             <div className="flex min-w-0 flex-1 flex-col gap-0.5">
-              <h1 className="truncate font-bold text-[17px] tracking-tight md:text-2xl">{client.data.person.name}</h1>
+              <h1 className="line-clamp-2 break-words font-bold text-[17px] tracking-tight md:text-2xl">
+                {client.data.person.name}
+              </h1>
               <span className="flex flex-wrap items-center gap-2 text-muted-foreground text-sm">
                 <ClientStatePill client={client.data} />
                 {client.data.person.email}

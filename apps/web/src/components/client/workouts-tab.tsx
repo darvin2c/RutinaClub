@@ -66,7 +66,9 @@ export function WorkoutsTab({ clientId }: { clientId: string }) {
                         className={`rounded-md px-2 py-0.5 text-xs tabular-nums ${s.done ? "bg-secondary" : "border border-dashed text-muted-foreground"}`}
                         title={s.done ? "Hecha" : "No hecha"}
                       >
-                        {s.weightKg !== null ? `${formatNumber(s.weightKg, 1)} kg` : "—"} × {s.reps ?? "—"}
+                        {s.weightKg !== null
+                          ? `${formatNumber(s.weightKg, 1)} kg × ${s.reps ?? "—"}`
+                          : `${s.reps ?? "—"} rep`}
                       </li>
                     ))}
                   </ol>
