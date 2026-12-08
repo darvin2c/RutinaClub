@@ -1,0 +1,21 @@
+node_modules/
+dist/
+.output/
+.tanstack/
+.turbo/
+.data/
+uploads/
+.env
+.env.*
+!.env.example
+*.log
+coverage/
+# Flutter
+apps/mobile/.dart_tool/
+apps/mobile/build/
+apps/mobile/.flutter-plugins*
+apps/mobile/.packages
+apps/mobile/**/GeneratedPluginRegistrant.*
+apps/mobile/android/.gradle/
+apps/mobile/android/local.properties
+apps/mobile/ios/Pods/

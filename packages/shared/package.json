@@ -1,0 +1,8 @@
+{
+  "name": "@easygym/shared",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": { ".": "./src/index.ts", "./brand-color": "./src/brand-color.ts" },
+  "scripts": { "typecheck": "tsc --noEmit", "test": "vitest run" }
+}
