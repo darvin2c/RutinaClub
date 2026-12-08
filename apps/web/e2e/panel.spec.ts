@@ -1,14 +1,5 @@
-import { expect, type Page, test } from "@playwright/test"
-
-const OWNER = { email: "dueno@demo.pe", password: "demo1234" }
-
-async function signIn(page: Page) {
-  await page.goto("/entrar")
-  await page.getByLabel("Correo").fill(OWNER.email)
-  await page.getByLabel("Contraseña").fill(OWNER.password)
-  await page.getByRole("button", { name: "Entrar" }).click()
-  await expect(page.getByRole("heading", { level: 1, name: "Inicio" })).toBeVisible()
-}
+import { expect, test } from "@playwright/test"
+import { invite, signIn, uniqueEmail } from "./helpers"
 
 test.beforeEach(async ({ page }) => {
   await signIn(page)
@@ -17,11 +8,11 @@ test.beforeEach(async ({ page }) => {
 test("entra y ve el inicio con su organización", async ({ page }) => {
   await expect(page.getByText("Clientes activos en")).toBeVisible()
   await expect(page.getByRole("navigation").or(page.locator("[data-sidebar=sidebar]")).first()).toBeVisible()
-  await expect(page.getByRole("link", { name: "Clientes" })).toBeVisible()
+  await expect(page.getByRole("link", { name: "Clientes", exact: true })).toBeVisible()
 })
 
 test("cambia el color de la marca y se aplica al panel", async ({ page }) => {
-  await page.getByRole("link", { name: "Marca" }).click()
+  await page.getByRole("link", { name: "Marca", exact: true }).click()
   const hex = page.getByLabel("Código del color")
   const before = await hex.inputValue()
 
@@ -33,8 +24,8 @@ test("cambia el color de la marca y se aplica al panel", async ({ page }) => {
   const fill = await page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue("--primary-fill"))
   expect(fill.trim()).not.toBe("")
   // Sale y vuelve: lo guardado viene de la API.
-  await page.getByRole("link", { name: "Inicio" }).click()
-  await page.getByRole("link", { name: "Marca" }).click()
+  await page.getByRole("link", { name: "Inicio", exact: true }).click()
+  await page.getByRole("link", { name: "Marca", exact: true }).click()
   await expect(page.getByRole("button", { name: target, exact: true })).toHaveAttribute("aria-pressed", "true")
 
   // Deja la marca como estaba para no ensuciar la semilla.
@@ -45,16 +36,13 @@ test("cambia el color de la marca y se aplica al panel", async ({ page }) => {
 })
 
 test("invita un cliente y obtiene el enlace", async ({ page }) => {
-  await page.getByRole("link", { name: "Clientes" }).click()
+  await page.getByRole("link", { name: "Clientes", exact: true }).click()
   await page.getByRole("button", { name: "Invitar cliente" }).click()
-  const dialog = page.getByRole("dialog")
-  await dialog.getByLabel("Correo").fill(`e2e+${Date.now()}@demo.pe`)
-  await dialog.getByRole("button", { name: "Enviar invitación" }).click()
-  await expect(dialog.getByLabel("Enlace de la invitación")).toHaveValue(/\/invitacion\/.+/)
+  await invite(page, uniqueEmail("e2e"))
 })
 
 test("asigna una rutina a un cliente", async ({ page }) => {
-  await page.getByRole("link", { name: "Clientes" }).click()
+  await page.getByRole("link", { name: "Clientes", exact: true }).click()
   await page.getByRole("table").getByRole("link").first().click()
   await page.getByRole("tab", { name: "Rutina" }).click()
   await page.getByRole("button", { name: /Asignar plantilla|Cambiar por plantilla/ }).click()
