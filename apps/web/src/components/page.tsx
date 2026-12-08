@@ -1,6 +1,6 @@
 import { Link } from "@tanstack/react-router"
 import { AlertCircleIcon, LockIcon, type LucideIcon } from "lucide-react"
-import type * as React from "react"
+import * as React from "react"
 import { NotificationsBell } from "@/components/notifications-bell"
 import { Button, buttonVariants } from "@/components/ui/button"
 import { SidebarTrigger } from "@/components/ui/sidebar"
@@ -240,5 +240,45 @@ export function Kbd({ children }: { children: React.ReactNode }) {
     <kbd className="inline-flex h-5 min-w-5 items-center justify-center rounded-md border bg-muted px-1 font-sans font-semibold text-[11px] text-foreground">
       {children}
     </kbd>
+  )
+}
+
+/**
+ * Fin de una lista por páginas: carga lo siguiente sola al acercarse (y con el botón, para
+ * teclado o si el navegador no avisa).
+ */
+export function LoadMore({
+  hasMore,
+  loading,
+  onMore,
+  label = "Mostrar más",
+}: {
+  hasMore: boolean
+  loading: boolean
+  onMore: () => void
+  label?: string
+}) {
+  const ref = React.useRef<HTMLDivElement>(null)
+  const more = React.useRef(onMore)
+  more.current = onMore
+  React.useEffect(() => {
+    const el = ref.current
+    if (!el || !hasMore || typeof IntersectionObserver === "undefined") return
+    const io = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((e) => e.isIntersecting)) more.current()
+      },
+      { rootMargin: "400px" },
+    )
+    io.observe(el)
+    return () => io.disconnect()
+  }, [hasMore])
+  if (!hasMore) return null
+  return (
+    <div ref={ref} className="flex justify-center py-2">
+      <Button variant="outline" onClick={onMore} disabled={loading}>
+        {loading ? "Cargando…" : label}
+      </Button>
+    </div>
   )
 }

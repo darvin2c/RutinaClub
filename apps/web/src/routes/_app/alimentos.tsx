@@ -5,7 +5,7 @@ import { useRef, useState } from "react"
 import { toast } from "sonner"
 import { FieldShell, FormError, TextField } from "@/components/form"
 import { NativeSelect } from "@/components/native-select"
-import { EmptyState, ErrorState, LoadingRows, PageHeader, PageShell, Pill } from "@/components/page"
+import { EmptyState, ErrorState, LoadingRows, LoadMore, PageHeader, PageShell, Pill } from "@/components/page"
 import { Button } from "@/components/ui/button"
 import { Checkbox } from "@/components/ui/checkbox"
 import {
@@ -216,13 +216,13 @@ function FoodsPage() {
         <LoadingRows rows={6} />
       ) : foods.isError ? (
         <ErrorState error={foods.error} onRetry={() => foods.refetch()} />
-      ) : foods.data.length === 0 ? (
+      ) : foods.items.length === 0 ? (
         <EmptyState icon={AppleIcon} title="No hay alimentos con esa búsqueda." />
       ) : (
         <>
           {/* Móvil: una tarjeta por alimento con sus macros. */}
           <ul className={cn("flex flex-col gap-2 md:hidden", foods.isFetching && "opacity-70")}>
-            {foods.data.map((f) => (
+            {foods.items.map((f) => (
               <li key={f.id} className="flex flex-col gap-1.5 rounded-xl border bg-card p-3">
                 <span className="flex items-start justify-between gap-3">
                   <span className="flex flex-wrap items-center gap-1.5 font-semibold text-sm leading-snug">
@@ -263,7 +263,7 @@ function FoodsPage() {
                 </tr>
               </thead>
               <tbody>
-                {foods.data.map((f) => (
+                {foods.items.map((f) => (
                   <tr key={f.id} className="border-t">
                     <td className="px-3 py-2">
                       <span className="flex flex-wrap items-center gap-1.5 font-semibold">
@@ -285,6 +285,12 @@ function FoodsPage() {
               </tbody>
             </table>
           </div>
+          <LoadMore
+            hasMore={!!foods.hasNextPage}
+            loading={foods.isFetchingNextPage}
+            onMore={() => foods.fetchNextPage()}
+            label="Mostrar más alimentos"
+          />
         </>
       )}
       <p className="text-muted-foreground text-xs">

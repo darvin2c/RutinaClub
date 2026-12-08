@@ -139,10 +139,11 @@ export const useUsage = (enabled: boolean) =>
 // ---------- Clientes ----------
 
 export const useClients = (filter: ClientFilter, q: string, staffId?: string) =>
-  useQuery({
-    queryKey: [...qk.clients(filter, q), staffId ?? ""],
-    queryFn: () => api<ClientRow[]>("/api/clients", { query: { status: filter, q, staffId } }),
-    placeholderData: keepPreviousData,
+  usePagedList<ClientRow>([...qk.clients(filter, q), staffId ?? ""], "/api/clients", {
+    status: filter,
+    q,
+    staffId,
+    limit: 100,
   })
 
 export const useClient = (id: string) =>
@@ -352,12 +353,12 @@ export const useExchangeGroups = () =>
   })
 
 export const useFoods = (q: string, group: string, dishes = false, enabled = true) =>
-  useQuery({
-    queryKey: [...qk.foods(q, group), dishes],
-    queryFn: () => api<Food[]>("/api/foods", { query: { q, group, dishes: dishes || undefined, limit: 50 } }),
-    placeholderData: keepPreviousData,
+  usePagedList<Food>(
+    [...qk.foods(q, group), dishes],
+    "/api/foods",
+    { q, group, dishes: dishes || undefined, limit: 50 },
     enabled,
-  })
+  )
 
 export function useCreateFood() {
   const qc = useQueryClient()
@@ -370,10 +371,7 @@ export function useCreateFood() {
 // ---------- Seguimiento ----------
 
 export const useWorkouts = (clientId: string) =>
-  useQuery({
-    queryKey: qk.workouts(clientId),
-    queryFn: () => api<Workout[]>("/api/workouts", { query: { clientId, limit: 20 } }),
-  })
+  usePagedList<Workout>(qk.workouts(clientId), "/api/workouts", { clientId, limit: 20 })
 
 export const useFoodLogs = (clientId: string, date: string) =>
   useQuery({
@@ -480,6 +478,24 @@ export function useMarkRead(clientId: string) {
  * Cambio optimista sobre una lista en caché: se ve al instante, vuelve atrás si falla
  * y al final se pide de nuevo lo real (y las consultas relacionadas).
  */
+type Query = Record<string, string | number | boolean | null | undefined>
+
+/**
+ * Lista larga por páginas (`X-Next-Cursor`): `items` trae todo lo cargado y `fetchNextPage`
+ * pide lo siguiente con el mismo filtro.
+ */
+function usePagedList<T>(key: readonly unknown[], path: string, query: Query, enabled = true) {
+  const q = useInfiniteQuery({
+    queryKey: key,
+    queryFn: ({ pageParam }) => apiPage<T>(path, { query: { ...query, cursor: pageParam } }),
+    initialPageParam: undefined as string | undefined,
+    getNextPageParam: (last) => last.nextCursor ?? undefined,
+    placeholderData: keepPreviousData,
+    enabled,
+  })
+  return Object.assign(q, { items: q.data?.pages.flatMap((p) => p.items) ?? [] })
+}
+
 function optimistic<T, V>(
   qc: QueryClient,
   key: readonly unknown[],

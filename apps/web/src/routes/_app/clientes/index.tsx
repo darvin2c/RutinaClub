@@ -4,7 +4,17 @@ import { useEffect, useRef, useState } from "react"
 import { z } from "zod"
 import { ClientStatePill } from "@/components/client-state"
 import { InviteDialog } from "@/components/invite-dialog"
-import { DataBar, EmptyState, ErrorState, Initials, Kbd, LoadingRows, PageHeader, PageShell } from "@/components/page"
+import {
+  DataBar,
+  EmptyState,
+  ErrorState,
+  Initials,
+  Kbd,
+  LoadingRows,
+  LoadMore,
+  PageHeader,
+  PageShell,
+} from "@/components/page"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import type { ClientFilter } from "@/lib/api-types"
@@ -45,7 +55,7 @@ function ClientsPage() {
     navigate({ search: (s) => ({ ...s, q: debounced || undefined }), replace: true })
   }, [debounced, navigate])
 
-  const list = clients.data ?? []
+  const list = clients.items
   const searchInput = useRef<HTMLInputElement>(null)
   useSlashToSearch(searchInput)
   const { body, rowProps, fromSearch } = useRowKeys(list.length, (i) => {
@@ -58,7 +68,9 @@ function ClientsPage() {
       <PageHeader
         title="Clientes"
         subtitle={
-          clients.data ? `${list.length} ${list.length === 1 ? "cliente" : "clientes"} en esta vista` : "Tus clientes"
+          clients.data
+            ? `${list.length}${clients.hasNextPage ? "+" : ""} ${list.length === 1 && !clients.hasNextPage ? "cliente" : "clientes"} en esta vista`
+            : "Tus clientes"
         }
         actions={
           canInvite ? (
@@ -214,6 +226,12 @@ function ClientsPage() {
               Atajos: <Kbd>/</Kbd> buscar · <Kbd>↑</Kbd> <Kbd>↓</Kbd> moverse · <Kbd>Enter</Kbd> abrir
             </p>
           </div>
+          <LoadMore
+            hasMore={!!clients.hasNextPage}
+            loading={clients.isFetchingNextPage}
+            onMore={() => clients.fetchNextPage()}
+            label="Mostrar más clientes"
+          />
         </>
       )}
       {canInvite ? <InviteDialog open={inviting} onOpenChange={setInviting} defaultRole="client" /> : null}

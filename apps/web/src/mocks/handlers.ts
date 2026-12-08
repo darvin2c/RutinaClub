@@ -48,6 +48,17 @@ export function createHandlers(db: Db, session: MockSession, base = "http://loca
     photoUrls: photoUrls ?? [],
     readBy: readBy.filter((uid) => uid !== m.author.id).map((uid) => ({ id: uid, name: userById(uid)?.name ?? "" })),
   })
+  /** Paginación como la API: `limit` y `cursor` (aquí, el índice), con `X-Next-Cursor` si hay más. */
+  function paged<T>(request: Request, rows: T[]) {
+    const url = new URL(request.url)
+    const limit = Number(url.searchParams.get("limit") ?? rows.length) || rows.length
+    const start = Number(url.searchParams.get("cursor") ?? 0)
+    const end = start + limit
+    return HttpResponse.json(
+      rows.slice(start, end),
+      end < rows.length ? { headers: { "X-Next-Cursor": String(end) } } : undefined,
+    )
+  }
   const manager = (m: MemberRow) => m.role === "owner" || m.role === "admin"
 
   function visibleClients(orgId: string, member: MemberRow, staffSeesAll: boolean) {
@@ -478,7 +489,7 @@ export function createHandlers(db: Db, session: MockSession, base = "http://loca
           if (status === "expiring") return expiring
           return true
         })
-      return HttpResponse.json(rows)
+      return paged(request, rows)
     }),
     http.get(u("/api/clients/:userId"), ({ request, params }) => {
       const c = ctx(request)
