@@ -62,31 +62,13 @@ class _TodayScreenState extends ConsumerState<TodayScreen> {
     final today = widget.now ?? DateTime.now();
     final food = ref.watch(foodDayProvider(dayKey(today)));
     final checkins = ref.watch(checkinsProvider);
-    final b = context.brand;
-    final top = MediaQuery.paddingOf(context).top;
     return BrandBackdrop(
       scroll: _scroll,
       child: Stack(
         children: [
           Positioned.fill(child: _content(context, me, membership, plan, food, checkins, today)),
-          // Velo bajo la barra de estado: el contenido se funde al pasar por debajo.
-          Positioned(
-            left: 0,
-            right: 0,
-            top: 0,
-            height: top + 14,
-            child: IgnorePointer(
-              child: DecoratedBox(
-                decoration: BoxDecoration(
-                  gradient: LinearGradient(
-                    begin: Alignment.topCenter,
-                    end: Alignment.bottomCenter,
-                    colors: [b.grays.canvas.withValues(alpha: 0.92), b.grays.canvas.withValues(alpha: 0)],
-                  ),
-                ),
-              ),
-            ),
-          ),
+          // Al hacer scroll, el contenido pasa bajo un vidrio y no bajo la hora del sistema.
+          StatusBarVeil(scroll: _scroll),
         ],
       ),
     );

@@ -1,5 +1,5 @@
 import 'dart:math' as math;
-import 'dart:ui' show PointMode;
+import 'dart:ui' show ImageFilter, PointMode;
 
 import 'package:material_ui/material_ui.dart';
 
@@ -199,6 +199,67 @@ class BottomFade extends StatelessWidget {
         ).createShader(r);
       },
       child: child,
+    );
+  }
+}
+
+/// Franja bajo la barra de estado del sistema: invisible arriba del todo y, en cuanto el contenido
+/// se desplaza por debajo, aparece un vidrio desenfocado con el tono del fondo que se funde hacia
+/// abajo. Así la hora y los íconos del sistema nunca quedan encima de un título.
+class StatusBarVeil extends StatelessWidget {
+  const StatusBarVeil({super.key, required this.scroll, this.fade = 22});
+
+  final ScrollController scroll;
+
+  /// Alto del degradado debajo de la barra de estado.
+  final double fade;
+
+  @override
+  Widget build(BuildContext context) {
+    final top = math.max(MediaQuery.paddingOf(context).top, MediaQuery.viewPaddingOf(context).top);
+    final canvas = BrandColors.read(context).grays.canvas;
+    return Positioned(
+      left: 0,
+      right: 0,
+      top: 0,
+      height: top + fade,
+      child: IgnorePointer(
+        // La intensidad sigue al desplazamiento: crece el desenfoque y el tinte.
+        child: ListenableBuilder(
+          listenable: scroll,
+          builder: (context, _) {
+            final offset = scroll.hasClients ? scroll.positions.first.pixels : 0.0;
+            final t = (offset / 28).clamp(0.0, 1.0);
+            if (t == 0) return const SizedBox.shrink();
+            final tint = canvas.withValues(alpha: 0.78 * t);
+            return Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                SizedBox(
+                  height: top,
+                  child: ClipRect(
+                    child: BackdropFilter(
+                      filter: ImageFilter.blur(sigmaX: 18 * t, sigmaY: 18 * t),
+                      child: ColoredBox(color: tint),
+                    ),
+                  ),
+                ),
+                Expanded(
+                  child: DecoratedBox(
+                    decoration: BoxDecoration(
+                      gradient: LinearGradient(
+                        begin: Alignment.topCenter,
+                        end: Alignment.bottomCenter,
+                        colors: [tint, canvas.withValues(alpha: 0)],
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            );
+          },
+        ),
+      ),
     );
   }
 }

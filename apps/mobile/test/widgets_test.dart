@@ -6,6 +6,7 @@ import 'package:easygym/models/json.dart';
 import 'package:easygym/models/training.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:easygym/ui/fx/brand_fx.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'support/fake_api.dart';
@@ -52,6 +53,15 @@ void main() {
       // Todo pedido lleva la organización activa.
       expect(api.calls('GET', '/api/me/plan').first.headers['X-Org-Id'], isNotNull);
       semantics.dispose();
+    });
+
+    testWidgets('al bajar aparece el vidrio bajo la barra de estado', (tester) async {
+      await pumpApp(tester, demoApi());
+      Finder glass() => find.descendant(of: find.byType(StatusBarVeil), matching: find.byType(BackdropFilter));
+      expect(glass(), findsNothing, reason: 'arriba del todo no hay velo');
+      await tester.drag(find.text('Hola, Lucía'), const Offset(0, -300));
+      await settle(tester);
+      expect(glass(), findsOneWidget);
     });
 
     testWidgets('cambiar de organización cambia la marca y el modo oscuro', (tester) async {
