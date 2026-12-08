@@ -1,4 +1,5 @@
 import { DEMO_PASSWORD, seedDemo } from "@easygym/db/seed"
+import sharp from "sharp"
 import { beforeAll, describe, expect, it } from "vitest"
 import { PORTION_OPTIONS } from "../src/ai/classifier"
 import { JevClassifier } from "../src/ai/jev"
@@ -6,6 +7,20 @@ import { templateMessage } from "../src/ai/writer"
 import { createTestEnv, type TestEnv } from "./helpers"
 
 let env: TestEnv
+
+type JevRequest = {
+  model: string
+  state: { foto: string }
+  assets: unknown
+  questions: Record<string, { instructions: string; type: string; criteria?: unknown }>
+}
+
+const jpeg = async (width: number, height: number) =>
+  new Uint8Array(
+    await sharp({ create: { width, height, channels: 3, background: "#c84" } })
+      .jpeg()
+      .toBuffer(),
+  )
 beforeAll(async () => {
   env = await createTestEnv()
   await seedDemo(env.db)
@@ -68,35 +83,44 @@ describe("seed de demostración", () => {
 })
 
 describe("IA", () => {
-  it("Jev: arma el pedido de System One y lee Choice/Box", async () => {
-    const calls: { url: string; init: RequestInit }[] = []
+  it("Jev: arma el pedido de System One (foto una sola vez en state) y lee Choice/Box/Noul", async () => {
+    const calls: {
+      url: string
+      init: RequestInit
+      req: JevRequest
+    }[] = []
     const fakeFetch = (async (url: string, init: RequestInit) => {
-      calls.push({ url, init })
-      return new Response(
-        JSON.stringify({
-          model: "jev-1.14.0",
-          answers: {
-            has_food: { type: "choice", choice: "si", confidence: 0.99 },
-            dish: {
-              type: "choice",
-              choice: "lomo",
-              confidence: 0.7,
-              probabilities: { lomo: 0.7, aji: 0.2, otro: 0.1 },
-            },
-            portion: { type: "choice", choice: "1½", confidence: 0.6 },
-            dish_box: { type: "box", box: { top: 0.1, left: 0.2, bottom: 0.9, right: 0.8 }, confidence: 0.9 },
-          },
-        }),
-        { status: 200, headers: { "content-type": "application/json" } },
-      )
+      const req = JSON.parse(await ((init.body as FormData).get("request") as Blob).text())
+      calls.push({ url, init, req })
+      if (req.questions.has_arroz) {
+        // Pedido de componentes: arroz sí (0.9), carne no llega al umbral (0.7).
+        const answers: Record<string, unknown> = {}
+        for (const k of Object.keys(req.questions)) {
+          if (k.startsWith("has_")) answers[k] = { type: "noul", noul: 0.1 }
+          else answers[k] = { type: "box", box: null, confidence: 0 }
+        }
+        answers.has_arroz = { type: "noul", noul: 0.9 }
+        answers.box_arroz = { type: "box", box: { top: 0.2, left: 0.1, bottom: 0.8, right: 0.4 }, confidence: 0.8 }
+        answers.has_carne = { type: "noul", noul: 0.7 }
+        return Response.json({ model: "jev-1.14.0", answers })
+      }
+      return Response.json({
+        model: "jev-1.14.0",
+        answers: {
+          has_food: { type: "choice", choice: "si", confidence: 0.99 },
+          dish: { type: "choice", choice: "lomo", confidence: 0.7, probabilities: { lomo: 0.7, aji: 0.2, otro: 0.1 } },
+          portion: { type: "choice", choice: "1½", confidence: 0.6 },
+          dish_box: { type: "box", box: { top: 0.1, left: 0.2, bottom: 0.9, right: 0.8 }, confidence: 0.9 },
+        },
+      })
     }) as unknown as typeof fetch
     const jev = new JevClassifier("clave", { fetch: fakeFetch })
     const out = await jev.classify({
-      image: new Uint8Array([1, 2, 3]),
+      image: await jpeg(1600, 1200),
       portions: PORTION_OPTIONS,
       catalog: [
         { foodId: "f1", key: "lomo", name: "Lomo saltado", group: "carnes" },
-        { foodId: "f2", key: "aji", name: "Ají de gallina", group: "carnes" },
+        { foodId: "f2", key: "aji", name: "Ají de gallina", group: "carnes", description: "pollo en crema amarilla" },
       ],
     })
     expect(out).toMatchObject({
@@ -107,29 +131,70 @@ describe("IA", () => {
         { foodId: "f2", confidence: 0.2 },
       ],
       portion: { factor: 1.5, confidence: 0.6 },
-      components: [{ name: "Lomo saltado", box: { top: 0.1, left: 0.2, bottom: 0.9, right: 0.8 } }],
+      components: [{ name: "Arroz", confidence: 0.9, box: { top: 0.2, left: 0.1, bottom: 0.8, right: 0.4 } }],
     })
-    expect(calls[0]?.url).toBe("https://api.typesafe.ai/v1/systemone")
-    const headers = calls[0]?.init.headers as Record<string, string>
+    expect(calls).toHaveLength(2)
+    const main = calls.find((x) => x.req.questions.dish) as (typeof calls)[number]
+    expect(main.url).toBe("https://api.typesafe.ai/v1/systemone")
+    const headers = main.init.headers as Record<string, string>
     expect(headers.Authorization).toBe("Bearer clave")
     expect(headers["TypeSafe-Danger-Zone-Images"]).toBe("true")
-    const form = calls[0]?.init.body as FormData
-    const req = JSON.parse(await (form.get("request") as Blob).text())
-    expect(req.model).toBe("jev-1.14.0")
-    expect(req.assets.photo).toEqual({ type: "image", format: "jpeg", part: "photo" })
-    expect(Object.keys(req.questions.dish.criteria)).toEqual(["lomo", "aji"])
-    expect(req.questions.dish_box.type).toBe("box")
-    expect(form.get("photo")).toBeInstanceOf(Blob)
+    expect(main.req.model).toBe("jev-1.14.0")
+    // La referencia de la imagen aparece solo en state; las preguntas dicen `foto`.
+    const ref = main.req.state.foto as string
+    expect(main.req.assets).toEqual({ [ref]: { type: "image", format: "jpeg", part: "photo" } })
+    expect(JSON.stringify(main.req.questions)).not.toContain(ref)
+    expect(main.req.questions.dish?.instructions).toContain("`foto`")
+    expect(main.req.questions.dish?.criteria).toEqual({
+      lomo: "Lomo saltado",
+      aji: "Ají de gallina: pollo en crema amarilla",
+    })
+    expect(main.req.questions.dish_box?.type).toBe("box")
+    // Copia para Jev: lado mayor 1024 px.
+    const photo = (main.init.body as FormData).get("photo") as Blob
+    const meta = await sharp(Buffer.from(await photo.arrayBuffer())).metadata()
+    expect([meta.width, meta.height]).toEqual([1024, 768])
+  })
+
+  it("Jev: sin componentes claros usa la caja del plato; si el pedido de componentes falla, igual responde", async () => {
+    const fakeFetch = (async (_url: string, init: RequestInit) => {
+      const req = JSON.parse(await ((init.body as FormData).get("request") as Blob).text())
+      if (req.questions.has_arroz) return new Response("caído", { status: 500 })
+      return Response.json({
+        answers: {
+          has_food: { type: "choice", choice: "si", confidence: 0.9 },
+          dish: { type: "choice", choice: "lomo", confidence: 0.8, probabilities: { lomo: 0.8, aji: 0.2 } },
+          portion: { type: "choice", choice: "1", confidence: 0.5 },
+          dish_box: { type: "box", box: { top: 0, left: 0, bottom: 1, right: 1 }, confidence: 0.9 },
+        },
+      })
+    }) as unknown as typeof fetch
+    const out = await new JevClassifier("k", { fetch: fakeFetch }).classify({
+      image: await jpeg(400, 300),
+      portions: PORTION_OPTIONS,
+      catalog: [
+        { foodId: "f1", key: "lomo", name: "Lomo saltado", group: "carnes" },
+        { foodId: "f2", key: "aji", name: "Ají de gallina", group: "carnes" },
+      ],
+    })
+    expect(out.components).toEqual([
+      { name: "Lomo saltado", confidence: 0.8, box: { top: 0, left: 0, bottom: 1, right: 1 } },
+    ])
   })
 
   it("Jev: más de 255 opciones → primero grupo y luego plato", async () => {
-    let n = 0
+    let groupCalls = 0
     const fakeFetch = (async (_url: string, init: RequestInit) => {
-      n++
       const req = JSON.parse(await ((init.body as FormData).get("request") as Blob).text())
-      if (n === 1) {
+      if (req.questions.has_arroz) return Response.json({ answers: {} })
+      if (req.questions.group) {
+        groupCalls++
         expect(Object.keys(req.questions)).toEqual(["group"])
-        return Response.json({ answers: { group: { type: "choice", choice: "frutas", confidence: 0.8 } } })
+        return Response.json({
+          answers: {
+            group: { type: "choice", choice: "frutas", confidence: 0.8, probabilities: { frutas: 0.95, otros: 0.05 } },
+          },
+        })
       }
       expect(Object.keys(req.questions.dish.criteria).length).toBe(10)
       return Response.json({ answers: { dish: { type: "choice", choice: "fruta-3", confidence: 0.5 } } })
@@ -141,11 +206,11 @@ describe("IA", () => {
       group: i < 10 ? "frutas" : "otros",
     }))
     const out = await new JevClassifier("k", { fetch: fakeFetch }).classify({
-      image: new Uint8Array([1]),
+      image: await jpeg(400, 300),
       catalog,
       portions: PORTION_OPTIONS,
     })
-    expect(n).toBe(2)
+    expect(groupCalls).toBe(1)
     expect(out.candidates[0]?.foodId).toBe("id3")
   })
 
