@@ -23,6 +23,10 @@ class SessionController extends ChangeNotifier {
 
   /// Hay cambios guardados solo en el teléfono.
   bool pendingSync = false;
+
+  /// El último intento de envío falló (sin red): recién ahí se avisa. Mientras un envío va en
+  /// camino con red no se muestra nada, para que el aviso no parpadee en cada serie.
+  bool offline = false;
   bool _syncing = false;
   bool _again = false;
   Timer? _retry;
@@ -169,6 +173,7 @@ class SessionController extends ChangeNotifier {
       do {
         _again = false;
         final ok = await store.sync(w);
+        offline = !ok;
         pendingSync = !ok || w.needsSync;
       } while (_again);
       if (pendingSync) {
@@ -193,6 +198,7 @@ class SessionController extends ChangeNotifier {
       error = e.message;
     }
     pendingSync = !synced;
+    offline = !synced;
     if (!synced) {
       _retry?.cancel();
       _retry = Timer(const Duration(seconds: 20), sync);

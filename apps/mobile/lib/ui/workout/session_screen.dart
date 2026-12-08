@@ -207,7 +207,7 @@ class _SessionBody extends StatelessWidget {
               AnimatedSize(
                 duration: const Duration(milliseconds: 300),
                 curve: Curves.easeOutCubic,
-                child: c.pendingSync
+                child: c.offline
                     ? const Padding(
                         padding: EdgeInsets.only(bottom: 12),
                         child: Notice(
@@ -447,7 +447,8 @@ class _ExerciseBlock extends StatelessWidget {
     final g = b.grays;
     final sets = c.setsOf(re);
     final record = c.records[re.exercise.id];
-    final anyDone = sets.any((s) => s.done);
+    // La pista del gesto se muestra hasta la primera serie de la sesión, no en cada ejercicio.
+    final anyDone = c.workout?.sets.any((s) => s.done) ?? sets.any((s) => s.done);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -707,17 +708,24 @@ class _SetCardState extends State<_SetCard> with SingleTickerProviderStateMixin 
                               )
                             : Column(
                                 crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Text(
-                                    'Anterior',
-                                    style: TextStyle(fontSize: 10, fontWeight: FontWeight.w700, color: g.mutedForeground),
-                                  ),
-                                  const SizedBox(height: 2),
-                                  Text(
-                                    prev == null || prev.weightKg == null ? '–' : '${decimal(prev.weightKg)} × ${prev.reps ?? '–'}',
-                                    style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700),
-                                  ),
-                                ],
+                                children: prev == null || prev.weightKg == null
+                                    ? [
+                                        Text(
+                                          'Primera vez',
+                                          style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: g.mutedForeground),
+                                        ),
+                                      ]
+                                    : [
+                                        Text(
+                                          'Anterior',
+                                          style: TextStyle(fontSize: 10, fontWeight: FontWeight.w700, color: g.mutedForeground),
+                                        ),
+                                        const SizedBox(height: 2),
+                                        Text(
+                                          '${decimal(prev.weightKg)} × ${prev.reps ?? '–'}',
+                                          style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700),
+                                        ),
+                                      ],
                               ),
                       ),
                       Expanded(
@@ -1272,161 +1280,168 @@ class _RestOverlayState extends State<_RestOverlay> with SingleTickerProviderSta
     final next = _nextSet();
     final nextRe = next == null ? null : c.day.exercises.firstWhere((e) => e.id == next.routineExerciseId);
     const white = Colors.white;
-    return BackdropFilter(
-      filter: ImageFilter.blur(sigmaX: 28, sigmaY: 28),
-      child: Container(
-        color: _night.withValues(alpha: 0.84),
-        child: SafeArea(
-          child: Column(
-            children: [
-              const Spacer(flex: 2),
-              Text(
-                'Descanso',
-                style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800, letterSpacing: 3, color: white.withValues(alpha: 0.7)),
-              ),
-              const SizedBox(height: 24),
-              AnimatedBuilder(
-                animation: _breath,
-                builder: (context, child) {
-                  // Inhala 4 s, exhala 4 s.
-                  final phase = math.sin(_breath.value * 2 * math.pi - math.pi / 2) * 0.5 + 0.5;
-                  return Stack(
-                    alignment: Alignment.center,
-                    children: [
-                      Container(
-                        width: 250 + 50 * phase,
-                        height: 250 + 50 * phase,
-                        decoration: BoxDecoration(
-                          shape: BoxShape.circle,
-                          gradient: RadialGradient(
-                            colors: [
-                              b.fill.withValues(alpha: 0.35 + 0.15 * phase),
-                              b.fill.withValues(alpha: 0),
+    // "Atrás" durante el descanso cierra el descanso; no saca de la sesión.
+    return PopScope(
+      canPop: false,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) c.skipRest();
+      },
+      child: BackdropFilter(
+        filter: ImageFilter.blur(sigmaX: 28, sigmaY: 28),
+        child: Container(
+          color: _night.withValues(alpha: 0.84),
+          child: SafeArea(
+            child: Column(
+              children: [
+                const Spacer(flex: 2),
+                Text(
+                  'Descanso',
+                  style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800, letterSpacing: 3, color: white.withValues(alpha: 0.7)),
+                ),
+                const SizedBox(height: 24),
+                AnimatedBuilder(
+                  animation: _breath,
+                  builder: (context, child) {
+                    // Inhala 4 s, exhala 4 s.
+                    final phase = math.sin(_breath.value * 2 * math.pi - math.pi / 2) * 0.5 + 0.5;
+                    return Stack(
+                      alignment: Alignment.center,
+                      children: [
+                        Container(
+                          width: 250 + 50 * phase,
+                          height: 250 + 50 * phase,
+                          decoration: BoxDecoration(
+                            shape: BoxShape.circle,
+                            gradient: RadialGradient(
+                              colors: [
+                                b.fill.withValues(alpha: 0.35 + 0.15 * phase),
+                                b.fill.withValues(alpha: 0),
+                              ],
+                            ),
+                          ),
+                        ),
+                        Transform.scale(scale: 1 + 0.035 * phase, child: child),
+                      ],
+                    );
+                  },
+                  child: GlowRing(
+                    value: progress,
+                    colors: b.ringColors.map((col) => Color.lerp(col, white, 0.15)!).toList(),
+                    track: white.withValues(alpha: 0.10),
+                    size: 250,
+                    stroke: 14,
+                    duration: const Duration(milliseconds: 900),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        RollingNumber(
+                          clock(left),
+                          fromZero: false,
+                          duration: const Duration(milliseconds: 600),
+                          style: const TextStyle(fontSize: 68, fontWeight: FontWeight.w800, letterSpacing: -2, color: white),
+                        ),
+                        const SizedBox(height: 6),
+                        AnimatedBuilder(
+                          animation: _breath,
+                          builder: (context, _) => AnimatedSwitcher(
+                            duration: const Duration(milliseconds: 600),
+                            child: Text(
+                              Motion.reduced(context) ? 'respira' : (_breath.value < 0.5 ? 'inhala…' : 'exhala…'),
+                              key: ValueKey(_breath.value < 0.5),
+                              style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: white.withValues(alpha: 0.65)),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 32),
+                if (next != null && nextRe != null)
+                  Container(
+                    margin: const EdgeInsets.symmetric(horizontal: 32),
+                    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                    decoration: BoxDecoration(
+                      color: white.withValues(alpha: 0.08),
+                      borderRadius: BorderRadius.circular(18),
+                      border: Border.all(color: white.withValues(alpha: 0.08)),
+                    ),
+                    child: Row(
+                      children: [
+                        Icon(Icons.skip_next_rounded, color: white.withValues(alpha: 0.7)),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                'Sigue',
+                                style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: white.withValues(alpha: 0.55)),
+                              ),
+                              Text(
+                                '${nextRe.exercise.name} · serie ${next.setNumber}',
+                                maxLines: 2,
+                                overflow: TextOverflow.ellipsis,
+                                style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: white),
+                              ),
                             ],
                           ),
                         ),
-                      ),
-                      Transform.scale(scale: 1 + 0.035 * phase, child: child),
-                    ],
-                  );
-                },
-                child: GlowRing(
-                  value: progress,
-                  colors: b.ringColors.map((col) => Color.lerp(col, white, 0.15)!).toList(),
-                  track: white.withValues(alpha: 0.10),
-                  size: 250,
-                  stroke: 14,
-                  duration: const Duration(milliseconds: 900),
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      RollingNumber(
-                        clock(left),
-                        fromZero: false,
-                        duration: const Duration(milliseconds: 600),
-                        style: const TextStyle(fontSize: 68, fontWeight: FontWeight.w800, letterSpacing: -2, color: white),
-                      ),
-                      const SizedBox(height: 6),
-                      AnimatedBuilder(
-                        animation: _breath,
-                        builder: (context, _) => AnimatedSwitcher(
-                          duration: const Duration(milliseconds: 600),
-                          child: Text(
-                            Motion.reduced(context) ? 'respira' : (_breath.value < 0.5 ? 'inhala…' : 'exhala…'),
-                            key: ValueKey(_breath.value < 0.5),
-                            style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: white.withValues(alpha: 0.65)),
+                        if (next.weightKg != null)
+                          Text(
+                            '${decimal(next.weightKg)} kg × ${next.reps ?? '–'}',
+                            style: TextStyle(fontSize: 13, fontWeight: FontWeight.w800, color: white.withValues(alpha: 0.85)),
                           ),
-                        ),
-                      ),
-                    ],
+                      ],
+                    ),
                   ),
-                ),
-              ),
-              const SizedBox(height: 32),
-              if (next != null && nextRe != null)
-                Container(
-                  margin: const EdgeInsets.symmetric(horizontal: 32),
-                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-                  decoration: BoxDecoration(
-                    color: white.withValues(alpha: 0.08),
-                    borderRadius: BorderRadius.circular(18),
-                    border: Border.all(color: white.withValues(alpha: 0.08)),
-                  ),
+                const Spacer(flex: 3),
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(24, 0, 24, 20),
                   child: Row(
                     children: [
-                      Icon(Icons.skip_next_rounded, color: white.withValues(alpha: 0.7)),
-                      const SizedBox(width: 10),
                       Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              'Sigue',
-                              style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: white.withValues(alpha: 0.55)),
-                            ),
-                            Text(
-                              '${nextRe.exercise.name} · serie ${next.setNumber}',
-                              maxLines: 2,
-                              overflow: TextOverflow.ellipsis,
-                              style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: white),
-                            ),
-                          ],
-                        ),
-                      ),
-                      if (next.weightKg != null)
-                        Text(
-                          '${decimal(next.weightKg)} kg × ${next.reps ?? '–'}',
-                          style: TextStyle(fontSize: 13, fontWeight: FontWeight.w800, color: white.withValues(alpha: 0.85)),
-                        ),
-                    ],
-                  ),
-                ),
-              const Spacer(flex: 3),
-              Padding(
-                padding: const EdgeInsets.fromLTRB(24, 0, 24, 20),
-                child: Row(
-                  children: [
-                    Expanded(
-                      child: Pressable(
-                        onTap: () => c.addRest(15),
-                        child: Container(
-                          height: 58,
-                          alignment: Alignment.center,
-                          decoration: BoxDecoration(
-                            color: white.withValues(alpha: 0.10),
-                            borderRadius: BorderRadius.circular(20),
-                            border: Border.all(color: white.withValues(alpha: 0.12)),
-                          ),
-                          child: const Text(
-                            '+15 s',
-                            style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800, color: white),
-                          ),
-                        ),
-                      ),
-                    ),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: Semantics(
-                        button: true,
                         child: Pressable(
-                          key: const Key('skip-rest'),
-                          onTap: c.skipRest,
+                          onTap: () => c.addRest(15),
                           child: Container(
                             height: 58,
                             alignment: Alignment.center,
-                            decoration: BoxDecoration(color: white, borderRadius: BorderRadius.circular(20)),
+                            decoration: BoxDecoration(
+                              color: white.withValues(alpha: 0.10),
+                              borderRadius: BorderRadius.circular(20),
+                              border: Border.all(color: white.withValues(alpha: 0.12)),
+                            ),
                             child: const Text(
-                              'Saltar',
-                              style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800, color: _night),
+                              '+15 s',
+                              style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800, color: white),
                             ),
                           ),
                         ),
                       ),
-                    ),
-                  ],
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Semantics(
+                          button: true,
+                          child: Pressable(
+                            key: const Key('skip-rest'),
+                            onTap: c.skipRest,
+                            child: Container(
+                              height: 58,
+                              alignment: Alignment.center,
+                              decoration: BoxDecoration(color: white, borderRadius: BorderRadius.circular(20)),
+                              child: const Text(
+                                'Saltar',
+                                style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800, color: _night),
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
         ),
       ),

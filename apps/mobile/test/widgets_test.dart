@@ -184,6 +184,22 @@ void main() {
       await settle(tester);
     });
 
+    testWidgets('atrás durante el descanso cierra el descanso y sigue en la sesión', (tester) async {
+      final api = demoApi();
+      api.on('POST', '/api/workouts', (_) => workout('w4'));
+      await pumpApp(tester, api);
+      await tester.tap(find.byKey(const Key('start-workout')));
+      await settle(tester);
+      final re = day.exercises.first;
+      await hold(tester, find.byKey(Key('done-${re.id}-1')));
+      await settle(tester);
+      expect(find.byKey(const Key('rest-bar')), findsOneWidget);
+      await tester.binding.handlePopRoute();
+      await settle(tester);
+      expect(find.byKey(const Key('rest-bar')), findsNothing);
+      expect(find.byKey(Key('done-${re.id}-2')), findsOneWidget);
+    });
+
     testWidgets('salir a mitad deja la sesión para continuar', (tester) async {
       final api = demoApi();
       api.on('POST', '/api/workouts', (_) => workout('w3'));
