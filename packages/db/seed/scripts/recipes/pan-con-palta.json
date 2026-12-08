@@ -1,0 +1,7 @@
+{
+  "key": "pan-con-palta",
+  "name": "Pan con palta",
+  "group": "cereales",
+  "portion": { "label": "1 unidad", "grams": 120 },
+  "ingredients": [{ "food": "pan-frances-fortificado-con-hierro", "grams": 70 }, { "food": "palta", "grams": 50 }]
+}

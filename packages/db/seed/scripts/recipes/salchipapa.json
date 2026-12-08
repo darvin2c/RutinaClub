@@ -1,0 +1,13 @@
+{
+  "key": "salchipapa",
+  "name": "Salchipapa",
+  "group": "otros",
+  "note": "Papas fritas: 250 g de papa cruda quedan en unos 150 g fritos; se suman 25 g de aceite absorbido.",
+  "portion": { "label": "1 plato", "grams": 300 },
+  "cookedWeightG": 275,
+  "ingredients": [
+    { "food": "papa-blanca", "grams": 250 },
+    { "food": "aceite-vegetal-de-soya", "grams": 25 },
+    { "food": "hot-dog-embutido-de-carne-de-pollo-cerdo-y-pavo-frito-en-aceite-vegetal", "grams": 100 }
+  ]
+}

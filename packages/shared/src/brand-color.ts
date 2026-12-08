@@ -122,7 +122,6 @@ function hoverOf(fill: Rgb, foreground: string): string {
   return hexOf(foreground === hexOf(WHITE) ? mix(fill, BLACK, 0.12) : mix(fill, WHITE, 0.18))
 }
 
-
 /** Lo que el color le pone a cada modo: los nombres son los de `globals.css`. */
 export interface BrandTokens {
   /** Textos, enlaces, bordes y foco: legible sobre el fondo. */
@@ -351,7 +350,6 @@ function brandTokensCss(t: BrandTokens): string {
     `--agent-border:${t.agentBorder}`,
   ].join(";")
 }
-
 
 /**
  * Las reglas del color de un lugar (la clínica o la tienda). `:root:root:root` pesa más que

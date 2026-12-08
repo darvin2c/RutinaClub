@@ -1,0 +1,13 @@
+{
+  "key": "anticuchos-con-papa-y-choclo",
+  "name": "Anticuchos con papa y choclo",
+  "group": "carnes",
+  "portion": { "label": "1 plato (2 palitos)", "grams": 390 },
+  "ingredients": [
+    { "food": "res-corazon-de", "grams": 150 },
+    { "food": "aji-panca", "grams": 10 },
+    { "food": "aceite-vegetal-de-soya", "grams": 10 },
+    { "food": "papa-amarilla-sin-cascara", "grams": 140 },
+    { "food": "maiz-grano-fresco-choclo", "grams": 80 }
+  ]
+}
