@@ -180,6 +180,20 @@ void main() {
       await settle(tester);
     });
 
+    testWidgets('salir a mitad deja la sesión para continuar', (tester) async {
+      final api = demoApi();
+      api.on('POST', '/api/workouts', (_) => workout('w3'));
+      await pumpApp(tester, api);
+      await tester.tap(find.byKey(const Key('start-workout')));
+      await settle(tester);
+      await tester.tap(find.byTooltip('Volver'));
+      await settle(tester);
+      await tester.tap(find.text('Entreno'));
+      await settle(tester);
+      expect(find.text('Tienes una sesión de ${day.name} sin terminar.'), findsOneWidget);
+      expect(find.text('Continuar'), findsOneWidget);
+    });
+
     testWidgets('ficha del ejercicio con instrucciones y demostración próximamente', (tester) async {
       final api = demoApi();
       api.on('POST', '/api/workouts', (_) => workout('w2'));

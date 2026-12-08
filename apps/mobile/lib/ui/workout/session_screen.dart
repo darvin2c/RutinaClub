@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/api/api_client.dart';
 import '../../core/format.dart';
 import '../../data/workout_sync.dart';
 import '../../models/training.dart';
@@ -39,12 +40,29 @@ class _SessionScreenState extends ConsumerState<SessionScreen> {
     final c = SessionController(store: ref.read(servicesProvider).workouts, orgId: orgId, day: day);
     _c = c;
     c.open();
-    for (final re in day.exercises) {
-      ref.read(recordProvider(re.exercise.id).future).then((r) {
-        if (!c.disposed) c.setRecord(re.exercise.id, r?.weightKg);
-      }).catchError((_) {});
-    }
+    _loadRecords(c);
     return c;
+  }
+
+  /// Récords previos de cada ejercicio; sin red se reintenta cada 20 s mientras la sesión está abierta.
+  Future<void> _loadRecords(SessionController c) async {
+    final training = ref.read(servicesProvider).training;
+    final missing = c.day.exercises.map((e) => e.exercise.id).toSet().where((id) => !c.records.containsKey(id));
+    var offline = false;
+    for (final id in missing.toList()) {
+      try {
+        final h = await training.history(id);
+        if (c.disposed) return;
+        c.setRecord(id, h.record?.weightKg);
+      } on ApiException catch (e) {
+        if (e.offline) offline = true;
+      }
+    }
+    if (offline && !c.disposed) {
+      Timer(const Duration(seconds: 20), () {
+        if (!c.disposed) _loadRecords(c);
+      });
+    }
   }
 
   @override
@@ -190,6 +208,7 @@ class _SessionBody extends StatelessWidget {
       context: context,
       isDismissible: false,
       enableDrag: false,
+      isScrollControlled: true,
       builder: (context) => SummarySheet(summary: summary, dayName: c.day.name),
     );
     if (context.mounted) context.go('/hoy');
@@ -599,7 +618,7 @@ class SummarySheet extends StatelessWidget {
           ),
         );
     return SafeArea(
-      child: Padding(
+      child: SingleChildScrollView(
         key: const Key('summary'),
         padding: const EdgeInsets.fromLTRB(20, 24, 20, 16),
         child: Column(

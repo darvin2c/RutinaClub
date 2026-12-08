@@ -29,6 +29,14 @@ final savedWorkoutProvider = FutureProvider<ActiveWorkout?>((ref) async {
   return saved;
 });
 
+/// Abre la sesión de un día y, al volver, refresca lo guardado y el plan (siguiente día, racha).
+Future<void> openSession(BuildContext context, WidgetRef ref, String dayId) async {
+  await context.push('/entreno/sesion/$dayId');
+  ref
+    ..invalidate(savedWorkoutProvider)
+    ..invalidate(planProvider);
+}
+
 class WorkoutTab extends ConsumerWidget {
   const WorkoutTab({super.key});
 
@@ -93,14 +101,14 @@ class WorkoutTab extends ConsumerWidget {
   }
 }
 
-class _DayCard extends StatelessWidget {
+class _DayCard extends ConsumerWidget {
   const _DayCard({required this.day, required this.next, required this.inProgress});
   final RoutineDay day;
   final bool next;
   final bool inProgress;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final b = context.brand;
     return Panel(
       key: Key('day-${day.id}'),
@@ -142,11 +150,11 @@ class _DayCard extends StatelessWidget {
           const SizedBox(height: 8),
           next || inProgress
               ? FilledButton(
-                  onPressed: () => context.push('/entreno/sesion/${day.id}'),
+                  onPressed: () => openSession(context, ref, day.id),
                   child: Text(inProgress ? 'Continuar' : 'Empezar'),
                 )
               : OutlinedButton(
-                  onPressed: () => context.push('/entreno/sesion/${day.id}'),
+                  onPressed: () => openSession(context, ref, day.id),
                   child: const Text('Empezar este día'),
                 ),
         ],

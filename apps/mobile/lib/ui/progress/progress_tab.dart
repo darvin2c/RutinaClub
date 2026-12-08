@@ -98,8 +98,9 @@ class _WeightCard extends StatelessWidget {
     final last = points.last.kg;
     final diff = last - first;
     final ys = points.map((p) => p.kg);
-    final minY = ys.reduce((a, b) => a < b ? a : b) - 1;
-    final maxY = ys.reduce((a, b) => a > b ? a : b) + 1;
+    final minY = (ys.reduce((a, b) => a < b ? a : b) - 1).floorToDouble();
+    final maxY = (ys.reduce((a, b) => a > b ? a : b) + 1).ceilToDouble();
+    final yStep = ((maxY - minY) / 4).ceilToDouble().clamp(1, 1000).toDouble();
     return Panel(
       key: const Key('weight-card'),
       child: Column(
@@ -126,6 +127,7 @@ class _WeightCard extends StatelessWidget {
                 maxY: maxY,
                 gridData: FlGridData(
                   drawVerticalLine: false,
+                  horizontalInterval: yStep,
                   getDrawingHorizontalLine: (_) => FlLine(color: g.border, strokeWidth: 1),
                 ),
                 borderData: FlBorderData(show: false),
@@ -136,6 +138,7 @@ class _WeightCard extends StatelessWidget {
                     sideTitles: SideTitles(
                       showTitles: true,
                       reservedSize: 36,
+                      interval: yStep,
                       getTitlesWidget: (v, meta) => Text(decimal(v), style: TextStyle(fontSize: 10, color: g.mutedForeground)),
                     ),
                   ),
@@ -466,7 +469,7 @@ class _CheckinScreenState extends ConsumerState<CheckinScreen> {
               children: [
                 Expanded(child: _numField(_weight, 'Peso', 'kg', key: const Key('checkin-weight'))),
                 const SizedBox(width: 12),
-                Expanded(child: _numField(_fat, '% grasa (opcional)', '%')),
+                Expanded(child: _numField(_fat, '% grasa', '%')),
               ],
             ),
             const SizedBox(height: 16),

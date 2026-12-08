@@ -135,7 +135,7 @@ void main() {
               'routineExerciseId': day.exercises.first.id,
               'exerciseId': day.exercises.first.exercise.id,
               'setNumber': 1,
-              'weightKg': null,
+              'weightKg': 99,
               'reps': null,
               'done': false,
               'previous': {'weightKg': 40, 'reps': 8},

@@ -10,6 +10,7 @@ import '../../models/training.dart';
 import '../../state/data.dart';
 import '../../state/session.dart';
 import '../common.dart';
+import '../workout/workout_tab.dart';
 import '../shell.dart';
 
 class TodayScreen extends ConsumerWidget {
@@ -182,12 +183,12 @@ class _WeekStrip extends StatelessWidget {
   }
 }
 
-class _WorkoutCard extends StatelessWidget {
+class _WorkoutCard extends ConsumerWidget {
   const _WorkoutCard({required this.plan});
   final Plan plan;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final b = context.brand;
     final day = plan.nextDay;
     if (plan.routine == null || day == null) {
@@ -245,7 +246,7 @@ class _WorkoutCard extends StatelessWidget {
             FilledButton.icon(
               key: const Key('start-workout'),
               style: FilledButton.styleFrom(backgroundColor: fg, foregroundColor: b.fill),
-              onPressed: () => context.push('/entreno/sesion/${day.id}'),
+              onPressed: () => openSession(context, ref, day.id),
               icon: const Icon(Icons.play_arrow_rounded),
               label: const Text('Empezar entrenamiento'),
             ),

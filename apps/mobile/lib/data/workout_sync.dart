@@ -69,7 +69,7 @@ class ActiveWorkout {
 }
 
 /// Las series de un día: las de la API si vienen, completadas con la rutina, y con peso y
-/// repeticiones prellenados con la vez anterior.
+/// repeticiones prellenados con la vez anterior (la API prellena con el objetivo).
 List<WorkoutSet> buildSets(RoutineDay day, List<WorkoutSet> fromServer, Map<String, PreviousSet> lastLocal) {
   final out = <WorkoutSet>[];
   for (final re in day.exercises) {
@@ -83,8 +83,11 @@ List<WorkoutSet> buildSets(RoutineDay day, List<WorkoutSet> fromServer, Map<Stri
           routineExerciseId: re.id,
           exerciseId: server?.exerciseId ?? re.exercise.id,
           setNumber: n,
-          weightKg: server?.weightKg ?? previous?.weightKg ?? re.targetWeightKg,
-          reps: server?.reps ?? previous?.reps ?? re.repsMax,
+          // Lo hecho manda; si no, la vez anterior; si no hay, el objetivo de la rutina.
+          weightKg: (server?.done ?? false)
+              ? server!.weightKg
+              : previous?.weightKg ?? server?.weightKg ?? re.targetWeightKg,
+          reps: (server?.done ?? false) ? server!.reps : previous?.reps ?? server?.reps ?? re.repsMax,
           done: server?.done ?? false,
           previous: previous,
         ),

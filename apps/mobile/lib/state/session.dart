@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../core/api/api_client.dart';
@@ -40,11 +42,14 @@ const _orgKey = 'session.org';
 class SessionNotifier extends Notifier<SessionState> {
   Services get _s => ref.read(servicesProvider);
 
+  Timer? _reconnect;
+
   @override
   SessionState build() {
     _s.api.onUnauthorized = () {
       if (state.status == SessionStatus.ready) signOut();
     };
+    ref.onDispose(() => _reconnect?.cancel());
     Future.microtask(bootstrap);
     return const SessionState(status: SessionStatus.loading);
   }
@@ -80,6 +85,18 @@ class SessionNotifier extends Notifier<SessionState> {
     final orgId = orgs.any((m) => m.org.id == savedOrg) ? savedOrg : orgs.firstOrNull?.org.id;
     _s.api.orgId = orgId;
     state = SessionState(status: SessionStatus.ready, me: me, activeOrgId: orgId, offline: offline);
+    _reconnect?.cancel();
+    // Sin red: se reintenta solo; al volver, los datos que miran `offline` se recargan.
+    if (offline) _reconnect = Timer(const Duration(seconds: 15), _retryOnline);
+  }
+
+  Future<void> _retryOnline() async {
+    if (state.status != SessionStatus.ready || !state.offline) return;
+    try {
+      await _loadMe();
+    } catch (_) {
+      _reconnect = Timer(const Duration(seconds: 15), _retryOnline);
+    }
   }
 
   Future<void> signIn(String email, String password) async {
@@ -137,5 +154,8 @@ final sessionProvider = NotifierProvider<SessionNotifier, SessionState>(SessionN
 final activeMembershipProvider = Provider<Membership?>((ref) => ref.watch(sessionProvider).active);
 
 final activeOrgIdProvider = Provider<String?>((ref) => ref.watch(activeMembershipProvider)?.org.id);
+
+/// Cambia al perder o recuperar la conexión: los datos lo miran para recargarse.
+final offlineProvider = Provider<bool>((ref) => ref.watch(sessionProvider.select((s) => s.offline)));
 
 final meProvider = Provider<Person?>((ref) => ref.watch(sessionProvider).me?.user);

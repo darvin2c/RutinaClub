@@ -26,10 +26,7 @@ class HomeShell extends ConsumerWidget {
     final index = tabs.indexWhere((t) => location.startsWith(t.path));
     final session = ref.watch(sessionProvider);
     return Scaffold(
-      body: SafeArea(
-        bottom: false,
-        child: session.memberships.isEmpty ? const NoOrgView() : child,
-      ),
+      body: SafeArea(bottom: false, child: session.memberships.isEmpty ? const NoOrgView() : child),
       bottomNavigationBar: session.memberships.isEmpty
           ? null
           : NavigationBar(
@@ -58,52 +55,61 @@ class TopBar extends ConsumerWidget {
       padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
       child: Row(
         children: [
-          Flexible(
-            child: Material(
-              color: g.card,
-              shape: StadiumBorder(side: BorderSide(color: g.border)),
-              clipBehavior: Clip.antiAlias,
-              child: InkWell(
-                key: const Key('org-chip'),
-                onTap: () => showOrgPicker(context, ref),
-                child: Padding(
-                  padding: const EdgeInsets.fromLTRB(6, 6, 12, 6),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      if (active != null) OrgAvatar(org: active.org, size: 36),
-                      const SizedBox(width: 10),
-                      Flexible(
-                        child: Column(
-                          mainAxisSize: MainAxisSize.min,
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              active?.org.name ?? 'Sin organización',
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700),
-                            ),
-                            Muted(
-                              session.memberships.length == 1 ? '1 organización' : '${session.memberships.length} organizaciones',
-                              size: 11,
-                            ),
-                          ],
+          Expanded(
+            child: Align(
+              alignment: Alignment.centerLeft,
+              child: Material(
+                color: g.card,
+                shape: StadiumBorder(side: BorderSide(color: g.border)),
+                clipBehavior: Clip.antiAlias,
+                child: InkWell(
+                  key: const Key('org-chip'),
+                  onTap: () => showOrgPicker(context, ref),
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(6, 6, 12, 6),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        if (active != null) OrgAvatar(org: active.org, size: 36),
+                        const SizedBox(width: 10),
+                        Flexible(
+                          child: Column(
+                            mainAxisSize: MainAxisSize.min,
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                active?.org.name ?? 'Sin organización',
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700),
+                              ),
+                              Muted(
+                                session.memberships.length == 1
+                                    ? '1 organización'
+                                    : '${session.memberships.length} organizaciones',
+                                size: 11,
+                                maxLines: 1,
+                              ),
+                            ],
+                          ),
                         ),
-                      ),
-                      const SizedBox(width: 4),
-                      const Icon(Icons.expand_more_rounded, size: 18),
-                    ],
+                        const SizedBox(width: 4),
+                        const Icon(Icons.expand_more_rounded, size: 18),
+                      ],
+                    ),
                   ),
                 ),
               ),
             ),
           ),
-          const Spacer(),
+          const SizedBox(width: 10),
           if (session.offline)
             Padding(
               padding: const EdgeInsets.only(right: 8),
-              child: Tooltip(message: 'Sin conexión', child: Icon(Icons.cloud_off_rounded, color: g.mutedForeground)),
+              child: Tooltip(
+                message: 'Sin conexión',
+                child: Icon(Icons.cloud_off_rounded, color: g.mutedForeground),
+              ),
             ),
           Material(
             color: g.card,
@@ -161,14 +167,14 @@ class OrgAvatar extends ConsumerWidget {
   }
 
   Widget _initials(BrandColors colors) => ColoredBox(
-        color: colors.fill,
-        child: Center(
-          child: Text(
-            org.initials,
-            style: TextStyle(color: colors.fillForeground, fontWeight: FontWeight.w800, fontSize: size * 0.36),
-          ),
-        ),
-      );
+    color: colors.fill,
+    child: Center(
+      child: Text(
+        org.initials,
+        style: TextStyle(color: colors.fillForeground, fontWeight: FontWeight.w800, fontSize: size * 0.36),
+      ),
+    ),
+  );
 }
 
 Future<void> showOrgPicker(BuildContext context, WidgetRef ref) async {
@@ -189,9 +195,7 @@ Future<void> showOrgPicker(BuildContext context, WidgetRef ref) async {
             ListTile(
               leading: OrgAvatar(org: m.org, size: 40),
               title: Text(m.org.name, style: const TextStyle(fontWeight: FontWeight.w600)),
-              subtitle: Text(
-                [m.org.kind == 'trainer' ? 'Entrenador' : 'Gym', if (m.inactive) 'inactivo'].join(' · '),
-              ),
+              subtitle: Text([m.org.kind == 'trainer' ? 'Entrenador' : 'Gym', if (m.inactive) 'inactivo'].join(' · ')),
               trailing: m.org.id == session.activeOrgId ? const Icon(Icons.check_rounded) : null,
               onTap: () => Navigator.pop(context, m.org.id),
             ),
