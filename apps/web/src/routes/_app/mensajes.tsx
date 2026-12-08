@@ -22,7 +22,7 @@ function InboxPage() {
   const unreadCount = list.filter((t) => t.unread > 0).length
 
   return (
-    <PageShell className="lg:h-svh">
+    <PageShell className={cliente ? "h-svh" : "lg:h-svh"}>
       <PageHeader
         title="Mensajes"
         subtitle={
@@ -79,7 +79,7 @@ function InboxPage() {
                       </span>
                     ) : null}
                     {t.unread > 0 ? (
-                      <span className="rounded-full bg-foreground px-1.5 font-bold text-[11px] text-background">
+                      <span className="rounded-full bg-primary-fill px-1.5 font-bold text-[11px] text-primary-fill-foreground">
                         {t.unread}
                         <span className="sr-only"> sin leer</span>
                       </span>
@@ -114,7 +114,7 @@ function InboxPage() {
                   key={cliente}
                   clientId={cliente}
                   clientName={selected?.client.name ?? "el cliente"}
-                  className="min-h-[60vh] flex-1 lg:min-h-0"
+                  className="min-h-80 flex-1 lg:min-h-0"
                 />
               </>
             ) : (

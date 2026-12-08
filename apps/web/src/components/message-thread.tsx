@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button"
 import { Textarea } from "@/components/ui/textarea"
 import { errorMessage, fileUrl } from "@/lib/api"
 import type { ChatMessage, ThreadRead } from "@/lib/api-types"
-import { formatDateTime, ROLE_LABEL, shortName } from "@/lib/format"
+import { formatTime, ROLE_LABEL, shortName } from "@/lib/format"
 import { liveAvailable, useEventStream } from "@/lib/live"
 import {
   appendMessage,
@@ -115,6 +115,12 @@ export function MessageThread({
     if (el) el.scrollTop = el.scrollHeight
   }, [last?.id, clientId, messages.isSuccess])
 
+  // Una foto que termina de cargar no debe dejar el último mensaje fuera de vista.
+  function stickToBottom() {
+    const el = scrollRef.current
+    if (el && el.scrollHeight - el.scrollTop - el.clientHeight < 400) el.scrollTop = el.scrollHeight
+  }
+
   // Al cargar mensajes anteriores, que no salte: se mantiene la distancia al fondo.
   const keepFromBottom = useRef<number | null>(null)
   useLayoutEffect(() => {
@@ -167,8 +173,9 @@ export function MessageThread({
     )
   }
 
-  const lastMine = [...list].reverse().find((m) => m.author.id === me.user.id)
-  const seenBy = lastMine && !lastMine.id.startsWith("tmp-") ? (lastMine.readBy ?? []) : []
+  // "Visto": bajo el último mensaje del equipo, cuando el cliente ya lo leyó.
+  const lastTeam = [...list].reverse().find((m) => m.author.role !== "client")
+  const seen = !!lastTeam && !lastTeam.id.startsWith("tmp-") && (lastTeam.readBy ?? []).some((p) => p.id === clientId)
 
   return (
     <div className={cn("flex min-h-[320px] flex-col overflow-hidden rounded-xl border bg-card", className)}>
@@ -196,26 +203,35 @@ export function MessageThread({
                 </Button>
               </div>
             ) : null}
-            <ol className="flex flex-col gap-2">
-              {list.map((m) => {
+            <ol className="flex flex-col">
+              {threadRows(list, Date.now()).map((row) => {
+                if (row.kind === "day")
+                  return (
+                    <li key={row.key} className="my-3 flex justify-center first:mt-0">
+                      <span className="rounded-full bg-muted px-3 py-0.5 font-medium text-muted-foreground text-xs">
+                        {row.label}
+                      </span>
+                    </li>
+                  )
+                const { m, first, last } = row
+                const team = m.author.role !== "client"
                 const mine = m.author.id === me.user.id
                 const pending = m.id.startsWith("tmp-")
                 const pics = m.photoUrls ?? []
+                const who = mine ? "Tú" : team ? `${shortName(m.author.name)} · ${ROLE_LABEL[m.author.role]}` : null
                 return (
                   <li
                     key={m.id}
                     className={cn(
-                      "flex max-w-[85%] flex-col gap-0.5",
-                      mine ? "items-end self-end" : "self-start",
+                      "flex max-w-[85%] flex-col gap-1 sm:max-w-[70%]",
+                      team ? "items-end self-end" : "items-start self-start",
+                      first ? "mt-3 first:mt-0" : "mt-0.5",
                       pending && "opacity-60",
                     )}
                   >
-                    <span className="px-1 text-muted-foreground text-xs">
-                      {mine
-                        ? "Tú"
-                        : `${m.author.name}${m.author.role !== "client" ? ` · ${ROLE_LABEL[m.author.role]}` : ""}`}{" "}
-                      · {pending ? "Enviando…" : formatDateTime(m.createdAt)}
-                    </span>
+                    {first && who ? (
+                      <span className="px-1 font-medium text-muted-foreground text-xs">{who}</span>
+                    ) : null}
                     {pics.length ? (
                       <div className={cn("grid gap-1", pics.length > 1 ? "grid-cols-2" : "grid-cols-1")}>
                         {pics.map((src, i) => {
@@ -232,6 +248,7 @@ export function MessageThread({
                                 src={url}
                                 alt={`Foto ${i + 1} de ${mine ? "tu mensaje" : m.author.name}`}
                                 loading="lazy"
+                                onLoad={stickToBottom}
                                 className="aspect-square w-40 max-w-full object-cover sm:w-48"
                               />
                             </a>
@@ -243,16 +260,23 @@ export function MessageThread({
                       <p
                         className={cn(
                           "whitespace-pre-wrap break-words rounded-2xl px-3 py-2 text-sm",
-                          mine ? "rounded-br-md bg-secondary" : "rounded-bl-md border bg-background",
+                          team
+                            ? cn("bg-primary-fill text-primary-fill-foreground", last && "rounded-br-md")
+                            : cn("bg-muted text-foreground", last && "rounded-bl-md"),
                         )}
                       >
                         {m.body}
                       </p>
                     ) : null}
-                    {m.id === lastMine?.id && seenBy.length ? (
-                      <span className="flex items-center gap-1 px-1 text-muted-foreground text-xs">
-                        <CheckCheckIcon className="size-3.5" aria-hidden />
-                        Visto por {seenBy.map((p) => shortName(p.name)).join(", ")}
+                    {last || pending ? (
+                      <span className="px-1 text-muted-foreground text-xs tabular-nums">
+                        {pending ? "Enviando…" : formatTime(m.createdAt)}
+                      </span>
+                    ) : null}
+                    {m.id === lastTeam?.id && seen ? (
+                      <span className="-mt-0.5 flex items-center gap-1 px-1 text-muted-foreground text-xs">
+                        <CheckCheckIcon className="size-3.5 text-primary" aria-hidden />
+                        Visto por {shortName(clientName)}
                       </span>
                     ) : null}
                   </li>
@@ -346,4 +370,48 @@ export function MessageThread({
       </form>
     </div>
   )
+}
+
+const GROUP_MS = 5 * 60_000
+
+type ThreadRow =
+  | { kind: "day"; key: string; label: string }
+  | { kind: "msg"; m: ChatMessage; first: boolean; last: boolean }
+
+const dayKey = (d: Date) => `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`
+
+/** "Hoy", "Ayer" o "Martes, 1 de diciembre" (con el año si no es el actual). */
+export function dayLabel(value: string, now: number): string {
+  const d = new Date(value)
+  const today = new Date(now)
+  const yesterday = new Date(now - 86_400_000)
+  if (dayKey(d) === dayKey(today)) return "Hoy"
+  if (dayKey(d) === dayKey(yesterday)) return "Ayer"
+  const text = d.toLocaleDateString("es-PE", {
+    weekday: "long",
+    day: "numeric",
+    month: "long",
+    ...(d.getFullYear() !== today.getFullYear() ? { year: "numeric" } : {}),
+  })
+  return text.charAt(0).toUpperCase() + text.slice(1)
+}
+
+/** Separadores por día y grupos de mensajes seguidos del mismo autor (menos de 5 min entre uno y otro). */
+export function threadRows(list: ChatMessage[], now: number): ThreadRow[] {
+  const rows: ThreadRow[] = []
+  let prev: ChatMessage | null = null
+  list.forEach((m, i) => {
+    const day = dayKey(new Date(m.createdAt))
+    const newDay = !prev || dayKey(new Date(prev.createdAt)) !== day
+    if (newDay) rows.push({ kind: "day", key: `d-${day}`, label: dayLabel(m.createdAt, now) })
+    const next = list[i + 1]
+    const sameAs = (a: ChatMessage | null | undefined, b: ChatMessage) =>
+      !!a &&
+      a.author.id === b.author.id &&
+      dayKey(new Date(a.createdAt)) === dayKey(new Date(b.createdAt)) &&
+      Math.abs(new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()) < GROUP_MS
+    rows.push({ kind: "msg", m, first: newDay || !sameAs(prev, m), last: !sameAs(next, m) })
+    prev = m
+  })
+  return rows
 }

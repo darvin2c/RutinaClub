@@ -257,11 +257,14 @@ function PasswordPanel() {
 
 type SessionRow = { id: string; token: string; userAgent?: string | null; updatedAt: Date | string }
 
+const SESSIONS_SHOWN = 5
+
 function SessionsPanel() {
   const session = authClient.useSession()
   const queryClient = useQueryClient()
   const navigate = useNavigate()
   const [busy, setBusy] = useState<"others" | "all" | null>(null)
+  const [showAll, setShowAll] = useState(false)
   const sessions = useQuery({
     queryKey: ["sessions"],
     queryFn: async () => {
@@ -309,7 +312,7 @@ function SessionsPanel() {
         <ErrorState error={sessions.error} onRetry={() => sessions.refetch()} />
       ) : (
         <ul className="flex flex-col divide-y">
-          {list.map((s) => {
+          {(showAll ? list : list.slice(0, SESSIONS_SHOWN)).map((s) => {
             const label = deviceLabel(s.userAgent)
             const Icon = /App|Android|iPhone/.test(label) ? SmartphoneIcon : LaptopIcon
             return (
@@ -326,6 +329,13 @@ function SessionsPanel() {
               </li>
             )
           })}
+          {list.length > SESSIONS_SHOWN && !showAll ? (
+            <li className="pt-2">
+              <Button variant="link" size="sm" className="h-auto px-0" onClick={() => setShowAll(true)}>
+                Ver las {list.length} sesiones
+              </Button>
+            </li>
+          ) : null}
         </ul>
       )}
       <div className="flex flex-wrap gap-2">

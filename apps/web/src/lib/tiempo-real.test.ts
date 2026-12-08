@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { pickPhotos } from "@/components/message-thread"
+import { dayLabel, pickPhotos, threadRows } from "@/components/message-thread"
 import type { AppNotification } from "./api-types"
 import { relativeTime } from "./format"
 import { notificationTarget } from "./notifications"
@@ -53,5 +53,44 @@ describe("avisos", () => {
     expect(relativeTime(new Date(now - 3 * 3_600_000).toISOString(), now)).toBe("Hace 3 h")
     expect(relativeTime(new Date(2026, 11, 7, 8, 5).toISOString(), now)).toMatch(/^Ayer, /)
     expect(relativeTime(new Date(2026, 10, 20, 8, 5).toISOString(), now)).toMatch(/20 nov/)
+  })
+})
+
+describe("hilo de mensajes", () => {
+  const now = new Date("2026-12-08T15:00:00").getTime()
+  const msg = (id: string, at: string, author: string, role: "client" | "trainer" = "client") => ({
+    id,
+    author: { id: author, name: author, role },
+    body: id,
+    photoUrls: [],
+    readBy: [],
+    createdAt: new Date(at).toISOString(),
+  })
+
+  it("separa por día y agrupa mensajes seguidos del mismo autor", () => {
+    const rows = threadRows(
+      [
+        msg("a", "2026-12-01T09:00:00", "lucia"),
+        msg("b", "2026-12-07T20:00:00", "lucia"),
+        msg("c", "2026-12-07T20:02:00", "lucia"),
+        msg("d", "2026-12-07T20:03:00", "karla", "trainer"),
+        msg("e", "2026-12-08T08:00:00", "karla", "trainer"),
+        msg("f", "2026-12-08T08:30:00", "karla", "trainer"),
+      ],
+      now,
+    )
+    expect(rows.filter((r) => r.kind === "day").map((r) => (r.kind === "day" ? r.label : ""))).toEqual([
+      "Martes, 1 de diciembre",
+      "Ayer",
+      "Hoy",
+    ])
+    const flags = Object.fromEntries(
+      rows.flatMap((r) => (r.kind === "msg" ? [[r.m.id, `${r.first ? "F" : "-"}${r.last ? "L" : "-"}`]] : [])),
+    )
+    expect(flags).toEqual({ a: "FL", b: "F-", c: "-L", d: "FL", e: "FL", f: "FL" })
+  })
+
+  it("pone el año a los días de otro año", () => {
+    expect(dayLabel("2025-12-31T10:00:00", now)).toMatch(/2025/)
   })
 })
