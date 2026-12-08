@@ -76,6 +76,7 @@ describe("rutinas", () => {
                 mediaUrl: null,
                 source: "",
                 license: "",
+                demo3d: null,
               },
               sets: 4,
               repsMin: 5,

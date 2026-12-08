@@ -250,7 +250,7 @@ export function createHandlers(db: Db, session: MockSession, base = "http://loca
       const x = user()
       if (!x) return err(401, "unauthenticated", "Tu sesión terminó. Vuelve a entrar.")
       const me: Me = {
-        user: personOf(x),
+        user: { ...personOf(x), emailVerified: x.emailVerified ?? true },
         memberships: db.members
           .filter((m) => m.userId === x.id)
           .map((m) => ({
@@ -862,7 +862,7 @@ export function createHandlers(db: Db, session: MockSession, base = "http://loca
           const last = msgs.at(-1)
           return {
             client: { id: m.userId, name: userById(m.userId)?.name ?? "" },
-            lastMessage: last ? { id: last.id, author: last.author, body: last.body, createdAt: last.createdAt } : null,
+            lastMessage: last ? messageOut(last) : null,
             unread: msgs.filter((x) => !x.readBy.includes(c.me.id)).length,
           }
         })

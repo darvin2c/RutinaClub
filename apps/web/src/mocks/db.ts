@@ -46,7 +46,12 @@ export type InvitationRow = {
   expiresAt: string
   invitedBy: string
 }
-export type MessageRow = Message & { orgId: string; clientId: string; readBy: string[]; photoUrls?: string[] }
+export type MessageRow = Omit<Message, "readBy" | "photoUrls"> & {
+  orgId: string
+  clientId: string
+  readBy: string[]
+  photoUrls?: string[]
+}
 export type NotificationRow = AppNotification & { userId: string }
 
 export type Db = {
@@ -120,6 +125,7 @@ function ex(
   return {
     id: idv,
     orgId: null,
+    demo3d: null,
     name,
     primaryMuscle,
     secondaryMuscles: [],
