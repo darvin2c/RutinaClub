@@ -29,6 +29,18 @@ class Grays {
   final Color input;
   final Color track;
 
+  static Grays lerp(Grays a, Grays b, double t) => Grays(
+        canvas: Color.lerp(a.canvas, b.canvas, t)!,
+        card: Color.lerp(a.card, b.card, t)!,
+        foreground: Color.lerp(a.foreground, b.foreground, t)!,
+        secondary: Color.lerp(a.secondary, b.secondary, t)!,
+        muted: Color.lerp(a.muted, b.muted, t)!,
+        mutedForeground: Color.lerp(a.mutedForeground, b.mutedForeground, t)!,
+        border: Color.lerp(a.border, b.border, t)!,
+        input: Color.lerp(a.input, b.input, t)!,
+        track: Color.lerp(a.track, b.track, t)!,
+      );
+
   static const light = Grays(
     canvas: Color(0xfff8f8f8),
     card: Color(0xffffffff),
@@ -111,8 +123,22 @@ class BrandColors extends ThemeExtension<BrandColors> {
   @override
   BrandColors copyWith() => this;
 
+  /// Al cambiar de organización la paleta se interpola: la app cambia de color sin saltos.
   @override
-  BrandColors lerp(BrandColors? other, double t) => t < 0.5 ? this : (other ?? this);
+  BrandColors lerp(BrandColors? other, double t) {
+    if (other == null) return this;
+    Color c(Color a, Color b) => Color.lerp(a, b, t)!;
+    return BrandColors(
+      primary: c(primary, other.primary),
+      fill: c(fill, other.fill),
+      fillForeground: c(fillForeground, other.fillForeground),
+      fillHover: c(fillHover, other.fillHover),
+      soft: c(soft, other.soft),
+      softForeground: c(softForeground, other.softForeground),
+      grays: Grays.lerp(grays, other.grays, t),
+      dark: t < 0.5 ? dark : other.dark,
+    );
+  }
 }
 
 ThemeData buildTheme(Brand brand) {

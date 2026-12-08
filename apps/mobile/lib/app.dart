@@ -1,3 +1,4 @@
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -59,7 +60,20 @@ final routerProvider = Provider<GoRouter>((ref) {
       ),
       GoRoute(path: '/invitacion', builder: (_, s) => InvitationScreen(initial: s.uri.queryParameters['codigo'])),
       GoRoute(path: '/perfil', builder: (_, _) => const ProfileScreen()),
-      GoRoute(path: '/entreno/sesion/:dayId', builder: (_, s) => SessionScreen(dayId: s.pathParameters['dayId']!)),
+      GoRoute(
+        path: '/entreno/sesion/:dayId',
+        // Fundido: la malla de la tarjeta de Hoy vuela (Hero) hasta la cabecera de la sesión.
+        pageBuilder: (_, s) => CustomTransitionPage(
+          key: s.pageKey,
+          transitionDuration: const Duration(milliseconds: 650),
+          reverseTransitionDuration: const Duration(milliseconds: 450),
+          transitionsBuilder: (context, a, _, child) => FadeTransition(
+            opacity: CurvedAnimation(parent: a, curve: const Interval(0.25, 1, curve: Curves.easeOut)),
+            child: child,
+          ),
+          child: SessionScreen(dayId: s.pathParameters['dayId']!),
+        ),
+      ),
       GoRoute(path: '/comer/foto', builder: (_, _) => const PhotoScreen()),
       GoRoute(path: '/progreso/checkin', builder: (_, _) => const CheckinScreen()),
       ShellRoute(
@@ -87,10 +101,21 @@ class EasyGymApp extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final brand = ref.watch(brandProvider);
+    // Barra de estado transparente: el halo y la malla de la marca suben hasta arriba.
+    SystemChrome.setSystemUIOverlayStyle(
+      SystemUiOverlayStyle(
+        statusBarColor: Colors.transparent,
+        statusBarIconBrightness: brand.dark ? Brightness.light : Brightness.dark,
+        statusBarBrightness: brand.dark ? Brightness.dark : Brightness.light,
+      ),
+    );
     return MaterialApp.router(
       title: 'easyGym',
       debugShowCheckedModeBanner: false,
       theme: buildTheme(brand),
+      // El cambio de organización recorre la paleta completa (claro ↔ oscuro incluido).
+      themeAnimationDuration: const Duration(milliseconds: 650),
+      themeAnimationCurve: Curves.easeInOutCubic,
       locale: const Locale('es', 'PE'),
       supportedLocales: const [Locale('es', 'PE'), Locale('es')],
       localizationsDelegates: GlobalMaterialLocalizations.delegates,

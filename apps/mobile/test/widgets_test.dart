@@ -35,11 +35,12 @@ void main() {
 
   group('Hoy', () {
     testWidgets('saludo, racha, entrenamiento del día, calorías y check-in', (tester) async {
+      final semantics = tester.ensureSemantics();
       final api = demoApi();
       await pumpApp(tester, api);
       final plan = Plan.fromJson(asJson(fixture('plan')));
       expect(find.text('Hola, Lucía'), findsOneWidget);
-      expect(find.text('${plan.streakDays} días'), findsOneWidget);
+      expect(find.bySemanticsLabel('${plan.streakDays} días'), findsOneWidget, reason: 'la racha rueda como odómetro');
       expect(find.text('Gym Titan'), findsOneWidget);
       expect(find.text(plan.nextDay!.name), findsWidgets);
       expect(find.text('Empezar entrenamiento'), findsOneWidget);
@@ -50,6 +51,7 @@ void main() {
       expect(find.text('Check-in semanal'), findsOneWidget);
       // Todo pedido lleva la organización activa.
       expect(api.calls('GET', '/api/me/plan').first.headers['X-Org-Id'], isNotNull);
+      semantics.dispose();
     });
 
     testWidgets('cambiar de organización cambia la marca y el modo oscuro', (tester) async {
@@ -136,7 +138,8 @@ void main() {
 
       // Subo el peso y marco la serie: empieza el descanso y se envía.
       await tester.enterText(find.descendant(of: find.byKey(Key('kg-${re.id}-1')), matching: find.byType(TextField)), '47.5');
-      await tester.tap(find.byKey(Key('done-${re.id}-1')));
+      // Se completa manteniendo el ✓.
+      await hold(tester, find.byKey(Key('done-${re.id}-1')));
       await settle(tester);
       expect(find.byKey(const Key('rest-bar')), findsOneWidget);
       expect(find.text('Descanso'), findsOneWidget);
@@ -152,12 +155,13 @@ void main() {
       });
       await tester.pump(Duration(seconds: re.restSeconds + 1));
       await tester.pump(const Duration(milliseconds: 500));
+      await settle(tester, 6);
       expect(find.byKey(const Key('rest-bar')), findsNothing);
       expect(vibrations, isNotEmpty);
 
       // Sin red a mitad: se guarda local y avisa.
       api.offline = true;
-      await tester.tap(find.byKey(Key('done-${re.id}-2')));
+      await hold(tester, find.byKey(Key('done-${re.id}-2')));
       await settle(tester);
       expect(find.byKey(const Key('offline-notice')), findsOneWidget);
       await tester.tap(find.byKey(const Key('skip-rest')));

@@ -1,3 +1,6 @@
+import 'dart:ui' show ImageFilter;
+
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -7,6 +10,8 @@ import '../models/org.dart';
 import '../state/services.dart';
 import '../state/session.dart';
 import 'common.dart';
+import 'fx/brand_fx.dart';
+import 'fx/motion.dart';
 
 const tabs = [
   (path: '/hoy', label: 'Hoy', icon: Icons.home_outlined, selected: Icons.home_rounded),
@@ -21,22 +26,146 @@ class HomeShell extends ConsumerWidget {
   final String location;
   final Widget child;
 
+  /// Pestañas ya rediseñadas: el contenido corre por detrás de la barra flotante.
+  static const _behindBar = ['/hoy'];
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final index = tabs.indexWhere((t) => location.startsWith(t.path));
     final session = ref.watch(sessionProvider);
+    final noOrg = session.memberships.isEmpty;
+    final behind = _behindBar.any(location.startsWith);
     return Scaffold(
-      body: SafeArea(bottom: false, child: session.memberships.isEmpty ? const NoOrgView() : child),
-      bottomNavigationBar: session.memberships.isEmpty
+      extendBody: behind,
+      // Las pestañas rediseñadas pintan su fondo también detrás de la barra de estado.
+      body: SafeArea(top: !behind || noOrg, bottom: false, child: noOrg ? const NoOrgView() : child),
+      bottomNavigationBar: noOrg
           ? null
-          : NavigationBar(
-              selectedIndex: index < 0 ? 0 : index,
-              onDestinationSelected: (i) => context.go(tabs[i].path),
-              destinations: [
-                for (final t in tabs)
-                  NavigationDestination(icon: Icon(t.icon), selectedIcon: Icon(t.selected), label: t.label),
-              ],
+          : GlassNavBar(index: index < 0 ? 0 : index, onSelect: (i) => context.go(tabs[i].path)),
+    );
+  }
+}
+
+/// Barra inferior flotante de vidrio: desenfoca lo que pasa por detrás y su indicador se
+/// desliza con resorte entre pestañas.
+class GlassNavBar extends StatelessWidget {
+  const GlassNavBar({super.key, required this.index, required this.onSelect});
+  final int index;
+  final ValueChanged<int> onSelect;
+
+  @override
+  Widget build(BuildContext context) {
+    final b = context.brand;
+    final g = b.grays;
+    final bottom = MediaQuery.paddingOf(context).bottom;
+    return Padding(
+      padding: EdgeInsets.fromLTRB(14, 0, 14, 10 + bottom),
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(30),
+          boxShadow: [
+            BoxShadow(color: Colors.black.withValues(alpha: b.dark ? 0.5 : 0.10), blurRadius: 30, offset: const Offset(0, 12)),
+          ],
+        ),
+        child: ClipRRect(
+          borderRadius: BorderRadius.circular(30),
+          child: BackdropFilter(
+            filter: ImageFilter.blur(sigmaX: 22, sigmaY: 22),
+            child: Container(
+              height: 70,
+              decoration: BoxDecoration(
+                color: g.card.withValues(alpha: b.dark ? 0.62 : 0.74),
+                borderRadius: BorderRadius.circular(30),
+                border: Border.all(color: (b.dark ? Colors.white : Colors.black).withValues(alpha: 0.07)),
+              ),
+              child: LayoutBuilder(
+                builder: (context, box) {
+                  final w = box.maxWidth / tabs.length;
+                  return Stack(
+                    children: [
+                      AnimatedPositioned(
+                        duration: Motion.reduced(context) ? Duration.zero : const Duration(milliseconds: 620),
+                        curve: Motion.bouncyCurve,
+                        left: index * w + 6,
+                        width: w - 12,
+                        top: 7,
+                        bottom: 7,
+                        child: DecoratedBox(
+                          decoration: BoxDecoration(
+                            gradient: b.heroGradient,
+                            borderRadius: BorderRadius.circular(23),
+                            boxShadow: [BoxShadow(color: b.glow, blurRadius: 16, offset: const Offset(0, 6))],
+                          ),
+                        ),
+                      ),
+                      Row(
+                        children: [
+                          for (var i = 0; i < tabs.length; i++)
+                            Expanded(
+                              child: _NavItem(
+                                label: tabs[i].label,
+                                icon: i == index ? tabs[i].selected : tabs[i].icon,
+                                selected: i == index,
+                                onTap: () {
+                                  if (i != index) HapticFeedback.selectionClick();
+                                  onSelect(i);
+                                },
+                              ),
+                            ),
+                        ],
+                      ),
+                    ],
+                  );
+                },
+              ),
             ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _NavItem extends StatelessWidget {
+  const _NavItem({required this.label, required this.icon, required this.selected, required this.onTap});
+  final String label;
+  final IconData icon;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final b = context.brand;
+    final color = selected ? b.fillForeground : b.grays.mutedForeground;
+    return Semantics(
+      button: true,
+      selected: selected,
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: onTap,
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            AnimatedScale(
+              scale: selected ? 1.12 : 1,
+              duration: const Duration(milliseconds: 500),
+              curve: Motion.bouncyCurve,
+              child: Icon(icon, size: 23, color: color),
+            ),
+            const SizedBox(height: 3),
+            AnimatedDefaultTextStyle(
+              duration: const Duration(milliseconds: 250),
+              style: TextStyle(
+                fontFamily: 'Manrope',
+                fontSize: 11,
+                fontWeight: selected ? FontWeight.w800 : FontWeight.w600,
+                color: color,
+              ),
+              child: Text(label, maxLines: 1),
+            ),
+          ],
+        ),
+      ),
     );
   }
 }
@@ -59,8 +188,8 @@ class TopBar extends ConsumerWidget {
             child: Align(
               alignment: Alignment.centerLeft,
               child: Material(
-                color: g.card,
-                shape: StadiumBorder(side: BorderSide(color: g.border)),
+                color: g.card.withValues(alpha: context.brand.dark ? 0.55 : 0.8),
+                shape: StadiumBorder(side: BorderSide(color: (context.brand.dark ? Colors.white : Colors.black).withValues(alpha: 0.07))),
                 clipBehavior: Clip.antiAlias,
                 child: InkWell(
                   key: const Key('org-chip'),
@@ -112,8 +241,8 @@ class TopBar extends ConsumerWidget {
               ),
             ),
           Material(
-            color: g.card,
-            shape: CircleBorder(side: BorderSide(color: g.border)),
+            color: g.card.withValues(alpha: context.brand.dark ? 0.55 : 0.8),
+            shape: CircleBorder(side: BorderSide(color: (context.brand.dark ? Colors.white : Colors.black).withValues(alpha: 0.07))),
             child: InkWell(
               key: const Key('profile-button'),
               customBorder: const CircleBorder(),

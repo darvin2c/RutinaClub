@@ -76,18 +76,21 @@ class Muted extends StatelessWidget {
 
 /// Carga, error con "Reintentar", o el contenido.
 class AsyncBody<T> extends StatelessWidget {
-  const AsyncBody({super.key, required this.value, required this.builder, this.onRetry});
+  const AsyncBody({super.key, required this.value, required this.builder, this.onRetry, this.loading});
 
   final AsyncValue<T> value;
   final Widget Function(T data) builder;
   final VoidCallback? onRetry;
+
+  /// Esqueleto con la forma real del contenido mientras carga.
+  final Widget? loading;
 
   @override
   Widget build(BuildContext context) {
     final v = value;
     if (v.hasValue) return builder(v.requireValue);
     if (v.hasError) return ErrorBox(error: v.error!, onRetry: onRetry);
-    return const Padding(padding: EdgeInsets.all(32), child: Center(child: CircularProgressIndicator()));
+    return loading ?? const Padding(padding: EdgeInsets.all(32), child: Center(child: CircularProgressIndicator()));
   }
 }
 

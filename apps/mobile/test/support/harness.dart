@@ -56,3 +56,13 @@ Future<void> scrollTo(WidgetTester tester, Finder finder, Key list) async {
   );
   await settle(tester, 4);
 }
+
+/// Mantiene presionado [finder] (el ✓ de una serie se completa así).
+Future<void> hold(WidgetTester tester, Finder finder, {Duration duration = const Duration(milliseconds: 700)}) async {
+  final g = await tester.startGesture(tester.getCenter(finder));
+  for (var t = Duration.zero; t < duration; t += const Duration(milliseconds: 50)) {
+    await tester.pump(const Duration(milliseconds: 50));
+  }
+  await g.up();
+  await tester.pump();
+}

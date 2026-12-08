@@ -56,6 +56,16 @@ Future<void> scrollTo(WidgetTester tester, Finder finder, Key list) async {
   await tester.pump(const Duration(milliseconds: 300));
 }
 
+/// Mantiene presionado [finder] (el ✓ de una serie se completa así).
+Future<void> hold(WidgetTester tester, Finder finder, {Duration duration = const Duration(milliseconds: 700)}) async {
+  final g = await tester.startGesture(tester.getCenter(finder));
+  for (var t = Duration.zero; t < duration; t += const Duration(milliseconds: 50)) {
+    await tester.pump(const Duration(milliseconds: 50));
+  }
+  await g.up();
+  await tester.pump();
+}
+
 void main() {
   IntegrationTestWidgetsFlutterBinding.ensureInitialized();
 
@@ -90,7 +100,7 @@ void main() {
     await waitFor(tester, find.byKey(const Key('session-list')));
     final done = find.byWidgetPredicate((w) => w.key is ValueKey<String> && (w.key! as ValueKey<String>).value.startsWith('done-'));
     await waitFor(tester, done);
-    await tester.tap(done.first);
+    await hold(tester, done.first);
     await waitFor(tester, find.byKey(const Key('rest-bar')));
     await tester.tap(find.byKey(const Key('skip-rest')));
     await tester.pump(const Duration(seconds: 1));

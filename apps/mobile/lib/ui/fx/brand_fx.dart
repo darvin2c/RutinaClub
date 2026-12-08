@@ -1,0 +1,181 @@
+import 'dart:math' as math;
+import 'dart:ui' show PointMode;
+
+import 'package:material_ui/material_ui.dart';
+
+import '../../core/theme/app_theme.dart';
+
+/// Tonos derivados de la marca: degradados ricos en vez de planos.
+extension BrandFx on BrandColors {
+  Color _shift(double hue, {double light = 0, double sat = 0}) {
+    final h = HSLColor.fromColor(fill);
+    return h
+        .withHue((h.hue + hue) % 360)
+        .withLightness((h.lightness + light).clamp(0.04, 0.96))
+        .withSaturation((h.saturation + sat).clamp(0.0, 1.0))
+        .toColor();
+  }
+
+  /// Tono vecino más claro (arriba a la izquierda de los degradados).
+  Color get lightTone => _shift(-16, light: 0.10, sat: 0.05);
+
+  /// Tono vecino más profundo (abajo a la derecha).
+  Color get deepTone => _shift(24, light: -0.16, sat: 0.02);
+
+  /// Un acento complementario sutil para la malla.
+  Color get accentTone => _shift(48, light: 0.04, sat: 0.08);
+
+  LinearGradient get heroGradient => LinearGradient(
+        begin: Alignment.topLeft,
+        end: Alignment.bottomRight,
+        colors: [lightTone, fill, deepTone],
+        stops: const [0, 0.55, 1],
+      );
+
+  /// Colores del anillo: de claro a la marca y un poco más allá.
+  List<Color> get ringColors => [_shift(-28, light: 0.12), fill, _shift(18, light: -0.04)];
+
+  /// Sombra de color: la marca, no gris.
+  Color get glow => fill.withValues(alpha: dark ? 0.45 : 0.32);
+
+  /// Sombra de superficies en claro; en oscuro casi no se ven sombras, se usa borde con luz.
+  List<BoxShadow> get softShadow => dark
+      ? const []
+      : [
+          BoxShadow(color: fill.withValues(alpha: 0.07), blurRadius: 30, offset: const Offset(0, 14)),
+          const BoxShadow(color: Color(0x0a000000), blurRadius: 6, offset: Offset(0, 2)),
+        ];
+}
+
+/// Fondo del lienzo: un halo de la marca arriba que se desplaza con el scroll.
+class BrandBackdrop extends StatelessWidget {
+  const BrandBackdrop({super.key, this.scroll, required this.child});
+
+  final ScrollController? scroll;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final b = BrandColors.read(context);
+    final halo = CustomPaint(
+      painter: _HaloPainter(b.fill, b.accentTone, b.dark),
+      size: Size.infinite,
+    );
+    return Stack(
+      children: [
+        Positioned.fill(child: ColoredBox(color: b.grays.canvas)),
+        Positioned(
+          left: 0,
+          right: 0,
+          top: 0,
+          height: 520,
+          child: scroll == null
+              ? halo
+              : AnimatedBuilder(
+                  animation: scroll!,
+                  builder: (context, child) {
+                    final o = scroll!.hasClients ? scroll!.offset : 0.0;
+                    return Transform.translate(offset: Offset(0, -o * 0.45), child: child);
+                  },
+                  child: halo,
+                ),
+        ),
+        Positioned.fill(child: child),
+      ],
+    );
+  }
+}
+
+class _HaloPainter extends CustomPainter {
+  _HaloPainter(this.color, this.accent, this.dark);
+  final Color color;
+  final Color accent;
+  final bool dark;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final a = dark ? 0.34 : 0.20;
+    void blob(Offset c, double r, Color col, double alpha) {
+      canvas.drawCircle(
+        c,
+        r,
+        Paint()
+          ..shader = RadialGradient(colors: [col.withValues(alpha: alpha), col.withValues(alpha: 0)])
+              .createShader(Rect.fromCircle(center: c, radius: r)),
+      );
+    }
+
+    blob(Offset(size.width * 0.15, -40), size.width * 0.95, color, a);
+    blob(Offset(size.width * 0.95, 60), size.width * 0.7, accent, a * 0.7);
+  }
+
+  @override
+  bool shouldRepaint(_HaloPainter old) => old.color != color || old.dark != dark;
+}
+
+/// Grano sutil sobre degradados (puntos fijos, sin imágenes).
+class GrainPainter extends CustomPainter {
+  GrainPainter({this.opacity = 0.07});
+  final double opacity;
+
+  static final List<Offset> _unit = () {
+    final r = math.Random(7);
+    return List.generate(2200, (_) => Offset(r.nextDouble(), r.nextDouble()));
+  }();
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final light = Paint()
+      ..color = Colors.white.withValues(alpha: opacity)
+      ..strokeWidth = 1.1
+      ..strokeCap = StrokeCap.round;
+    final darkP = Paint()
+      ..color = Colors.black.withValues(alpha: opacity)
+      ..strokeWidth = 1.1
+      ..strokeCap = StrokeCap.round;
+    final n = (_unit.length * (size.width * size.height / (360 * 300))).clamp(200, _unit.length).toInt();
+    final a = <Offset>[];
+    final d = <Offset>[];
+    for (var i = 0; i < n; i++) {
+      final p = Offset(_unit[i].dx * size.width, _unit[i].dy * size.height);
+      (i.isEven ? a : d).add(p);
+    }
+    canvas.drawPoints(PointMode.points, a, light);
+    canvas.drawPoints(PointMode.points, d, darkP);
+  }
+
+  @override
+  bool shouldRepaint(GrainPainter old) => old.opacity != opacity;
+}
+
+/// Superficie de la app: tarjeta con sombra de color en claro y borde con luz en oscuro.
+class Surface extends StatelessWidget {
+  const Surface({super.key, required this.child, this.padding = const EdgeInsets.all(18), this.radius = 28, this.color});
+
+  final Widget child;
+  final EdgeInsets padding;
+  final double radius;
+  final Color? color;
+
+  @override
+  Widget build(BuildContext context) {
+    final b = BrandColors.read(context);
+    final g = b.grays;
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: color ?? g.card,
+        borderRadius: BorderRadius.circular(radius),
+        boxShadow: b.softShadow,
+        border: Border.all(color: b.dark ? Colors.white.withValues(alpha: 0.06) : g.border.withValues(alpha: 0.6)),
+        gradient: b.dark
+            ? LinearGradient(
+                begin: Alignment.topCenter,
+                end: Alignment.bottomCenter,
+                colors: [Color.lerp(g.card, Colors.white, 0.035)!, g.card],
+              )
+            : null,
+      ),
+      child: Padding(padding: padding, child: child),
+    );
+  }
+}
