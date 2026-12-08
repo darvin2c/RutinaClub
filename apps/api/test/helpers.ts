@@ -2,6 +2,7 @@ import { createDb, type DbHandle, orgs } from "@easygym/db"
 import { seedCatalog } from "@easygym/db/seed"
 import type { Org } from "@easygym/shared/api-types"
 import { eq } from "drizzle-orm"
+import postgres from "postgres"
 import sharp from "sharp"
 import { SimulatedClassifier, SimulatedWriter } from "../src/ai/simulated"
 import { createApp } from "../src/app"
@@ -13,8 +14,42 @@ import { MemoryStorage } from "../src/storage"
 
 export type TestEnv = Awaited<ReturnType<typeof createTestEnv>>
 
+const openEnvs: { close: () => Promise<void> }[] = []
+
+/** Cierra las bases de las pruebas (lo llama `test/setup.ts` al terminar cada archivo). */
+export async function closeTestEnvs() {
+  await Promise.all(openEnvs.splice(0).map((e) => e.close()))
+}
+
+/**
+ * Base de pruebas: PGlite en memoria o, si hay `TEST_DATABASE_URL`, una base Postgres nueva
+ * (se crea con nombre único y se borra al terminar).
+ */
+async function testDb(): Promise<{ handle: DbHandle; close: () => Promise<void> }> {
+  const adminUrl = process.env.TEST_DATABASE_URL
+  if (!adminUrl) {
+    const handle = createDb({ memory: true })
+    return { handle, close: () => handle.close() }
+  }
+  const name = `easygym_t_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 8)}`
+  const admin = postgres(adminUrl, { max: 1, onnotice: () => {} })
+  await admin.unsafe(`create database ${name}`)
+  const url = new URL(adminUrl)
+  url.pathname = `/${name}`
+  const handle = createDb({ url: url.toString() })
+  return {
+    handle,
+    close: async () => {
+      await handle.close()
+      await admin.unsafe(`drop database if exists ${name} with (force)`)
+      await admin.end()
+    },
+  }
+}
+
 export async function createTestEnv(options: { production?: boolean } = {}) {
-  const handle: DbHandle = createDb({ memory: true })
+  const { handle, close } = await testDb()
+  openEnvs.push({ close })
   await handle.migrate()
   await seedCatalog(handle.db, { fixturesOnly: true })
   const config: Config = {
