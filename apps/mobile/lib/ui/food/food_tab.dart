@@ -124,7 +124,7 @@ class _FoodTabState extends ConsumerState<FoodTab> {
                           child: ScreenTitle(
                             eyebrow: DateFormat("EEEE d 'de' MMMM", 'es_PE').format(now),
                             title: 'Comer',
-                            subtitle: diet?.name,
+                            subtitle: diet == null ? null : dietSubtitle(diet),
                           ),
                         ),
                         const SizedBox(height: 18),
@@ -826,9 +826,8 @@ class _SearchHint extends StatelessWidget {
             runSpacing: 8,
             children: [
               for (final (i, s) in _suggestions.indexed)
-                Entrance(
+                PopIn(
                   index: i + 1,
-                  dy: 10,
                   child: Pill(label: s, selected: false, onTap: () => onSuggest(s.toLowerCase())),
                 ),
             ],

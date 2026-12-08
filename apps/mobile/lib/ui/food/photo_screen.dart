@@ -38,6 +38,16 @@ final pickImageProvider = Provider<PickImage>(
 const _night = Color(0xff0b0b10);
 const _white = Colors.white;
 
+/// Noche teñida con la marca (de arriba abajo).
+List<Color> _pageColors(BrandColors b) => [Color.lerp(_night, b.deepTone, 0.6)!, Color.lerp(_night, b.fill, 0.12)!, _night];
+
+/// El color del fondo de la pantalla a la altura [t] (0 arriba, 1 abajo).
+Color _pageColor(BrandColors b, double t) {
+  final c = _pageColors(b);
+  final x = t.clamp(0.0, 1.0);
+  return x <= 0.45 ? Color.lerp(c[0], c[1], x / 0.45)! : Color.lerp(c[1], c[2], (x - 0.45) / 0.55)!;
+}
+
 enum _Stage { pick, analyzing, result, confirming, done }
 
 /// Foto del plato: un momento de foco, oscuro como una cámara. Visor → escaneo con barrido de
@@ -196,7 +206,7 @@ class _PhotoScreenState extends ConsumerState<PhotoScreen> {
                   gradient: LinearGradient(
                     begin: Alignment.topCenter,
                     end: Alignment.bottomCenter,
-                    colors: [Color.lerp(_night, b.deepTone, 0.6)!, Color.lerp(_night, b.fill, 0.12)!, _night],
+                    colors: _pageColors(b),
                     stops: const [0, 0.45, 1],
                   ),
                 ),
@@ -244,6 +254,12 @@ class _PhotoScreenState extends ConsumerState<PhotoScreen> {
     );
   }
 
+  double get _photoRatio {
+    final size = _imageSize;
+    final r = size == null || size.height == 0 ? 4 / 3 : size.width / size.height;
+    return r.clamp(0.75, 1.6);
+  }
+
   Widget _resultView() {
     final a = _analysis!;
     final g = context.grays;
@@ -255,12 +271,12 @@ class _PhotoScreenState extends ConsumerState<PhotoScreen> {
     final busy = _stage == _Stage.confirming;
     final bottom = MediaQuery.paddingOf(context).bottom;
     if (!a.hasFood) {
-      return ListView(
+      return _PhotoScroll(
         key: const ValueKey('nofood'),
-        padding: EdgeInsets.fromLTRB(16, 8, 16, 24 + bottom),
+        photo: (_) => _PhotoWithBoxes(image: _image!, size: _imageSize, components: const []),
+        ratio: _photoRatio,
+        bottom: 24 + bottom,
         children: [
-          _PhotoWithBoxes(image: _image!, size: _imageSize, components: const []),
-          const SizedBox(height: 18),
           _ResultSheet(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -269,19 +285,23 @@ class _PhotoScreenState extends ConsumerState<PhotoScreen> {
                 const SizedBox(height: 6),
                 const Muted('Prueba otra vez con el plato completo a la vista, desde arriba y con buena luz.', size: 14),
                 const SizedBox(height: 18),
-                BrandButton(icon: Icons.photo_camera_rounded, label: 'Tomar otra foto', onTap: () => setState(() => _stage = _Stage.pick)),
+                BrandButton(
+                  icon: Icons.photo_camera_rounded,
+                  label: 'Tomar otra foto',
+                  onTap: () => setState(() => _stage = _Stage.pick),
+                ),
               ],
             ),
           ),
         ],
       );
     }
-    return ListView(
+    return _PhotoScroll(
       key: const Key('photo-result'),
-      padding: EdgeInsets.fromLTRB(16, 8, 16, 24 + bottom),
+      photo: (labels) => _PhotoWithBoxes(image: _image!, size: _imageSize, components: a.components, labels: labels),
+      ratio: _photoRatio,
+      bottom: 24 + bottom,
       children: [
-        _PhotoWithBoxes(image: _image!, size: _imageSize, components: a.components),
-        const SizedBox(height: 14),
         _ResultSheet(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -289,7 +309,11 @@ class _PhotoScreenState extends ConsumerState<PhotoScreen> {
               if (a.simulated)
                 const Padding(
                   padding: EdgeInsets.only(bottom: 12),
-                  child: Notice(key: Key('demo-mode'), icon: Icons.science_outlined, text: 'Modo demostración: el resultado es de prueba.'),
+                  child: Notice(
+                    key: Key('demo-mode'),
+                    icon: Icons.science_outlined,
+                    text: 'Modo demostración: el resultado es de prueba.',
+                  ),
                 ),
               Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -303,7 +327,10 @@ class _PhotoScreenState extends ConsumerState<PhotoScreen> {
                       ),
                     ),
                   ),
-                  if (choice != null && choice.confidence < 1) ...[const SizedBox(width: 10), _Confidence(value: choice.confidence)],
+                  if (choice != null && choice.confidence < 1) ...[
+                    const SizedBox(width: 10),
+                    _Confidence(value: choice.confidence),
+                  ],
                 ],
               ),
               const SizedBox(height: 18),
@@ -383,7 +410,10 @@ class _PhotoScreenState extends ConsumerState<PhotoScreen> {
                                 flex: 3,
                                 child: Column(
                                   children: [
-                                    RollingNumber('${decimal(m.$2)} g', style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800)),
+                                    RollingNumber(
+                                      '${decimal(m.$2)} g',
+                                      style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800),
+                                    ),
                                     const SizedBox(height: 2),
                                     Muted(m.$1, size: 11),
                                   ],
@@ -419,11 +449,13 @@ class _PhotoScreenState extends ConsumerState<PhotoScreen> {
     );
   }
 
-  static TextStyle _label(Grays g) => TextStyle(fontSize: 11, fontWeight: FontWeight.w800, letterSpacing: 1.2, color: g.mutedForeground);
+  static TextStyle _label(Grays g) =>
+      TextStyle(fontSize: 11, fontWeight: FontWeight.w800, letterSpacing: 1.2, color: g.mutedForeground);
 }
 
 class _TopBar extends StatelessWidget {
   const _TopBar({required this.onClose});
+  static const height = 56.0;
   final VoidCallback onClose;
 
   @override
@@ -783,7 +815,12 @@ class _ScanViewState extends State<_ScanView> with SingleTickerProviderStateMixi
   late final _sweep = AnimationController(vsync: this, duration: const Duration(milliseconds: 1700));
   Timer? _msgTimer;
   int _msg = 0;
-  static const _messages = ['Mirando tu plato…', 'Buscando los ingredientes…', 'Midiendo la porción…', 'Consultando la tabla peruana…'];
+  static const _messages = [
+    'Mirando tu plato…',
+    'Buscando los ingredientes…',
+    'Midiendo la porción…',
+    'Consultando la tabla peruana…',
+  ];
 
   @override
   void initState() {
@@ -813,7 +850,9 @@ class _ScanViewState extends State<_ScanView> with SingleTickerProviderStateMixi
   @override
   Widget build(BuildContext context) {
     final b = context.brand;
-    final ratio = widget.size == null || widget.size!.height == 0 ? 3 / 4 : (widget.size!.width / widget.size!.height).clamp(0.6, 1.6);
+    final ratio = widget.size == null || widget.size!.height == 0
+        ? 3 / 4
+        : (widget.size!.width / widget.size!.height).clamp(0.6, 1.6);
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
       child: Column(
@@ -833,7 +872,10 @@ class _ScanViewState extends State<_ScanView> with SingleTickerProviderStateMixi
                     AnimatedBuilder(
                       animation: _sweep,
                       builder: (context, _) => CustomPaint(
-                        painter: _ScanPainter(t: Curves.easeInOut.transform(_sweep.value), color: Color.lerp(b.lightTone, _white, 0.35)!),
+                        painter: _ScanPainter(
+                          t: Curves.easeInOut.transform(_sweep.value),
+                          color: Color.lerp(b.lightTone, _white, 0.35)!,
+                        ),
                       ),
                     ),
                     CustomPaint(painter: _CornersPainter(color: _white, inset: 14, radius: 18, length: 26, stroke: 3.5)),
@@ -973,8 +1015,11 @@ class _Confidence extends StatelessWidget {
 /// La foto con las cajas de lo detectado (coordenadas 0..1): cada caja se dibuja con su trazo,
 /// una tras otra, y su etiqueta aparece al cerrarse.
 class _PhotoWithBoxes extends StatefulWidget {
-  const _PhotoWithBoxes({required this.image, required this.size, required this.components});
+  const _PhotoWithBoxes({required this.image, required this.size, required this.components, this.labels = 1});
   final UploadImage image;
+
+  /// Cuánto se ven las etiquetas (0..1): con la foto achicada se apagan para no amontonarse.
+  final double labels;
   final Size? size;
   final List<DetectedComponent> components;
 
@@ -1022,8 +1067,19 @@ class _PhotoWithBoxesState extends State<_PhotoWithBoxes> with SingleTickerProvi
           builder: (context, box) {
             final w = box.maxWidth;
             final h = box.maxHeight;
-            final rects = [for (final c in boxes) Rect.fromLTRB(c.box!.left * w, c.box!.top * h, c.box!.right * w, c.box!.bottom * h)];
-            final labels = _placeLabels(boxes, rects, Size(w, h), DefaultTextStyle.of(context).style.merge(_labelStyle), MediaQuery.textScalerOf(context));
+            // Cada caja recortada al borde de la foto (la IA a veces la pasa del borde).
+            final bounds = Rect.fromLTWH(2, 2, w - 4, h - 4);
+            final rects = [
+              for (final c in boxes)
+                Rect.fromLTRB(c.box!.left * w, c.box!.top * h, c.box!.right * w, c.box!.bottom * h).intersect(bounds),
+            ];
+            final labels = _placeLabels(
+              boxes,
+              rects,
+              Size(w, h),
+              DefaultTextStyle.of(context).style.merge(_labelStyle),
+              MediaQuery.textScalerOf(context),
+            );
             return AnimatedBuilder(
               animation: _draw,
               builder: (context, _) => Stack(
@@ -1041,15 +1097,16 @@ class _PhotoWithBoxesState extends State<_PhotoWithBoxes> with SingleTickerProvi
                     ),
                   // Las etiquetas van encima de todas las cajas y nunca se tapan entre sí.
                   for (var i = 0; i < n; i++)
-                    Positioned(
-                      left: labels[i].left,
-                      top: labels[i].top,
-                      width: labels[i].width,
-                      child: _BoxLabel(
-                        text: _labelText(boxes[i]),
-                        t: Curves.easeOutBack.transform(((progress(i) - 0.8) / 0.2).clamp(0.0, 1.0)),
+                    if (widget.labels > 0)
+                      Positioned(
+                        left: labels[i].left,
+                        top: labels[i].top,
+                        width: labels[i].width,
+                        child: _BoxLabel(
+                          text: _labelText(boxes[i]),
+                          t: Curves.easeOutBack.transform(((progress(i) - 0.8) / 0.2).clamp(0.0, 1.0)) * widget.labels,
+                        ),
                       ),
-                    ),
                 ],
               ),
             );
@@ -1074,12 +1131,12 @@ class _PhotoWithBoxesState extends State<_PhotoWithBoxes> with SingleTickerProvi
         maxLines: 1,
       )..layout();
       final lw = math.min(tp.width + 18, size.width - 12);
-      const lh = 24.0;
+      final lh = tp.height + 8;
       final left = rects[i].left.clamp(6.0, math.max(6.0, size.width - lw - 6)).toDouble();
       var top = (rects[i].top + 6).clamp(6.0, size.height - lh - 6).toDouble();
       var r = Rect.fromLTWH(left, top, lw, lh);
       var guard = 0;
-      while (placed.any((p) => p.inflate(3).overlaps(r)) && guard++ < 20) {
+      while (placed.any((p) => p.inflate(4).overlaps(r)) && guard++ < 20) {
         top += lh + 4;
         if (top > size.height - lh - 6) top = 6 + (guard * 7) % 30;
         r = Rect.fromLTWH(left, top, lw, lh);
@@ -1438,4 +1495,79 @@ class _CheckPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(_CheckPainter old) => old.progress != progress || old.color != color;
+}
+
+/// La foto arriba, siempre completa y con sus esquinas: al subir el resultado se achica (fija
+/// bajo la barra) en vez de cortarse contra el borde.
+class _PhotoScroll extends StatelessWidget {
+  const _PhotoScroll({super.key, required this.photo, required this.ratio, required this.children, required this.bottom});
+
+  /// La foto según cuánto se ven las etiquetas.
+  final Widget Function(double labels) photo;
+  final double ratio;
+  final List<Widget> children;
+  final double bottom;
+
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, box) {
+      final full = (box.maxWidth - 32) / ratio;
+      final max = math.min(full, box.maxHeight * 0.5) + 22;
+      return CustomScrollView(
+        slivers: [
+          SliverPersistentHeader(
+            pinned: true,
+            delegate: _PhotoHeader(photo: photo, max: max, min: math.min(max, 150)),
+          ),
+          SliverPadding(
+            padding: EdgeInsets.fromLTRB(16, 0, 16, bottom),
+            sliver: SliverList.list(children: children),
+          ),
+        ],
+      );
+    },
+  );
+}
+
+class _PhotoHeader extends SliverPersistentHeaderDelegate {
+  _PhotoHeader({required this.photo, required this.max, required this.min});
+  final Widget Function(double labels) photo;
+  final double max;
+  final double min;
+
+  @override
+  double get maxExtent => max;
+  @override
+  double get minExtent => min;
+
+  @override
+  Widget build(BuildContext context, double shrinkOffset, bool overlapsContent) {
+    // Fondo igual al de la pantalla en esta franja (para que lo que sube por detrás no se vea),
+    // muestreado del mismo degradado; el borde de abajo se desvanece.
+    final b = context.brand;
+    final screen = MediaQuery.sizeOf(context).height;
+    final top = MediaQuery.paddingOf(context).top + _TopBar.height;
+    final extent = (max - shrinkOffset).clamp(min, max);
+    final stops = [0.0, 0.25, 0.5, 0.75, 1.0];
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        gradient: LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          stops: stops,
+          colors: [
+            for (final f in stops) _pageColor(b, (top + extent * f) / screen).withValues(alpha: f < 0.75 ? 1 : (1 - f) * 4),
+          ],
+        ),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(16, 8, 16, 14),
+        // La foto (con sus cajas) se escala entera: el alto manda y el ancho sigue la proporción.
+        child: Center(child: photo(max <= min ? 1 : (((extent - min) / (max - min) - 0.45) / 0.4).clamp(0.0, 1.0))),
+      ),
+    );
+  }
+
+  @override
+  bool shouldRebuild(_PhotoHeader old) => old.photo != photo || old.max != max || old.min != min;
 }

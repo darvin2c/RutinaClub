@@ -299,6 +299,12 @@ void main() {
       expect(find.textContaining('Registrado en'), findsNothing, reason: 'el aviso se va solo');
     });
 
+    test('subtítulo: nombre de la dieta y la meta, sin repetir kcal', () {
+      Diet d(String name) => Diet(id: 'd', name: name, kcalTarget: 1600, proteinG: 0, carbsG: 0, fatG: 0, meals: const []);
+      expect(dietSubtitle(d('Déficit 1600 kcal')), 'Dieta déficit · meta 1.600 kcal al día');
+      expect(dietSubtitle(d('Dieta keto')), 'Dieta keto · meta 1.600 kcal al día');
+    });
+
     test('porción: sin repetir los gramos', () {
       expect(portionLabel(const Portion(label: '100 g', grams: 100)), '100 g');
       expect(portionLabel(const Portion(label: '1/4 unidad', grams: 50)), '1/4 unidad (50 g)');

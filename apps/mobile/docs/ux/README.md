@@ -69,6 +69,19 @@ Fallos encontrados y corregidos al revisar en el emulador:
 
 `flutter analyze` limpio; `flutter test`: 266 pruebas verdes (nueva: Comer — intercambios, sugerencia, porción sin gramos repetidos, registrar y aviso que se va solo).
 
+### Correcciones del bloque 1 tras la revisión del supervisor
+
+Video `05-comer-correcciones.mp4` y cuadros en `capturas/comer/correcciones/`.
+
+| # | Fallo | Corrección |
+| --- | --- | --- |
+| 1 | Etiquetas "Carne" y "Camote o yuca" encimadas; la caja del arroz salía por abajo | Alto de la etiqueta medido con la fuente real y margen al chocar (baja a la siguiente fila libre); cada caja recortada al borde de la foto. |
+| 2 | En el resultado la foto se cortaba arriba bajo la barra | La foto es una cabecera fija que **se achica entera** (con sus esquinas) al subir el resultado; las etiquetas se apagan al achicarse para no amontonarse; el fondo de la franja es el mismo de la pantalla, así lo que sube por detrás no se ve. |
+| 3 | "Déficit 1600 kcal" se leía como "te faltan 1600" | "Dieta déficit · meta 1.600 kcal al día" (si el nombre ya trae las kcal, no se repiten). |
+| 4 | Sugerencias grises a mitad de su entrada | Brotan con escala y rebote (`PopIn`), sin fundido: nunca se ven apagadas. |
+
+`flutter test`: 267 verdes.
+
 ## Pendiente (siguientes pantallas, tras el visto bueno)
 
 - Entrar, organizaciones/invitación, Progreso, check-in, Mensajes, Perfil, notificaciones con este mismo lenguaje; ficha "Cómo se hace" con el video 3D (nuevo contrato `demo3d`).

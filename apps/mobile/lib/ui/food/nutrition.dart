@@ -389,3 +389,12 @@ String portionLabel(Portion p) {
   if (RegExp(r'^[\d.,]+\s*g$').hasMatch(l)) return l;
   return '$l (${decimal(p.grams)} g)';
 }
+
+/// Bajo "Comer": el nombre de la dieta y la meta, sin que se lea como "te faltan 1600 kcal".
+/// Si el nombre ya trae las kcal ("Déficit 1600 kcal") se quitan para no repetirlas.
+String dietSubtitle(Diet d) {
+  final name = d.name.replaceAll(RegExp(r'\s*[\d.,]+\s*kcal\s*$', caseSensitive: false), '').trim();
+  final goal = d.kcalTarget > 0 ? 'meta ${number(d.kcalTarget)} kcal al día' : null;
+  final label = name.isEmpty ? null : (name.toLowerCase().startsWith('dieta') ? name : 'Dieta ${name[0].toLowerCase()}${name.substring(1)}');
+  return [?label, ?goal].join(' · ');
+}

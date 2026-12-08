@@ -141,3 +141,17 @@ class Swap extends StatelessWidget {
     child: child,
   );
 }
+
+/// Aparece "brotando" (escala con rebote desde chico, sin fundido): nunca se ve apagado a mitad.
+class PopIn extends StatelessWidget {
+  const PopIn({super.key, required this.index, required this.child, this.delay = Duration.zero});
+  final int index;
+  final Widget child;
+  final Duration delay;
+
+  @override
+  Widget build(BuildContext context) {
+    if (Motion.reduced(context)) return child;
+    return child.animate(delay: delay + const Duration(milliseconds: 35) * index).scaleXY(begin: 0, end: 1, duration: 620.ms, curve: Motion.bouncyCurve);
+  }
+}
