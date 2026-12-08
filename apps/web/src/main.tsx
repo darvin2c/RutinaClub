@@ -1,12 +1,26 @@
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query"
+import { MutationCache, QueryCache, QueryClient, QueryClientProvider } from "@tanstack/react-query"
 import { createRouter, RouterProvider } from "@tanstack/react-router"
 import { StrictMode } from "react"
 import { createRoot } from "react-dom/client"
 import { ApiError } from "./lib/api"
+import { applyBrandColor, DEFAULT_BRAND_COLOR } from "./lib/brand"
+import { meQueryKey } from "./lib/session"
+import { applyTheme, watchSystemTheme } from "./lib/theme"
 import { routeTree } from "./routeTree.gen"
 import "./styles.css"
 
+/** Si la sesión vence a mitad de uso, se vuelve a "Entrar" y luego a donde estaba. */
+function onSessionError(error: unknown) {
+  if (!(error instanceof ApiError) || error.status !== 401) return
+  const here = router.state.location
+  if (here.pathname === "/entrar" || here.pathname.startsWith("/invitacion")) return
+  queryClient.setQueryData(meQueryKey, null)
+  router.navigate({ to: "/entrar", search: { redirect: here.href }, replace: true })
+}
+
 const queryClient = new QueryClient({
+  queryCache: new QueryCache({ onError: onSessionError }),
+  mutationCache: new MutationCache({ onError: onSessionError }),
   defaultOptions: {
     queries: {
       staleTime: 15_000,
@@ -31,6 +45,9 @@ declare module "@tanstack/react-router" {
 }
 
 async function start() {
+  applyTheme()
+  applyBrandColor(DEFAULT_BRAND_COLOR)
+  watchSystemTheme()
   if (import.meta.env.VITE_MOCK === "1") {
     const { startMockWorker } = await import("./mocks/browser")
     await startMockWorker()
