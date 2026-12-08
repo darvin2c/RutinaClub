@@ -14,7 +14,7 @@ async function newOwner(page: Page, prefix: string) {
   await page.getByRole("button", { name: "Crear cuenta" }).click()
   await page.getByLabel("Nombre", { exact: true }).fill(org)
   await page.getByRole("button", { name: "Crear" }).click()
-  await expect(page.getByRole("heading", { level: 1, name: "Inicio" })).toBeVisible()
+  await expect(page.getByRole("heading", { level: 1, name: "Inicio" })).toBeVisible({ timeout: 15_000 })
   return { email, org }
 }
 

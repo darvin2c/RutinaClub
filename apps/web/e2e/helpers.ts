@@ -30,3 +30,17 @@ export const uniqueEmail = (prefix: string) => `${prefix}+${Date.now()}@demo.pe`
 
 /** La API simulada vive dentro de cada página: no sirve para varios navegadores ni para recargar. */
 export const MOCK = process.env.E2E_MOCK === "1"
+
+export const API = process.env.VITE_API_URL ?? "http://localhost:8787"
+
+/** Una sesión de la API (como la app del cliente), con cookie. Crea la cuenta si se da `name`. */
+export async function apiAs(email: string, password = "demo1234", name?: string) {
+  const { request } = await import("@playwright/test")
+  const ctx = await request.newContext({ baseURL: API, extraHTTPHeaders: { Origin: "http://localhost:3000" } })
+  let r = name
+    ? await ctx.post("/api/auth/sign-up/email", { data: { email, password, name } })
+    : await ctx.post("/api/auth/sign-in/email", { data: { email, password } })
+  if (!r.ok() && name) r = await ctx.post("/api/auth/sign-in/email", { data: { email, password } })
+  if (!r.ok()) throw new Error(`No entra ${email}: ${r.status()} ${await r.text()}`)
+  return ctx
+}

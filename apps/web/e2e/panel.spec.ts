@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test"
-import { invite, signIn, uniqueEmail } from "./helpers"
+import { apiAs, invite, MOCK, signIn, uniqueEmail } from "./helpers"
 
 test.beforeEach(async ({ page }) => {
   await signIn(page)
@@ -54,8 +54,18 @@ test("asigna una rutina a un cliente", async ({ page }) => {
 })
 
 test("revisa un check-in pendiente", async ({ page }) => {
+  test.skip(MOCK, "La API simulada ya trae check-ins por revisar en su propia página.")
+  // Lucía manda su check-in desde la app.
+  const lucia = await apiAs("lucia@demo.pe")
+  const me = await (await lucia.get("/api/me")).json()
+  const titan = me.memberships.find((m: { org: { name: string } }) => m.org.name === "Gym Titan").org.id
+  const sent = await lucia.post("/api/checkins", {
+    headers: { "X-Org-Id": titan },
+    multipart: { data: JSON.stringify({ date: new Date().toISOString().slice(0, 10), weightKg: 65.4 }) },
+  })
+  expect(sent.ok()).toBe(true)
+  await page.reload()
   const review = page.getByRole("link", { name: "Revisar" }).first()
-  test.skip((await review.count()) === 0, "La semilla no tiene check-ins por revisar")
   await review.click()
   const pending = page.getByRole("listitem").filter({ hasText: "Por revisar" }).first()
   await pending.getByLabel("Tu comentario").fill("Buen avance, sigue así.")
