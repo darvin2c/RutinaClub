@@ -42,6 +42,9 @@ class _BootScreenState extends State<BootScreen> with SingleTickerProviderStateM
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
+                // Compensa la marca de abajo: el logo queda en el centro exacto, donde lo deja el
+                // splash nativo, y del mismo tamaño (sin salto al pasar de uno a otro).
+                const SizedBox(height: 48),
                 AnimatedBuilder(
                   animation: _breath,
                   builder: (context, child) {
@@ -49,24 +52,24 @@ class _BootScreenState extends State<BootScreen> with SingleTickerProviderStateM
                     return Transform.scale(
                       scale: 1 + 0.06 * t,
                       child: Container(
-                        width: 84,
-                        height: 84,
+                        width: 104,
+                        height: 104,
                         decoration: BoxDecoration(
                           gradient: b.heroGradient,
-                          borderRadius: BorderRadius.circular(26),
+                          borderRadius: BorderRadius.circular(32),
                           boxShadow: [BoxShadow(color: b.glow, blurRadius: 24 + 16 * t, offset: const Offset(0, 10))],
                         ),
                         child: child,
                       ),
                     );
                   },
-                  child: Icon(Icons.fitness_center_rounded, color: b.fillForeground, size: 40),
+                  child: Icon(Icons.fitness_center_rounded, color: b.fillForeground, size: 50),
                 ),
                 const SizedBox(height: 18),
                 const Entrance(
                   index: 0,
                   delay: Duration(milliseconds: 150),
-                  child: Text('easyGym', style: TextStyle(fontSize: 24, fontWeight: FontWeight.w800, letterSpacing: -0.6)),
+                  child: Text('easyGym', style: TextStyle(fontSize: 24, height: 1.25, fontWeight: FontWeight.w800, letterSpacing: -0.6)),
                 ),
               ],
             ),
