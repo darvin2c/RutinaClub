@@ -62,7 +62,12 @@ export function PhonePreview({
         <div className="flex items-center justify-between gap-2.5">
           <span className="flex h-12 items-center gap-2.5 rounded-full pr-3.5 pl-1.5" style={card}>
             {logoUrl ? (
-              <img src={logoUrl} alt="" className="size-9 rounded-full bg-white object-contain" />
+              <img
+                src={logoUrl}
+                alt=""
+                data-testid="preview-logo"
+                className="size-9 rounded-full bg-white object-contain"
+              />
             ) : (
               <span
                 className="flex size-9 items-center justify-center rounded-full font-bold text-[13px]"

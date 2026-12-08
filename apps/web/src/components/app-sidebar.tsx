@@ -73,7 +73,15 @@ export function navItemsFor(role: Parameters<typeof canSee>[0]) {
 
 function OrgBadge({ name, logoUrl }: { name: string; logoUrl: string | null }) {
   const logo = fileUrl(logoUrl)
-  if (logo) return <img src={logo} alt="" className="size-8 shrink-0 rounded-lg border bg-white object-contain" />
+  if (logo)
+    return (
+      <img
+        src={logo}
+        alt=""
+        data-testid="org-logo"
+        className="size-8 shrink-0 rounded-lg border bg-white object-contain"
+      />
+    )
   return (
     <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-primary-fill font-extrabold text-[13px] text-primary-fill-foreground">
       {initials(name)}
