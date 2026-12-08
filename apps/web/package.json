@@ -9,7 +9,8 @@
     "preview": "vite preview --port 3000",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
-    "e2e": "playwright test"
+    "e2e": "playwright test",
+    "revision": "playwright test -c playwright.revision.config.ts"
   },
   "dependencies": {
     "@base-ui/react": "^1.9.0",

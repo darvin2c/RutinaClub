@@ -10,6 +10,7 @@ const mock = process.env.E2E_MOCK === "1"
 
 export default defineConfig({
   testDir: "./e2e",
+  testIgnore: ["revision/**"],
   fullyParallel: false,
   workers: 1,
   retries: process.env.CI ? 1 : 0,
