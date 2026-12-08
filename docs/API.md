@@ -12,6 +12,7 @@ API HTTP JSON en `apps/api` (Hono). Base: `http://localhost:8787`. Este document
   - `POST /api/auth/sign-out`.
 - **Organización activa**: cabecera `X-Org-Id: <orgId>` en todo lo marcado 🏢. La API verifica la membresía en cada pedido (un id enviado por el cliente nunca autoriza por sí solo). Sin cabecera o sin membresía: 403.
 - Permisos: ver la matriz al final. "Con acceso al cliente" = el propio cliente, `owner`/`admin`, o el `trainer`/`nutritionist` asignado (o cualquiera del equipo si `staffSeesAllClients`).
+- Endpoints con `clientId`: si quien pide es `client`, `clientId` es opcional, por defecto él mismo, y si viene distinto → 403.
 - Archivos: `multipart/form-data`, imágenes JPEG/PNG/WebP/HEIC ≤ 10 MB. Se sirven por `GET /api/files/:key` con la misma autenticación (no son públicos), salvo el logo, que es público (`/api/public/logos/:key`).
 
 ## Salud y públicos
@@ -62,13 +63,13 @@ type Invitation = { id: string; email: string; role: Role; status: string; expir
 ## Clientes 🏢
 
 - `GET /api/clients?status=active|inactive|expiring|all&q=&staffId=` → `ClientRow[]` (solo los visibles para quien pide)
-- `GET /api/clients/:userId` → `ClientDetail`
+- `GET /api/clients/:userId` → `ClientDetail` (el cliente puede pedir solo el suyo: así obtiene a su entrenador y nutricionista con teléfono para el botón de WhatsApp)
 - `PATCH /api/clients/:userId` `{ status?, endsAt?, membershipEndsAt?, trainerId?, nutritionistId?, goal?, heightCm?, birthDate?, sex?, notes? }` → `ClientDetail` (owner/admin; trainer/nutritionist solo `goal`/`notes`/datos físicos de sus clientes)
 
 ```ts
 type ClientRow = {
   person: Person; status: ClientStatus; endsAt: string | null; membershipEndsAt: string | null
-  trainer: { id: string; name: string } | null; nutritionist: { id: string; name: string } | null
+  trainer: { id: string; name: string; phone: string | null } | null; nutritionist: { id: string; name: string; phone: string | null } | null
   routine: { id: string; name: string } | null; diet: { id: string; name: string } | null
   compliance: { workout: number | null; diet: number | null }   // 0..100, últimos 7 días
   lastWorkoutAt: string | null; lastFoodLogAt: string | null
