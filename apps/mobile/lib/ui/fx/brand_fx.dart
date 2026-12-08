@@ -25,12 +25,8 @@ extension BrandFx on BrandColors {
   /// Un acento complementario sutil para la malla.
   Color get accentTone => _shift(48, light: 0.04, sat: 0.08);
 
-  LinearGradient get heroGradient => LinearGradient(
-        begin: Alignment.topLeft,
-        end: Alignment.bottomRight,
-        colors: [lightTone, fill, deepTone],
-        stops: const [0, 0.55, 1],
-      );
+  LinearGradient get heroGradient =>
+      LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [lightTone, fill, deepTone], stops: const [0, 0.55, 1]);
 
   /// Colores del anillo: de claro a la marca y un poco más allá.
   List<Color> get ringColors => [_shift(-28, light: 0.12), fill, _shift(18, light: -0.04)];
@@ -57,10 +53,7 @@ class BrandBackdrop extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final b = BrandColors.read(context);
-    final halo = CustomPaint(
-      painter: _HaloPainter(b.fill, b.accentTone, b.dark),
-      size: Size.infinite,
-    );
+    final halo = CustomPaint(painter: _HaloPainter(b.fill, b.accentTone, b.dark), size: Size.infinite);
     return Stack(
       children: [
         Positioned.fill(child: ColoredBox(color: b.grays.canvas)),
@@ -100,8 +93,12 @@ class _HaloPainter extends CustomPainter {
         c,
         r,
         Paint()
-          ..shader = RadialGradient(colors: [col.withValues(alpha: alpha), col.withValues(alpha: 0)])
-              .createShader(Rect.fromCircle(center: c, radius: r)),
+          ..shader = RadialGradient(
+            colors: [
+              col.withValues(alpha: alpha),
+              col.withValues(alpha: 0),
+            ],
+          ).createShader(Rect.fromCircle(center: c, radius: r)),
       );
     }
 
@@ -176,6 +173,32 @@ class Surface extends StatelessWidget {
             : null,
       ),
       child: Padding(padding: padding, child: child),
+    );
+  }
+}
+
+/// Desvanece el borde inferior de un contenido desplazable (alto de la barra de gestos + [extra]),
+/// para que nada se vea cortado en seco ni tachado por la barra del sistema.
+class BottomFade extends StatelessWidget {
+  const BottomFade({super.key, required this.child, this.extra = 28});
+  final Widget child;
+  final double extra;
+
+  @override
+  Widget build(BuildContext context) {
+    final fade = MediaQuery.viewPaddingOf(context).bottom + extra;
+    return ShaderMask(
+      blendMode: BlendMode.dstIn,
+      shaderCallback: (r) {
+        final from = r.height <= 0 ? 1.0 : (1 - fade / r.height).clamp(0.0, 1.0);
+        return LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: const [Color(0xff000000), Color(0xff000000), Color(0x00000000)],
+          stops: [0, from, 1],
+        ).createShader(r);
+      },
+      child: child,
     );
   }
 }

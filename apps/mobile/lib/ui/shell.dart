@@ -57,69 +57,81 @@ class GlassNavBar extends StatelessWidget {
     final b = context.brand;
     final g = b.grays;
     final bottom = MediaQuery.paddingOf(context).bottom;
-    return Padding(
-      padding: EdgeInsets.fromLTRB(14, 0, 14, 10 + bottom),
-      child: DecoratedBox(
-        decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(30),
-          boxShadow: [
-            BoxShadow(
-              color: Colors.black.withValues(alpha: b.dark ? 0.5 : 0.10),
-              blurRadius: 30,
-              offset: const Offset(0, 12),
-            ),
-          ],
+    // El contenido que corre por detrás se desvanece hacia el fondo antes de llegar a la barra:
+    // nada se ve cortado en seco bajo el vidrio.
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        gradient: LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [g.canvas.withValues(alpha: 0), g.canvas.withValues(alpha: 0.9), g.canvas, g.canvas],
+          stops: const [0, 0.4, 0.6, 1],
         ),
-        child: ClipRRect(
-          borderRadius: BorderRadius.circular(30),
-          child: BackdropFilter(
-            filter: ImageFilter.blur(sigmaX: 22, sigmaY: 22),
-            child: Container(
-              height: 70,
-              decoration: BoxDecoration(
-                color: g.card.withValues(alpha: b.dark ? 0.62 : 0.74),
-                borderRadius: BorderRadius.circular(30),
-                border: Border.all(color: (b.dark ? Colors.white : Colors.black).withValues(alpha: 0.07)),
+      ),
+      child: Padding(
+        padding: EdgeInsets.fromLTRB(14, 28, 14, 10 + bottom),
+        child: DecoratedBox(
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(30),
+            boxShadow: [
+              BoxShadow(
+                color: Colors.black.withValues(alpha: b.dark ? 0.5 : 0.10),
+                blurRadius: 30,
+                offset: const Offset(0, 12),
               ),
-              child: LayoutBuilder(
-                builder: (context, box) {
-                  final w = box.maxWidth / tabs.length;
-                  return Stack(
-                    children: [
-                      AnimatedPositioned(
-                        duration: Motion.reduced(context) ? Duration.zero : const Duration(milliseconds: 620),
-                        curve: Motion.bouncyCurve,
-                        left: index * w + 6,
-                        width: w - 12,
-                        top: 7,
-                        bottom: 7,
-                        child: DecoratedBox(
-                          decoration: BoxDecoration(
-                            gradient: b.heroGradient,
-                            borderRadius: BorderRadius.circular(23),
-                            boxShadow: [BoxShadow(color: b.glow, blurRadius: 16, offset: const Offset(0, 6))],
+            ],
+          ),
+          child: ClipRRect(
+            borderRadius: BorderRadius.circular(30),
+            child: BackdropFilter(
+              filter: ImageFilter.blur(sigmaX: 22, sigmaY: 22),
+              child: Container(
+                height: 70,
+                decoration: BoxDecoration(
+                  color: g.card.withValues(alpha: b.dark ? 0.62 : 0.74),
+                  borderRadius: BorderRadius.circular(30),
+                  border: Border.all(color: (b.dark ? Colors.white : Colors.black).withValues(alpha: 0.07)),
+                ),
+                child: LayoutBuilder(
+                  builder: (context, box) {
+                    final w = box.maxWidth / tabs.length;
+                    return Stack(
+                      children: [
+                        AnimatedPositioned(
+                          duration: Motion.reduced(context) ? Duration.zero : const Duration(milliseconds: 620),
+                          curve: Motion.bouncyCurve,
+                          left: index * w + 6,
+                          width: w - 12,
+                          top: 7,
+                          bottom: 7,
+                          child: DecoratedBox(
+                            decoration: BoxDecoration(
+                              gradient: b.heroGradient,
+                              borderRadius: BorderRadius.circular(23),
+                              boxShadow: [BoxShadow(color: b.glow, blurRadius: 16, offset: const Offset(0, 6))],
+                            ),
                           ),
                         ),
-                      ),
-                      Row(
-                        children: [
-                          for (var i = 0; i < tabs.length; i++)
-                            Expanded(
-                              child: _NavItem(
-                                label: tabs[i].label,
-                                icon: i == index ? tabs[i].selected : tabs[i].icon,
-                                selected: i == index,
-                                onTap: () {
-                                  if (i != index) HapticFeedback.selectionClick();
-                                  onSelect(i);
-                                },
+                        Row(
+                          children: [
+                            for (var i = 0; i < tabs.length; i++)
+                              Expanded(
+                                child: _NavItem(
+                                  label: tabs[i].label,
+                                  icon: i == index ? tabs[i].selected : tabs[i].icon,
+                                  selected: i == index,
+                                  onTap: () {
+                                    if (i != index) HapticFeedback.selectionClick();
+                                    onSelect(i);
+                                  },
+                                ),
                               ),
-                            ),
-                        ],
-                      ),
-                    ],
-                  );
-                },
+                          ],
+                        ),
+                      ],
+                    );
+                  },
+                ),
               ),
             ),
           ),

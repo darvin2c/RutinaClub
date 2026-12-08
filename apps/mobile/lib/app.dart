@@ -71,12 +71,35 @@ final routerProvider = Provider<GoRouter>((ref) {
           key: s.pageKey,
           transitionDuration: const Duration(milliseconds: 650),
           reverseTransitionDuration: const Duration(milliseconds: 450),
-          transitionsBuilder: (context, a, _, child) => FadeTransition(
-            opacity: CurvedAnimation(
-              parent: a,
-              curve: const Interval(0.25, 1, curve: Curves.easeOut),
-            ),
-            child: child,
+          // Limpio: primero un fondo liso tapa Hoy (sin fantasmas de las dos pantallas), la malla
+          // vuela por encima y recién cuando aterriza entra el contenido de la sesión.
+          transitionsBuilder: (context, a, _, child) => Stack(
+            children: [
+              Positioned.fill(
+                child: FadeTransition(
+                  opacity: CurvedAnimation(
+                    parent: a,
+                    curve: const Interval(0, 0.3, curve: Curves.easeOut),
+                  ),
+                  child: ColoredBox(color: BrandColors.read(context).grays.canvas),
+                ),
+              ),
+              FadeTransition(
+                opacity: CurvedAnimation(
+                  parent: a,
+                  curve: const Interval(0.6, 1, curve: Curves.easeOut),
+                ),
+                child: SlideTransition(
+                  position: Tween(begin: const Offset(0, 0.03), end: Offset.zero).animate(
+                    CurvedAnimation(
+                      parent: a,
+                      curve: const Interval(0.6, 1, curve: Curves.easeOutCubic),
+                    ),
+                  ),
+                  child: child,
+                ),
+              ),
+            ],
           ),
           child: SessionScreen(dayId: s.pathParameters['dayId']!),
         ),

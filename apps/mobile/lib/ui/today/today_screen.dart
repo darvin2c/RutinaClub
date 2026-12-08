@@ -112,7 +112,7 @@ class _TodayScreenState extends ConsumerState<TodayScreen> {
       },
       child: ListView(
         controller: _scroll,
-        padding: EdgeInsets.only(top: MediaQuery.paddingOf(context).top, bottom: 130),
+        padding: EdgeInsets.only(top: MediaQuery.paddingOf(context).top, bottom: 160),
         children: [
           const TopBar(),
           Padding(
