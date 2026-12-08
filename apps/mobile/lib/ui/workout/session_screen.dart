@@ -26,6 +26,7 @@ import '../fx/rolling_number.dart';
 import '../today/today_screen.dart' show meshFlight, sessionHeroTag;
 import 'exercise_sheet.dart';
 import 'session_controller.dart';
+import 'workout_tab.dart' show savedWorkoutProvider;
 
 /// Fondo de las capas inmersivas (descanso, resumen): casi negro, para que la marca brille.
 const _night = Color(0xff0b0b10);
@@ -304,7 +305,13 @@ class _SessionBody extends StatelessWidget {
         ),
       ),
     );
-    if (context.mounted) context.go('/hoy');
+    if (!context.mounted) return;
+    // `go` reemplaza la pila: el `await push` de quien abrió la sesión no vuelve, así que el
+    // plan (día siguiente, racha, semana) se refresca aquí.
+    ProviderScope.containerOf(context, listen: false)
+      ..invalidate(planProvider)
+      ..invalidate(savedWorkoutProvider);
+    context.go('/hoy');
   }
 }
 

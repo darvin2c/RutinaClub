@@ -180,8 +180,12 @@ void main() {
       expect(api.calls('POST', '/api/workouts/w1/finish'), hasLength(1));
       final last = api.calls('PUT', '/api/workouts/w1/sets').last.json['sets'] as List;
       expect(last.where((s) => (s as Map)['done'] == true), hasLength(2));
+      final plansBefore = api.calls('GET', '/api/me/plan').length;
       await tester.tap(find.text('Listo'));
       await settle(tester);
+      // De vuelta en Hoy, el plan (semana, racha, día siguiente) se pide de nuevo.
+      expect(find.text('Hola, Lucía'), findsOneWidget);
+      expect(api.calls('GET', '/api/me/plan').length, greaterThan(plansBefore));
     });
 
     testWidgets('atrás durante el descanso cierra el descanso y sigue en la sesión', (tester) async {
