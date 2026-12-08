@@ -117,7 +117,10 @@ describe("mensajes", () => {
     expect(
       (await env.request("POST", `/api/threads/${trainer.id}/messages`, { ...C, json: { body: "x" } })).status,
     ).toBe(403)
-    expect((await env.request("GET", "/api/threads", C)).status).toBe(403)
+    // El cliente ve solo su propio hilo.
+    const own = await env.request("GET", "/api/threads", C)
+    expect(own.status).toBe(200)
+    expect(own.data.map((t: { client: { id: string } }) => t.client.id)).toEqual([client.id])
 
     const threads = await env.request("GET", "/api/threads", T)
     expect(threads.data[0]).toMatchObject({

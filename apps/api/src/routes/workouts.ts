@@ -15,13 +15,14 @@ import {
   workouts,
 } from "@easygym/db"
 import type { MyPlan, Workout } from "@easygym/shared/api-types"
-import { and, asc, desc, eq, gte, inArray, isNotNull, isNull, lt, ne } from "drizzle-orm"
+import { and, asc, desc, eq, gte, inArray, isNotNull, isNull, lt, ne, or } from "drizzle-orm"
 import { Hono } from "hono"
 import { z } from "zod"
 import type { Deps } from "../deps"
 import { getAccessibleClient, requireActiveSelfClient, resolveClientId, visibleClientsWhere } from "../lib/access"
 import { type AppEnv, type OrgCtx, requireAuth, requireOrg } from "../lib/context"
 import { body, conflict, forbidden, invalid, notFound, query } from "../lib/http"
+import { decodeCursor, encodeCursor, setNextCursor, timeCursor, zLimit } from "../lib/page"
 import { iso } from "../lib/serialize"
 import { dietsOut } from "../services/diets"
 import { routinesOut } from "../services/routines"
@@ -270,9 +271,12 @@ export function workoutRoutes(deps: Deps) {
       c,
       z.object({
         clientId: z.string().optional(),
-        limit: z.coerce.number().int().min(1).max(100).optional().default(20),
+        limit: zLimit(20, 100),
+        cursor: z.string().optional(),
       }),
     )
+    const before = decodeCursor(q.cursor, timeCursor)
+    const beforeAt = before ? new Date(before.t) : null
     const clientId = resolveClientId(ctx, q.clientId)
     let ids: string[]
     if (clientId) {
@@ -287,10 +291,24 @@ export function workoutRoutes(deps: Deps) {
     const rows = await deps.db
       .select()
       .from(workouts)
-      .where(and(eq(workouts.orgId, ctx.org.id), inArray(workouts.clientId, ids)))
-      .orderBy(desc(workouts.startedAt))
-      .limit(q.limit)
-    return c.json(await workoutsOut(deps, ctx, rows))
+      .where(
+        and(
+          eq(workouts.orgId, ctx.org.id),
+          inArray(workouts.clientId, ids),
+          beforeAt && before && !Number.isNaN(beforeAt.getTime())
+            ? or(lt(workouts.startedAt, beforeAt), and(eq(workouts.startedAt, beforeAt), lt(workouts.id, before.id)))
+            : undefined,
+        ),
+      )
+      .orderBy(desc(workouts.startedAt), desc(workouts.id))
+      .limit(q.limit + 1)
+    const page = rows.slice(0, q.limit)
+    const last = page[page.length - 1]
+    setNextCursor(
+      c,
+      rows.length > q.limit && last ? encodeCursor({ t: last.startedAt.toISOString(), id: last.id }) : null,
+    )
+    return c.json(await workoutsOut(deps, ctx, page))
   })
 
   r.get("/workouts/:id", auth, org, async (c) => {

@@ -1,12 +1,16 @@
 import { Hono } from "hono"
+import { bodyLimit } from "hono/body-limit"
 import { cors } from "hono/cors"
 import type { Deps } from "./deps"
 import type { AppEnv } from "./lib/context"
 import { errorBody, HttpError } from "./lib/http"
+import { authRoutes } from "./routes/auth"
 import { clientRoutes } from "./routes/clients"
 import { fileRoutes } from "./routes/files"
+import { notificationRoutes } from "./routes/notifications"
 import { nutritionRoutes } from "./routes/nutrition"
 import { orgRoutes } from "./routes/orgs"
+import { publicRoutes } from "./routes/public"
 import { routineRoutes } from "./routes/routines"
 import { teamRoutes } from "./routes/team"
 import { trackingRoutes } from "./routes/tracking"
@@ -20,17 +24,42 @@ export function createApp(deps: Deps) {
     cors({
       origin: (origin) => (origin === deps.config.webOrigin ? origin : null),
       credentials: true,
-      allowHeaders: ["Content-Type", "Authorization", "X-Org-Id"],
+      allowHeaders: ["Content-Type", "Authorization", "X-Org-Id", "Last-Event-ID"],
       allowMethods: ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
-      exposeHeaders: ["set-auth-token"],
+      exposeHeaders: ["set-auth-token", "X-Next-Cursor", "X-Total-Count", "Retry-After"],
       maxAge: 600,
     }),
   )
 
-  app.on(["GET", "POST"], "/api/auth/*", (c) => deps.auth.handler(c.req.raw))
+  // Tamaño máximo del cuerpo: JSON 1 MB; multipart hasta 3 imágenes de 10 MB.
+  const tooLarge = (max: number) =>
+    bodyLimit({
+      maxSize: max,
+      onError: (c) =>
+        c.json(
+          {
+            error: {
+              code: "payload_too_large",
+              message: `El envío es demasiado grande (máximo ${Math.round(max / 1024 / 1024)} MB).`,
+            },
+          },
+          413,
+        ),
+    })
+  const jsonLimit = tooLarge(deps.config.maxJsonBytes)
+  const formLimit = tooLarge(deps.config.maxUploadBytes * 3 + 1024 * 1024)
+  app.use("/api/*", async (c, next) => {
+    if (c.req.method === "GET" || c.req.method === "HEAD" || c.req.method === "OPTIONS") return next()
+    const multipart = (c.req.header("content-type") ?? "").includes("multipart/form-data")
+    return (multipart ? formLimit : jsonLimit)(c, next)
+  })
+
+  app.route("/api/auth", authRoutes(deps))
   app.get("/api/health", (c) => c.json({ ok: true }))
 
   const api = new Hono<AppEnv>()
+  api.route("/", publicRoutes())
+  api.route("/", notificationRoutes(deps))
   api.route("/", orgRoutes(deps))
   api.route("/", teamRoutes(deps))
   api.route("/", clientRoutes(deps))

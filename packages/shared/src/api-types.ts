@@ -32,8 +32,16 @@ export type Org = {
 }
 export type Person = { id: string; name: string; email: string; phone: string | null; image: string | null }
 export type ClientStatus = "active" | "inactive"
-export type ApiError = { error: { code: ErrorCode; message: string; details?: unknown } }
-export type ErrorCode = "invalid" | "unauthenticated" | "forbidden" | "not_found" | "conflict" | "limit_reached"
+/** `reason`: código original de Better Auth en los errores de `/api/auth/*` (p. ej. `INVALID_EMAIL_OR_PASSWORD`). */
+export type ApiError = { error: { code: ErrorCode; message: string; details?: unknown; reason?: string } }
+export type ErrorCode =
+  | "invalid"
+  | "unauthenticated"
+  | "forbidden"
+  | "not_found"
+  | "conflict"
+  | "payload_too_large"
+  | "limit_reached"
 export type PersonRef = { id: string; name: string }
 
 // ── Públicos ────────────────────────────────────────────────────────────────
@@ -50,7 +58,9 @@ export type PublicInvitation = {
 // ── Yo y organizaciones ─────────────────────────────────────────────────────
 
 export type Membership = { org: Org; role: Role; clientStatus: ClientStatus | null }
-export type MeResponse = { user: Person; memberships: Membership[] }
+export type Me = Person & { emailVerified: boolean }
+export type MeResponse = { user: Me; memberships: Membership[] }
+export type DeleteAccountInput = { password: string }
 export type MePatch = { name?: string; phone?: string | null }
 export type OrgCreate = { name: string; kind: OrgKind }
 export type OrgPatch = {
@@ -171,10 +181,24 @@ export type Exercise = {
   instructions: string[]
   tips: string[]
   mediaUrl: string | null
+  /** Demostración 3D (GLB en bucle; músculos a resaltar, el principal primero). Solo la biblioteca global. */
+  demo3d: Demo3d | null
   source: string
   license: string
 }
-export type ExerciseInput = Omit<Exercise, "id" | "orgId" | "source" | "license"> & {
+/**
+ * Demostración en video prerrenderizado del avatar 3D, en bucle. Un video por ángulo de cámara;
+ * `verticalVideoUrl` (9:16) y `maskUrl` (máscara del cuerpo, para resaltar `muscles`) pueden faltar.
+ */
+export type Demo3d = { durationS: number; muscles: string[]; angles: Demo3dAngleOut[] }
+export type Demo3dAngleOut = {
+  name: "front" | "side"
+  videoUrl: string
+  verticalVideoUrl: string | null
+  maskUrl: string | null
+  posterUrl: string
+}
+export type ExerciseInput = Omit<Exercise, "id" | "orgId" | "source" | "license" | "demo3d"> & {
   source?: string
   license?: string
 }
@@ -352,5 +376,58 @@ export type Progress = {
 
 // ── Mensajes ────────────────────────────────────────────────────────────────
 
-export type Message = { id: string; author: { id: string; name: string; role: Role }; body: string; createdAt: string }
+export type Message = {
+  id: string
+  author: { id: string; name: string; role: Role }
+  /** Puede venir vacío si el mensaje solo trae fotos. */
+  body: string
+  photoUrls: string[]
+  /** Quienes (aparte del autor) ya lo leyeron. */
+  readBy: PersonRef[]
+  createdAt: string
+}
 export type Thread = { client: PersonRef; lastMessage: Message | null; unread: number }
+/** Evento `read` del stream: `person` leyó el hilo hasta `lastReadAt`. */
+export type ThreadRead = { person: PersonRef; lastReadAt: string }
+
+// ── Notificaciones ──────────────────────────────────────────────────────────
+
+export type NotificationKind =
+  | "message"
+  | "checkin_reviewed"
+  | "checkin_submitted"
+  | "routine_assigned"
+  | "routine_changed"
+  | "diet_assigned"
+  | "diet_changed"
+  | "workout_reminder"
+  | "meal_reminder"
+  | "checkin_reminder"
+  | "membership_expiring"
+export type AppNotification = {
+  id: string
+  kind: NotificationKind
+  title: string
+  body: string
+  /** Para abrir la pantalla: `clientId`, `checkinId`, `routineId`, `dietId`… (todo texto). */
+  data: Record<string, string>
+  org: { id: string; name: string } | null
+  createdAt: string
+  readAt: string | null
+}
+export type NotificationPage = { items: AppNotification[]; unreadCount: number; nextCursor: string | null }
+export type ReminderTime = string // "HH:MM" en la zona de la organización
+export type NotificationPrefs = {
+  push: boolean
+  messages: boolean
+  checkins: boolean
+  plan: boolean
+  membership: boolean
+  workoutReminder: { enabled: boolean; time: ReminderTime }
+  mealReminder: { enabled: boolean; time: ReminderTime }
+  /** weekday: 1 = lunes … 7 = domingo. */
+  weeklyCheckin: { enabled: boolean; weekday: number; time: ReminderTime }
+}
+export type DevicePlatform = "android" | "ios" | "web"
+export type DeviceInput = { token: string; platform: DevicePlatform }
+export type Device = { id: string; platform: DevicePlatform; createdAt: string }
