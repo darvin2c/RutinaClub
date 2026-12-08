@@ -17,9 +17,11 @@ import type {
   FoodLogDay,
   Invitation,
   Me,
+  MePatch,
   Message,
   Org,
   OrgPatch,
+  Person,
   Progress,
   Role,
   Routine,
@@ -82,6 +84,35 @@ export function useDeleteLogo() {
   const qc = useQueryClient()
   return useMutation({
     mutationFn: () => api<Org>("/api/orgs/current/logo", { method: "DELETE" }),
+    onSuccess: () => qc.invalidateQueries({ queryKey: meQueryKey }),
+  })
+}
+
+/** El dueño pasa la organización a alguien del equipo; queda como administrador. */
+export function useTransferOrg() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: (userId: string) => api<Org>("/api/orgs/current/transfer", { method: "POST", body: { userId } }),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: meQueryKey })
+      qc.invalidateQueries({ queryKey: qk.team })
+    },
+  })
+}
+
+/** El dueño elimina la organización escribiendo su nombre exacto. */
+export function useDeleteOrg() {
+  return useMutation({
+    mutationFn: (confirmName: string) => api<void>("/api/orgs/current", { method: "DELETE", body: { confirmName } }),
+  })
+}
+
+// ---------- Mi cuenta ----------
+
+export function useUpdateMe() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: (patch: MePatch) => api<Person>("/api/me", { method: "PATCH", body: patch, org: false }),
     onSuccess: () => qc.invalidateQueries({ queryKey: meQueryKey }),
   })
 }

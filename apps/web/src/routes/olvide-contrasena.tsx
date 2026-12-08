@@ -23,9 +23,11 @@ function ForgotPage() {
       })
       if (res.error) {
         setError(
-          res.error.status === 404
-            ? "Por ahora no se puede cambiar la contraseña desde aquí. Pide ayuda al dueño de tu gym."
-            : (res.error.message ?? "No se pudo enviar. Intenta de nuevo."),
+          res.error.status === 429
+            ? "Demasiados intentos. Espera un momento y vuelve a intentar."
+            : !res.error.status
+              ? "No se pudo conectar con el servidor. Revisa tu conexión."
+              : (res.error.message ?? "No se pudo enviar. Intenta de nuevo."),
         )
         return
       }
@@ -62,7 +64,7 @@ function ForgotPage() {
           <form.Subscribe selector={(s) => s.isSubmitting}>
             {(submitting) => (
               <Button type="submit" size="lg" disabled={submitting}>
-                Enviar enlace
+                {submitting ? "Enviando…" : "Enviar enlace"}
               </Button>
             )}
           </form.Subscribe>

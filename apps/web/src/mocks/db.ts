@@ -19,7 +19,7 @@ import type {
   Workout,
 } from "@/lib/api-types"
 
-export type UserRow = Person & { password: string }
+export type UserRow = Person & { password: string; emailVerified?: boolean }
 export type MemberRow = {
   orgId: string
   userId: string

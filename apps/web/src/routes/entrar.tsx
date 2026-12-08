@@ -15,7 +15,10 @@ export const signInSchema = z.object({
 })
 
 export const Route = createFileRoute("/entrar")({
-  validateSearch: z.object({ redirect: z.string().optional() }),
+  validateSearch: z.object({
+    redirect: z.string().optional(),
+    aviso: z.enum(["contrasena-nueva", "sesiones", "cuenta-eliminada", "organizacion-eliminada"]).optional(),
+  }),
   component: SignInPage,
 })
 
@@ -71,8 +74,15 @@ export function SignInForm({ onDone, defaultEmail = "" }: { onDone: () => void; 
   )
 }
 
+const NOTICE = {
+  "contrasena-nueva": "Listo, guardamos tu contraseña nueva. Entra con ella.",
+  sesiones: "Cerramos tu sesión en todos tus dispositivos.",
+  "cuenta-eliminada": "Eliminamos tu cuenta. Gracias por usar easyGym.",
+  "organizacion-eliminada": "Eliminamos la organización.",
+} as const
+
 function SignInPage() {
-  const { redirect } = Route.useSearch()
+  const { redirect, aviso } = Route.useSearch()
   const navigate = useNavigate()
   const queryClient = useQueryClient()
   return (
@@ -88,6 +98,11 @@ function SignInPage() {
         </>
       }
     >
+      {aviso ? (
+        <p aria-live="polite" className="rounded-lg bg-success-soft px-3 py-2 text-sm text-success">
+          {NOTICE[aviso]}
+        </p>
+      ) : null}
       <SignInForm
         onDone={async () => {
           await refreshMe(queryClient).catch(() => null)

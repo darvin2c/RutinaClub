@@ -2,14 +2,17 @@ import { useForm } from "@tanstack/react-form"
 import { useMutation, useQueryClient } from "@tanstack/react-query"
 import { createFileRoute, Link, redirect, useNavigate } from "@tanstack/react-router"
 import { DumbbellIcon, UserRoundIcon } from "lucide-react"
+import { useState } from "react"
 import { z } from "zod"
 import { AuthLayout } from "@/components/auth-layout"
 import { FormError, TextField } from "@/components/form"
 import { Button } from "@/components/ui/button"
 import { api, errorMessage } from "@/lib/api"
 import type { Org, OrgKind } from "@/lib/api-types"
+import { authClient } from "@/lib/auth-client"
 import { meQueryOptions, refreshMe, staffMemberships, storeOrg, useMe } from "@/lib/session"
 import { cn } from "@/lib/utils"
+import { DeleteAccountDialog } from "./_app/cuenta"
 
 export const createOrgSchema = z.object({
   name: z.string().trim().min(2, "Escribe el nombre."),
@@ -35,6 +38,13 @@ function CreateOrgPage() {
   const queryClient = useQueryClient()
   const hasStaff = staffMemberships(me.data).length > 0
   const onlyClient = !hasStaff && (me.data?.memberships.length ?? 0) > 0
+  const [deleting, setDeleting] = useState(false)
+
+  async function signOut() {
+    await authClient.signOut().catch(() => undefined)
+    queryClient.clear()
+    navigate({ to: "/entrar" })
+  }
 
   const create = useMutation({
     mutationFn: (input: z.infer<typeof createOrgSchema>) =>
@@ -65,7 +75,17 @@ function CreateOrgPage() {
           <Link to="/" className="font-semibold text-primary">
             Volver al panel
           </Link>
-        ) : null
+        ) : (
+          <span className="flex flex-wrap items-center justify-center gap-x-4 gap-y-1">
+            <button type="button" className="font-semibold text-primary" onClick={signOut}>
+              Cerrar sesión
+            </button>
+            <button type="button" className="font-semibold text-danger" onClick={() => setDeleting(true)}>
+              Eliminar mi cuenta
+            </button>
+            <DeleteAccountDialog open={deleting} onOpenChange={setDeleting} />
+          </span>
+        )
       }
     >
       <form

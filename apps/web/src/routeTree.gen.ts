@@ -10,6 +10,7 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as AppRouteImport } from './routes/_app'
+import { Route as CorreoVerificadoRouteImport } from './routes/correo-verificado'
 import { Route as CrearCuentaRouteImport } from './routes/crear-cuenta'
 import { Route as CrearOrganizacionRouteImport } from './routes/crear-organizacion'
 import { Route as EntrarRouteImport } from './routes/entrar'
@@ -18,6 +19,7 @@ import { Route as RestablecerRouteImport } from './routes/restablecer'
 import { Route as AppIndexRouteImport } from './routes/_app/index'
 import { Route as AppAjustesRouteImport } from './routes/_app/ajustes'
 import { Route as AppAlimentosRouteImport } from './routes/_app/alimentos'
+import { Route as AppCuentaRouteImport } from './routes/_app/cuenta'
 import { Route as AppEjerciciosRouteImport } from './routes/_app/ejercicios'
 import { Route as AppEquipoRouteImport } from './routes/_app/equipo'
 import { Route as AppMarcaRouteImport } from './routes/_app/marca'
@@ -32,6 +34,11 @@ import { Route as AppRutinasRoutineIdRouteImport } from './routes/_app/rutinas/$
 
 const AppRoute = AppRouteImport.update({
   id: '/_app',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const CorreoVerificadoRoute = CorreoVerificadoRouteImport.update({
+  id: '/correo-verificado',
+  path: '/correo-verificado',
   getParentRoute: () => rootRouteImport,
 } as any)
 const CrearCuentaRoute = CrearCuentaRouteImport.update({
@@ -72,6 +79,11 @@ const AppAjustesRoute = AppAjustesRouteImport.update({
 const AppAlimentosRoute = AppAlimentosRouteImport.update({
   id: '/alimentos',
   path: '/alimentos',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppCuentaRoute = AppCuentaRouteImport.update({
+  id: '/cuenta',
+  path: '/cuenta',
   getParentRoute: () => AppRoute,
 } as any)
 const AppEjerciciosRoute = AppEjerciciosRouteImport.update({
@@ -132,6 +144,7 @@ const AppRutinasRoutineIdRoute = AppRutinasRoutineIdRouteImport.update({
 
 export interface FileRoutesByFullPath {
   '/': typeof AppIndexRoute
+  '/correo-verificado': typeof CorreoVerificadoRoute
   '/crear-cuenta': typeof CrearCuentaRoute
   '/crear-organizacion': typeof CrearOrganizacionRoute
   '/entrar': typeof EntrarRoute
@@ -139,6 +152,7 @@ export interface FileRoutesByFullPath {
   '/restablecer': typeof RestablecerRoute
   '/ajustes': typeof AppAjustesRoute
   '/alimentos': typeof AppAlimentosRoute
+  '/cuenta': typeof AppCuentaRoute
   '/ejercicios': typeof AppEjerciciosRoute
   '/equipo': typeof AppEquipoRoute
   '/marca': typeof AppMarcaRoute
@@ -152,6 +166,7 @@ export interface FileRoutesByFullPath {
   '/rutinas/': typeof AppRutinasIndexRoute
 }
 export interface FileRoutesByTo {
+  '/correo-verificado': typeof CorreoVerificadoRoute
   '/crear-cuenta': typeof CrearCuentaRoute
   '/crear-organizacion': typeof CrearOrganizacionRoute
   '/entrar': typeof EntrarRoute
@@ -159,6 +174,7 @@ export interface FileRoutesByTo {
   '/restablecer': typeof RestablecerRoute
   '/ajustes': typeof AppAjustesRoute
   '/alimentos': typeof AppAlimentosRoute
+  '/cuenta': typeof AppCuentaRoute
   '/ejercicios': typeof AppEjerciciosRoute
   '/equipo': typeof AppEquipoRoute
   '/marca': typeof AppMarcaRoute
@@ -175,6 +191,7 @@ export interface FileRoutesByTo {
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/_app': typeof AppRouteWithChildren
+  '/correo-verificado': typeof CorreoVerificadoRoute
   '/crear-cuenta': typeof CrearCuentaRoute
   '/crear-organizacion': typeof CrearOrganizacionRoute
   '/entrar': typeof EntrarRoute
@@ -182,6 +199,7 @@ export interface FileRoutesById {
   '/restablecer': typeof RestablecerRoute
   '/_app/ajustes': typeof AppAjustesRoute
   '/_app/alimentos': typeof AppAlimentosRoute
+  '/_app/cuenta': typeof AppCuentaRoute
   '/_app/ejercicios': typeof AppEjerciciosRoute
   '/_app/equipo': typeof AppEquipoRoute
   '/_app/marca': typeof AppMarcaRoute
@@ -199,6 +217,7 @@ export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
+    | '/correo-verificado'
     | '/crear-cuenta'
     | '/crear-organizacion'
     | '/entrar'
@@ -206,6 +225,7 @@ export interface FileRouteTypes {
     | '/restablecer'
     | '/ajustes'
     | '/alimentos'
+    | '/cuenta'
     | '/ejercicios'
     | '/equipo'
     | '/marca'
@@ -219,6 +239,7 @@ export interface FileRouteTypes {
     | '/rutinas/'
   fileRoutesByTo: FileRoutesByTo
   to:
+    | '/correo-verificado'
     | '/crear-cuenta'
     | '/crear-organizacion'
     | '/entrar'
@@ -226,6 +247,7 @@ export interface FileRouteTypes {
     | '/restablecer'
     | '/ajustes'
     | '/alimentos'
+    | '/cuenta'
     | '/ejercicios'
     | '/equipo'
     | '/marca'
@@ -241,6 +263,7 @@ export interface FileRouteTypes {
   id:
     | '__root__'
     | '/_app'
+    | '/correo-verificado'
     | '/crear-cuenta'
     | '/crear-organizacion'
     | '/entrar'
@@ -248,6 +271,7 @@ export interface FileRouteTypes {
     | '/restablecer'
     | '/_app/ajustes'
     | '/_app/alimentos'
+    | '/_app/cuenta'
     | '/_app/ejercicios'
     | '/_app/equipo'
     | '/_app/marca'
@@ -264,6 +288,7 @@ export interface FileRouteTypes {
 }
 export interface RootRouteChildren {
   AppRoute: typeof AppRouteWithChildren
+  CorreoVerificadoRoute: typeof CorreoVerificadoRoute
   CrearCuentaRoute: typeof CrearCuentaRoute
   CrearOrganizacionRoute: typeof CrearOrganizacionRoute
   EntrarRoute: typeof EntrarRoute
@@ -279,6 +304,13 @@ declare module '@tanstack/react-router' {
       path: ''
       fullPath: '/'
       preLoaderRoute: typeof AppRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/correo-verificado': {
+      id: '/correo-verificado'
+      path: '/correo-verificado'
+      fullPath: '/correo-verificado'
+      preLoaderRoute: typeof CorreoVerificadoRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/crear-cuenta': {
@@ -335,6 +367,13 @@ declare module '@tanstack/react-router' {
       path: '/alimentos'
       fullPath: '/alimentos'
       preLoaderRoute: typeof AppAlimentosRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/cuenta': {
+      id: '/_app/cuenta'
+      path: '/cuenta'
+      fullPath: '/cuenta'
+      preLoaderRoute: typeof AppCuentaRouteImport
       parentRoute: typeof AppRoute
     }
     '/_app/ejercicios': {
@@ -420,6 +459,7 @@ declare module '@tanstack/react-router' {
 interface AppRouteChildren {
   AppAjustesRoute: typeof AppAjustesRoute
   AppAlimentosRoute: typeof AppAlimentosRoute
+  AppCuentaRoute: typeof AppCuentaRoute
   AppEjerciciosRoute: typeof AppEjerciciosRoute
   AppEquipoRoute: typeof AppEquipoRoute
   AppMarcaRoute: typeof AppMarcaRoute
@@ -436,6 +476,7 @@ interface AppRouteChildren {
 const AppRouteChildren: AppRouteChildren = {
   AppAjustesRoute: AppAjustesRoute,
   AppAlimentosRoute: AppAlimentosRoute,
+  AppCuentaRoute: AppCuentaRoute,
   AppEjerciciosRoute: AppEjerciciosRoute,
   AppEquipoRoute: AppEquipoRoute,
   AppMarcaRoute: AppMarcaRoute,
@@ -453,6 +494,7 @@ const AppRouteWithChildren = AppRoute._addFileChildren(AppRouteChildren)
 
 const rootRouteChildren: RootRouteChildren = {
   AppRoute: AppRouteWithChildren,
+  CorreoVerificadoRoute: CorreoVerificadoRoute,
   CrearCuentaRoute: CrearCuentaRoute,
   CrearOrganizacionRoute: CrearOrganizacionRoute,
   EntrarRoute: EntrarRoute,

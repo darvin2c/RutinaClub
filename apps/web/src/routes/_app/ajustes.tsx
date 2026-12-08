@@ -5,6 +5,7 @@ import { toast } from "sonner"
 import { z } from "zod"
 import { FieldShell, FormError, TextField } from "@/components/form"
 import { NativeSelect } from "@/components/native-select"
+import { OrganizationZone } from "@/components/organization-zone"
 import { Forbidden, PageHeader, PageShell, Panel } from "@/components/page"
 import { Button } from "@/components/ui/button"
 import { Switch } from "@/components/ui/switch"
@@ -49,7 +50,7 @@ const valuesOf = (org: Org) => ({
 
 function SettingsContent() {
   const uid = useId()
-  const { org } = useOrg()
+  const { org, role } = useOrg()
   const update = useUpdateOrg()
   const form = useForm({
     defaultValues: valuesOf(org),
@@ -138,6 +139,7 @@ function SettingsContent() {
           )}
         </form.Subscribe>
       </form>
+      {role === "owner" ? <OrganizationZone /> : null}
     </PageShell>
   )
 }

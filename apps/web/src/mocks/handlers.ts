@@ -166,12 +166,70 @@ export function createHandlers(db: Db, session: MockSession, base = "http://loca
     }),
     http.get(u("/api/auth/get-session"), () => {
       const x = user()
-      return HttpResponse.json(x ? { user: personOf(x), session: { id: "s", userId: x.id } } : null)
+      return HttpResponse.json(
+        x
+          ? {
+              user: { ...personOf(x), emailVerified: x.emailVerified ?? true },
+              session: { id: "s", userId: x.id, token: `mock-${x.id}` },
+            }
+          : null,
+      )
+    }),
+    http.post(u("/api/auth/send-verification-email"), () => HttpResponse.json({ status: true })),
+    http.post(u("/api/auth/change-password"), async ({ request }) => {
+      const x = user()
+      if (!x) return HttpResponse.json({ code: "UNAUTHORIZED", message: "Unauthorized" }, { status: 401 })
+      const body = (await request.json()) as { currentPassword: string; newPassword: string }
+      if (body.currentPassword !== x.password)
+        return HttpResponse.json({ code: "INVALID_PASSWORD", message: "Invalid password" }, { status: 400 })
+      x.password = body.newPassword
+      return HttpResponse.json({ token: null, user: personOf(x) })
+    }),
+    http.get(u("/api/auth/list-sessions"), () => {
+      const x = user()
+      if (!x) return HttpResponse.json({ code: "UNAUTHORIZED", message: "Unauthorized" }, { status: 401 })
+      const now = new Date().toISOString()
+      return HttpResponse.json([
+        { id: "s", token: `mock-${x.id}`, userId: x.id, userAgent: navigator.userAgent, updatedAt: now },
+      ])
+    }),
+    http.post(u("/api/auth/revoke-other-sessions"), () => HttpResponse.json({ status: true })),
+    http.post(u("/api/auth/revoke-sessions"), () => {
+      session.userId = null
+      return HttpResponse.json({ status: true })
+    }),
+    http.post(u("/api/auth/delete-user"), async ({ request }) => {
+      const x = user()
+      if (!x) return HttpResponse.json({ code: "UNAUTHORIZED", message: "Unauthorized" }, { status: 401 })
+      const body = (await request.json()) as { password?: string }
+      if (body.password !== x.password)
+        return HttpResponse.json({ code: "INVALID_PASSWORD", message: "Invalid password" }, { status: 400 })
+      const owned = db.members.filter((m) => m.userId === x.id && m.role === "owner")
+      if (owned.length)
+        return HttpResponse.json(
+          {
+            code: "conflict",
+            message: "Antes de eliminar tu cuenta, pasa la organización a otra persona o elimínala.",
+          },
+          { status: 409 },
+        )
+      db.members = db.members.filter((m) => m.userId !== x.id)
+      db.users = db.users.filter((y) => y.id !== x.id)
+      session.userId = null
+      return HttpResponse.json({ success: true, message: "User deleted" })
     }),
     http.post(u("/api/auth/request-password-reset"), () => HttpResponse.json({ status: true })),
     http.post(u("/api/auth/reset-password"), () => HttpResponse.json({ status: true })),
 
     // ---------- Yo y organizaciones ----------
+    http.patch(u("/api/me"), async ({ request }) => {
+      const x = user()
+      if (!x) return err(401, "unauthenticated", "Tu sesión terminó. Vuelve a entrar.")
+      const body = (await request.json()) as { name?: string; phone?: string | null }
+      if (body.name !== undefined) x.name = body.name
+      if (body.phone !== undefined) x.phone = body.phone
+      return HttpResponse.json(personOf(x))
+    }),
     http.get(u("/api/me"), () => {
       const x = user()
       if (!x) return err(401, "unauthenticated", "Tu sesión terminó. Vuelve a entrar.")
@@ -238,6 +296,27 @@ export function createHandlers(db: Db, session: MockSession, base = "http://loca
       for (const k of ["name", "timezone", "staffSeesAllClients", "dailyPhotoLimit", "appTheme"] as const)
         if (body[k] !== undefined) (c.org as Record<string, unknown>)[k] = body[k]
       return HttpResponse.json(orgOut(c.org))
+    }),
+    http.post(u("/api/orgs/current/transfer"), async ({ request }) => {
+      const c = ctx(request)
+      if ("error" in c) return c.error
+      if (c.member.role !== "owner") return err(403, "forbidden", "Solo el dueño puede pasar la organización.")
+      const { userId } = (await request.json()) as { userId: string }
+      const target = db.members.find((m) => m.orgId === c.org.id && m.userId === userId && m.role !== "client")
+      if (!target) return err(404, "not_found", "Esa persona no está en el equipo.")
+      target.role = "owner"
+      c.member.role = "admin"
+      return HttpResponse.json(orgOut(c.org))
+    }),
+    http.delete(u("/api/orgs/current"), async ({ request }) => {
+      const c = ctx(request)
+      if ("error" in c) return c.error
+      if (c.member.role !== "owner") return err(403, "forbidden", "Solo el dueño puede eliminar la organización.")
+      const { confirmName } = (await request.json()) as { confirmName: string }
+      if (confirmName !== c.org.name) return err(400, "invalid", "El nombre no coincide.")
+      db.members = db.members.filter((m) => m.orgId !== c.org.id)
+      db.orgs = db.orgs.filter((o) => o.id !== c.org.id)
+      return new HttpResponse(null, { status: 204 })
     }),
     http.post(u("/api/orgs/current/logo"), async ({ request }) => {
       const c = ctx(request)

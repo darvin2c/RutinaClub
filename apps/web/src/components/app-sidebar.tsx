@@ -17,6 +17,7 @@ import {
   SaladIcon,
   SettingsIcon,
   SunIcon,
+  UserRoundIcon,
   UsersRoundIcon,
 } from "lucide-react"
 import type * as React from "react"
@@ -179,6 +180,7 @@ function NavList({ items, unread }: { items: NavItem[]; unread: number }) {
 
 export function AppSidebar() {
   const { me, role } = useOrg()
+  const { setOpenMobile } = useSidebar()
   const { main, bottom } = navItemsFor(role)
   const threads = useThreads()
   const unread = (threads.data ?? []).reduce((sum, t) => sum + (t.unread > 0 ? 1 : 0), 0)
@@ -212,7 +214,13 @@ export function AppSidebar() {
       <SidebarFooter className="gap-1 px-2 pb-3">
         {bottom.length > 0 ? <NavList items={bottom} unread={0} /> : null}
         <SidebarSeparator className="mx-1 my-1.5" />
-        <UserMenu name={me.user.name} email={me.user.email} roleLabel={ROLE_LABEL[role]} onSignOut={signOut} />
+        <UserMenu
+          name={me.user.name}
+          email={me.user.email}
+          roleLabel={ROLE_LABEL[role]}
+          onSignOut={signOut}
+          onNavigate={() => setOpenMobile(false)}
+        />
       </SidebarFooter>
     </Sidebar>
   )
@@ -229,11 +237,13 @@ function UserMenu({
   email,
   roleLabel,
   onSignOut,
+  onNavigate,
 }: {
   name: string
   email: string
   roleLabel: string
   onSignOut: () => void
+  onNavigate: () => void
 }) {
   const [theme, setTheme] = useTheme()
   return (
@@ -258,6 +268,11 @@ function UserMenu({
             <span className="truncate font-normal">{email}</span>
           </DropdownMenuLabel>
         </DropdownMenuGroup>
+        <DropdownMenuSeparator />
+        <DropdownMenuItem render={<Link to="/cuenta" />} onClick={onNavigate}>
+          <UserRoundIcon className="size-4" aria-hidden />
+          Mi cuenta
+        </DropdownMenuItem>
         <DropdownMenuSeparator />
         <DropdownMenuGroup>
           <DropdownMenuLabel>Tema del panel</DropdownMenuLabel>
