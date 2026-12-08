@@ -459,6 +459,8 @@ const dishCatalog = foods.map((f) => ({ key: f.key }))
 
 const dir = new URL("./", import.meta.url)
 const write = (name, data) => writeFileSync(new URL(name, dir), `${JSON.stringify(data, null, 2)}\n`)
+// Una demostración 3D de prueba (GLB mínimo en fixtures/3d) para probar `demo3d` sin los archivos reales.
+exercises[0].demo3d = { file: "sentadilla-con-barra.glb", durationS: 3.2, muscles: ["cuadriceps", "gluteos", "isquiotibiales"] }
 write("exercises.json", exercises)
 write("foods.json", foods)
 write("exchange-groups.json", exchangeGroups)

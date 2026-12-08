@@ -15,7 +15,12 @@
     "tips": ["Mantén el pecho arriba y la espalda neutra."],
     "mediaUrl": null,
     "source": "easyGym",
-    "license": "propio"
+    "license": "propio",
+    "demo3d": {
+      "file": "sentadilla-con-barra.glb",
+      "durationS": 3.2,
+      "muscles": ["cuadriceps", "gluteos", "isquiotibiales"]
+    }
   },
   {
     "key": "prensa-de-piernas",

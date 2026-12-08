@@ -1,4 +1,5 @@
 import { existsSync, readFileSync } from "node:fs"
+import { join } from "node:path"
 import { fileURLToPath } from "node:url"
 import { and, eq, isNull, sql } from "drizzle-orm"
 import type { Db } from "../src/client"
@@ -14,6 +15,7 @@ type ExerciseSeed = {
   instructions?: string[]
   tips?: string[]
   mediaUrl?: string | null
+  demo3d?: { file: string; durationS: number; muscles: string[] } | null
   source?: string
   license?: string
 }
@@ -39,6 +41,23 @@ export function readSeedFile<T>(name: string, preferFixtures = false): { data: T
     return { data: JSON.parse(readFileSync(dataPath, "utf8")) as T, from: "data" }
   }
   return { data: JSON.parse(readFileSync(`${FIXTURES_DIR}${name}`, "utf8")) as T, from: "fixtures" }
+}
+
+/** Nombre de archivo válido para una demostración 3D (`<key>.glb`). */
+export const DEMO3D_FILE = /^[a-z0-9][a-z0-9-]*\.glb$/
+
+/**
+ * Ruta del `.glb` de una demostración 3D: `DEMO3D_DIR`, `seed/data/3d` o `seed/fixtures/3d`
+ * (en ese orden). null si el nombre no es válido o el archivo no existe.
+ */
+export function demo3dPath(file: string): string | null {
+  if (!DEMO3D_FILE.test(file)) return null
+  const dirs = [process.env.DEMO3D_DIR, `${DATA_DIR}3d`, `${FIXTURES_DIR}3d`].filter(Boolean) as string[]
+  for (const dir of dirs) {
+    const path = join(dir, file)
+    if (existsSync(path)) return path
+  }
+  return null
 }
 
 const chunk = <T>(list: T[], size: number) => {
@@ -70,6 +89,7 @@ export async function seedCatalog(db: Db, options: { fixturesOnly?: boolean; log
           instructions: e.instructions ?? [],
           tips: e.tips ?? [],
           mediaUrl: e.mediaUrl ?? null,
+          demo3d: e.demo3d ?? null,
           source: e.source ?? "easyGym",
           license: e.license ?? "propio",
         })),
@@ -86,6 +106,7 @@ export async function seedCatalog(db: Db, options: { fixturesOnly?: boolean; log
           instructions: sql`excluded.instructions`,
           tips: sql`excluded.tips`,
           mediaUrl: sql`excluded.media_url`,
+          demo3d: sql`excluded.demo3d`,
           source: sql`excluded.source`,
           license: sql`excluded.license`,
         },
