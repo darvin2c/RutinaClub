@@ -1,0 +1,163 @@
+import 'dart:convert';
+
+import 'package:dio/dio.dart';
+
+import '../core/api/api_client.dart';
+import '../models/diet.dart';
+import '../models/json.dart';
+import '../models/org.dart';
+import '../models/tracking.dart';
+import '../models/training.dart';
+
+/// Better Auth con email y contraseña; devuelve el token Bearer.
+class AuthRepository {
+  AuthRepository(this.api);
+  final ApiClient api;
+
+  Future<String> signIn({required String email, required String password}) =>
+      _token('/api/auth/sign-in/email', {'email': email.trim(), 'password': password});
+
+  Future<String> signUp({required String name, required String email, required String password}) =>
+      _token('/api/auth/sign-up/email', {'name': name.trim(), 'email': email.trim(), 'password': password});
+
+  Future<void> signOut() async {
+    try {
+      await api.post('/api/auth/sign-out');
+    } catch (_) {
+      // Salir funciona aunque no haya red: el token se borra igual.
+    }
+  }
+
+  Future<String> _token(String path, Json body) async {
+    final res = await api.postRaw(path, body: body);
+    final header = res.headers.value('set-auth-token');
+    final data = res.data;
+    final token = header ?? (data is Map ? data['token'] as String? : null);
+    if (token == null || token.isEmpty) {
+      throw const ApiException('unauthenticated', 'No se pudo iniciar sesión. Intenta de nuevo.');
+    }
+    return token;
+  }
+}
+
+/// Yo, organizaciones, invitaciones.
+class AccountRepository {
+  AccountRepository(this.api);
+  final ApiClient api;
+
+  Future<Me> me() async => Me.fromJson(asJson(await api.get('/api/me')));
+
+  Future<Person> updateMe({String? name, String? phone}) async => Person.fromJson(
+        asJson(await api.patch('/api/me', body: {'name': ?name, 'phone': ?phone})),
+      );
+
+  Future<PublicInvitation> invitation(String id) async =>
+      PublicInvitation.fromJson(asJson(await api.get('/api/public/invitations/${Uri.encodeComponent(id)}')));
+
+  Future<Org> acceptInvitation(String id) async {
+    final res = asJson(await api.post('/api/invitations/${Uri.encodeComponent(id)}/accept'));
+    return Org.fromJson(asJson(res['org']));
+  }
+
+  /// Mi ficha en la organización activa: el equipo asignado, con su teléfono.
+  Future<ClientTeam> myTeam(String userId) async =>
+      ClientTeam.fromJson(asJson(await api.get('/api/clients/${Uri.encodeComponent(userId)}')));
+}
+
+/// Plan, rutina y entrenamientos (organización activa).
+class TrainingRepository {
+  TrainingRepository(this.api);
+  final ApiClient api;
+
+  Future<Plan> plan() async => Plan.fromJson(asJson(await api.get('/api/me/plan')));
+
+  Future<Workout> startWorkout(String routineDayId) async =>
+      Workout.fromJson(asJson(await api.post('/api/workouts', body: {'routineDayId': routineDayId})));
+
+  Future<List<Workout>> workouts({int limit = 20}) async =>
+      listOf(await api.get('/api/workouts', query: {'limit': limit}), Workout.fromJson);
+
+  Future<Workout> workout(String id) async => Workout.fromJson(asJson(await api.get('/api/workouts/$id')));
+
+  Future<Workout> saveSets(String workoutId, List<WorkoutSet> sets) async => Workout.fromJson(
+        asJson(await api.put('/api/workouts/$workoutId/sets', body: {'sets': sets.map((s) => s.toPut()).toList()})),
+      );
+
+  Future<Workout> finish(String workoutId) async =>
+      Workout.fromJson(asJson(await api.post('/api/workouts/$workoutId/finish')));
+
+  Future<ExerciseHistory> history(String exerciseId) async =>
+      ExerciseHistory.fromJson(asJson(await api.get('/api/exercises/$exerciseId/history')));
+}
+
+/// Dieta, registro de comidas y foto del plato.
+class FoodRepository {
+  FoodRepository(this.api);
+  final ApiClient api;
+
+  Future<List<ExchangeGroup>> exchangeGroups() async => listOf(
+        await api.get('/api/exchange-groups'),
+        (g) => ExchangeGroup(key: str(g['key']) ?? '', name: str(g['name']) ?? ''),
+      );
+
+  Future<List<Food>> searchFoods(String q, {int limit = 30}) async =>
+      listOf(await api.get('/api/foods', query: {'q': q, 'limit': limit}), Food.fromJson);
+
+  Future<FoodDay> day(String date) async => FoodDay.fromJson(asJson(await api.get('/api/food-logs', query: {'date': date})));
+
+  Future<FoodLog> log({required String date, required String mealName, required String foodId, required double grams}) async =>
+      FoodLog.fromJson(
+        asJson(
+          await api.post('/api/food-logs', body: {'date': date, 'mealName': mealName, 'foodId': foodId, 'grams': grams}),
+        ),
+      );
+
+  Future<void> deleteLog(String id) => api.delete('/api/food-logs/$id');
+
+  Future<PhotoAnalysis> analyzePhoto(UploadImage image, String mealName) async {
+    final form = FormData.fromMap({'image': image.toMultipart(), 'mealName': mealName});
+    return PhotoAnalysis.fromJson(asJson(await api.postMultipart('/api/food-photos', form)));
+  }
+
+  Future<PhotoConfirmation> confirmPhoto(
+    String photoId, {
+    required String foodId,
+    required double portionFactor,
+    required String mealName,
+  }) async =>
+      PhotoConfirmation.fromJson(
+        asJson(
+          await api.post(
+            '/api/food-photos/$photoId/confirm',
+            body: {'foodId': foodId, 'portionFactor': portionFactor, 'mealName': mealName},
+          ),
+        ),
+      );
+}
+
+/// Check-ins, progreso y mensajes.
+class TrackingRepository {
+  TrackingRepository(this.api);
+  final ApiClient api;
+
+  Future<List<Checkin>> checkins() async => listOf(await api.get('/api/checkins'), Checkin.fromJson);
+
+  Future<Checkin> createCheckin(CheckinInput input, List<UploadImage> photos) async {
+    final form = FormData();
+    form.fields.add(MapEntry('data', jsonEncode(input.toJson())));
+    for (final p in photos.take(3)) {
+      form.files.add(MapEntry('photos', p.toMultipart()));
+    }
+    return Checkin.fromJson(asJson(await api.postMultipart('/api/checkins', form)));
+  }
+
+  Future<Progress> progress() async => Progress.fromJson(asJson(await api.get('/api/progress')));
+
+  Future<List<Message>> messages(String clientId, {String? after}) async =>
+      listOf(await api.get('/api/threads/$clientId/messages', query: {'after': after}), Message.fromJson);
+
+  Future<Message> send(String clientId, String body) async =>
+      Message.fromJson(asJson(await api.post('/api/threads/$clientId/messages', body: {'body': body})));
+
+  Future<void> markRead(String clientId) => api.post('/api/threads/$clientId/read');
+}
