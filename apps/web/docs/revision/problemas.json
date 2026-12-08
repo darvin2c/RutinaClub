@@ -1,0 +1,58 @@
+[
+  {
+    "escenario": "publico",
+    "pantalla": "06-invitacion-no-existe",
+    "variante": "1440-claro",
+    "tipo": "consola",
+    "detalle": "Failed to load resource: the server responded with a status of 404 (Not Found)"
+  },
+  {
+    "escenario": "entrenador",
+    "pantalla": "20-sin-permiso-cliente-ajeno",
+    "variante": "1440-claro",
+    "tipo": "consola",
+    "detalle": "Failed to load resource: the server responded with a status of 404 (Not Found)"
+  },
+  {
+    "escenario": "publico",
+    "pantalla": "06-invitacion-no-existe",
+    "variante": "1440-oscuro",
+    "tipo": "consola",
+    "detalle": "Failed to load resource: the server responded with a status of 404 (Not Found)"
+  },
+  {
+    "escenario": "entrenador",
+    "pantalla": "20-sin-permiso-cliente-ajeno",
+    "variante": "1440-oscuro",
+    "tipo": "consola",
+    "detalle": "Failed to load resource: the server responded with a status of 404 (Not Found)"
+  },
+  {
+    "escenario": "publico",
+    "pantalla": "06-invitacion-no-existe",
+    "variante": "390-claro",
+    "tipo": "consola",
+    "detalle": "Failed to load resource: the server responded with a status of 404 (Not Found)"
+  },
+  {
+    "escenario": "entrenador",
+    "pantalla": "20-sin-permiso-cliente-ajeno",
+    "variante": "390-claro",
+    "tipo": "consola",
+    "detalle": "Failed to load resource: the server responded with a status of 404 (Not Found)"
+  },
+  {
+    "escenario": "publico",
+    "pantalla": "06-invitacion-no-existe",
+    "variante": "390-oscuro",
+    "tipo": "consola",
+    "detalle": "Failed to load resource: the server responded with a status of 404 (Not Found)"
+  },
+  {
+    "escenario": "entrenador",
+    "pantalla": "20-sin-permiso-cliente-ajeno",
+    "variante": "390-oscuro",
+    "tipo": "consola",
+    "detalle": "Failed to load resource: the server responded with a status of 404 (Not Found)"
+  }
+]

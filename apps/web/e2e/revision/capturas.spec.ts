@@ -160,6 +160,11 @@ function staffScreens(c: Ctx, role: "owner" | "admin" | "trainer" | "nutritionis
     { name: "06-rutina-editor", path: `/rutinas/${c.routineId}` },
     { name: "07-rutina-nueva", path: "/rutinas/nueva" },
     { name: "08-ejercicios", path: "/ejercicios" },
+    {
+      name: "08-ejercicio-detalle",
+      path: "/ejercicios",
+      open: async (p) => p.getByRole("button", { name: /Sentadilla con barra/ }).first().click(),
+    },
     { name: "09-dietas", path: "/dietas" },
     { name: "10-dieta-editor", path: `/dietas/${c.dietId}` },
     { name: "11-dieta-nueva", path: "/dietas/nueva" },
@@ -174,7 +179,14 @@ function staffScreens(c: Ctx, role: "owner" | "admin" | "trainer" | "nutritionis
       },
     },
   ]
-  list.push({ name: "21-cuenta", path: "/cuenta" })
+  list.push(
+    { name: "21-cuenta", path: "/cuenta" },
+    {
+      name: "23-avisos",
+      path: "/",
+      open: async (p) => p.getByRole("button", { name: /^Avisos/ }).first().click(),
+    },
+  )
   if (manager) {
     list.push(
       { name: "15-equipo", path: "/equipo" },

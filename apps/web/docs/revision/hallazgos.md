@@ -55,3 +55,9 @@ Revisión según `docs/ACEPTACION.md` (puntos 1–3), contra la API real con la 
 | 37 | Mensajes, organización nueva | Decía "Todo leído" sin ninguna conversación. | "Conversaciones con tus clientes" hasta que haya alguna. |
 | 38 | Sin acceso (Equipo, Marca para entrenador o nutricionista) | Solo un texto, sin salida. | Explica a quién pedirlo y botón "Ir al inicio". |
 | 39 | Ajustes › Organización, sin equipo | "Invita a alguien desde Equipo" sin enlace. | "Equipo" es un enlace. |
+| 40 | Mensajes | Había que recargar para ver lo nuevo, no se podían mandar fotos ni saber si el cliente leyó. | En vivo (sin recargar): fotos (hasta 3, también pegando), "Enviando…" al instante, "Visto por …" y "Ver mensajes anteriores" sin perder la posición. Si se corta la conexión, "Reconectando…". |
+| 41 | Todo el panel | Un check-in o mensaje nuevo pasaba desapercibido. | Campana de **Avisos** con el número sin leer, aviso emergente con "Ver" y "Marcar todo como leído"; cada aviso lleva a la conversación o a los check-ins del cliente. |
+| 42 | Clientes, Alimentos, Entrenamientos | Las listas largas mostraban solo la primera página. | Se cargan por partes al bajar ("N de total" en clientes). |
+| 43 | Ejercicios y editor de rutinas | "Demostración próximamente" (texto de algo pendiente). | Video del avatar 3D en bucle (frente/lado, pausa, lento) cuando el ejercicio lo tiene; sin video no se muestra nada en su lugar. |
+
+Última tanda de capturas: base demo limpia contra la API nueva (PR #7), 640 pantallas en 7 escenarios × claro/oscuro × 1440/390 (+ marca clara y oscura). `problemas.json`: solo los 404 esperados de "invitación que no existe" y "cliente ajeno"; ningún desborde ni error de página.
