@@ -1,4 +1,4 @@
-# easyGym — especificación funcional (MVP)
+# easyGym — especificación funcional
 
 SaaS para gyms y entrenadores personales: asignar rutinas y dietas, registrar entrenamientos y comidas, y hacer seguimiento del progreso. Mercado inicial Perú (español, soles, `America/Lima`), diseñado para cualquier país (idioma, moneda y zona horaria por configuración).
 
@@ -37,7 +37,7 @@ Principio de producto: **lo necesario para funcionar bien, sin sobrecargar de fu
 
 - Biblioteca global (sembrada por easyGym, `orgId = null`) + ejercicios propios de cada organización.
 - Campos: nombre (es), músculo principal, secundarios, equipo, nivel, instrucciones (lista de pasos en español), consejos, `mediaUrl` (opcional, video/imagen) y `source`/`license` (procedencia).
-- Las demostraciones visuales con avatar 3D vienen después. El MVP muestra un marcador "Demostración próximamente" si no hay `mediaUrl`.
+- **Demostración con avatar 3D** (no personas reales): cada ejercicio de la biblioteca tiene su animación 3D (glTF/GLB) que la app muestra en vivo, se puede girar, pausar y ver a menor velocidad, y resalta los músculos trabajados. Fuentes con licencia libre: vladokuskov/tenset (CC BY 4.0, cuerpo MPFB2 CC0), s1n7ax/openrep (datos CC0). Nada de ExerciseDB ni personas reales.
 - **Licencias**: no usar textos ni imágenes de ExerciseDB, Gym visual, free-exercise-db, exercises.json ni MuscleWiki. Los textos del seed los escribe easyGym (propios).
 
 ## 4. Rutinas
@@ -74,7 +74,7 @@ Flujo: el cliente sube la foto → la API la normaliza (JPEG, lado mayor ≤1568
 
 - **Check-in**: fecha, peso (kg), % grasa opcional, medidas opcionales (cintura, cadera, pecho, brazo, muslo en cm), hasta 3 fotos, nota. El equipo lo revisa y deja un comentario (queda `reviewedAt`).
 - **Progreso** en la app: peso en el tiempo, medidas, fotos por fecha, récords.
-- **Mensajes**: un hilo por cliente y organización entre el cliente y su equipo asignado (texto; fotos opcionales). La app consulta cada 15 s cuando el hilo está abierto (sin websockets en el MVP). Botón "Escribir por WhatsApp" si el miembro del equipo tiene teléfono.
+- **Mensajes**: un hilo por cliente y organización entre el cliente y su equipo asignado (texto; fotos opcionales). Tiempo real (SSE o WebSocket) con reconexión; fotos en el chat; leído/no leído. Botón "Escribir por WhatsApp" si el miembro del equipo tiene teléfono.
 - **Necesitan atención** (panel, reglas simples, sin IA): no entrena hace ≥7 días; no registra comidas hace ≥5 días (si tiene dieta); membresía vence en ≤7 días; check-in sin revisar.
 
 ## 8. Marca de la organización
@@ -83,6 +83,14 @@ Flujo: el cliente sube la foto → la API la normaliza (JPEG, lado mayor ≤1568
 - La paleta se calcula como en sallca (`brandPalette`, ADR 0162 de sallca): `fill` (botones, con su letra), `primary` (texto, enlaces, foco: 4,5:1), `soft`/`softForeground` (seleccionado). El color va solo en lo que se actúa; grises, estados y nombres no cambian. Ver `docs/DESIGN.md`.
 - La app del cliente toma marca y fondo de la organización activa.
 
-## 9. Fuera del MVP
+## 9. Notificaciones
 
-Pagos y facturación (admin de sallca), reservas de clases, control de asistencia, avatar 3D, venta directa B2C con entrenador IA, websockets, notificaciones push (se dejan preparadas las preferencias, no el envío).
+Push (Firebase Cloud Messaging) a la app y aviso en el panel: mensaje nuevo, check-in revisado, rutina o dieta asignada/cambiada, recordatorio de entrenar y de registrar comidas (hora configurable por el cliente), check-in semanal, membresía por vencer. Preferencias por persona. Correo transaccional: invitación, restablecer contraseña, verificación de correo.
+
+## 10. Cuentas
+
+Restablecer contraseña y verificar correo por enlace; cambiar contraseña; cerrar sesión en todos los dispositivos; eliminar cuenta (requisito de Google Play), conservando el historial anonimizado en la organización.
+
+## 11. Fuera de alcance por decisión del dueño
+
+Cobro a las organizaciones (lo hace el admin de sallca: "la app cuenta, el admin cobra"), reservas de clases, control de asistencia, venta directa B2C con entrenador IA (producto posterior).
