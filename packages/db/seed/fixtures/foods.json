@@ -1,0 +1,694 @@
+[
+  {
+    "key": "arroz-blanco-cocido",
+    "name": "Arroz blanco cocido",
+    "group": "cereales",
+    "isDish": false,
+    "per100g": {
+      "kcal": 130,
+      "proteinG": 2.5,
+      "carbsG": 28.6,
+      "fatG": 0.3,
+      "fiberG": 0.4
+    },
+    "portions": [
+      {
+        "label": "1 taza",
+        "grams": 160
+      },
+      {
+        "label": "1 cucharón",
+        "grams": 90
+      }
+    ],
+    "source": "INS/CENAN TPCA 2023"
+  },
+  {
+    "key": "pan-frances",
+    "name": "Pan francés",
+    "group": "cereales",
+    "isDish": false,
+    "per100g": {
+      "kcal": 287,
+      "proteinG": 8.4,
+      "carbsG": 58.7,
+      "fatG": 1.6,
+      "fiberG": 2.3
+    },
+    "portions": [
+      {
+        "label": "1 unidad",
+        "grams": 35
+      }
+    ],
+    "source": "INS/CENAN TPCA 2023"
+  },
+  {
+    "key": "avena-hojuela",
+    "name": "Avena en hojuelas",
+    "group": "cereales",
+    "isDish": false,
+    "per100g": {
+      "kcal": 366,
+      "proteinG": 13.3,
+      "carbsG": 61.3,
+      "fatG": 7,
+      "fiberG": 9.4
+    },
+    "portions": [
+      {
+        "label": "1 cucharada",
+        "grams": 10
+      },
+      {
+        "label": "1 taza",
+        "grams": 80
+      }
+    ],
+    "source": "INS/CENAN TPCA 2023"
+  },
+  {
+    "key": "fideos-cocidos",
+    "name": "Fideos cocidos",
+    "group": "cereales",
+    "isDish": false,
+    "per100g": {
+      "kcal": 141,
+      "proteinG": 4.9,
+      "carbsG": 28.7,
+      "fatG": 0.7,
+      "fiberG": 1.4
+    },
+    "portions": [
+      {
+        "label": "1 taza",
+        "grams": 140
+      }
+    ],
+    "source": "INS/CENAN TPCA 2023"
+  },
+  {
+    "key": "papa-blanca-sancochada",
+    "name": "Papa blanca sancochada",
+    "group": "tuberculos",
+    "isDish": false,
+    "per100g": {
+      "kcal": 88,
+      "proteinG": 2,
+      "carbsG": 19.5,
+      "fatG": 0.1,
+      "fiberG": 1.6
+    },
+    "portions": [
+      {
+        "label": "1 unidad mediana",
+        "grams": 150
+      }
+    ],
+    "source": "INS/CENAN TPCA 2023"
+  },
+  {
+    "key": "camote-sancochado",
+    "name": "Camote sancochado",
+    "group": "tuberculos",
+    "isDish": false,
+    "per100g": {
+      "kcal": 112,
+      "proteinG": 1.2,
+      "carbsG": 26.1,
+      "fatG": 0.2,
+      "fiberG": 2.5
+    },
+    "portions": [
+      {
+        "label": "1 unidad mediana",
+        "grams": 150
+      }
+    ],
+    "source": "INS/CENAN TPCA 2023"
+  },
+  {
+    "key": "lentejas-cocidas",
+    "name": "Lentejas cocidas",
+    "group": "leguminosas",
+    "isDish": false,
+    "per100g": {
+      "kcal": 116,
+      "proteinG": 9,
+      "carbsG": 18,
+      "fatG": 0.4,
+      "fiberG": 7.9
+    },
+    "portions": [
+      {
+        "label": "1 taza",
+        "grams": 200
+      }
+    ],
+    "source": "INS/CENAN TPCA 2023"
+  },
+  {
+    "key": "frejol-canario-cocido",
+    "name": "Frejol canario cocido",
+    "group": "leguminosas",
+    "isDish": false,
+    "per100g": {
+      "kcal": 127,
+      "proteinG": 8.7,
+      "carbsG": 20.2,
+      "fatG": 0.5,
+      "fiberG": 6.4
+    },
+    "portions": [
+      {
+        "label": "1 taza",
+        "grams": 180
+      }
+    ],
+    "source": "INS/CENAN TPCA 2023"
+  },
+  {
+    "key": "pechuga-pollo-plancha",
+    "name": "Pechuga de pollo a la plancha",
+    "group": "carnes",
+    "isDish": false,
+    "per100g": {
+      "kcal": 165,
+      "proteinG": 31,
+      "carbsG": 0,
+      "fatG": 3.6,
+      "fiberG": null
+    },
+    "portions": [
+      {
+        "label": "1 filete",
+        "grams": 120
+      }
+    ],
+    "source": "INS/CENAN TPCA 2023"
+  },
+  {
+    "key": "carne-res-magra",
+    "name": "Carne de res magra",
+    "group": "carnes",
+    "isDish": false,
+    "per100g": {
+      "kcal": 158,
+      "proteinG": 21,
+      "carbsG": 0,
+      "fatG": 8,
+      "fiberG": null
+    },
+    "portions": [
+      {
+        "label": "1 bistec",
+        "grams": 120
+      }
+    ],
+    "source": "INS/CENAN TPCA 2023"
+  },
+  {
+    "key": "bonito-fresco",
+    "name": "Bonito fresco",
+    "group": "pescados",
+    "isDish": false,
+    "per100g": {
+      "kcal": 138,
+      "proteinG": 24,
+      "carbsG": 0,
+      "fatG": 4.6,
+      "fiberG": null
+    },
+    "portions": [
+      {
+        "label": "1 filete",
+        "grams": 120
+      }
+    ],
+    "source": "INS/CENAN TPCA 2023"
+  },
+  {
+    "key": "atun-en-agua",
+    "name": "Atún en agua",
+    "group": "pescados",
+    "isDish": false,
+    "per100g": {
+      "kcal": 116,
+      "proteinG": 25.5,
+      "carbsG": 0,
+      "fatG": 0.8,
+      "fiberG": null
+    },
+    "portions": [
+      {
+        "label": "1 lata escurrida",
+        "grams": 120
+      }
+    ],
+    "source": "INS/CENAN TPCA 2023"
+  },
+  {
+    "key": "huevo-entero",
+    "name": "Huevo de gallina entero",
+    "group": "huevos",
+    "isDish": false,
+    "per100g": {
+      "kcal": 155,
+      "proteinG": 12.6,
+      "carbsG": 1.1,
+      "fatG": 10.6,
+      "fiberG": null
+    },
+    "portions": [
+      {
+        "label": "1 unidad",
+        "grams": 50
+      }
+    ],
+    "source": "INS/CENAN TPCA 2023"
+  },
+  {
+    "key": "leche-evaporada",
+    "name": "Leche evaporada",
+    "group": "lacteos",
+    "isDish": false,
+    "per100g": {
+      "kcal": 134,
+      "proteinG": 6.8,
+      "carbsG": 10,
+      "fatG": 7.6,
+      "fiberG": null
+    },
+    "portions": [
+      {
+        "label": "1 taza preparada",
+        "grams": 120
+      }
+    ],
+    "source": "INS/CENAN TPCA 2023"
+  },
+  {
+    "key": "yogurt-natural",
+    "name": "Yogur natural",
+    "group": "lacteos",
+    "isDish": false,
+    "per100g": {
+      "kcal": 61,
+      "proteinG": 3.5,
+      "carbsG": 4.7,
+      "fatG": 3.3,
+      "fiberG": null
+    },
+    "portions": [
+      {
+        "label": "1 vaso",
+        "grams": 200
+      }
+    ],
+    "source": "INS/CENAN TPCA 2023"
+  },
+  {
+    "key": "queso-fresco",
+    "name": "Queso fresco de vaca",
+    "group": "lacteos",
+    "isDish": false,
+    "per100g": {
+      "kcal": 264,
+      "proteinG": 17.5,
+      "carbsG": 3.4,
+      "fatG": 20.1,
+      "fiberG": null
+    },
+    "portions": [
+      {
+        "label": "1 tajada",
+        "grams": 30
+      }
+    ],
+    "source": "INS/CENAN TPCA 2023"
+  },
+  {
+    "key": "palta",
+    "name": "Palta",
+    "group": "grasas",
+    "isDish": false,
+    "per100g": {
+      "kcal": 160,
+      "proteinG": 2,
+      "carbsG": 1.8,
+      "fatG": 14.7,
+      "fiberG": 6.7
+    },
+    "portions": [
+      {
+        "label": "¼ unidad",
+        "grams": 50
+      }
+    ],
+    "source": "INS/CENAN TPCA 2023"
+  },
+  {
+    "key": "aceite-vegetal",
+    "name": "Aceite vegetal",
+    "group": "grasas",
+    "isDish": false,
+    "per100g": {
+      "kcal": 884,
+      "proteinG": 0,
+      "carbsG": 0,
+      "fatG": 100,
+      "fiberG": null
+    },
+    "portions": [
+      {
+        "label": "1 cucharadita",
+        "grams": 5
+      },
+      {
+        "label": "1 cucharada",
+        "grams": 14
+      }
+    ],
+    "source": "INS/CENAN TPCA 2023"
+  },
+  {
+    "key": "platano-de-seda",
+    "name": "Plátano de seda",
+    "group": "frutas",
+    "isDish": false,
+    "per100g": {
+      "kcal": 89,
+      "proteinG": 1.1,
+      "carbsG": 22.8,
+      "fatG": 0.3,
+      "fiberG": 2.6
+    },
+    "portions": [
+      {
+        "label": "1 unidad",
+        "grams": 120
+      }
+    ],
+    "source": "INS/CENAN TPCA 2023"
+  },
+  {
+    "key": "manzana",
+    "name": "Manzana",
+    "group": "frutas",
+    "isDish": false,
+    "per100g": {
+      "kcal": 52,
+      "proteinG": 0.3,
+      "carbsG": 13.8,
+      "fatG": 0.2,
+      "fiberG": 2.4
+    },
+    "portions": [
+      {
+        "label": "1 unidad mediana",
+        "grams": 150
+      }
+    ],
+    "source": "INS/CENAN TPCA 2023"
+  },
+  {
+    "key": "papaya",
+    "name": "Papaya",
+    "group": "frutas",
+    "isDish": false,
+    "per100g": {
+      "kcal": 43,
+      "proteinG": 0.5,
+      "carbsG": 10.8,
+      "fatG": 0.3,
+      "fiberG": 1.7
+    },
+    "portions": [
+      {
+        "label": "1 taza",
+        "grams": 140
+      }
+    ],
+    "source": "INS/CENAN TPCA 2023"
+  },
+  {
+    "key": "ensalada-de-lechuga-tomate",
+    "name": "Ensalada de lechuga y tomate",
+    "group": "verduras",
+    "isDish": false,
+    "per100g": {
+      "kcal": 18,
+      "proteinG": 0.9,
+      "carbsG": 3.4,
+      "fatG": 0.2,
+      "fiberG": 1.3
+    },
+    "portions": [
+      {
+        "label": "1 taza",
+        "grams": 100
+      }
+    ],
+    "source": "INS/CENAN TPCA 2023"
+  },
+  {
+    "key": "brocoli-cocido",
+    "name": "Brócoli cocido",
+    "group": "verduras",
+    "isDish": false,
+    "per100g": {
+      "kcal": 35,
+      "proteinG": 2.4,
+      "carbsG": 7.2,
+      "fatG": 0.4,
+      "fiberG": 3.3
+    },
+    "portions": [
+      {
+        "label": "1 taza",
+        "grams": 150
+      }
+    ],
+    "source": "INS/CENAN TPCA 2023"
+  },
+  {
+    "key": "azucar-blanca",
+    "name": "Azúcar blanca",
+    "group": "azucares",
+    "isDish": false,
+    "per100g": {
+      "kcal": 387,
+      "proteinG": 0,
+      "carbsG": 100,
+      "fatG": 0,
+      "fiberG": null
+    },
+    "portions": [
+      {
+        "label": "1 cucharadita",
+        "grams": 5
+      }
+    ],
+    "source": "INS/CENAN TPCA 2023"
+  },
+  {
+    "key": "lomo-saltado",
+    "name": "Lomo saltado",
+    "group": "carnes",
+    "isDish": true,
+    "per100g": {
+      "kcal": 152,
+      "proteinG": 9.8,
+      "carbsG": 12.4,
+      "fatG": 7.1,
+      "fiberG": 1.2
+    },
+    "portions": [
+      {
+        "label": "1 plato",
+        "grams": 350
+      }
+    ],
+    "source": "easyGym (receta estándar, ingredientes INS)"
+  },
+  {
+    "key": "aji-de-gallina",
+    "name": "Ají de gallina",
+    "group": "carnes",
+    "isDish": true,
+    "per100g": {
+      "kcal": 168,
+      "proteinG": 9.2,
+      "carbsG": 11.5,
+      "fatG": 9.6,
+      "fiberG": 0.8
+    },
+    "portions": [
+      {
+        "label": "1 plato",
+        "grams": 330
+      }
+    ],
+    "source": "easyGym (receta estándar, ingredientes INS)"
+  },
+  {
+    "key": "arroz-con-pollo",
+    "name": "Arroz con pollo",
+    "group": "cereales",
+    "isDish": true,
+    "per100g": {
+      "kcal": 159,
+      "proteinG": 8.1,
+      "carbsG": 20.3,
+      "fatG": 5,
+      "fiberG": 1.5
+    },
+    "portions": [
+      {
+        "label": "1 plato",
+        "grams": 380
+      }
+    ],
+    "source": "easyGym (receta estándar, ingredientes INS)"
+  },
+  {
+    "key": "ceviche-de-pescado",
+    "name": "Ceviche de pescado",
+    "group": "pescados",
+    "isDish": true,
+    "per100g": {
+      "kcal": 98,
+      "proteinG": 12.6,
+      "carbsG": 9,
+      "fatG": 1.2,
+      "fiberG": 1.1
+    },
+    "portions": [
+      {
+        "label": "1 plato",
+        "grams": 300
+      }
+    ],
+    "source": "easyGym (receta estándar, ingredientes INS)"
+  },
+  {
+    "key": "causa-limena",
+    "name": "Causa limeña",
+    "group": "tuberculos",
+    "isDish": true,
+    "per100g": {
+      "kcal": 165,
+      "proteinG": 5.4,
+      "carbsG": 17.8,
+      "fatG": 8.1,
+      "fiberG": 1.5
+    },
+    "portions": [
+      {
+        "label": "1 porción",
+        "grams": 220
+      }
+    ],
+    "source": "easyGym (receta estándar, ingredientes INS)"
+  },
+  {
+    "key": "tallarin-saltado",
+    "name": "Tallarín saltado",
+    "group": "cereales",
+    "isDish": true,
+    "per100g": {
+      "kcal": 156,
+      "proteinG": 8.6,
+      "carbsG": 17.2,
+      "fatG": 5.8,
+      "fiberG": 1.3
+    },
+    "portions": [
+      {
+        "label": "1 plato",
+        "grams": 350
+      }
+    ],
+    "source": "easyGym (receta estándar, ingredientes INS)"
+  },
+  {
+    "key": "seco-de-res-con-frejoles",
+    "name": "Seco de res con frejoles",
+    "group": "carnes",
+    "isDish": true,
+    "per100g": {
+      "kcal": 149,
+      "proteinG": 9.9,
+      "carbsG": 15.3,
+      "fatG": 5.2,
+      "fiberG": 3.1
+    },
+    "portions": [
+      {
+        "label": "1 plato",
+        "grams": 400
+      }
+    ],
+    "source": "easyGym (receta estándar, ingredientes INS)"
+  },
+  {
+    "key": "papa-a-la-huancaina",
+    "name": "Papa a la huancaína",
+    "group": "tuberculos",
+    "isDish": true,
+    "per100g": {
+      "kcal": 155,
+      "proteinG": 4.6,
+      "carbsG": 14.6,
+      "fatG": 8.8,
+      "fiberG": 1.4
+    },
+    "portions": [
+      {
+        "label": "1 plato",
+        "grams": 250
+      }
+    ],
+    "source": "easyGym (receta estándar, ingredientes INS)"
+  },
+  {
+    "key": "arroz-chaufa",
+    "name": "Arroz chaufa",
+    "group": "cereales",
+    "isDish": true,
+    "per100g": {
+      "kcal": 175,
+      "proteinG": 7.2,
+      "carbsG": 23,
+      "fatG": 6,
+      "fiberG": 0.9
+    },
+    "portions": [
+      {
+        "label": "1 plato",
+        "grams": 350
+      }
+    ],
+    "source": "easyGym (receta estándar, ingredientes INS)"
+  },
+  {
+    "key": "pollo-a-la-brasa-cuarto",
+    "name": "Pollo a la brasa ¼ con papas",
+    "group": "carnes",
+    "isDish": true,
+    "per100g": {
+      "kcal": 232,
+      "proteinG": 14.1,
+      "carbsG": 13.5,
+      "fatG": 13.4,
+      "fiberG": 1.3
+    },
+    "portions": [
+      {
+        "label": "1 plato",
+        "grams": 450
+      }
+    ],
+    "source": "easyGym (receta estándar, ingredientes INS)"
+  }
+]

@@ -1,0 +1,408 @@
+[
+  {
+    "key": "sentadilla-con-barra",
+    "name": "Sentadilla con barra",
+    "primaryMuscle": "cuadriceps",
+    "secondaryMuscles": ["gluteos", "isquiotibiales"],
+    "equipment": "barra",
+    "level": "intermedio",
+    "instructions": [
+      "Apoya la barra sobre la parte alta de la espalda.",
+      "Pies al ancho de hombros, puntas un poco afuera.",
+      "Baja llevando la cadera atrás hasta que los muslos queden paralelos.",
+      "Sube empujando el piso con todo el pie."
+    ],
+    "tips": ["Mantén el pecho arriba y la espalda neutra."],
+    "mediaUrl": null,
+    "source": "easyGym",
+    "license": "propio"
+  },
+  {
+    "key": "prensa-de-piernas",
+    "name": "Prensa de piernas",
+    "primaryMuscle": "cuadriceps",
+    "secondaryMuscles": ["gluteos"],
+    "equipment": "maquina",
+    "level": "principiante",
+    "instructions": [
+      "Siéntate con la espalda pegada al respaldo.",
+      "Pon los pies al ancho de hombros en la plataforma.",
+      "Baja controlando hasta 90 grados de rodilla.",
+      "Empuja sin bloquear las rodillas."
+    ],
+    "tips": ["No despegues la cadera del asiento."],
+    "mediaUrl": null,
+    "source": "easyGym",
+    "license": "propio"
+  },
+  {
+    "key": "peso-muerto-rumano",
+    "name": "Peso muerto rumano",
+    "primaryMuscle": "isquiotibiales",
+    "secondaryMuscles": ["gluteos", "espalda"],
+    "equipment": "barra",
+    "level": "intermedio",
+    "instructions": [
+      "Toma la barra con agarre al ancho de hombros.",
+      "Con rodillas un poco flexionadas, lleva la cadera atrás.",
+      "Baja la barra pegada a las piernas hasta media canilla.",
+      "Vuelve apretando glúteos."
+    ],
+    "tips": ["La espalda no se curva en ningún momento."],
+    "mediaUrl": null,
+    "source": "easyGym",
+    "license": "propio"
+  },
+  {
+    "key": "hip-thrust",
+    "name": "Hip thrust con barra",
+    "primaryMuscle": "gluteos",
+    "secondaryMuscles": ["isquiotibiales"],
+    "equipment": "barra",
+    "level": "intermedio",
+    "instructions": [
+      "Apoya la parte alta de la espalda en un banco.",
+      "Coloca la barra sobre la cadera con una almohadilla.",
+      "Sube la cadera hasta alinear tronco y muslos.",
+      "Baja controlando."
+    ],
+    "tips": ["Mira al frente para no arquear la zona lumbar."],
+    "mediaUrl": null,
+    "source": "easyGym",
+    "license": "propio"
+  },
+  {
+    "key": "pantorrilla-de-pie",
+    "name": "Elevación de pantorrillas de pie",
+    "primaryMuscle": "pantorrillas",
+    "secondaryMuscles": [],
+    "equipment": "maquina",
+    "level": "principiante",
+    "instructions": [
+      "Párate con la punta de los pies en el borde.",
+      "Sube en puntas lo más alto que puedas.",
+      "Baja lento hasta sentir el estiramiento."
+    ],
+    "tips": ["Haz una pausa arriba."],
+    "mediaUrl": null,
+    "source": "easyGym",
+    "license": "propio"
+  },
+  {
+    "key": "press-de-banca-plano",
+    "name": "Press de banca plano",
+    "primaryMuscle": "pecho",
+    "secondaryMuscles": ["triceps", "hombros"],
+    "equipment": "barra",
+    "level": "intermedio",
+    "instructions": [
+      "Échate en el banco con los ojos bajo la barra.",
+      "Toma la barra un poco más abierta que los hombros.",
+      "Baja hasta tocar la parte media del pecho.",
+      "Empuja hacia arriba hasta estirar los brazos."
+    ],
+    "tips": [
+      "Junta los omóplatos y deja los pies firmes en el piso.",
+      "Usa un compañero que te asista con pesos altos."
+    ],
+    "mediaUrl": null,
+    "source": "easyGym",
+    "license": "propio"
+  },
+  {
+    "key": "press-inclinado-mancuernas",
+    "name": "Press inclinado con mancuernas",
+    "primaryMuscle": "pecho",
+    "secondaryMuscles": ["hombros", "triceps"],
+    "equipment": "mancuernas",
+    "level": "principiante",
+    "instructions": [
+      "Regula el banco a unos 30 grados.",
+      "Sube las mancuernas a la altura del pecho.",
+      "Empuja hacia arriba juntándolas un poco.",
+      "Baja controlando."
+    ],
+    "tips": ["Codos a 45 grados del cuerpo."],
+    "mediaUrl": null,
+    "source": "easyGym",
+    "license": "propio"
+  },
+  {
+    "key": "aperturas-en-polea",
+    "name": "Aperturas en polea",
+    "primaryMuscle": "pecho",
+    "secondaryMuscles": ["hombros"],
+    "equipment": "polea",
+    "level": "principiante",
+    "instructions": [
+      "Toma las asas con los brazos abiertos.",
+      "Con codos un poco flexionados, junta las manos al frente.",
+      "Regresa despacio."
+    ],
+    "tips": ["Siente el pecho, no los brazos."],
+    "mediaUrl": null,
+    "source": "easyGym",
+    "license": "propio"
+  },
+  {
+    "key": "jalon-al-pecho",
+    "name": "Jalón al pecho",
+    "primaryMuscle": "espalda",
+    "secondaryMuscles": ["biceps"],
+    "equipment": "polea",
+    "level": "principiante",
+    "instructions": [
+      "Siéntate y fija las piernas bajo los rodillos.",
+      "Toma la barra abierta.",
+      "Jala la barra hasta la parte alta del pecho.",
+      "Sube controlando."
+    ],
+    "tips": ["No te balancees hacia atrás."],
+    "mediaUrl": null,
+    "source": "easyGym",
+    "license": "propio"
+  },
+  {
+    "key": "remo-con-barra",
+    "name": "Remo con barra",
+    "primaryMuscle": "espalda",
+    "secondaryMuscles": ["biceps"],
+    "equipment": "barra",
+    "level": "intermedio",
+    "instructions": [
+      "Inclina el tronco adelante con la espalda recta.",
+      "Jala la barra hacia el ombligo.",
+      "Baja controlando."
+    ],
+    "tips": ["Aprieta la espalda al final del movimiento."],
+    "mediaUrl": null,
+    "source": "easyGym",
+    "license": "propio"
+  },
+  {
+    "key": "dominadas",
+    "name": "Dominadas",
+    "primaryMuscle": "espalda",
+    "secondaryMuscles": ["biceps"],
+    "equipment": "peso_corporal",
+    "level": "avanzado",
+    "instructions": [
+      "Cuélgate de la barra con agarre prono.",
+      "Sube hasta pasar la barbilla sobre la barra.",
+      "Baja completo y controlado."
+    ],
+    "tips": ["Si aún no puedes, usa una banda de ayuda."],
+    "mediaUrl": null,
+    "source": "easyGym",
+    "license": "propio"
+  },
+  {
+    "key": "press-militar-mancuernas",
+    "name": "Press militar con mancuernas",
+    "primaryMuscle": "hombros",
+    "secondaryMuscles": ["triceps"],
+    "equipment": "mancuernas",
+    "level": "principiante",
+    "instructions": [
+      "Sentado, lleva las mancuernas a la altura de los hombros.",
+      "Empuja hacia arriba sin chocar las pesas.",
+      "Baja hasta las orejas."
+    ],
+    "tips": ["Mantén el abdomen firme."],
+    "mediaUrl": null,
+    "source": "easyGym",
+    "license": "propio"
+  },
+  {
+    "key": "elevaciones-laterales",
+    "name": "Elevaciones laterales",
+    "primaryMuscle": "hombros",
+    "secondaryMuscles": [],
+    "equipment": "mancuernas",
+    "level": "principiante",
+    "instructions": [
+      "De pie, mancuernas a los lados.",
+      "Sube los brazos hasta la altura de los hombros.",
+      "Baja lento."
+    ],
+    "tips": ["Usa poco peso y buena técnica."],
+    "mediaUrl": null,
+    "source": "easyGym",
+    "license": "propio"
+  },
+  {
+    "key": "curl-con-barra",
+    "name": "Curl con barra",
+    "primaryMuscle": "biceps",
+    "secondaryMuscles": ["antebrazos"],
+    "equipment": "barra",
+    "level": "principiante",
+    "instructions": [
+      "De pie, toma la barra con las palmas hacia arriba.",
+      "Sube doblando los codos.",
+      "Baja hasta estirar los brazos."
+    ],
+    "tips": ["Los codos se quedan pegados al cuerpo."],
+    "mediaUrl": null,
+    "source": "easyGym",
+    "license": "propio"
+  },
+  {
+    "key": "curl-martillo",
+    "name": "Curl martillo",
+    "primaryMuscle": "biceps",
+    "secondaryMuscles": ["antebrazos"],
+    "equipment": "mancuernas",
+    "level": "principiante",
+    "instructions": [
+      "Toma las mancuernas con las palmas mirándose.",
+      "Sube alternando los brazos.",
+      "Baja controlando."
+    ],
+    "tips": ["No uses impulso."],
+    "mediaUrl": null,
+    "source": "easyGym",
+    "license": "propio"
+  },
+  {
+    "key": "extension-triceps-polea",
+    "name": "Extensión de tríceps en polea",
+    "primaryMuscle": "triceps",
+    "secondaryMuscles": [],
+    "equipment": "polea",
+    "level": "principiante",
+    "instructions": [
+      "Toma la cuerda con los codos pegados.",
+      "Estira los brazos hacia abajo.",
+      "Regresa hasta 90 grados."
+    ],
+    "tips": ["Solo se mueven los antebrazos."],
+    "mediaUrl": null,
+    "source": "easyGym",
+    "license": "propio"
+  },
+  {
+    "key": "fondos-en-banco",
+    "name": "Fondos en banco",
+    "primaryMuscle": "triceps",
+    "secondaryMuscles": ["pecho"],
+    "equipment": "banco",
+    "level": "principiante",
+    "instructions": [
+      "Apoya las manos en el borde de un banco.",
+      "Baja doblando los codos.",
+      "Sube estirando los brazos."
+    ],
+    "tips": ["Mantén la espalda cerca del banco."],
+    "mediaUrl": null,
+    "source": "easyGym",
+    "license": "propio"
+  },
+  {
+    "key": "plancha",
+    "name": "Plancha",
+    "primaryMuscle": "abdomen",
+    "secondaryMuscles": ["cuerpo_completo"],
+    "equipment": "peso_corporal",
+    "level": "principiante",
+    "instructions": [
+      "Apóyate en antebrazos y puntas de pie.",
+      "Alinea cabeza, espalda y piernas.",
+      "Sostén la posición."
+    ],
+    "tips": ["No dejes caer la cadera."],
+    "mediaUrl": null,
+    "source": "easyGym",
+    "license": "propio"
+  },
+  {
+    "key": "crunch-en-polea",
+    "name": "Crunch en polea",
+    "primaryMuscle": "abdomen",
+    "secondaryMuscles": [],
+    "equipment": "polea",
+    "level": "intermedio",
+    "instructions": [
+      "De rodillas, toma la cuerda junto a la cabeza.",
+      "Enrolla el tronco hacia abajo.",
+      "Regresa controlando."
+    ],
+    "tips": ["Exhala al bajar."],
+    "mediaUrl": null,
+    "source": "easyGym",
+    "license": "propio"
+  },
+  {
+    "key": "bicicleta-estatica",
+    "name": "Bicicleta estática",
+    "primaryMuscle": "cardio",
+    "secondaryMuscles": ["cuadriceps"],
+    "equipment": "maquina",
+    "level": "principiante",
+    "instructions": [
+      "Ajusta el asiento a la altura de la cadera.",
+      "Pedalea a ritmo constante.",
+      "Sube la resistencia de a pocos."
+    ],
+    "tips": ["Debes poder hablar mientras pedaleas."],
+    "mediaUrl": null,
+    "source": "easyGym",
+    "license": "propio"
+  },
+  {
+    "key": "swing-kettlebell",
+    "name": "Swing con kettlebell",
+    "primaryMuscle": "cuerpo_completo",
+    "secondaryMuscles": ["gluteos", "isquiotibiales"],
+    "equipment": "kettlebell",
+    "level": "intermedio",
+    "instructions": [
+      "Toma la pesa con ambas manos entre las piernas.",
+      "Empuja la cadera adelante para subirla al pecho.",
+      "Deja que baje y repite."
+    ],
+    "tips": ["La fuerza sale de la cadera, no de los brazos."],
+    "mediaUrl": null,
+    "source": "easyGym",
+    "license": "propio"
+  },
+  {
+    "key": "aductores-maquina",
+    "name": "Aductores en máquina",
+    "primaryMuscle": "aductores",
+    "secondaryMuscles": [],
+    "equipment": "maquina",
+    "level": "principiante",
+    "instructions": ["Siéntate y apoya las piernas.", "Junta las piernas.", "Regresa lento."],
+    "tips": ["Controla todo el recorrido."],
+    "mediaUrl": null,
+    "source": "easyGym",
+    "license": "propio"
+  },
+  {
+    "key": "curl-de-muneca",
+    "name": "Curl de muñeca",
+    "primaryMuscle": "antebrazos",
+    "secondaryMuscles": [],
+    "equipment": "mancuernas",
+    "level": "principiante",
+    "instructions": ["Apoya los antebrazos en los muslos.", "Sube la mancuerna doblando la muñeca.", "Baja lento."],
+    "tips": ["Usa poco peso."],
+    "mediaUrl": null,
+    "source": "easyGym",
+    "license": "propio"
+  },
+  {
+    "key": "sentadilla-con-banda",
+    "name": "Sentadilla con banda",
+    "primaryMuscle": "gluteos",
+    "secondaryMuscles": ["cuadriceps"],
+    "equipment": "banda",
+    "level": "principiante",
+    "instructions": ["Pon la banda sobre las rodillas.", "Baja empujando las rodillas afuera.", "Sube."],
+    "tips": ["No dejes que las rodillas se junten."],
+    "mediaUrl": null,
+    "source": "easyGym",
+    "license": "propio"
+  }
+]
