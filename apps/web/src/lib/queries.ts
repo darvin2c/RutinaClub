@@ -1,6 +1,7 @@
-import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
+import { keepPreviousData, type QueryClient, useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { api } from "./api"
 import type {
+  Me,
   Checkin,
   ClientDetail,
   ClientFilter,
@@ -141,7 +142,7 @@ export function useCancelInvitation() {
   const qc = useQueryClient()
   return useMutation({
     mutationFn: (id: string) => api<void>(`/api/invitations/${id}`, { method: "DELETE" }),
-    onSuccess: () => qc.invalidateQueries({ queryKey: qk.invitations }),
+    ...optimistic<Invitation[], string>(qc, qk.invitations, (list, id) => list.filter((i) => i.id !== id)),
   })
 }
 
@@ -150,7 +151,9 @@ export function useChangeRole() {
   return useMutation({
     mutationFn: ({ userId, role }: { userId: string; role: Role }) =>
       api<unknown>(`/api/team/${userId}`, { method: "PATCH", body: { role } }),
-    onSuccess: () => qc.invalidateQueries({ queryKey: qk.team }),
+    ...optimistic<TeamMember[], { userId: string; role: Role }>(qc, qk.team, (list, v) =>
+      list.map((m) => (m.person.id === v.userId ? { ...m, role: v.role } : m)),
+    ),
   })
 }
 
@@ -158,10 +161,9 @@ export function useRemoveMember() {
   const qc = useQueryClient()
   return useMutation({
     mutationFn: (userId: string) => api<void>(`/api/team/${userId}`, { method: "DELETE" }),
-    onSuccess: () => {
-      qc.invalidateQueries({ queryKey: qk.team })
-      qc.invalidateQueries({ queryKey: ["clients"] })
-    },
+    ...optimistic<TeamMember[], string>(qc, qk.team, (list, id) => list.filter((m) => m.person.id !== id), [
+      ["clients"],
+    ]),
   })
 }
 
@@ -348,11 +350,16 @@ export function useReviewCheckin(clientId: string) {
   return useMutation({
     mutationFn: ({ id, comment }: { id: string; comment: string }) =>
       api<Checkin>(`/api/checkins/${id}/review`, { method: "POST", body: { comment } }),
-    onSuccess: () => {
-      qc.invalidateQueries({ queryKey: qk.checkins(clientId) })
-      qc.invalidateQueries({ queryKey: qk.client(clientId) })
-      qc.invalidateQueries({ queryKey: qk.dashboard })
-    },
+    ...optimistic<Checkin[], { id: string; comment: string }>(
+      qc,
+      qk.checkins(clientId),
+      (list, v) => {
+        const me = qc.getQueryData<Me | null>(meQueryKey)
+        const by = { id: me?.user.id ?? "", name: me?.user.name ?? "" }
+        return list.map((c) => (c.id === v.id ? { ...c, review: { comment: v.comment, by, at: new Date().toISOString() } } : c))
+      },
+      [qk.client(clientId), qk.dashboard],
+    ),
   })
 }
 
@@ -388,4 +395,31 @@ export function useMarkRead(clientId: string) {
     mutationFn: () => api<void>(`/api/threads/${clientId}/read`, { method: "POST" }),
     onSuccess: () => qc.invalidateQueries({ queryKey: qk.threads }),
   })
+}
+
+/**
+ * Cambio optimista sobre una lista en caché: se ve al instante, vuelve atrás si falla
+ * y al final se pide de nuevo lo real (y las consultas relacionadas).
+ */
+function optimistic<T, V>(
+  qc: QueryClient,
+  key: readonly unknown[],
+  apply: (data: T, vars: V) => T,
+  related: (readonly unknown[])[] = [],
+) {
+  return {
+    onMutate: async (vars: V) => {
+      await qc.cancelQueries({ queryKey: key })
+      const before = qc.getQueryData<T>(key)
+      if (before !== undefined) qc.setQueryData<T>(key, apply(before, vars))
+      return { before }
+    },
+    onError: (_e: unknown, _v: V, ctx: { before: T | undefined } | undefined) => {
+      if (ctx?.before !== undefined) qc.setQueryData(key, ctx.before)
+    },
+    onSettled: () => {
+      qc.invalidateQueries({ queryKey: key })
+      for (const k of related) qc.invalidateQueries({ queryKey: k })
+    },
+  }
 }

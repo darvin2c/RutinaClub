@@ -8,7 +8,7 @@ import { cn } from "@/lib/utils"
 
 /** Contenido de página sobre el lienzo: `p-4 sm:p-6` (sallca). */
 export function PageShell({ children, className }: { children: React.ReactNode; className?: string }) {
-  return <div className={cn("flex w-full min-w-0 flex-col gap-5 p-4 sm:p-6", className)}>{children}</div>
+  return <div className={cn("flex w-full min-w-0 flex-col gap-5 p-4 duration-200 animate-in fade-in-0 sm:p-6", className)}>{children}</div>
 }
 
 /** Encabezado: h1 17 px (24 px desde md), subtítulo gris en su fila, acción principal a la derecha. */
@@ -197,5 +197,14 @@ export function Forbidden() {
       <PageHeader title="Sin acceso" />
       <EmptyState title="Esta sección es para el dueño y los administradores." />
     </PageShell>
+  )
+}
+
+/** Una tecla, para los textos de atajos. */
+export function Kbd({ children }: { children: React.ReactNode }) {
+  return (
+    <kbd className="inline-flex h-5 min-w-5 items-center justify-center rounded-md border bg-muted px-1 font-sans font-semibold text-[11px] text-foreground">
+      {children}
+    </kbd>
   )
 }

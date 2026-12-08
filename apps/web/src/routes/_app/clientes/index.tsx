@@ -1,10 +1,10 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router"
 import { SearchIcon, UserPlusIcon, UsersRoundIcon } from "lucide-react"
-import { useEffect, useState } from "react"
+import { useEffect, useRef, useState } from "react"
 import { z } from "zod"
 import { ClientStatePill } from "@/components/client-state"
 import { InviteDialog } from "@/components/invite-dialog"
-import { DataBar, EmptyState, ErrorState, Initials, LoadingRows, PageHeader, PageShell } from "@/components/page"
+import { DataBar, EmptyState, ErrorState, Initials, Kbd, LoadingRows, PageHeader, PageShell } from "@/components/page"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import type { ClientFilter } from "@/lib/api-types"
@@ -12,6 +12,7 @@ import { invitableRoles } from "@/lib/permissions"
 import { useClients } from "@/lib/queries"
 import { useOrg } from "@/lib/session"
 import { useDebounced } from "@/lib/use-debounced"
+import { useRowKeys, useSlashToSearch } from "@/lib/use-keys"
 import { cn } from "@/lib/utils"
 
 const FILTERS: { key: ClientFilter; label: string }[] = [
@@ -45,6 +46,12 @@ function ClientsPage() {
   }, [debounced, navigate])
 
   const list = clients.data ?? []
+  const searchInput = useRef<HTMLInputElement>(null)
+  useSlashToSearch(searchInput)
+  const { body, rowProps, fromSearch } = useRowKeys(list.length, (i) => {
+    const c = list[i]
+    if (c) navigate({ to: "/clientes/$clientId", params: { clientId: c.person.id } })
+  })
 
   return (
     <PageShell>
@@ -66,6 +73,9 @@ function ClientsPage() {
         <div className="relative flex flex-[1_1_260px]">
           <SearchIcon className="absolute top-2.5 left-3 size-4 text-muted-foreground" aria-hidden />
           <Input
+            ref={searchInput}
+            onKeyDown={fromSearch}
+            aria-keyshortcuts="/"
             aria-label="Buscar cliente"
             placeholder="Buscar por nombre o correo"
             value={q}
@@ -129,9 +139,13 @@ function ClientsPage() {
                 <th className="px-3 py-2.5 font-bold">Estado</th>
               </tr>
             </thead>
-            <tbody>
-              {list.map((c) => (
-                <tr key={c.person.id} className="border-t hover:bg-muted/50">
+            <tbody ref={body}>
+              {list.map((c, i) => (
+                <tr
+                  key={c.person.id}
+                  {...rowProps(i)}
+                  className="cursor-pointer border-t outline-none hover:bg-muted/50 focus-visible:bg-primary-soft/60 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset"
+                >
                   <td className="px-3 py-2.5">
                     <span className="flex items-center gap-2.5">
                       <Initials name={c.person.name} />
@@ -163,6 +177,9 @@ function ClientsPage() {
               ))}
             </tbody>
           </table>
+          <p className="hidden border-t px-3 py-2 text-muted-foreground text-xs md:block">
+            Atajos: <Kbd>/</Kbd> buscar · <Kbd>↑</Kbd> <Kbd>↓</Kbd> moverse · <Kbd>Enter</Kbd> abrir
+          </p>
         </div>
       )}
       {canInvite ? <InviteDialog open={inviting} onOpenChange={setInviting} defaultRole="client" /> : null}

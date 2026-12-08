@@ -1,7 +1,7 @@
 import { useForm } from "@tanstack/react-form"
 import { createFileRoute } from "@tanstack/react-router"
 import { AppleIcon, PlusIcon, SearchIcon } from "lucide-react"
-import { useState } from "react"
+import { useRef, useState } from "react"
 import { toast } from "sonner"
 import { FieldShell, FormError, TextField } from "@/components/form"
 import { NativeSelect } from "@/components/native-select"
@@ -26,6 +26,7 @@ import { canEditDiets } from "@/lib/permissions"
 import { useCreateFood, useExchangeGroups, useFoods } from "@/lib/queries"
 import { useOrg } from "@/lib/session"
 import { useDebounced } from "@/lib/use-debounced"
+import { useSlashToSearch } from "@/lib/use-keys"
 import { cn } from "@/lib/utils"
 
 export const Route = createFileRoute("/_app/alimentos")({ component: FoodsPage })
@@ -150,6 +151,8 @@ function NewFoodDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (o
 }
 
 function FoodsPage() {
+  const searchInput = useRef<HTMLInputElement>(null)
+  useSlashToSearch(searchInput)
   const { role } = useOrg()
   const [q, setQ] = useState("")
   const [group, setGroup] = useState("")
@@ -178,6 +181,8 @@ function FoodsPage() {
         <div className="relative flex flex-[1_1_240px]">
           <SearchIcon className="absolute top-2.5 left-3 size-4 text-muted-foreground" aria-hidden />
           <Input
+            ref={searchInput}
+            aria-keyshortcuts="/"
             aria-label="Buscar alimento"
             placeholder="Buscar alimento o plato"
             value={q}

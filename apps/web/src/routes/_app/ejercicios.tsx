@@ -1,7 +1,7 @@
 import { useForm } from "@tanstack/react-form"
 import { createFileRoute } from "@tanstack/react-router"
 import { ActivityIcon, PencilIcon, PlusIcon, SearchIcon, Trash2Icon, VideoIcon } from "lucide-react"
-import { useState } from "react"
+import { useRef, useState } from "react"
 import { toast } from "sonner"
 import { z } from "zod"
 import { ConfirmButton } from "@/components/confirm-button"
@@ -26,6 +26,7 @@ import { canEditRoutines } from "@/lib/permissions"
 import { useDeleteExercise, useExercises, useSaveExercise } from "@/lib/queries"
 import { useOrg } from "@/lib/session"
 import { useDebounced } from "@/lib/use-debounced"
+import { useSlashToSearch } from "@/lib/use-keys"
 
 export const Route = createFileRoute("/_app/ejercicios")({ component: ExercisesPage })
 
@@ -289,6 +290,8 @@ function ExerciseDetail({ exercise, onClose }: { exercise: Exercise | null; onCl
 }
 
 function ExercisesPage() {
+  const searchInput = useRef<HTMLInputElement>(null)
+  useSlashToSearch(searchInput)
   const { role } = useOrg()
   const canEdit = canEditRoutines(role)
   const [q, setQ] = useState("")
@@ -320,6 +323,8 @@ function ExercisesPage() {
         <div className="relative flex flex-[1_1_240px]">
           <SearchIcon className="absolute top-2.5 left-3 size-4 text-muted-foreground" aria-hidden />
           <Input
+            ref={searchInput}
+            aria-keyshortcuts="/"
             aria-label="Buscar ejercicio"
             placeholder="Buscar ejercicio"
             value={q}

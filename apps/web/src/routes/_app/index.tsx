@@ -32,6 +32,7 @@ function Kpi({ label, value, children }: { label: string; value: ReactNode; chil
 
 export function diffText(now: number, prev: number): string {
   const d = now - prev
+  if (now === 0 && prev === 0) return "Invita a tu primer cliente"
   if (d === 0) return `Igual que en ${prevMonthName()}`
   return `${Math.abs(d)} ${d > 0 ? "más" : "menos"} que en ${prevMonthName()}`
 }
@@ -46,7 +47,11 @@ function Kpis({ data }: { data: Dashboard }) {
       </Kpi>
       <Kpi label="Check-ins por revisar" value={data.pendingCheckins}>
         <span className="text-muted-foreground text-xs">
-          {data.checkinsToday === 1 ? "1 llegó hoy" : `${data.checkinsToday} llegaron hoy`}
+          {data.checkinsToday === 0
+            ? "Ninguno llegó hoy"
+            : data.checkinsToday === 1
+              ? "1 llegó hoy"
+              : `${data.checkinsToday} llegaron hoy`}
         </span>
       </Kpi>
       <Kpi
@@ -79,7 +84,9 @@ function Attention({ data }: { data: Dashboard }) {
     <Panel
       title="Necesitan atención"
       action={
-        <span className="text-[13px] text-muted-foreground">{people === 1 ? "1 persona" : `${people} personas`}</span>
+        people > 0 ? (
+          <span className="text-[13px] text-muted-foreground">{people === 1 ? "1 persona" : `${people} personas`}</span>
+        ) : null
       }
       className="flex-[2_1_440px] gap-0"
     >

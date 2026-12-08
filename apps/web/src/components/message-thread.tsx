@@ -39,7 +39,7 @@ export function MessageThread({
   function submit(e?: FormEvent) {
     e?.preventDefault()
     const text = body.trim()
-    if (!text) return
+    if (!text || send.isPending) return
     send.mutate(text, { onSuccess: () => setBody("") })
   }
 
