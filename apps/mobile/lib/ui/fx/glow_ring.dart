@@ -104,6 +104,10 @@ class RingPainter extends CustomPainter {
       );
     }
     canvas.drawArc(rect, start, sweep, false, arc);
+    // La tapa redonda del inicio cae antes del ángulo 0 y el degradado la pintaría con el último
+    // color (una mancha oscura arriba): se repinta con el primero.
+    final head = Offset(c.dx, c.dy - r);
+    canvas.drawCircle(head, stroke / 2, Paint()..color = colors.first);
 
     // Vuelta extra (pasarse de la meta): más oscura, con sombra en la punta.
     if (value > 1) {
@@ -124,6 +128,8 @@ class RingPainter extends CustomPainter {
             transform: const GradientRotation(start),
           ).createShader(rect),
       );
+      // Igual que arriba: la tapa de la vuelta extra continúa el final de la primera vuelta.
+      canvas.drawCircle(head, stroke / 2, Paint()..color = colors.last);
     }
 
     // Punta: sombra hacia adelante y brillo.

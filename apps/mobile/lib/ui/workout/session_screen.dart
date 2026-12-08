@@ -18,6 +18,7 @@ import '../../state/session.dart';
 import '../common.dart';
 import '../fx/brand_fx.dart';
 import '../fx/confetti.dart';
+import '../fx/glass_sheet.dart';
 import '../fx/glow_ring.dart';
 import '../fx/mesh.dart';
 import '../fx/motion.dart';
@@ -277,19 +278,14 @@ class _SessionBody extends StatelessWidget {
   Future<void> _finish(BuildContext context) async {
     final missing = c.workout!.sets.where((s) => !s.done).length;
     if (missing > 0) {
-      final ok = await showDialog<bool>(
-        context: context,
-        builder: (context) => AlertDialog(
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(28)),
-          title: const Text('¿Terminar la sesión?', style: TextStyle(fontWeight: FontWeight.w800)),
-          content: Text(missing == 1 ? 'Te falta 1 serie.' : 'Te faltan $missing series.'),
-          actions: [
-            TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Seguir')),
-            FilledButton(onPressed: () => Navigator.pop(context, true), child: const Text('Terminar')),
-          ],
-        ),
+      final ok = await showConfirmSheet(
+        context,
+        title: '¿Terminar la sesión?',
+        message: missing == 1 ? 'Te falta 1 serie.' : 'Te faltan $missing series.',
+        confirm: 'Terminar',
+        cancel: 'Seguir',
       );
-      if (ok != true) return;
+      if (!ok) return;
     }
     final summary = await c.finish();
     if (!context.mounted) return;
@@ -360,7 +356,7 @@ class _Header extends StatelessWidget {
                         children: [
                           Text(
                             c.day.name,
-                            maxLines: 1,
+                            maxLines: 2,
                             overflow: TextOverflow.ellipsis,
                             style: const TextStyle(fontSize: 26, fontWeight: FontWeight.w800, letterSpacing: -0.8, height: 1.1),
                           ),
@@ -596,6 +592,8 @@ class _SetCardState extends State<_SetCard> with SingleTickerProviderStateMixin 
   }
 
   void _complete() {
+    // El campo que se estaba editando suelta el foco (cierra el teclado y su borde).
+    FocusManager.instance.primaryFocus?.unfocus();
     HapticFeedback.mediumImpact();
     widget.c.toggleDone(widget.re.id, widget.s.setNumber);
   }
@@ -1368,7 +1366,7 @@ class _RestOverlayState extends State<_RestOverlay> with SingleTickerProviderSta
                             ),
                             Text(
                               '${nextRe.exercise.name} · serie ${next.setNumber}',
-                              maxLines: 1,
+                              maxLines: 2,
                               overflow: TextOverflow.ellipsis,
                               style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: white),
                             ),
@@ -1478,7 +1476,7 @@ class _RecordBanner extends StatelessWidget {
                     ),
                     Text(
                       text ?? '',
-                      maxLines: 1,
+                      maxLines: 2,
                       overflow: TextOverflow.ellipsis,
                       style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: Color(0xff5d3a00)),
                     ),
@@ -1597,97 +1595,121 @@ class _SummaryViewState extends State<SummaryView> {
               ),
             ),
             SafeArea(
-              child: SingleChildScrollView(
-                key: const Key('summary'),
-                padding: const EdgeInsets.fromLTRB(20, 30, 20, 20),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    const Center(child: _Medal(size: 170)),
-                    const SizedBox(height: 22),
-                    Entrance(
-                      index: 0,
-                      delay: const Duration(milliseconds: 300),
-                      child: const Text(
-                        '¡Sesión terminada!',
-                        textAlign: TextAlign.center,
-                        style: TextStyle(fontSize: 32, fontWeight: FontWeight.w800, letterSpacing: -1, color: white),
-                      ),
-                    ),
-                    Entrance(
-                      index: 1,
-                      delay: const Duration(milliseconds: 300),
-                      child: Text(
-                        widget.dayName,
-                        textAlign: TextAlign.center,
-                        style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600, color: white.withValues(alpha: 0.7)),
-                      ),
-                    ),
-                    const SizedBox(height: 26),
-                    Row(
-                      children: [
-                        stat(0, '${s.minutes}', 'min', 'Duración'),
-                        stat(1, '${s.setsDone}/${s.setsTotal}', '', 'Series'),
-                        stat(2, number(s.volumeKg), 'kg', 'Volumen'),
-                      ],
-                    ),
-                    if (s.newRecords.isNotEmpty) ...[
-                      const SizedBox(height: 18),
-                      for (var i = 0; i < s.newRecords.length; i++)
-                        Entrance(
-                          index: i + 3,
-                          delay: const Duration(milliseconds: 500),
-                          child: Container(
-                            margin: const EdgeInsets.only(bottom: 10),
-                            padding: const EdgeInsets.all(14),
-                            decoration: BoxDecoration(
-                              gradient: LinearGradient(
-                                colors: [const Color(0xffffb300).withValues(alpha: 0.28), const Color(0xffffb300).withValues(alpha: 0.08)],
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Expanded(
+                    // El contenido queda centrado en la pantalla; si no entra (pantalla chica,
+                    // muchos récords) se desplaza, y "Listo" queda siempre abajo a mano.
+                    child: LayoutBuilder(
+                      builder: (context, box) => SingleChildScrollView(
+                        key: const Key('summary'),
+                        padding: const EdgeInsets.fromLTRB(20, 24, 20, 12),
+                        child: ConstrainedBox(
+                          constraints: BoxConstraints(minHeight: math.max(0, box.maxHeight - 36)),
+                          child: Column(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: [
+                              const Center(child: _Medal(size: 170)),
+                              const SizedBox(height: 22),
+                              Entrance(
+                                index: 0,
+                                delay: const Duration(milliseconds: 300),
+                                child: const Text(
+                                  '¡Sesión terminada!',
+                                  textAlign: TextAlign.center,
+                                  style: TextStyle(fontSize: 32, fontWeight: FontWeight.w800, letterSpacing: -1, color: white),
+                                ),
                               ),
-                              borderRadius: BorderRadius.circular(20),
-                              border: Border.all(color: const Color(0xffffd54f).withValues(alpha: 0.4)),
-                            ),
-                            child: Row(
-                              children: [
-                                const Icon(Icons.emoji_events_rounded, color: Color(0xffffd54f), size: 28),
-                                const SizedBox(width: 12),
-                                Expanded(
-                                  child: Text(
-                                    'Nuevo récord en ${s.newRecords[i].name}: ${decimal(s.newRecords[i].weightKg)} kg',
-                                    style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: white),
+                              Entrance(
+                                index: 1,
+                                delay: const Duration(milliseconds: 300),
+                                child: Text(
+                                  widget.dayName,
+                                  textAlign: TextAlign.center,
+                                  style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600, color: white.withValues(alpha: 0.7)),
+                                ),
+                              ),
+                              const SizedBox(height: 26),
+                              Row(
+                                children: [
+                                  stat(0, '${s.minutes}', 'min', 'Duración'),
+                                  stat(1, '${s.setsDone}/${s.setsTotal}', '', 'Series'),
+                                  stat(2, number(s.volumeKg), 'kg', 'Volumen'),
+                                ],
+                              ),
+                              if (s.newRecords.isNotEmpty) ...[
+                                const SizedBox(height: 18),
+                                for (var i = 0; i < s.newRecords.length; i++)
+                                  Entrance(
+                                    index: i + 3,
+                                    delay: const Duration(milliseconds: 500),
+                                    child: Container(
+                                      margin: const EdgeInsets.only(bottom: 10),
+                                      padding: const EdgeInsets.all(14),
+                                      decoration: BoxDecoration(
+                                        gradient: LinearGradient(
+                                          colors: [
+                                            const Color(0xffffb300).withValues(alpha: 0.28),
+                                            const Color(0xffffb300).withValues(alpha: 0.08),
+                                          ],
+                                        ),
+                                        borderRadius: BorderRadius.circular(20),
+                                        border: Border.all(color: const Color(0xffffd54f).withValues(alpha: 0.4)),
+                                      ),
+                                      child: Row(
+                                        children: [
+                                          const Icon(Icons.emoji_events_rounded, color: Color(0xffffd54f), size: 28),
+                                          const SizedBox(width: 12),
+                                          Expanded(
+                                            child: Text(
+                                              'Nuevo récord en ${s.newRecords[i].name}: ${decimal(s.newRecords[i].weightKg)} kg',
+                                              style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: white),
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                    ),
                                   ),
+                              ],
+                              if (!s.synced) ...[
+                                const SizedBox(height: 12),
+                                const Notice(
+                                  icon: Icons.cloud_off_rounded,
+                                  text: 'Quedó guardada en el teléfono. Se enviará cuando tengas conexión.',
                                 ),
                               ],
-                            ),
+                            ],
                           ),
-                        ),
-                    ],
-                    if (!s.synced) ...[
-                      const SizedBox(height: 12),
-                      const Notice(
-                        icon: Icons.cloud_off_rounded,
-                        text: 'Quedó guardada en el teléfono. Se enviará cuando tengas conexión.',
-                      ),
-                    ],
-                    const SizedBox(height: 26),
-                    Pressable(
-                      onTap: () => Navigator.pop(context),
-                      child: Container(
-                        height: 60,
-                        alignment: Alignment.center,
-                        decoration: BoxDecoration(
-                          color: white,
-                          borderRadius: BorderRadius.circular(20),
-                          boxShadow: [BoxShadow(color: b.glow, blurRadius: 24, offset: const Offset(0, 8))],
-                        ),
-                        child: const Text(
-                          'Listo',
-                          style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800, color: _night),
                         ),
                       ),
                     ),
-                  ],
-                ),
+                  ),
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(20, 8, 20, 16),
+                    child: Entrance(
+                      index: 6,
+                      delay: const Duration(milliseconds: 500),
+                      child: Pressable(
+                        onTap: () => Navigator.pop(context),
+                        child: Container(
+                          height: 60,
+                          alignment: Alignment.center,
+                          decoration: BoxDecoration(
+                            color: white,
+                            borderRadius: BorderRadius.circular(20),
+                            boxShadow: [BoxShadow(color: b.glow, blurRadius: 24, offset: const Offset(0, 8))],
+                          ),
+                          child: const Text(
+                            'Listo',
+                            style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800, color: _night),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
               ),
             ),
           ],

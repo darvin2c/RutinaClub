@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -414,11 +416,12 @@ class _WorkoutHero extends ConsumerWidget {
                           Expanded(
                             child: Text(
                               day.exercises[i].exercise.name,
-                              maxLines: 1,
+                              maxLines: 2,
                               overflow: TextOverflow.ellipsis,
-                              style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700),
+                              style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700, height: 1.2),
                             ),
                           ),
+                          const SizedBox(width: 10),
                           Text(
                             '${day.exercises[i].sets}×${day.exercises[i].repsLabel}',
                             style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: fg.withValues(alpha: 0.8)),
@@ -554,8 +557,11 @@ class _NutritionCard extends StatelessWidget {
         children: [
           Row(
             children: [
-              const Expanded(
-                child: Text('Dieta de hoy', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800, letterSpacing: -0.3)),
+              Expanded(
+                child: Text(
+                  targets == null ? 'Comida de hoy' : 'Dieta de hoy',
+                  style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800, letterSpacing: -0.3),
+                ),
               ),
               if (left != null)
                 Container(
@@ -569,47 +575,66 @@ class _NutritionCard extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 16),
-          Row(
-            children: [
-              Semantics(
-                label: t > 0 ? '${totals.kcal.round()} de ${t.round()} kilocalorías' : '${totals.kcal.round()} kilocalorías',
-                excludeSemantics: true,
-                child: GlowRing(
-                  value: t <= 0 ? 0 : totals.kcal / t,
-                  colors: b.ringColors,
-                  track: g.track,
-                  size: 148,
-                  stroke: 16,
+          if (targets == null && totals.kcal <= 0)
+            // Sin dieta asignada y sin nada registrado: un anillo vacío con ceros no dice nada.
+            Row(
+              children: [
+                _EmptyPlate(color: b.fill, track: g.track),
+                const SizedBox(width: 18),
+                Expanded(
                   child: Column(
-                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      RollingNumber(
-                        number(totals.kcal),
-                        style: const TextStyle(fontSize: 32, fontWeight: FontWeight.w800, letterSpacing: -1),
-                      ),
-                      const SizedBox(height: 2),
-                      Text(
-                        t > 0 ? 'de ${number(t)} kcal' : 'kcal',
-                        style: TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: g.mutedForeground),
-                      ),
+                      const Text('Aún sin dieta', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800)),
+                      const SizedBox(height: 4),
+                      Muted('Tu nutricionista te la asignará. Mientras, toma foto a tus platos y lleva la cuenta.', size: 13),
                     ],
                   ),
                 ),
-              ),
-              const SizedBox(width: 20),
-              Expanded(
-                child: Column(
-                  children: [
-                    _MacroLine(label: 'Proteína', value: totals.proteinG, target: targets?.proteinG, color: b.fill, index: 0),
-                    const SizedBox(height: 12),
-                    _MacroLine(label: 'Carbos', value: totals.carbsG, target: targets?.carbsG, color: b.accentTone, index: 1),
-                    const SizedBox(height: 12),
-                    _MacroLine(label: 'Grasas', value: totals.fatG, target: targets?.fatG, color: b.deepTone, index: 2),
-                  ],
+              ],
+            )
+          else
+            Row(
+              children: [
+                Semantics(
+                  label: t > 0 ? '${totals.kcal.round()} de ${t.round()} kilocalorías' : '${totals.kcal.round()} kilocalorías',
+                  excludeSemantics: true,
+                  child: GlowRing(
+                    value: t <= 0 ? 0 : totals.kcal / t,
+                    colors: b.ringColors,
+                    track: g.track,
+                    size: 148,
+                    stroke: 16,
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        RollingNumber(
+                          number(totals.kcal),
+                          style: const TextStyle(fontSize: 32, fontWeight: FontWeight.w800, letterSpacing: -1),
+                        ),
+                        const SizedBox(height: 2),
+                        Text(
+                          t > 0 ? 'de ${number(t)} kcal' : 'kcal',
+                          style: TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: g.mutedForeground),
+                        ),
+                      ],
+                    ),
+                  ),
                 ),
-              ),
-            ],
-          ),
+                const SizedBox(width: 20),
+                Expanded(
+                  child: Column(
+                    children: [
+                      _MacroLine(label: 'Proteína', value: totals.proteinG, target: targets?.proteinG, color: b.fill, index: 0),
+                      const SizedBox(height: 12),
+                      _MacroLine(label: 'Carbos', value: totals.carbsG, target: targets?.carbsG, color: b.accentTone, index: 1),
+                      const SizedBox(height: 12),
+                      _MacroLine(label: 'Grasas', value: totals.fatG, target: targets?.fatG, color: b.deepTone, index: 2),
+                    ],
+                  ),
+                ),
+              ],
+            ),
           const SizedBox(height: 18),
           Semantics(
             button: true,
@@ -686,6 +711,92 @@ class _MacroLine extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Plato vacío: anillo punteado que gira despacio con el ícono de cubiertos.
+class _EmptyPlate extends StatefulWidget {
+  const _EmptyPlate({required this.color, required this.track});
+  final Color color;
+  final Color track;
+
+  @override
+  State<_EmptyPlate> createState() => _EmptyPlateState();
+}
+
+class _EmptyPlateState extends State<_EmptyPlate> with SingleTickerProviderStateMixin {
+  late final _spin = AnimationController(vsync: this, duration: const Duration(seconds: 18));
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (Motion.reduced(context)) {
+      _spin.stop();
+    } else if (!_spin.isAnimating) {
+      _spin.repeat();
+    }
+  }
+
+  @override
+  void dispose() {
+    _spin.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => SizedBox.square(
+    dimension: 104,
+    child: Stack(
+      alignment: Alignment.center,
+      children: [
+        RotationTransition(
+          turns: _spin,
+          child: CustomPaint(
+            size: const Size.square(104),
+            painter: _DashedRing(color: widget.color.withValues(alpha: 0.55), track: widget.track),
+          ),
+        ),
+        Container(
+          width: 62,
+          height: 62,
+          decoration: BoxDecoration(shape: BoxShape.circle, color: widget.color.withValues(alpha: 0.14)),
+          child: Icon(Icons.restaurant_rounded, color: widget.color, size: 28),
+        ),
+      ],
+    ),
+  );
+}
+
+class _DashedRing extends CustomPainter {
+  _DashedRing({required this.color, required this.track});
+  final Color color;
+  final Color track;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final c = size.center(Offset.zero);
+    final r = size.shortestSide / 2 - 5;
+    canvas.drawCircle(
+      c,
+      r,
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 10
+        ..color = track,
+    );
+    const n = 24;
+    final p = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 4
+      ..strokeCap = StrokeCap.round
+      ..color = color;
+    for (var i = 0; i < n; i++) {
+      final a = i / n * 2 * math.pi;
+      canvas.drawArc(Rect.fromCircle(center: c, radius: r), a, 2 * math.pi / n * 0.35, false, p);
+    }
+  }
+
+  @override
+  bool shouldRepaint(_DashedRing old) => old.color != color || old.track != track;
 }
 
 /// Barra que crece con resorte.

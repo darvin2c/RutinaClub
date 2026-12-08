@@ -11,6 +11,7 @@ import '../state/services.dart';
 import '../state/session.dart';
 import 'common.dart';
 import 'fx/brand_fx.dart';
+import 'fx/glass_sheet.dart';
 import 'fx/motion.dart';
 
 const tabs = [
@@ -39,9 +40,7 @@ class HomeShell extends ConsumerWidget {
       extendBody: behind,
       // Las pestañas rediseñadas pintan su fondo también detrás de la barra de estado.
       body: SafeArea(top: !behind || noOrg, bottom: false, child: noOrg ? const NoOrgView() : child),
-      bottomNavigationBar: noOrg
-          ? null
-          : GlassNavBar(index: index < 0 ? 0 : index, onSelect: (i) => context.go(tabs[i].path)),
+      bottomNavigationBar: noOrg ? null : GlassNavBar(index: index < 0 ? 0 : index, onSelect: (i) => context.go(tabs[i].path)),
     );
   }
 }
@@ -64,7 +63,11 @@ class GlassNavBar extends StatelessWidget {
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(30),
           boxShadow: [
-            BoxShadow(color: Colors.black.withValues(alpha: b.dark ? 0.5 : 0.10), blurRadius: 30, offset: const Offset(0, 12)),
+            BoxShadow(
+              color: Colors.black.withValues(alpha: b.dark ? 0.5 : 0.10),
+              blurRadius: 30,
+              offset: const Offset(0, 12),
+            ),
           ],
         ),
         child: ClipRRect(
@@ -155,12 +158,7 @@ class _NavItem extends StatelessWidget {
             const SizedBox(height: 3),
             AnimatedDefaultTextStyle(
               duration: const Duration(milliseconds: 250),
-              style: TextStyle(
-                fontFamily: 'Manrope',
-                fontSize: 11,
-                fontWeight: selected ? FontWeight.w800 : FontWeight.w600,
-                color: color,
-              ),
+              style: TextStyle(fontFamily: 'Manrope', fontSize: 11, fontWeight: selected ? FontWeight.w800 : FontWeight.w600, color: color),
               child: Text(label, maxLines: 1),
             ),
           ],
@@ -213,9 +211,7 @@ class TopBar extends ConsumerWidget {
                                 style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700),
                               ),
                               Muted(
-                                session.memberships.length == 1
-                                    ? '1 organización'
-                                    : '${session.memberships.length} organizaciones',
+                                session.memberships.length == 1 ? '1 organización' : '${session.memberships.length} organizaciones',
                                 size: 11,
                                 maxLines: 1,
                               ),
@@ -285,11 +281,7 @@ class OrgAvatar extends ConsumerWidget {
         width: size,
         height: size,
         child: logo != null
-            ? Image.network(
-                ref.read(servicesProvider).api.resolve(logo),
-                fit: BoxFit.cover,
-                errorBuilder: (_, _, _) => _initials(colors),
-              )
+            ? Image.network(ref.read(servicesProvider).api.resolve(logo), fit: BoxFit.cover, errorBuilder: (_, _, _) => _initials(colors))
             : _initials(colors),
       ),
     );
@@ -308,32 +300,49 @@ class OrgAvatar extends ConsumerWidget {
 
 Future<void> showOrgPicker(BuildContext context, WidgetRef ref) async {
   final session = ref.read(sessionProvider);
-  final picked = await showModalBottomSheet<String>(
-    context: context,
-    showDragHandle: true,
-    builder: (context) => SafeArea(
+  final picked = await showGlassSheet<String>(
+    context,
+    builder: (context) => Padding(
+      padding: const EdgeInsets.fromLTRB(14, 12, 14, 10),
       child: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           const Padding(
-            padding: EdgeInsets.fromLTRB(20, 0, 20, 8),
-            child: Text('Tus organizaciones', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
+            padding: EdgeInsets.fromLTRB(6, 0, 6, 12),
+            child: Text('Tus organizaciones', style: TextStyle(fontSize: 22, fontWeight: FontWeight.w800, letterSpacing: -0.5)),
           ),
-          for (final m in session.memberships)
-            ListTile(
-              leading: OrgAvatar(org: m.org, size: 40),
-              title: Text(m.org.name, style: const TextStyle(fontWeight: FontWeight.w600)),
-              subtitle: Text([m.org.kind == 'trainer' ? 'Entrenador' : 'Gym', if (m.inactive) 'inactivo'].join(' · ')),
-              trailing: m.org.id == session.activeOrgId ? const Icon(Icons.check_rounded) : null,
-              onTap: () => Navigator.pop(context, m.org.id),
+          for (var i = 0; i < session.memberships.length; i++)
+            Entrance(
+              index: i,
+              dy: 18,
+              child: _OrgOption(membership: session.memberships[i], selected: session.memberships[i].org.id == session.activeOrgId),
             ),
-          ListTile(
-            leading: const Icon(Icons.add_link_rounded),
-            title: const Text('Aceptar otra invitación'),
-            onTap: () => Navigator.pop(context, '__invite__'),
+          Entrance(
+            index: session.memberships.length,
+            dy: 18,
+            child: Pressable(
+              scale: 0.97,
+              onTap: () => Navigator.pop(context, '__invite__'),
+              child: Container(
+                height: 56,
+                margin: const EdgeInsets.only(top: 4),
+                padding: const EdgeInsets.symmetric(horizontal: 16),
+                child: Row(
+                  children: [
+                    Icon(Icons.add_link_rounded, color: context.brand.primary),
+                    const SizedBox(width: 14),
+                    Flexible(
+                      child: Text(
+                        'Aceptar otra invitación',
+                        style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: context.brand.primary),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
           ),
-          const SizedBox(height: 8),
         ],
       ),
     ),
@@ -341,8 +350,117 @@ Future<void> showOrgPicker(BuildContext context, WidgetRef ref) async {
   if (picked == null || !context.mounted) return;
   if (picked == '__invite__') {
     context.push('/invitacion');
-  } else {
+  } else if (picked != session.activeOrgId) {
+    HapticFeedback.mediumImpact();
     await ref.read(sessionProvider.notifier).selectOrg(picked);
+  }
+}
+
+/// Una organización en el selector: se ve con su propia marca (degradado y fondo claro u oscuro),
+/// para anticipar cómo cambiará la app.
+class _OrgOption extends StatelessWidget {
+  const _OrgOption({required this.membership, required this.selected});
+  final Membership membership;
+  final bool selected;
+
+  @override
+  Widget build(BuildContext context) {
+    final m = membership;
+    final own = BrandColors.of(m.org.brand);
+    final g = context.grays;
+    final kind = m.org.kind == 'trainer' ? 'Entrenador' : 'Gym';
+    return Semantics(
+      button: true,
+      selected: selected,
+      child: Pressable(
+        scale: 0.97,
+        onTap: () => Navigator.pop(context, m.org.id),
+        child: Container(
+          margin: const EdgeInsets.only(bottom: 10),
+          padding: const EdgeInsets.all(12),
+          decoration: BoxDecoration(
+            color: selected ? context.brand.soft.withValues(alpha: 0.6) : g.secondary.withValues(alpha: 0.5),
+            borderRadius: BorderRadius.circular(24),
+            border: Border.all(color: selected ? context.brand.fill.withValues(alpha: 0.5) : Colors.transparent, width: 1.5),
+          ),
+          child: Row(
+            children: [
+              // Muestra de la marca: el degradado de la organización con su avatar encima.
+              Container(
+                width: 58,
+                height: 58,
+                padding: const EdgeInsets.all(3),
+                decoration: BoxDecoration(
+                  gradient: own.heroGradient,
+                  borderRadius: BorderRadius.circular(20),
+                  boxShadow: [BoxShadow(color: own.glow, blurRadius: 14, offset: const Offset(0, 6))],
+                ),
+                child: Center(child: OrgAvatar(org: m.org, size: 44)),
+              ),
+              const SizedBox(width: 14),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(m.org.name, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800)),
+                    const SizedBox(height: 4),
+                    Wrap(
+                      spacing: 6,
+                      runSpacing: 4,
+                      children: [
+                        _Tag(text: kind),
+                        _Tag(
+                          text: own.dark ? 'Fondo oscuro' : 'Fondo claro',
+                          icon: own.dark ? Icons.dark_mode_rounded : Icons.light_mode_rounded,
+                        ),
+                        if (m.inactive) const _Tag(text: 'Inactivo'),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 8),
+              AnimatedScale(
+                scale: selected ? 1 : 0,
+                duration: const Duration(milliseconds: 520),
+                curve: Motion.bouncyCurve,
+                child: Container(
+                  width: 30,
+                  height: 30,
+                  decoration: BoxDecoration(gradient: own.heroGradient, shape: BoxShape.circle),
+                  child: Icon(Icons.check_rounded, size: 20, color: own.fillForeground),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _Tag extends StatelessWidget {
+  const _Tag({required this.text, this.icon});
+  final String text;
+  final IconData? icon;
+
+  @override
+  Widget build(BuildContext context) {
+    final g = context.grays;
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+      decoration: BoxDecoration(color: g.card, borderRadius: BorderRadius.circular(8)),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          if (icon != null) ...[Icon(icon, size: 12, color: g.mutedForeground), const SizedBox(width: 4)],
+          Text(
+            text,
+            style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: g.mutedForeground),
+          ),
+        ],
+      ),
+    );
   }
 }
 
