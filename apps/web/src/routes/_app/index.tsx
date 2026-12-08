@@ -40,17 +40,25 @@ function Kpis({ data }: { data: Dashboard }) {
   return (
     <div className="grid grid-cols-[repeat(auto-fit,minmax(min(210px,100%),1fr))] gap-3">
       <Kpi label={`Clientes activos en ${currentMonthName()}`} value={data.activeClientsThisMonth}>
-        <span className="text-muted-foreground text-xs">{diffText(data.activeClientsThisMonth, data.activeClientsPrevMonth)}</span>
+        <span className="text-muted-foreground text-xs">
+          {diffText(data.activeClientsThisMonth, data.activeClientsPrevMonth)}
+        </span>
       </Kpi>
       <Kpi label="Check-ins por revisar" value={data.pendingCheckins}>
         <span className="text-muted-foreground text-xs">
           {data.checkinsToday === 1 ? "1 llegó hoy" : `${data.checkinsToday} llegaron hoy`}
         </span>
       </Kpi>
-      <Kpi label="Cumplimiento de rutinas" value={data.workoutCompliance === null ? "—" : `${Math.round(data.workoutCompliance)}%`}>
+      <Kpi
+        label="Cumplimiento de rutinas"
+        value={data.workoutCompliance === null ? "—" : `${Math.round(data.workoutCompliance)}%`}
+      >
         {data.workoutCompliance !== null ? <Bar value={data.workoutCompliance} /> : <NoData />}
       </Kpi>
-      <Kpi label="Cumplimiento de dietas" value={data.dietCompliance === null ? "—" : `${Math.round(data.dietCompliance)}%`}>
+      <Kpi
+        label="Cumplimiento de dietas"
+        value={data.dietCompliance === null ? "—" : `${Math.round(data.dietCompliance)}%`}
+      >
         {data.dietCompliance !== null ? <Bar value={data.dietCompliance} /> : <NoData />}
       </Kpi>
     </div>
@@ -66,13 +74,12 @@ const NoData = () => <span className="text-muted-foreground text-xs">Aún sin da
 
 function Attention({ data }: { data: Dashboard }) {
   const items = data.attention
+  const people = new Set(items.map((a) => a.client.id)).size
   return (
     <Panel
       title="Necesitan atención"
       action={
-        <span className="text-[13px] text-muted-foreground">
-          {items.length === 1 ? "1 persona" : `${items.length} personas`}
-        </span>
+        <span className="text-[13px] text-muted-foreground">{people === 1 ? "1 persona" : `${people} personas`}</span>
       }
       className="flex-[2_1_440px] gap-0"
     >
@@ -120,6 +127,8 @@ function Attention({ data }: { data: Dashboard }) {
   )
 }
 
+const capitalize = (s: string) => s.charAt(0).toUpperCase() + s.slice(1)
+
 export function UsageChart({ months }: { months: UsageMonth[] }) {
   const max = Math.max(1, ...months.map((m) => m.activeClients))
   return (
@@ -131,7 +140,9 @@ export function UsageChart({ months }: { months: UsageMonth[] }) {
             className="w-full rounded-t-md bg-series-1"
             style={{ height: `${Math.max(4, (m.activeClients / max) * 72)}px` }}
           />
-          <span className="text-[11px] text-muted-foreground">{monthName(m.month, "short").replace(".", "")}</span>
+          <span className="text-[11px] text-muted-foreground">
+            {capitalize(monthName(m.month, "short").replace(".", ""))}
+          </span>
         </div>
       ))}
     </div>
@@ -157,9 +168,7 @@ function PlanUsage({ data }: { data: Dashboard }) {
       ) : usage.data.length > 0 ? (
         <UsageChart months={usage.data} />
       ) : null}
-      <p className="text-muted-foreground text-xs">
-        Cuenta como activo quien estuvo activo al menos un día del mes.
-      </p>
+      <p className="text-muted-foreground text-xs">Cuenta como activo quien estuvo activo al menos un día del mes.</p>
     </Panel>
   )
 }
@@ -239,4 +248,3 @@ function HomePage() {
     </PageShell>
   )
 }
-

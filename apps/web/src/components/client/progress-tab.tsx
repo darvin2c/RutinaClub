@@ -16,7 +16,13 @@ function Chart({ data, unit, label }: { data: { date: string; value: number }[];
       <ResponsiveContainer width="100%" height="100%">
         <LineChart data={data} margin={{ top: 8, right: 8, bottom: 0, left: -16 }}>
           <CartesianGrid stroke="var(--border)" vertical={false} />
-          <XAxis dataKey="date" tickFormatter={formatDayMonth} tick={{ fontSize: 11, fill: "var(--muted-foreground)" }} tickLine={false} axisLine={false} />
+          <XAxis
+            dataKey="date"
+            tickFormatter={formatDayMonth}
+            tick={{ fontSize: 11, fill: "var(--muted-foreground)" }}
+            tickLine={false}
+            axisLine={false}
+          />
           <YAxis
             domain={["dataMin - 1", "dataMax + 1"]}
             tick={{ fontSize: 11, fill: "var(--muted-foreground)" }}
@@ -29,7 +35,14 @@ function Chart({ data, unit, label }: { data: { date: string; value: number }[];
             labelFormatter={(d) => formatDate(String(d))}
             contentStyle={{ borderRadius: 10, border: "1px solid var(--border)", fontSize: 12 }}
           />
-          <Line type="monotone" dataKey="value" stroke={SERIES} strokeWidth={2} dot={{ r: 3, fill: SERIES }} isAnimationActive={false} />
+          <Line
+            type="monotone"
+            dataKey="value"
+            stroke={SERIES}
+            strokeWidth={2}
+            dot={{ r: 3, fill: SERIES }}
+            isAnimationActive={false}
+          />
         </LineChart>
       </ResponsiveContainer>
     </div>
@@ -44,7 +57,13 @@ export function ProgressTab({ clientId }: { clientId: string }) {
   const p = progress.data
   const empty = p.weight.length === 0 && p.measurements.length === 0 && p.records.length === 0 && p.photos.length === 0
   if (empty)
-    return <EmptyState icon={LineChartIcon} title="Aún no hay progreso" description="Aparece cuando envía check-ins y entrena." />
+    return (
+      <EmptyState
+        icon={LineChartIcon}
+        title="Aún no hay progreso"
+        description="Aparece cuando envía check-ins y entrena."
+      />
+    )
 
   const keys = Object.keys(MEASUREMENT_LABEL).filter((k) => p.measurements.some((m) => typeof m[k] === "number"))
   const measureKey = keys.includes(measure) ? measure : (keys[0] ?? measure)
@@ -154,7 +173,11 @@ export function ProgressTab({ clientId }: { clientId: string }) {
                 return (
                   <li key={ph.url} className="flex flex-col gap-1">
                     <a href={src} target="_blank" rel="noreferrer">
-                      <img src={src} alt={`Foto del ${formatDate(ph.date)}`} className="aspect-[3/4] w-full rounded-lg object-cover" />
+                      <img
+                        src={src}
+                        alt={`Foto del ${formatDate(ph.date)}`}
+                        className="aspect-[3/4] w-full rounded-lg object-cover"
+                      />
                     </a>
                     <span className="text-muted-foreground text-xs">{formatDate(ph.date)}</span>
                   </li>

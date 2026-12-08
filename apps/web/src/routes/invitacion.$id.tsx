@@ -11,7 +11,7 @@ import type { Org, PublicInvitation, Role } from "@/lib/api-types"
 import { authClient } from "@/lib/auth-client"
 import { applyBrandColor } from "@/lib/brand"
 import { initials, ORG_KIND_LABEL, ROLE_LABEL } from "@/lib/format"
-import { meQueryKey, storeOrg, useMe } from "@/lib/session"
+import { refreshMe, storeOrg, useMe } from "@/lib/session"
 import { cn } from "@/lib/utils"
 import { SignUpForm } from "./crear-cuenta"
 import { SignInForm } from "./entrar"
@@ -29,7 +29,11 @@ function OrgBrand({ invitation }: { invitation: PublicInvitation }) {
   return (
     <div className="flex flex-col items-center gap-2 text-center">
       {logo ? (
-        <img src={logo} alt={`Logo de ${invitation.org.name}`} className="size-16 rounded-2xl border bg-white object-contain" />
+        <img
+          src={logo}
+          alt={`Logo de ${invitation.org.name}`}
+          className="size-16 rounded-2xl border bg-white object-contain"
+        />
       ) : (
         <span className="flex size-16 items-center justify-center rounded-2xl bg-primary-fill font-extrabold text-primary-fill-foreground text-xl">
           {initials(invitation.org.name)}
@@ -61,7 +65,7 @@ function InvitationPage() {
   const accept = useMutation({
     mutationFn: () => api<{ org: Org; role: Role }>(`/api/invitations/${id}/accept`, { method: "POST", org: false }),
     onSuccess: async (res) => {
-      await queryClient.invalidateQueries({ queryKey: meQueryKey })
+      await refreshMe(queryClient).catch(() => null)
       if (res.role === "client") {
         setAccepted(res)
         return
@@ -72,7 +76,7 @@ function InvitationPage() {
   })
 
   async function afterAuth() {
-    await queryClient.invalidateQueries({ queryKey: meQueryKey })
+    await refreshMe(queryClient).catch(() => null)
     accept.mutate()
   }
 
@@ -141,7 +145,7 @@ function InvitationPage() {
               variant="outline"
               onClick={async () => {
                 await authClient.signOut().catch(() => undefined)
-                await queryClient.invalidateQueries({ queryKey: meQueryKey })
+                await refreshMe(queryClient).catch(() => null)
               }}
             >
               Salir de esta cuenta

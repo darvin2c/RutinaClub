@@ -13,7 +13,10 @@ export const Route = createFileRoute("/_app/dietas/$dietId")({ component: DietPa
 
 function Back() {
   return (
-    <Link to="/dietas" className="flex items-center gap-1 self-start font-semibold text-muted-foreground text-sm hover:text-foreground">
+    <Link
+      to="/dietas"
+      className="flex items-center gap-1 self-start font-semibold text-muted-foreground text-sm hover:text-foreground"
+    >
       <ArrowLeftIcon className="size-4" aria-hidden />
       Dietas
     </Link>
@@ -81,7 +84,12 @@ function DietPage() {
             }
           />
           {canEdit ? (
-            <DietEditor key={diet.data.id} diet={diet.data} isTemplate onSaved={() => toast.success("Dieta guardada")} />
+            <DietEditor
+              key={diet.data.id}
+              diet={diet.data}
+              isTemplate
+              onSaved={() => toast.success("Dieta guardada")}
+            />
           ) : (
             <DietView diet={diet.data} />
           )}

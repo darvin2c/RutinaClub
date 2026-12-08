@@ -78,7 +78,10 @@ function MealCard({
 }) {
   const sum = exchangesMacros(meal.exchanges)
   return (
-    <section className="flex flex-col gap-3 rounded-xl border bg-card p-4" aria-label={meal.name || `Comida ${index + 1}`}>
+    <section
+      className="flex flex-col gap-3 rounded-xl border bg-card p-4"
+      aria-label={meal.name || `Comida ${index + 1}`}
+    >
       <div className="flex flex-wrap items-end gap-2">
         <div className="flex min-w-[160px] flex-1 flex-col gap-1">
           <Label htmlFor={`meal-name-${meal.key}`} className="font-semibold text-muted-foreground text-xs">
@@ -103,7 +106,14 @@ function MealCard({
           />
         </div>
         <div className="flex gap-0.5">
-          <Button type="button" variant="ghost" size="icon-sm" aria-label="Subir comida" disabled={index === 0} onClick={() => onMove(index - 1)}>
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon-sm"
+            aria-label="Subir comida"
+            disabled={index === 0}
+            onClick={() => onMove(index - 1)}
+          >
             <ArrowUpIcon />
           </Button>
           <Button
@@ -136,8 +146,8 @@ function MealCard({
           ))}
         </div>
         <p className="text-muted-foreground text-xs" aria-live="polite">
-          Suman unas <strong className="text-foreground">{formatNumber(sum.kcal)} kcal</strong> · P {formatNumber(sum.proteinG)} g ·
-          C {formatNumber(sum.carbsG)} g · G {formatNumber(sum.fatG)} g
+          Suman unas <strong className="text-foreground">{formatNumber(sum.kcal)} kcal</strong> · P{" "}
+          {formatNumber(sum.proteinG)} g · C {formatNumber(sum.carbsG)} g · G {formatNumber(sum.fatG)} g
         </p>
       </fieldset>
       <div className="flex flex-col gap-1">
@@ -183,8 +193,8 @@ function Totals({ draft }: { draft: DietDraft }) {
           : ""}
       </span>
       <span className="text-muted-foreground text-xs">
-        Proteína, carbohidratos y grasas de la meta suman {formatNumber(macroKcal)} kcal. Los intercambios usan valores de
-        referencia: el detalle sale de la tabla de alimentos.
+        Proteína, carbohidratos y grasas de la meta suman {formatNumber(macroKcal)} kcal. Los intercambios usan valores
+        de referencia: el detalle sale de la tabla de alimentos.
       </span>
     </div>
   )
@@ -205,7 +215,8 @@ export function DietEditor({
   const [issues, setIssues] = useState<string[]>([])
   const groupsQuery = useExchangeGroups()
   const groups: ExchangeGroup[] =
-    groupsQuery.data ?? Object.keys(EXCHANGE_REFERENCE).map((key) => ({ key, name: key.charAt(0).toUpperCase() + key.slice(1) }))
+    groupsQuery.data ??
+    Object.keys(EXCHANGE_REFERENCE).map((key) => ({ key, name: key.charAt(0).toUpperCase() + key.slice(1) }))
   const save = useSaveDiet()
   const set = (patch: Partial<DietDraft>) => setDraft((d) => ({ ...d, ...patch }))
 
@@ -228,10 +239,21 @@ export function DietEditor({
           <Label htmlFor="diet-name" className="font-semibold">
             Nombre
           </Label>
-          <Input id="diet-name" value={draft.name} placeholder="Déficit 1,900 kcal" onChange={(e) => set({ name: e.target.value })} />
+          <Input
+            id="diet-name"
+            value={draft.name}
+            placeholder="Déficit 1,900 kcal"
+            onChange={(e) => set({ name: e.target.value })}
+          />
         </div>
         <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-          <Num id="diet-kcal" label="Meta (kcal)" value={draft.kcalTarget} step={50} onChange={(v) => set({ kcalTarget: v })} />
+          <Num
+            id="diet-kcal"
+            label="Meta (kcal)"
+            value={draft.kcalTarget}
+            step={50}
+            onChange={(v) => set({ kcalTarget: v })}
+          />
           <Num id="diet-protein" label="Proteína (g)" value={draft.proteinG} onChange={(v) => set({ proteinG: v })} />
           <Num id="diet-carbs" label="Carbohidratos (g)" value={draft.carbsG} onChange={(v) => set({ carbsG: v })} />
           <Num id="diet-fat" label="Grasas (g)" value={draft.fatG} onChange={(v) => set({ fatG: v })} />
@@ -263,7 +285,12 @@ export function DietEditor({
           onRemove={() => set({ meals: draft.meals.filter((_, j) => j !== i) })}
         />
       ))}
-      <Button type="button" variant="outline" className="self-start" onClick={() => set({ meals: [...draft.meals, emptyMeal(draft.meals.length)] })}>
+      <Button
+        type="button"
+        variant="outline"
+        className="self-start"
+        onClick={() => set({ meals: [...draft.meals, emptyMeal(draft.meals.length)] })}
+      >
         <PlusIcon />
         Agregar comida
       </Button>

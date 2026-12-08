@@ -9,7 +9,14 @@ import { FieldShell, FormError, TextField } from "@/components/form"
 import { NativeSelect } from "@/components/native-select"
 import { EmptyState, ErrorState, LoadingRows, PageHeader, PageShell, Pill } from "@/components/page"
 import { Button } from "@/components/ui/button"
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog"
 import { Input } from "@/components/ui/input"
 import { Textarea } from "@/components/ui/textarea"
 import { errorMessage } from "@/lib/api"
@@ -98,12 +105,18 @@ function ExerciseFormDialog({
             form.handleSubmit()
           }}
         >
-          <form.Field name="name">{(f) => <TextField field={f} label="Nombre" placeholder="Press inclinado con mancuernas" />}</form.Field>
+          <form.Field name="name">
+            {(f) => <TextField field={f} label="Nombre" placeholder="Press inclinado con mancuernas" />}
+          </form.Field>
           <div className="grid grid-cols-2 gap-3">
             <form.Field name="primaryMuscle">
               {(f) => (
                 <FieldShell field={f} label="Músculo principal">
-                  <NativeSelect id={f.name} value={f.state.value} onChange={(e) => f.handleChange(e.target.value as ExerciseForm["primaryMuscle"])}>
+                  <NativeSelect
+                    id={f.name}
+                    value={f.state.value}
+                    onChange={(e) => f.handleChange(e.target.value as ExerciseForm["primaryMuscle"])}
+                  >
                     {MUSCLES.map((m) => (
                       <option key={m} value={m}>
                         {MUSCLE_LABEL[m]}
@@ -116,7 +129,11 @@ function ExerciseFormDialog({
             <form.Field name="equipment">
               {(f) => (
                 <FieldShell field={f} label="Equipo">
-                  <NativeSelect id={f.name} value={f.state.value} onChange={(e) => f.handleChange(e.target.value as ExerciseForm["equipment"])}>
+                  <NativeSelect
+                    id={f.name}
+                    value={f.state.value}
+                    onChange={(e) => f.handleChange(e.target.value as ExerciseForm["equipment"])}
+                  >
                     {EQUIPMENT.map((m) => (
                       <option key={m} value={m}>
                         {EQUIPMENT_LABEL[m]}
@@ -129,7 +146,11 @@ function ExerciseFormDialog({
             <form.Field name="level">
               {(f) => (
                 <FieldShell field={f} label="Nivel">
-                  <NativeSelect id={f.name} value={f.state.value} onChange={(e) => f.handleChange(e.target.value as Level)}>
+                  <NativeSelect
+                    id={f.name}
+                    value={f.state.value}
+                    onChange={(e) => f.handleChange(e.target.value as Level)}
+                  >
                     {LEVELS.map((m) => (
                       <option key={m} value={m}>
                         {LEVEL_LABEL[m]}
@@ -152,7 +173,9 @@ function ExerciseFormDialog({
                         key={m}
                         type="button"
                         aria-pressed={on}
-                        onClick={() => f.handleChange(on ? f.state.value.filter((x) => x !== m) : [...f.state.value, m])}
+                        onClick={() =>
+                          f.handleChange(on ? f.state.value.filter((x) => x !== m) : [...f.state.value, m])
+                        }
                         className={`h-7 rounded-full border px-2.5 font-semibold text-xs ${on ? "border-primary-soft bg-primary-soft text-primary-soft-foreground" : "border-input bg-background"}`}
                       >
                         {MUSCLE_LABEL[m]}
@@ -166,7 +189,13 @@ function ExerciseFormDialog({
           <form.Field name="instructions">
             {(f) => (
               <FieldShell field={f} label="Pasos" hint="Un paso por línea.">
-                <Textarea id={f.name} rows={4} value={f.state.value} onChange={(e) => f.handleChange(e.target.value)} onBlur={f.handleBlur} />
+                <Textarea
+                  id={f.name}
+                  rows={4}
+                  value={f.state.value}
+                  onChange={(e) => f.handleChange(e.target.value)}
+                  onBlur={f.handleBlur}
+                />
               </FieldShell>
             )}
           </form.Field>
@@ -178,7 +207,9 @@ function ExerciseFormDialog({
             )}
           </form.Field>
           <form.Field name="mediaUrl">
-            {(f) => <TextField field={f} label="Video o imagen (enlace)" type="url" placeholder="https://" hint="Opcional." />}
+            {(f) => (
+              <TextField field={f} label="Video o imagen (enlace)" type="url" placeholder="https://" hint="Opcional." />
+            )}
           </form.Field>
           <FormError message={save.isError ? errorMessage(save.error) : null} />
           <DialogFooter>
@@ -209,7 +240,12 @@ function ExerciseDetail({ exercise, onClose }: { exercise: Exercise | null; onCl
               </DialogDescription>
             </DialogHeader>
             {exercise.mediaUrl ? (
-              <a href={exercise.mediaUrl} target="_blank" rel="noreferrer" className="flex items-center gap-2 font-semibold text-primary text-sm">
+              <a
+                href={exercise.mediaUrl}
+                target="_blank"
+                rel="noreferrer"
+                className="flex items-center gap-2 font-semibold text-primary text-sm"
+              >
                 <VideoIcon className="size-4" aria-hidden />
                 Ver demostración
               </a>
@@ -281,10 +317,16 @@ function ExercisesPage() {
         }
       />
       <div className="flex flex-wrap items-center gap-2">
-        <label className="relative flex flex-[1_1_240px]">
+        <div className="relative flex flex-[1_1_240px]">
           <SearchIcon className="absolute top-2.5 left-3 size-4 text-muted-foreground" aria-hidden />
-          <Input aria-label="Buscar ejercicio" placeholder="Buscar ejercicio" value={q} onChange={(e) => setQ(e.target.value)} className="pl-9" />
-        </label>
+          <Input
+            aria-label="Buscar ejercicio"
+            placeholder="Buscar ejercicio"
+            value={q}
+            onChange={(e) => setQ(e.target.value)}
+            className="pl-9"
+          />
+        </div>
         <NativeSelect aria-label="Músculo" value={muscle} onChange={(e) => setMuscle(e.target.value)} className="w-44">
           <option value="">Todos los músculos</option>
           {MUSCLES.map((m) => (
@@ -293,7 +335,12 @@ function ExercisesPage() {
             </option>
           ))}
         </NativeSelect>
-        <NativeSelect aria-label="Equipo" value={equipment} onChange={(e) => setEquipment(e.target.value)} className="w-40">
+        <NativeSelect
+          aria-label="Equipo"
+          value={equipment}
+          onChange={(e) => setEquipment(e.target.value)}
+          className="w-40"
+        >
           <option value="">Todo el equipo</option>
           {EQUIPMENT.map((m) => (
             <option key={m} value={m}>
@@ -331,16 +378,26 @@ function ExercisesPage() {
         <ul className="grid grid-cols-[repeat(auto-fill,minmax(min(300px,100%),1fr))] gap-3">
           {list.map((ex) => (
             <li key={ex.id} className="flex items-start gap-2 rounded-xl border bg-card p-3">
-              <button type="button" onClick={() => setViewing(ex)} className="flex min-w-0 flex-1 flex-col items-start gap-1 text-left">
+              <button
+                type="button"
+                onClick={() => setViewing(ex)}
+                className="flex min-w-0 flex-1 flex-col items-start gap-1 text-left"
+              >
                 <span className="font-bold text-sm hover:underline">{ex.name}</span>
                 <span className="text-muted-foreground text-xs">
-                  {label(MUSCLE_LABEL, ex.primaryMuscle)} · {label(EQUIPMENT_LABEL, ex.equipment)} · {label(LEVEL_LABEL, ex.level)}
+                  {label(MUSCLE_LABEL, ex.primaryMuscle)} · {label(EQUIPMENT_LABEL, ex.equipment)} ·{" "}
+                  {label(LEVEL_LABEL, ex.level)}
                 </span>
                 {ex.orgId ? <Pill tone="neutral">Propio</Pill> : null}
               </button>
               {ex.orgId && canEdit ? (
                 <div className="flex shrink-0">
-                  <Button variant="ghost" size="icon-sm" aria-label={`Editar ${ex.name}`} onClick={() => setEditing(ex)}>
+                  <Button
+                    variant="ghost"
+                    size="icon-sm"
+                    aria-label={`Editar ${ex.name}`}
+                    onClick={() => setEditing(ex)}
+                  >
                     <PencilIcon />
                   </Button>
                   <ConfirmButton

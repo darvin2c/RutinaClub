@@ -1,4 +1,4 @@
-import { queryOptions, useQuery, useQueryClient } from "@tanstack/react-query"
+import { type QueryClient, queryOptions, useQuery, useQueryClient } from "@tanstack/react-query"
 import { createContext, type ReactNode, useCallback, useContext, useLayoutEffect, useMemo, useState } from "react"
 import { ApiError, api, setActiveOrgId } from "./api"
 import type { Me, Membership, Org, Role } from "./api-types"
@@ -100,3 +100,8 @@ export function useOrg(): OrgContextValue {
 /** Para pruebas: un contexto sin pasar por la API. */
 export const OrgContextForTests = OrgContext
 export { storeOrg }
+
+/** Vuelve a pedir `/api/me` ya (tras entrar, crear cuenta u organización, aceptar una invitación). */
+export function refreshMe(queryClient: QueryClient) {
+  return queryClient.fetchQuery({ ...meQueryOptions, staleTime: 0 })
+}

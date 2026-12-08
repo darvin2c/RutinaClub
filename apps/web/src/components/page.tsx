@@ -61,7 +61,7 @@ export function Panel({
 
 export function LoadingRows({ rows = 4, className }: { rows?: number; className?: string }) {
   return (
-    <div className={cn("flex flex-col gap-2", className)} aria-busy="true" aria-label="Cargando">
+    <div className={cn("flex flex-col gap-2", className)} role="status" aria-busy="true" aria-label="Cargando">
       {Array.from({ length: rows }, (_, i) => (
         // biome-ignore lint/suspicious/noArrayIndexKey: filas de carga sin identidad
         <Skeleton key={i} className="h-10 w-full" />
@@ -156,7 +156,11 @@ export function Pill({
 }) {
   return (
     <span
-      className={cn("inline-flex items-center whitespace-nowrap rounded-lg px-2 py-0.5 font-bold text-xs", PILL[tone], className)}
+      className={cn(
+        "inline-flex items-center whitespace-nowrap rounded-lg px-2 py-0.5 font-bold text-xs",
+        PILL[tone],
+        className,
+      )}
     >
       {children}
     </span>
@@ -169,6 +173,7 @@ export function DataBar({ value, label }: { value: number | null; label?: string
   const pct = Math.max(0, Math.min(100, Math.round(value)))
   return (
     <span className="flex items-center gap-2">
+      {/* biome-ignore lint/a11y/useSemanticElements: <meter> nativo no se deja pintar igual en todos los navegadores */}
       <span
         className="h-1.5 flex-1 rounded-full bg-secondary"
         role="meter"

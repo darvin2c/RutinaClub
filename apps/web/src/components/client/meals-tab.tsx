@@ -55,7 +55,14 @@ export function MealsTab({ clientId }: { clientId: string }) {
         <Button variant="outline" size="icon" aria-label="Día anterior" onClick={() => setDate(shiftDay(date, -1))}>
           <ChevronLeftIcon />
         </Button>
-        <Input type="date" aria-label="Día" value={date} max={todayISO()} onChange={(e) => e.target.value && setDate(e.target.value)} className="w-44" />
+        <Input
+          type="date"
+          aria-label="Día"
+          value={date}
+          max={todayISO()}
+          onChange={(e) => e.target.value && setDate(e.target.value)}
+          className="w-44"
+        />
         <Button
           variant="outline"
           size="icon"
@@ -87,17 +94,23 @@ export function MealsTab({ clientId }: { clientId: string }) {
                       <li key={e.id} className="flex items-center gap-3 border-t py-2 first:border-t-0">
                         {photo ? (
                           <a href={photo} target="_blank" rel="noreferrer" className="shrink-0">
-                            <img src={photo} alt={`Foto de ${e.food.name}`} className="size-14 rounded-lg object-cover" />
+                            <img
+                              src={photo}
+                              alt={`Foto de ${e.food.name}`}
+                              className="size-14 rounded-lg object-cover"
+                            />
                           </a>
                         ) : null}
                         <div className="flex min-w-0 flex-1 flex-col">
                           <span className="flex items-center gap-1.5 font-semibold text-sm">
                             {e.food.name}
-                            {e.source === "photo" ? <CameraIcon className="size-3.5 text-muted-foreground" aria-label="Desde foto" /> : null}
+                            {e.source === "photo" ? (
+                              <CameraIcon className="size-3.5 text-muted-foreground" aria-label="Desde foto" />
+                            ) : null}
                           </span>
                           <span className="text-muted-foreground text-xs">
-                            {formatNumber(e.grams)} g · P {formatNumber(e.macros.proteinG)} · C {formatNumber(e.macros.carbsG)} · G{" "}
-                            {formatNumber(e.macros.fatG)}
+                            {formatNumber(e.grams)} g · P {formatNumber(e.macros.proteinG)} · C{" "}
+                            {formatNumber(e.macros.carbsG)} · G {formatNumber(e.macros.fatG)}
                           </span>
                         </div>
                         <span className="font-bold text-sm tabular-nums">{formatNumber(e.macros.kcal)} kcal</span>

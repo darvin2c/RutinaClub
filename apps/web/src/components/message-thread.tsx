@@ -11,7 +11,15 @@ import { useOrg } from "@/lib/session"
 import { cn } from "@/lib/utils"
 
 /** El hilo de un cliente con su equipo. Se refresca cada 15 s mientras está abierto. */
-export function MessageThread({ clientId, clientName, className }: { clientId: string; clientName: string; className?: string }) {
+export function MessageThread({
+  clientId,
+  clientName,
+  className,
+}: {
+  clientId: string
+  clientName: string
+  className?: string
+}) {
   const { me } = useOrg()
   const messages = useMessages(clientId)
   const send = useSendMessage(clientId)
@@ -37,22 +45,34 @@ export function MessageThread({ clientId, clientName, className }: { clientId: s
 
   return (
     <div className={cn("flex min-h-[320px] flex-col overflow-hidden rounded-xl border bg-card", className)}>
-      <div className="min-h-0 flex-1 overflow-y-auto p-4" aria-live="polite" aria-label={`Mensajes con ${clientName}`}>
+      <div
+        className="min-h-0 flex-1 overflow-y-auto p-4"
+        role="log"
+        aria-live="polite"
+        aria-label={`Mensajes con ${clientName}`}
+      >
         {messages.isPending ? (
           <LoadingRows rows={3} />
         ) : messages.isError ? (
           <ErrorState error={messages.error} onRetry={() => messages.refetch()} />
         ) : count === 0 ? (
-          <p className="py-10 text-center text-muted-foreground text-sm">Aún no hay mensajes. Escríbele a {clientName}.</p>
+          <p className="py-10 text-center text-muted-foreground text-sm">
+            Aún no hay mensajes. Escríbele a {clientName}.
+          </p>
         ) : (
           <ol className="flex flex-col gap-2">
             {messages.data.map((m) => {
               const mine = m.author.id === me.user.id
               return (
-                <li key={m.id} className={cn("flex max-w-[85%] flex-col gap-0.5", mine ? "self-end items-end" : "self-start")}>
+                <li
+                  key={m.id}
+                  className={cn("flex max-w-[85%] flex-col gap-0.5", mine ? "self-end items-end" : "self-start")}
+                >
                   <span className="px-1 text-muted-foreground text-xs">
-                    {mine ? "Tú" : `${m.author.name}${m.author.role !== "client" ? ` · ${ROLE_LABEL[m.author.role]}` : ""}`} ·{" "}
-                    {formatDateTime(m.createdAt)}
+                    {mine
+                      ? "Tú"
+                      : `${m.author.name}${m.author.role !== "client" ? ` · ${ROLE_LABEL[m.author.role]}` : ""}`}{" "}
+                    · {formatDateTime(m.createdAt)}
                   </span>
                   <p
                     className={cn(

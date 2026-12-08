@@ -58,7 +58,9 @@ export function DietTab({ client }: { client: ClientDetail }) {
         <EmptyState
           icon={SaladIcon}
           title="Sin dieta asignada"
-          description={canEdit ? "Elige una plantilla y la fecha en que empieza." : "Su nutricionista le asigna la dieta."}
+          description={
+            canEdit ? "Elige una plantilla y la fecha en que empieza." : "Su nutricionista le asigna la dieta."
+          }
           action={
             canEdit ? (
               <Button onClick={() => setAssigning(true)}>

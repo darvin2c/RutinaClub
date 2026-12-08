@@ -33,7 +33,7 @@ export function ExercisePicker({
           <DialogDescription>Busca en la biblioteca y toca para agregarlo al día.</DialogDescription>
         </DialogHeader>
         <div className="flex flex-col gap-2">
-          <label className="relative flex">
+          <div className="relative flex">
             <SearchIcon className="absolute top-2.5 left-3 size-4 text-muted-foreground" aria-hidden />
             <Input
               autoFocus
@@ -43,7 +43,7 @@ export function ExercisePicker({
               onChange={(e) => setQ(e.target.value)}
               className="pl-9"
             />
-          </label>
+          </div>
           <div className="grid grid-cols-2 gap-2">
             <NativeSelect aria-label="Músculo" value={muscle} onChange={(e) => setMuscle(e.target.value)}>
               <option value="">Todos los músculos</option>

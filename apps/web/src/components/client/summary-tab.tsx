@@ -16,19 +16,18 @@ import { useOrg } from "@/lib/session"
 
 const day = z.union([z.literal(""), z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Usa una fecha válida.")])
 
-export const clientFormSchema = z
-  .object({
-    status: z.enum(["active", "inactive"]),
-    endsAt: day,
-    membershipEndsAt: day,
-    trainerId: z.string(),
-    nutritionistId: z.string(),
-    goal: z.string().max(200, "Máximo 200 caracteres."),
-    heightCm: z.string().refine((v) => v === "" || (Number(v) >= 80 && Number(v) <= 250), "Entre 80 y 250 cm."),
-    birthDate: day,
-    sex: z.enum(["", "f", "m", "x"]),
-    notes: z.string().max(2000, "Máximo 2000 caracteres."),
-  })
+export const clientFormSchema = z.object({
+  status: z.enum(["active", "inactive"]),
+  endsAt: day,
+  membershipEndsAt: day,
+  trainerId: z.string(),
+  nutritionistId: z.string(),
+  goal: z.string().max(200, "Máximo 200 caracteres."),
+  heightCm: z.string().refine((v) => v === "" || (Number(v) >= 80 && Number(v) <= 250), "Entre 80 y 250 cm."),
+  birthDate: day,
+  sex: z.enum(["", "f", "m", "x"]),
+  notes: z.string().max(2000, "Máximo 2000 caracteres."),
+})
 
 export type ClientFormValues = z.infer<typeof clientFormSchema>
 
@@ -153,7 +152,11 @@ export function SummaryTab({ client }: { client: ClientDetail }) {
               <form.Field name="trainerId">
                 {(field) => (
                   <FieldShell field={field} label="Entrenador">
-                    <NativeSelect id={field.name} value={field.state.value} onChange={(e) => field.handleChange(e.target.value)}>
+                    <NativeSelect
+                      id={field.name}
+                      value={field.state.value}
+                      onChange={(e) => field.handleChange(e.target.value)}
+                    >
                       <option value="">Sin asignar</option>
                       {trainers.map((m) => (
                         <option key={m.person.id} value={m.person.id}>
@@ -167,7 +170,11 @@ export function SummaryTab({ client }: { client: ClientDetail }) {
               <form.Field name="nutritionistId">
                 {(field) => (
                   <FieldShell field={field} label="Nutricionista">
-                    <NativeSelect id={field.name} value={field.state.value} onChange={(e) => field.handleChange(e.target.value)}>
+                    <NativeSelect
+                      id={field.name}
+                      value={field.state.value}
+                      onChange={(e) => field.handleChange(e.target.value)}
+                    >
                       <option value="">Sin asignar</option>
                       {nutritionists.map((m) => (
                         <option key={m.person.id} value={m.person.id}>
@@ -185,7 +192,14 @@ export function SummaryTab({ client }: { client: ClientDetail }) {
         <Panel title="Datos">
           <div className="grid gap-3 sm:grid-cols-2">
             <form.Field name="goal">
-              {(field) => <TextField field={field} label="Objetivo" placeholder="Bajar 5 kg, ganar fuerza…" className="sm:col-span-2" />}
+              {(field) => (
+                <TextField
+                  field={field}
+                  label="Objetivo"
+                  placeholder="Bajar 5 kg, ganar fuerza…"
+                  className="sm:col-span-2"
+                />
+              )}
             </form.Field>
             <form.Field name="heightCm">
               {(field) => <TextField field={field} label="Estatura (cm)" inputMode="numeric" />}

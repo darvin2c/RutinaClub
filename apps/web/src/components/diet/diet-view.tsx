@@ -38,8 +38,12 @@ export function DietView({ diet }: { diet: Diet }) {
                     ? "Sin intercambios."
                     : entries.map(([g, n]) => `${formatNumber(n, 1)} ${name(g).toLowerCase()}`).join(" · ")}
                 </p>
-                <span className="text-muted-foreground text-xs">~{formatNumber(exchangesMacros(m.exchanges).kcal)} kcal</span>
-                {m.exampleMenu ? <p className="whitespace-pre-line text-muted-foreground text-sm">{m.exampleMenu}</p> : null}
+                <span className="text-muted-foreground text-xs">
+                  ~{formatNumber(exchangesMacros(m.exchanges).kcal)} kcal
+                </span>
+                {m.exampleMenu ? (
+                  <p className="whitespace-pre-line text-muted-foreground text-sm">{m.exampleMenu}</p>
+                ) : null}
               </section>
             )
           })}

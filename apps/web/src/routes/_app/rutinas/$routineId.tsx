@@ -13,7 +13,10 @@ export const Route = createFileRoute("/_app/rutinas/$routineId")({ component: Ro
 
 function Back() {
   return (
-    <Link to="/rutinas" className="flex items-center gap-1 self-start font-semibold text-muted-foreground text-sm hover:text-foreground">
+    <Link
+      to="/rutinas"
+      className="flex items-center gap-1 self-start font-semibold text-muted-foreground text-sm hover:text-foreground"
+    >
       <ArrowLeftIcon className="size-4" aria-hidden />
       Rutinas
     </Link>
@@ -82,7 +85,12 @@ function RoutinePage() {
             }
           />
           {canEdit ? (
-            <RoutineEditor key={routine.data.id} routine={routine.data} isTemplate onSaved={() => toast.success("Rutina guardada")} />
+            <RoutineEditor
+              key={routine.data.id}
+              routine={routine.data}
+              isTemplate
+              onSaved={() => toast.success("Rutina guardada")}
+            />
           ) : (
             <RoutineView routine={routine.data} />
           )}

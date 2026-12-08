@@ -110,18 +110,18 @@ export function formatLongToday(timezone?: string): string {
 /** "2026-12" → "diciembre" (o "dic." corto). */
 export function monthName(month: string, style: "long" | "short" = "long"): string {
   const [y, m] = month.split("-").map(Number) as [number, number]
-  return new Date(y, m - 1, 1).toLocaleDateString(LOCALE, { month: style })
+  return new Date(y, m - 1, 1).toLocaleDateString(LOCALE, { month: style }).toLowerCase()
 }
 
 export function currentMonthName(): string {
-  return new Date().toLocaleDateString(LOCALE, { month: "long" })
+  return new Date().toLocaleDateString(LOCALE, { month: "long" }).toLowerCase()
 }
 
 export function prevMonthName(): string {
   const d = new Date()
   d.setDate(1)
   d.setMonth(d.getMonth() - 1)
-  return d.toLocaleDateString(LOCALE, { month: "long" })
+  return d.toLocaleDateString(LOCALE, { month: "long" }).toLowerCase()
 }
 
 export function relativeDays(value: string | null | undefined): string {
@@ -144,7 +144,10 @@ export function formatNumber(n: number, digits = 0): string {
 export type ClientState = "active" | "expiring" | "ending" | "inactive"
 
 /** Estado visible del cliente: activo, por vencer (membresía ≤7 días), sale pronto (inactivo con fecha) o inactivo. */
-export function clientState(c: Pick<ClientRow, "status" | "endsAt" | "membershipEndsAt">, now = Date.now()): ClientState {
+export function clientState(
+  c: Pick<ClientRow, "status" | "endsAt" | "membershipEndsAt">,
+  now = Date.now(),
+): ClientState {
   if (c.status === "inactive") {
     if (c.endsAt && parseDay(c.endsAt).getTime() + 86_400_000 > now) return "ending"
     return "inactive"

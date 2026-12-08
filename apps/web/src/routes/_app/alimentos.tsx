@@ -8,7 +8,14 @@ import { NativeSelect } from "@/components/native-select"
 import { EmptyState, ErrorState, LoadingRows, PageHeader, PageShell, Pill } from "@/components/page"
 import { Button } from "@/components/ui/button"
 import { Checkbox } from "@/components/ui/checkbox"
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Textarea } from "@/components/ui/textarea"
@@ -63,7 +70,9 @@ function NewFoodDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (o
             form.handleSubmit()
           }}
         >
-          <form.Field name="name">{(f) => <TextField field={f} label="Nombre" placeholder="Pan de molde integral" />}</form.Field>
+          <form.Field name="name">
+            {(f) => <TextField field={f} label="Nombre" placeholder="Pan de molde integral" />}
+          </form.Field>
           <form.Field name="group">
             {(f) => (
               <FieldShell field={f} label="Grupo">
@@ -88,9 +97,15 @@ function NewFoodDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (o
           </form.Field>
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-5">
             <form.Field name="kcal">{(f) => <TextField field={f} label="kcal" type="number" min={0} />}</form.Field>
-            <form.Field name="proteinG">{(f) => <TextField field={f} label="Proteína" type="number" min={0} step={0.1} />}</form.Field>
-            <form.Field name="carbsG">{(f) => <TextField field={f} label="Carbohid." type="number" min={0} step={0.1} />}</form.Field>
-            <form.Field name="fatG">{(f) => <TextField field={f} label="Grasas" type="number" min={0} step={0.1} />}</form.Field>
+            <form.Field name="proteinG">
+              {(f) => <TextField field={f} label="Proteína" type="number" min={0} step={0.1} />}
+            </form.Field>
+            <form.Field name="carbsG">
+              {(f) => <TextField field={f} label="Carbohid." type="number" min={0} step={0.1} />}
+            </form.Field>
+            <form.Field name="fatG">
+              {(f) => <TextField field={f} label="Grasas" type="number" min={0} step={0.1} />}
+            </form.Field>
             <form.Field name="fiberG">
               {(f) => (
                 <FieldShell field={f} label="Fibra">
@@ -109,7 +124,13 @@ function NewFoodDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (o
           <form.Field name="portions">
             {(f) => (
               <FieldShell field={f} label="Porciones caseras" hint="Una por línea: «1 taza = 160». Opcional.">
-                <Textarea id={f.name} rows={3} value={f.state.value} onChange={(e) => f.handleChange(e.target.value)} onBlur={f.handleBlur} />
+                <Textarea
+                  id={f.name}
+                  rows={3}
+                  value={f.state.value}
+                  onChange={(e) => f.handleChange(e.target.value)}
+                  onBlur={f.handleBlur}
+                />
               </FieldShell>
             )}
           </form.Field>
@@ -154,10 +175,16 @@ function FoodsPage() {
         }
       />
       <div className="flex flex-wrap items-center gap-2">
-        <label className="relative flex flex-[1_1_240px]">
+        <div className="relative flex flex-[1_1_240px]">
           <SearchIcon className="absolute top-2.5 left-3 size-4 text-muted-foreground" aria-hidden />
-          <Input aria-label="Buscar alimento" placeholder="Buscar alimento o plato" value={q} onChange={(e) => setQ(e.target.value)} className="pl-9" />
-        </label>
+          <Input
+            aria-label="Buscar alimento"
+            placeholder="Buscar alimento o plato"
+            value={q}
+            onChange={(e) => setQ(e.target.value)}
+            className="pl-9"
+          />
+        </div>
         <NativeSelect aria-label="Grupo" value={group} onChange={(e) => setGroup(e.target.value)} className="w-44">
           <option value="">Todos los grupos</option>
           {(groups.data ?? []).map((g) => (
@@ -172,7 +199,9 @@ function FoodsPage() {
           onClick={() => setDishes(!dishes)}
           className={cn(
             "h-8 rounded-full border px-3 font-semibold text-[13px]",
-            dishes ? "border-primary-soft bg-primary-soft text-primary-soft-foreground" : "border-input bg-background hover:bg-muted",
+            dishes
+              ? "border-primary-soft bg-primary-soft text-primary-soft-foreground"
+              : "border-input bg-background hover:bg-muted",
           )}
         >
           Solo platos
@@ -222,7 +251,9 @@ function FoodsPage() {
           </table>
         </div>
       )}
-      <p className="text-muted-foreground text-xs">Fuente: INS/CENAN, Tablas Peruanas de Composición de Alimentos 2023.</p>
+      <p className="text-muted-foreground text-xs">
+        Fuente: INS/CENAN, Tablas Peruanas de Composición de Alimentos 2023.
+      </p>
       <NewFoodDialog open={creating} onOpenChange={setCreating} />
     </PageShell>
   )

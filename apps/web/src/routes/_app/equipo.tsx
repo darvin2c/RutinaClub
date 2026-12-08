@@ -5,7 +5,16 @@ import { toast } from "sonner"
 import { ConfirmButton } from "@/components/confirm-button"
 import { CopyLink, InviteDialog } from "@/components/invite-dialog"
 import { NativeSelect } from "@/components/native-select"
-import { EmptyState, ErrorState, Forbidden, Initials, LoadingRows, PageHeader, PageShell, Panel } from "@/components/page"
+import {
+  EmptyState,
+  ErrorState,
+  Forbidden,
+  Initials,
+  LoadingRows,
+  PageHeader,
+  PageShell,
+  Panel,
+} from "@/components/page"
 import { Button } from "@/components/ui/button"
 import { errorMessage } from "@/lib/api"
 import type { Role } from "@/lib/api-types"
@@ -144,7 +153,11 @@ function TeamContent() {
                         {ROLE_LABEL[inv.role]} · vence el {formatDate(inv.expiresAt)} · invitó {inv.invitedBy.name}
                       </span>
                     </div>
-                    <Button variant="outline" size="sm" onClick={() => setShowLink(showLink === inv.id ? null : inv.id)}>
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onClick={() => setShowLink(showLink === inv.id ? null : inv.id)}
+                    >
                       Copiar enlace
                     </Button>
                     <Button

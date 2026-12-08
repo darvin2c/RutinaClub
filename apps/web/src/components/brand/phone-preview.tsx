@@ -1,5 +1,15 @@
 import { brandPalette } from "@easygym/shared"
-import { CameraIcon, ChevronDownIcon, ChevronRightIcon, DumbbellIcon, FlameIcon, HomeIcon, PlayIcon, TrendingUpIcon, UtensilsIcon } from "lucide-react"
+import {
+  CameraIcon,
+  ChevronDownIcon,
+  ChevronRightIcon,
+  DumbbellIcon,
+  FlameIcon,
+  HomeIcon,
+  PlayIcon,
+  TrendingUpIcon,
+  UtensilsIcon,
+} from "lucide-react"
 import type { CSSProperties } from "react"
 import { initials } from "@/lib/format"
 
@@ -113,10 +123,16 @@ export function PhonePreview({
           })}
         </div>
 
-        <section className="flex flex-col gap-3 rounded-3xl p-5" style={{ background: t.fill, color: t.fillForeground }}>
+        <section
+          className="flex flex-col gap-3 rounded-3xl p-5"
+          style={{ background: t.fill, color: t.fillForeground }}
+        >
           <div className="flex items-center justify-between">
             <span className="font-bold text-[11px] uppercase tracking-wider opacity-90">Entrenamiento de hoy</span>
-            <span className="rounded-xl px-2.5 py-1 font-semibold text-[11px]" style={{ background: "rgba(127,127,127,0.22)" }}>
+            <span
+              className="rounded-xl px-2.5 py-1 font-semibold text-[11px]"
+              style={{ background: "rgba(127,127,127,0.22)" }}
+            >
               Semana 3 de 8
             </span>
           </div>
@@ -204,7 +220,10 @@ export function PhonePreview({
           <ChevronRightIcon className="size-4" style={{ color: g.muted }} />
         </section>
       </div>
-      <nav className="grid h-[72px] shrink-0 grid-cols-4 px-2" style={{ background: g.surface, borderTop: `1px solid ${g.border}` }}>
+      <nav
+        className="grid h-[72px] shrink-0 grid-cols-4 px-2"
+        style={{ background: g.surface, borderTop: `1px solid ${g.border}` }}
+      >
         {[
           { icon: HomeIcon, label: "Hoy", active: true },
           { icon: DumbbellIcon, label: "Entreno" },

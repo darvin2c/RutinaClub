@@ -24,7 +24,8 @@ export function RoutineView({ routine }: { routine: Routine }) {
                       <span className="text-muted-foreground text-xs">
                         {e.sets} × {repsText(e.repsMin, e.repsMax)} · descanso {restText(e.restSeconds)}
                         {e.targetWeightKg !== null ? ` · ${e.targetWeightKg} kg` : ""} ·{" "}
-                        {label(MUSCLE_LABEL, e.exercise.primaryMuscle)}, {label(EQUIPMENT_LABEL, e.exercise.equipment).toLowerCase()}
+                        {label(MUSCLE_LABEL, e.exercise.primaryMuscle)},{" "}
+                        {label(EQUIPMENT_LABEL, e.exercise.equipment).toLowerCase()}
                       </span>
                       {e.notes ? <span className="text-xs italic">{e.notes}</span> : null}
                     </div>

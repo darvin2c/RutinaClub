@@ -6,7 +6,14 @@ import { z } from "zod"
 import { FieldShell, FormError, TextField } from "@/components/form"
 import { NativeSelect } from "@/components/native-select"
 import { Button } from "@/components/ui/button"
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog"
 import { Input } from "@/components/ui/input"
 import { errorMessage } from "@/lib/api"
 import type { Role } from "@/lib/api-types"
@@ -70,7 +77,9 @@ export function InviteDialog({
     defaultValues: { email: "", role: startRole as Role },
     validators: { onSubmit: inviteSchema },
     onSubmit: async ({ value }) => {
-      const res = await invite.mutateAsync({ email: value.email.trim().toLowerCase(), role: value.role }).catch(() => null)
+      const res = await invite
+        .mutateAsync({ email: value.email.trim().toLowerCase(), role: value.role })
+        .catch(() => null)
       if (res) setResult({ email: res.invitation.email, link: res.link })
     },
   })
@@ -121,7 +130,13 @@ export function InviteDialog({
           >
             <form.Field name="email">
               {(field) => (
-                <TextField field={field} label="Correo" type="email" autoComplete="off" placeholder="nombre@correo.com" />
+                <TextField
+                  field={field}
+                  label="Correo"
+                  type="email"
+                  autoComplete="off"
+                  placeholder="nombre@correo.com"
+                />
               )}
             </form.Field>
             {roles.length > 1 ? (

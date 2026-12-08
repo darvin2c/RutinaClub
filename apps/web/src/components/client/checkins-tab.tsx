@@ -21,10 +21,7 @@ function ReviewForm({ checkin, clientId }: { checkin: Checkin; clientId: string 
       return
     }
     setError(null)
-    review.mutate(
-      { id: checkin.id, comment: comment.trim() },
-      { onSuccess: () => toast.success("Check-in revisado") },
-    )
+    review.mutate({ id: checkin.id, comment: comment.trim() }, { onSuccess: () => toast.success("Check-in revisado") })
   }
   return (
     <form onSubmit={submit} className="flex flex-col gap-2" noValidate>
@@ -51,12 +48,24 @@ export function CheckinsTab({ clientId }: { clientId: string }) {
   if (checkins.isPending) return <LoadingRows rows={4} />
   if (checkins.isError) return <ErrorState error={checkins.error} onRetry={() => checkins.refetch()} />
   if (checkins.data.length === 0)
-    return <EmptyState icon={ClipboardCheckIcon} title="Aún no envía check-ins" description="Los envía desde la app con su peso, medidas y fotos." />
-  const sorted = [...checkins.data].sort((a, b) => (a.review ? 1 : 0) - (b.review ? 1 : 0) || b.date.localeCompare(a.date))
+    return (
+      <EmptyState
+        icon={ClipboardCheckIcon}
+        title="Aún no envía check-ins"
+        description="Los envía desde la app con su peso, medidas y fotos."
+      />
+    )
+  const sorted = [...checkins.data].sort(
+    (a, b) => (a.review ? 1 : 0) - (b.review ? 1 : 0) || b.date.localeCompare(a.date),
+  )
   return (
     <ul className="flex flex-col gap-3">
       {sorted.map((c) => (
-        <li key={c.id} className="flex flex-col gap-3 rounded-xl border bg-card p-4" aria-label={`Check-in del ${formatDate(c.date)}`}>
+        <li
+          key={c.id}
+          className="flex flex-col gap-3 rounded-xl border bg-card p-4"
+          aria-label={`Check-in del ${formatDate(c.date)}`}
+        >
           <div className="flex flex-wrap items-center gap-2">
             <span className="font-bold">{formatDate(c.date, { weekday: "long" })}</span>
             <span className="flex-1" />

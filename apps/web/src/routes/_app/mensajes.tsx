@@ -24,14 +24,20 @@ function InboxPage() {
     <PageShell className="lg:h-svh">
       <PageHeader
         title="Mensajes"
-        subtitle={threads.data ? (unreadCount ? `${unreadCount} sin leer` : "Todo leído") : "Conversaciones con tus clientes"}
+        subtitle={
+          threads.data ? (unreadCount ? `${unreadCount} sin leer` : "Todo leído") : "Conversaciones con tus clientes"
+        }
       />
       {threads.isPending ? (
         <LoadingRows rows={5} />
       ) : threads.isError ? (
         <ErrorState error={threads.error} onRetry={() => threads.refetch()} />
       ) : list.length === 0 ? (
-        <EmptyState icon={MessageSquareIcon} title="Aún no hay conversaciones" description="Cuando tus clientes te escriban, aparecen aquí." />
+        <EmptyState
+          icon={MessageSquareIcon}
+          title="Aún no hay conversaciones"
+          description="Cuando tus clientes te escriban, aparecen aquí."
+        />
       ) : (
         <div className="flex min-h-0 flex-1 gap-3">
           <ul
@@ -54,13 +60,19 @@ function InboxPage() {
                 >
                   <Initials name={t.client.name} />
                   <span className="flex min-w-0 flex-1 flex-col">
-                    <span className={cn("truncate text-sm", t.unread ? "font-extrabold" : "font-semibold")}>{t.client.name}</span>
+                    <span className={cn("truncate text-sm", t.unread ? "font-extrabold" : "font-semibold")}>
+                      {t.client.name}
+                    </span>
                     <span className="truncate text-muted-foreground text-xs">
                       {t.lastMessage ? `${t.lastMessage.body}` : "Sin mensajes"}
                     </span>
                   </span>
                   <span className="flex flex-col items-end gap-1">
-                    {t.lastMessage ? <span className="text-[11px] text-muted-foreground">{formatDateTime(t.lastMessage.createdAt)}</span> : null}
+                    {t.lastMessage ? (
+                      <span className="text-[11px] text-muted-foreground">
+                        {formatDateTime(t.lastMessage.createdAt)}
+                      </span>
+                    ) : null}
                     {t.unread > 0 ? (
                       <span className="rounded-full bg-foreground px-1.5 font-bold text-[11px] text-background">
                         {t.unread}
@@ -85,7 +97,11 @@ function InboxPage() {
                     Conversaciones
                   </button>
                   <span className="flex-1" />
-                  <Link to="/clientes/$clientId" params={{ clientId: cliente }} className="font-semibold text-primary text-sm">
+                  <Link
+                    to="/clientes/$clientId"
+                    params={{ clientId: cliente }}
+                    className="font-semibold text-primary text-sm"
+                  >
                     Ver ficha
                   </Link>
                 </div>

@@ -2,7 +2,13 @@ import { z } from "zod"
 import type { Diet, DietInput, Macros } from "./api-types"
 import { newKey } from "./routine-draft"
 
-export type MealDraft = { key: string; name: string; time: string; exchanges: Record<string, number>; exampleMenu: string }
+export type MealDraft = {
+  key: string
+  name: string
+  time: string
+  exchanges: Record<string, number>
+  exampleMenu: string
+}
 export type DietDraft = {
   name: string
   kcalTarget: number
@@ -92,7 +98,10 @@ export function draftToDietInput(d: DietDraft, isTemplate: boolean): DietInput {
 }
 
 const grams = (label: string, max: number) =>
-  z.number({ error: `${label}: escribe un número.` }).min(0, `${label}: no puede ser negativo.`).max(max, `${label}: máximo ${max}.`)
+  z
+    .number({ error: `${label}: escribe un número.` })
+    .min(0, `${label}: no puede ser negativo.`)
+    .max(max, `${label}: máximo ${max}.`)
 
 export const dietDraftSchema = z.object({
   name: z.string().trim().min(1, "Ponle un nombre a la dieta."),
@@ -113,7 +122,10 @@ export const dietDraftSchema = z.object({
         time: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, "Escribe la hora como 08:00."),
         exchanges: z.record(
           z.string(),
-          z.number({ error: "Intercambios: escribe un número." }).min(0, "Intercambios: no pueden ser negativos.").max(20),
+          z
+            .number({ error: "Intercambios: escribe un número." })
+            .min(0, "Intercambios: no pueden ser negativos.")
+            .max(20),
         ),
         exampleMenu: z.string().max(1000, "Menú de ejemplo: máximo 1000 caracteres."),
       }),

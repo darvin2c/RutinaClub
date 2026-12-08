@@ -50,7 +50,9 @@ function ResetPage() {
           }}
         >
           <form.Field name="password">
-            {(field) => <TextField field={field} label="Contraseña nueva" type="password" autoComplete="new-password" />}
+            {(field) => (
+              <TextField field={field} label="Contraseña nueva" type="password" autoComplete="new-password" />
+            )}
           </form.Field>
           <FormError message={error} />
           <Button type="submit" size="lg">

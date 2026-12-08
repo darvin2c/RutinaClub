@@ -37,7 +37,9 @@ export function ConfirmButton({
 }) {
   return (
     <AlertDialog>
-      <AlertDialogTrigger render={<Button variant={variant} size={size} aria-label={ariaLabel ?? label} disabled={pending} />}>
+      <AlertDialogTrigger
+        render={<Button variant={variant} size={size} aria-label={ariaLabel ?? label} disabled={pending} />}
+      >
         {icon}
         {label && size !== "icon-sm" ? <span className="max-sm:sr-only">{label}</span> : null}
       </AlertDialogTrigger>

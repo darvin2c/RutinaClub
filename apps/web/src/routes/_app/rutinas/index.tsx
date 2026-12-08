@@ -49,7 +49,9 @@ function RoutinesPage() {
                     {r.days.length} {r.days.length === 1 ? "día" : "días"} · {exercises}{" "}
                     {exercises === 1 ? "ejercicio" : "ejercicios"}
                   </span>
-                  {r.description ? <span className="line-clamp-2 text-muted-foreground text-xs">{r.description}</span> : null}
+                  {r.description ? (
+                    <span className="line-clamp-2 text-muted-foreground text-xs">{r.description}</span>
+                  ) : null}
                 </Link>
               </li>
             )

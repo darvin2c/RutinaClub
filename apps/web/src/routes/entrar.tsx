@@ -7,7 +7,7 @@ import { AuthLayout } from "@/components/auth-layout"
 import { FormError, TextField } from "@/components/form"
 import { Button } from "@/components/ui/button"
 import { authClient } from "@/lib/auth-client"
-import { meQueryKey } from "@/lib/session"
+import { refreshMe } from "@/lib/session"
 
 export const signInSchema = z.object({
   email: z.email("Escribe un correo válido."),
@@ -90,7 +90,7 @@ function SignInPage() {
     >
       <SignInForm
         onDone={async () => {
-          await queryClient.invalidateQueries({ queryKey: meQueryKey })
+          await refreshMe(queryClient).catch(() => null)
           if (redirect?.startsWith("/")) navigate({ href: redirect })
           else navigate({ to: "/" })
         }}

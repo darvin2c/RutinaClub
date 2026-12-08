@@ -52,7 +52,10 @@ function ClientPage() {
     <PageShell>
       <div className="flex items-center gap-2">
         <SidebarTrigger className="-ml-2 size-10 md:hidden" aria-label="Abrir menú" />
-        <Link to="/clientes" className="flex items-center gap-1 font-semibold text-muted-foreground text-sm hover:text-foreground">
+        <Link
+          to="/clientes"
+          className="flex items-center gap-1 font-semibold text-muted-foreground text-sm hover:text-foreground"
+        >
           <ArrowLeftIcon className="size-4" aria-hidden />
           Clientes
         </Link>
@@ -72,11 +75,7 @@ function ClientPage() {
                 {client.data.person.email}
               </span>
             </div>
-            <button
-              type="button"
-              className={buttonVariants({ variant: "outline" })}
-              onClick={() => setTab("mensajes")}
-            >
+            <button type="button" className={buttonVariants({ variant: "outline" })} onClick={() => setTab("mensajes")}>
               <MessageSquareIcon />
               Escribir
             </button>

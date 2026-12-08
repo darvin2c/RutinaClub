@@ -29,7 +29,13 @@ export function WorkoutsTab({ clientId }: { clientId: string }) {
   if (workouts.isPending) return <LoadingRows rows={4} />
   if (workouts.isError) return <ErrorState error={workouts.error} onRetry={() => workouts.refetch()} />
   if (workouts.data.length === 0)
-    return <EmptyState icon={DumbbellIcon} title="Aún no registra entrenamientos" description="Aparecen aquí cuando entrena con la app." />
+    return (
+      <EmptyState
+        icon={DumbbellIcon}
+        title="Aún no registra entrenamientos"
+        description="Aparecen aquí cuando entrena con la app."
+      />
+    )
   return (
     <ul className="flex flex-col gap-3">
       {workouts.data.map((w) => {

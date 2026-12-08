@@ -39,7 +39,10 @@ type Options = {
   signal?: AbortSignal
 }
 
-export async function api<T>(path: string, { method = "GET", body, query, org = true, signal }: Options = {}): Promise<T> {
+export async function api<T>(
+  path: string,
+  { method = "GET", body, query, org = true, signal }: Options = {},
+): Promise<T> {
   const url = new URL(`${API_URL}${path}`)
   for (const [k, v] of Object.entries(query ?? {})) {
     if (v !== undefined && v !== null && v !== "") url.searchParams.set(k, String(v))

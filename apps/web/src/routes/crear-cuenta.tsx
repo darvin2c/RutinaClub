@@ -7,7 +7,7 @@ import { AuthLayout } from "@/components/auth-layout"
 import { FormError, TextField } from "@/components/form"
 import { Button } from "@/components/ui/button"
 import { authClient } from "@/lib/auth-client"
-import { meQueryKey } from "@/lib/session"
+import { refreshMe } from "@/lib/session"
 import { authErrorMessage } from "./entrar"
 
 export const signUpSchema = z.object({
@@ -60,9 +60,7 @@ export function SignUpForm({
         {(field) => <TextField field={field} label="Nombre y apellido" autoComplete="name" />}
       </form.Field>
       <form.Field name="email">
-        {(field) => (
-          <TextField field={field} label="Correo" type="email" autoComplete="email" readOnly={lockEmail} />
-        )}
+        {(field) => <TextField field={field} label="Correo" type="email" autoComplete="email" readOnly={lockEmail} />}
       </form.Field>
       <form.Field name="password">
         {(field) => (
@@ -105,7 +103,7 @@ function SignUpPage() {
     >
       <SignUpForm
         onDone={async () => {
-          await queryClient.invalidateQueries({ queryKey: meQueryKey })
+          await refreshMe(queryClient).catch(() => null)
           navigate({ to: "/crear-organizacion" })
         }}
       />

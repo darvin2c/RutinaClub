@@ -10,8 +10,8 @@ import { Input } from "@/components/ui/input"
 import type { ClientFilter } from "@/lib/api-types"
 import { invitableRoles } from "@/lib/permissions"
 import { useClients } from "@/lib/queries"
-import { useDebounced } from "@/lib/use-debounced"
 import { useOrg } from "@/lib/session"
+import { useDebounced } from "@/lib/use-debounced"
 import { cn } from "@/lib/utils"
 
 const FILTERS: { key: ClientFilter; label: string }[] = [
@@ -63,7 +63,7 @@ function ClientsPage() {
         }
       />
       <div className="flex flex-wrap items-center gap-2">
-        <label className="relative flex flex-[1_1_260px]">
+        <div className="relative flex flex-[1_1_260px]">
           <SearchIcon className="absolute top-2.5 left-3 size-4 text-muted-foreground" aria-hidden />
           <Input
             aria-label="Buscar cliente"
@@ -72,8 +72,9 @@ function ClientsPage() {
             onChange={(e) => setQ(e.target.value)}
             className="pl-9"
           />
-        </label>
-        <div role="group" aria-label="Filtrar por estado" className="flex flex-wrap gap-1.5">
+        </div>
+        <fieldset className="flex flex-wrap gap-1.5">
+          <legend className="sr-only">Filtrar por estado</legend>
           {FILTERS.map((f) => (
             <button
               key={f.key}
@@ -90,7 +91,7 @@ function ClientsPage() {
               {f.label}
             </button>
           ))}
-        </div>
+        </fieldset>
       </div>
 
       {clients.isPending ? (
@@ -143,9 +144,15 @@ function ClientsPage() {
                       </Link>
                     </span>
                   </td>
-                  <td className="px-3 py-2.5">{c.trainer?.name ?? <span className="text-muted-foreground">Sin asignar</span>}</td>
-                  <td className="px-3 py-2.5">{c.routine?.name ?? <span className="text-muted-foreground">Sin rutina</span>}</td>
-                  <td className="px-3 py-2.5">{c.diet?.name ?? <span className="text-muted-foreground">Sin dieta</span>}</td>
+                  <td className="px-3 py-2.5">
+                    {c.trainer?.name ?? <span className="text-muted-foreground">Sin asignar</span>}
+                  </td>
+                  <td className="px-3 py-2.5">
+                    {c.routine?.name ?? <span className="text-muted-foreground">Sin rutina</span>}
+                  </td>
+                  <td className="px-3 py-2.5">
+                    {c.diet?.name ?? <span className="text-muted-foreground">Sin dieta</span>}
+                  </td>
                   <td className="px-3 py-2.5">
                     <DataBar value={c.compliance.workout} label={`Cumplimiento de ${c.person.name}`} />
                   </td>

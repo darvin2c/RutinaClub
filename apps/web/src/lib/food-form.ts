@@ -2,7 +2,10 @@ import { z } from "zod"
 import type { FoodInput } from "./api-types"
 
 const n = (label: string, max: number) =>
-  z.number({ error: `${label}: escribe un número.` }).min(0, `${label}: no puede ser negativo.`).max(max, `${label}: máximo ${max}.`)
+  z
+    .number({ error: `${label}: escribe un número.` })
+    .min(0, `${label}: no puede ser negativo.`)
+    .max(max, `${label}: máximo ${max}.`)
 
 export const foodFormSchema = z.object({
   name: z.string().trim().min(2, "Escribe el nombre."),

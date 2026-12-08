@@ -59,7 +59,12 @@ export function emptyDay(n: number): DayDraft {
 export function exerciseDraft(exercise: ExerciseRef): ExerciseDraft {
   return {
     key: newKey(),
-    exercise: { id: exercise.id, name: exercise.name, primaryMuscle: exercise.primaryMuscle, equipment: exercise.equipment },
+    exercise: {
+      id: exercise.id,
+      name: exercise.name,
+      primaryMuscle: exercise.primaryMuscle,
+      equipment: exercise.equipment,
+    },
     sets: 3,
     repsMin: 8,
     repsMax: 12,

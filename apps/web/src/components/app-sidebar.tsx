@@ -1,7 +1,9 @@
 import { useQueryClient } from "@tanstack/react-query"
 import { Link, useNavigate, useRouterState } from "@tanstack/react-router"
 import {
+  ActivityIcon,
   AppleIcon,
+  BriefcaseIcon,
   CheckIcon,
   ChevronsUpDownIcon,
   DumbbellIcon,
@@ -12,8 +14,6 @@ import {
   PlusIcon,
   SaladIcon,
   SettingsIcon,
-  ActivityIcon,
-  BriefcaseIcon,
   UsersRoundIcon,
 } from "lucide-react"
 import type * as React from "react"

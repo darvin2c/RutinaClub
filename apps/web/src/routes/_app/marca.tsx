@@ -107,7 +107,11 @@ function LogoField() {
           e.target.value = ""
         }}
       />
-      <FormError message={problem ?? (upload.isError ? errorMessage(upload.error) : remove.isError ? errorMessage(remove.error) : null)} />
+      <FormError
+        message={
+          problem ?? (upload.isError ? errorMessage(upload.error) : remove.isError ? errorMessage(remove.error) : null)
+        }
+      />
     </div>
   )
 }
@@ -126,7 +130,7 @@ function BrandContent() {
     setColor(org.brand.color)
     setHexText(org.brand.color)
     setTheme(org.brand.appTheme)
-  }, [org.id, org.name, org.brand.color, org.brand.appTheme])
+  }, [org.name, org.brand.color, org.brand.appTheme])
 
   const palette = brandPalette(color).light
   const warning = brandWarning(color)
@@ -156,13 +160,18 @@ function BrandContent() {
               <Label htmlFor="org-name" className="font-bold">
                 Nombre visible
               </Label>
-              <Input id="org-name" value={name} onChange={(e) => setName(e.target.value)} aria-invalid={nameError ? true : undefined} />
+              <Input
+                id="org-name"
+                value={name}
+                onChange={(e) => setName(e.target.value)}
+                aria-invalid={nameError ? true : undefined}
+              />
               {nameError ? <p className="text-danger text-xs">{nameError}</p> : null}
             </div>
             <LogoField />
             <fieldset className="flex flex-col gap-2.5">
               <legend className="mb-2.5 font-bold text-sm">Color de la marca</legend>
-              <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Colores sugeridos">
+              <div className="flex flex-wrap items-center gap-1.5">
                 {SUGGESTED_COLORS.map((s) => {
                   const on = s.hex === color
                   return (
@@ -200,14 +209,20 @@ function BrandContent() {
                 />
               </div>
               {warning ? (
-                <p role="status" className="rounded-lg bg-warning-soft px-3 py-2.5 text-[13px] text-warning leading-snug">
+                <p
+                  role="status"
+                  className="rounded-lg bg-warning-soft px-3 py-2.5 text-[13px] text-warning leading-snug"
+                >
                   {warning}
                 </p>
               ) : null}
             </fieldset>
             <div className="flex flex-col gap-2">
               <span className="font-bold text-sm">Así queda</span>
-              <div className="flex flex-wrap items-center gap-2.5 rounded-xl border bg-canvas p-3.5" data-testid="brand-sample">
+              <div
+                className="flex flex-wrap items-center gap-2.5 rounded-xl border bg-canvas p-3.5"
+                data-testid="brand-sample"
+              >
                 <span
                   className="flex h-9 items-center rounded-lg px-3.5 font-semibold text-sm"
                   style={{ background: palette.fill, color: palette.fillForeground }}
@@ -225,13 +240,13 @@ function BrandContent() {
                 </span>
               </div>
               <p className="text-muted-foreground text-xs leading-normal">
-                Cualquier color vale: el texto se ajusta solo para que se lea. El color va en lo que se toca; los grises, los
-                estados y los nombres no cambian.
+                Cualquier color vale: el texto se ajusta solo para que se lea. El color va en lo que se toca; los
+                grises, los estados y los nombres no cambian.
               </p>
             </div>
             <fieldset className="flex flex-col gap-2">
               <legend className="mb-2 font-bold text-sm">Fondo de la app de tus clientes</legend>
-              <div className="grid grid-cols-2 gap-2" role="group" aria-label="Fondo de la app">
+              <div className="grid grid-cols-2 gap-2">
                 {(
                   [
                     ["light", "Claro", "#f4f4f4", "#d4d4d4"],
@@ -248,7 +263,10 @@ function BrandContent() {
                       theme === key ? "border-2 border-primary" : "border border-input",
                     )}
                   >
-                    <span className="size-[18px] rounded-md" style={{ background: swatch, border: `1px solid ${edge}` }} />
+                    <span
+                      className="size-[18px] rounded-md"
+                      style={{ background: swatch, border: `1px solid ${edge}` }}
+                    />
                     {text}
                   </button>
                 ))}

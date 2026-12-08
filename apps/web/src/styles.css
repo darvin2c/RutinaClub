@@ -162,7 +162,9 @@
   *,
   *::before,
   *::after {
+    /* biome-ignore lint/complexity/noImportantStyles: movimiento reducido manda sobre todo */
     animation-duration: 0.01ms !important;
+    /* biome-ignore lint/complexity/noImportantStyles: movimiento reducido manda sobre todo */
     transition-duration: 0.01ms !important;
   }
 }

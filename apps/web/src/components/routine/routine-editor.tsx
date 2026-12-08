@@ -13,8 +13,8 @@ import { useSaveRoutine } from "@/lib/queries"
 import {
   type DayDraft,
   draftToInput,
-  emptyDay,
   type ExerciseDraft,
+  emptyDay,
   exerciseDraft,
   issuesOf,
   move,
@@ -107,15 +107,31 @@ function ExerciseRow({
           >
             <ArrowDownIcon />
           </Button>
-          <Button type="button" variant="ghost" size="icon-sm" aria-label={`Quitar ${ex.exercise.name}`} onClick={onRemove}>
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon-sm"
+            aria-label={`Quitar ${ex.exercise.name}`}
+            onClick={onRemove}
+          >
             <Trash2Icon />
           </Button>
         </div>
       </div>
       <div className="grid grid-cols-2 gap-2 pl-7 sm:grid-cols-5">
         <NumberInput label="Series" value={ex.sets} min={1} onChange={(v) => onChange({ sets: v ?? Number.NaN })} />
-        <NumberInput label="Reps mín." value={ex.repsMin} min={1} onChange={(v) => onChange({ repsMin: v ?? Number.NaN })} />
-        <NumberInput label="Reps máx." value={ex.repsMax} min={1} onChange={(v) => onChange({ repsMax: v ?? Number.NaN })} />
+        <NumberInput
+          label="Reps mín."
+          value={ex.repsMin}
+          min={1}
+          onChange={(v) => onChange({ repsMin: v ?? Number.NaN })}
+        />
+        <NumberInput
+          label="Reps máx."
+          value={ex.repsMax}
+          min={1}
+          onChange={(v) => onChange({ repsMax: v ?? Number.NaN })}
+        />
         <NumberInput
           label="Descanso (s)"
           value={ex.restSeconds}
@@ -290,7 +306,12 @@ export function RoutineEditor({
           onAddExercise={() => setPickerFor(i)}
         />
       ))}
-      <Button type="button" variant="outline" className="self-start" onClick={() => setDays([...draft.days, emptyDay(draft.days.length + 1)])}>
+      <Button
+        type="button"
+        variant="outline"
+        className="self-start"
+        onClick={() => setDays([...draft.days, emptyDay(draft.days.length + 1)])}
+      >
         <PlusIcon />
         Agregar día
       </Button>
@@ -320,7 +341,9 @@ export function RoutineEditor({
         onPick={(exercise) => {
           if (pickerFor === null) return
           const i = pickerFor
-          setDays(draft.days.map((d, j) => (j === i ? { ...d, exercises: [...d.exercises, exerciseDraft(exercise)] } : d)))
+          setDays(
+            draft.days.map((d, j) => (j === i ? { ...d, exercises: [...d.exercises, exerciseDraft(exercise)] } : d)),
+          )
           setPickerFor(null)
         }}
       />

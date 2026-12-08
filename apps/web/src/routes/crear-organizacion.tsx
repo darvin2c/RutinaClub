@@ -8,7 +8,7 @@ import { FormError, TextField } from "@/components/form"
 import { Button } from "@/components/ui/button"
 import { api, errorMessage } from "@/lib/api"
 import type { Org, OrgKind } from "@/lib/api-types"
-import { meQueryKey, meQueryOptions, staffMemberships, storeOrg, useMe } from "@/lib/session"
+import { meQueryOptions, refreshMe, staffMemberships, storeOrg, useMe } from "@/lib/session"
 import { cn } from "@/lib/utils"
 
 export const createOrgSchema = z.object({
@@ -37,10 +37,11 @@ function CreateOrgPage() {
   const onlyClient = !hasStaff && (me.data?.memberships.length ?? 0) > 0
 
   const create = useMutation({
-    mutationFn: (input: z.infer<typeof createOrgSchema>) => api<Org>("/api/orgs", { method: "POST", body: input, org: false }),
+    mutationFn: (input: z.infer<typeof createOrgSchema>) =>
+      api<Org>("/api/orgs", { method: "POST", body: input, org: false }),
     onSuccess: async (org) => {
       storeOrg(org.id)
-      await queryClient.invalidateQueries({ queryKey: meQueryKey })
+      await refreshMe(queryClient).catch(() => null)
       navigate({ to: "/" })
     },
   })

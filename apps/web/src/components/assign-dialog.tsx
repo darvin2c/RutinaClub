@@ -3,7 +3,14 @@ import { FormError } from "@/components/form"
 import { NativeSelect } from "@/components/native-select"
 import { LoadingRows } from "@/components/page"
 import { Button } from "@/components/ui/button"
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { errorMessage } from "@/lib/api"
@@ -69,7 +76,13 @@ export function AssignDialog({
               <Label htmlFor="assign-start" className="font-semibold">
                 Empieza el
               </Label>
-              <Input id="assign-start" type="date" required value={startDate} onChange={(e) => setStartDate(e.target.value)} />
+              <Input
+                id="assign-start"
+                type="date"
+                required
+                value={startDate}
+                onChange={(e) => setStartDate(e.target.value)}
+              />
             </div>
             <FormError message={error ? errorMessage(error) : null} />
             <DialogFooter>

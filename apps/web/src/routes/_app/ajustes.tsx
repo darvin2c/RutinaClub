@@ -28,7 +28,9 @@ export const settingsSchema = z.object({
 function timezones(current: string): string[] {
   const all = typeof Intl.supportedValuesOf === "function" ? Intl.supportedValuesOf("timeZone") : []
   const americas = all.filter((z) => z.startsWith("America/"))
-  const list = americas.length ? americas : ["America/Lima", "America/Bogota", "America/Mexico_City", "America/Santiago"]
+  const list = americas.length
+    ? americas
+    : ["America/Lima", "America/Bogota", "America/Mexico_City", "America/Santiago"]
   return list.includes(current) ? list : [current, ...list]
 }
 
@@ -71,7 +73,11 @@ function SettingsContent() {
         <Panel title="General">
           <form.Field name="timezone">
             {(f) => (
-              <FieldShell field={f} label="Zona horaria" hint="Define qué es «hoy» para comidas, entrenamientos y cobro.">
+              <FieldShell
+                field={f}
+                label="Zona horaria"
+                hint="Define qué es «hoy» para comidas, entrenamientos y cobro."
+              >
                 <NativeSelect id={f.name} value={f.state.value} onChange={(e) => f.handleChange(e.target.value)}>
                   {timezones(f.state.value).map((z) => (
                     <option key={z} value={z}>
