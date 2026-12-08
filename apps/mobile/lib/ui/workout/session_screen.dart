@@ -473,6 +473,11 @@ class _ExerciseBlock extends StatelessWidget {
     final g = b.grays;
     final sets = c.setsOf(re);
     final record = c.records[re.exercise.id];
+    // Si en esta sesión ya se superó, la etiqueta muestra el récord nuevo.
+    final sessionBest = sets
+        .where((s) => s.done && (s.reps ?? 0) >= 1 && s.weightKg != null)
+        .fold<double?>(null, (m, s) => m == null || s.weightKg! > m ? s.weightKg : m);
+    final beaten = record != null && sessionBest != null && sessionBest > record;
     // La pista del gesto se muestra hasta la primera serie de la sesión, no en cada ejercicio.
     final anyDone = c.workout?.sets.any((s) => s.done) ?? sets.any((s) => s.done);
     return Column(
@@ -505,9 +510,18 @@ class _ExerciseBlock extends StatelessWidget {
                   children: [
                     const Icon(Icons.emoji_events_rounded, size: 14, color: Color(0xff5d3a00)),
                     const SizedBox(width: 4),
-                    Text(
-                      'Récord ${decimal(record)} kg',
-                      style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: Color(0xff5d3a00)),
+                    AnimatedSwitcher(
+                      duration: const Duration(milliseconds: 520),
+                      switchInCurve: Motion.bouncyCurve,
+                      transitionBuilder: (child, a) => ScaleTransition(
+                        scale: a,
+                        child: FadeTransition(opacity: a, child: child),
+                      ),
+                      child: Text(
+                        beaten ? 'Nuevo récord ${decimal(sessionBest)} kg' : 'Récord ${decimal(record)} kg',
+                        key: ValueKey(beaten),
+                        style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: Color(0xff5d3a00)),
+                      ),
                     ),
                   ],
                 ),

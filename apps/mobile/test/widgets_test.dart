@@ -144,6 +144,7 @@ void main() {
       expect(find.byKey(const Key('rest-bar')), findsOneWidget);
       expect(find.text('Descanso'), findsOneWidget);
       expect(find.text('Récord'), findsOneWidget, reason: '47.5 supera 45');
+      expect(find.text('Nuevo récord 47.5 kg'), findsOneWidget, reason: 'la etiqueta de arriba muestra el récord nuevo');
       final put = api.calls('PUT', '/api/workouts/w1/sets').last.json['sets'] as List;
       expect(put.firstWhere((s) => (s as Map)['setNumber'] == 1 && s['routineExerciseId'] == re.id)['weightKg'], 47.5);
 
