@@ -14,7 +14,7 @@ import type {
   RoutineInput,
   Thread,
 } from "@/lib/api-types"
-import { type Db, id, type MemberRow, orgOut, type UserRow } from "./db"
+import { type Db, id, type MemberRow, type MessageRow, orgOut, type UserRow } from "./db"
 
 export type MockSession = { userId: string | null }
 
@@ -43,6 +43,11 @@ export function createHandlers(db: Db, session: MockSession, base = "http://loca
     if (!org) return { error: err(404, "not_found", "No se encontró la organización.") }
     return { me, member, org }
   }
+  const messageOut = ({ orgId: _o, clientId: _c, readBy, photoUrls, ...m }: MessageRow) => ({
+    ...m,
+    photoUrls: photoUrls ?? [],
+    readBy: readBy.filter((uid) => uid !== m.author.id).map((uid) => ({ id: uid, name: userById(uid)?.name ?? "" })),
+  })
   const manager = (m: MemberRow) => m.role === "owner" || m.role === "admin"
 
   function visibleClients(orgId: string, member: MemberRow, staffSeesAll: boolean) {
@@ -857,28 +862,71 @@ export function createHandlers(db: Db, session: MockSession, base = "http://loca
     http.get(u("/api/threads/:clientId/messages"), ({ request, params }) => {
       const c = ctx(request)
       if ("error" in c) return c.error
+      const all = db.messages.filter((x) => x.orgId === c.org.id && x.clientId === params.clientId)
+      // Páginas de la más reciente hacia atrás; el cursor es el índice donde termina la página.
+      const url = new URL(request.url)
+      const limit = Number(url.searchParams.get("limit") ?? 50)
+      const end = url.searchParams.has("cursor") ? Number(url.searchParams.get("cursor")) : all.length
+      const start = Math.max(0, end - limit)
       return HttpResponse.json(
-        db.messages
-          .filter((x) => x.orgId === c.org.id && x.clientId === params.clientId)
-          .map(({ orgId: _o, clientId: _c, readBy: _r, ...m }) => m),
+        all.slice(start, end).map(messageOut),
+        start > 0 ? { headers: { "X-Next-Cursor": String(start) } } : undefined,
       )
     }),
     http.post(u("/api/threads/:clientId/messages"), async ({ request, params }) => {
       const c = ctx(request)
       if ("error" in c) return c.error
-      const { body } = (await request.json()) as { body: string }
-      const m = {
+      let body = ""
+      const photoUrls: string[] = []
+      if ((request.headers.get("Content-Type") ?? "").includes("multipart/form-data")) {
+        const form = await request.formData()
+        body = String(form.get("body") ?? "")
+        for (const f of form.getAll("photos"))
+          if (f instanceof Blob)
+            photoUrls.push(typeof URL.createObjectURL === "function" ? URL.createObjectURL(f) : "/api/files/demo")
+      } else body = ((await request.json()) as { body: string }).body
+      if (!body.trim() && photoUrls.length === 0) return err(400, "invalid", "Escribe un mensaje o adjunta una foto.")
+      const m: MessageRow = {
         id: id("ms"),
         orgId: c.org.id,
         clientId: String(params.clientId),
         author: { id: c.me.id, name: c.me.name, role: c.member.role },
         body,
+        photoUrls,
         createdAt: new Date().toISOString(),
         readBy: [c.me.id],
       }
       db.messages.push(m)
-      const { orgId: _o, clientId: _c, readBy: _r, ...out } = m
-      return HttpResponse.json(out)
+      return HttpResponse.json(messageOut(m), { status: 201 })
+    }),
+    http.get(u("/api/notifications"), ({ request }) => {
+      const x = user()
+      if (!x) return err(401, "unauthenticated", "Tu sesión terminó. Vuelve a entrar.")
+      const orgId = new URL(request.url).searchParams.get("orgId")
+      const mine = db.notifications
+        .filter((n) => n.userId === x.id && (!orgId || n.org?.id === orgId))
+        .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
+      return HttpResponse.json({
+        items: mine.map(({ userId: _u, ...n }) => n),
+        unreadCount: mine.filter((n) => !n.readAt).length,
+        nextCursor: null,
+      })
+    }),
+    http.post(u("/api/notifications/read"), async ({ request }) => {
+      const x = user()
+      if (!x) return err(401, "unauthenticated", "Tu sesión terminó. Vuelve a entrar.")
+      const body = (await request.json()) as { ids?: string[]; orgId?: string }
+      const now = new Date().toISOString()
+      for (const n of db.notifications)
+        if (
+          n.userId === x.id &&
+          !n.readAt &&
+          (body.ids ? body.ids.includes(n.id) : !body.orgId || n.org?.id === body.orgId)
+        )
+          n.readAt = now
+      return HttpResponse.json({
+        unreadCount: db.notifications.filter((n) => n.userId === x.id && !n.readAt).length,
+      })
     }),
     http.post(u("/api/threads/:clientId/read"), ({ request, params }) => {
       const c = ctx(request)

@@ -2,6 +2,7 @@
 // Imitan el contrato de docs/API.md con un gym demo: dueno@demo.pe / demo1234.
 import { brandPalette } from "@easygym/shared"
 import type {
+  AppNotification,
   Brand,
   Checkin,
   ClientStatus,
@@ -45,7 +46,8 @@ export type InvitationRow = {
   expiresAt: string
   invitedBy: string
 }
-export type MessageRow = Message & { orgId: string; clientId: string; readBy: string[] }
+export type MessageRow = Message & { orgId: string; clientId: string; readBy: string[]; photoUrls?: string[] }
+export type NotificationRow = AppNotification & { userId: string }
 
 export type Db = {
   users: UserRow[]
@@ -60,6 +62,7 @@ export type Db = {
   foodLogs: (FoodLog & { orgId: string; clientId: string })[]
   checkins: (Checkin & { orgId: string })[]
   messages: MessageRow[]
+  notifications: NotificationRow[]
   routineOrg: Record<string, string>
   usage: Record<string, { month: string; activeClients: number }[]>
 }
@@ -504,6 +507,30 @@ export function createDb(): Db {
     foodLogs,
     checkins,
     messages,
+    notifications: [
+      {
+        id: "nt_1",
+        userId: "u_owner",
+        kind: "message",
+        title: "Mensaje de Lucía Paredes",
+        body: "Hola, ¿puedo cambiar la prensa por sentadilla búlgara?",
+        data: { clientId: "u_lucia" },
+        org: { id: ORG, name: "Gym Titan" },
+        createdAt: at(-1, 18),
+        readAt: null,
+      },
+      {
+        id: "nt_2",
+        userId: "u_owner",
+        kind: "membership_expiring",
+        title: "Membresía por vencer",
+        body: "La membresía de Piero Vargas vence en 5 días.",
+        data: { clientId: "u_piero" },
+        org: { id: ORG, name: "Gym Titan" },
+        createdAt: at(-2, 9),
+        readAt: at(-2, 10),
+      },
+    ],
     routineOrg,
     usage: { [ORG]: usage, [ORG2]: usage.map((u) => ({ ...u, activeClients: 0 })) },
   }

@@ -1,6 +1,15 @@
-import { keepPreviousData, type QueryClient, useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
-import { api } from "./api"
+import {
+  type InfiniteData,
+  keepPreviousData,
+  type QueryClient,
+  useInfiniteQuery,
+  useMutation,
+  useQuery,
+  useQueryClient,
+} from "@tanstack/react-query"
+import { api, apiPage, type Page } from "./api"
 import type {
+  ChatMessage,
   Checkin,
   ClientDetail,
   ClientFilter,
@@ -18,7 +27,6 @@ import type {
   Invitation,
   Me,
   MePatch,
-  Message,
   Org,
   OrgPatch,
   Person,
@@ -92,7 +100,8 @@ export function useDeleteLogo() {
 export function useTransferOrg() {
   const qc = useQueryClient()
   return useMutation({
-    mutationFn: (userId: string) => api<{ ok: true }>("/api/orgs/current/transfer", { method: "POST", body: { userId } }),
+    mutationFn: (userId: string) =>
+      api<{ ok: true }>("/api/orgs/current/transfer", { method: "POST", body: { userId } }),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: meQueryKey })
       qc.invalidateQueries({ queryKey: qk.team })
@@ -404,21 +413,58 @@ export const useProgress = (clientId: string) =>
 export const useThreads = () =>
   useQuery({ queryKey: qk.threads, queryFn: () => api<Thread[]>("/api/threads"), refetchInterval: 15_000 })
 
-export const useMessages = (clientId: string) =>
-  useQuery({
+export type MessagePages = InfiniteData<Page<ChatMessage>, string | undefined>
+
+/** El hilo por páginas: la primera es la más reciente; `X-Next-Cursor` trae la anterior. */
+export const useMessages = (clientId: string, live = false) =>
+  useInfiniteQuery({
     queryKey: qk.messages(clientId),
-    queryFn: () => api<Message[]>(`/api/threads/${clientId}/messages`),
-    refetchInterval: 15_000,
+    queryFn: ({ pageParam }) =>
+      apiPage<ChatMessage>(`/api/threads/${clientId}/messages`, { query: { limit: 50, cursor: pageParam } }),
+    initialPageParam: undefined as string | undefined,
+    getNextPageParam: (last) => last.nextCursor ?? undefined,
+    // Con tiempo real no hace falta preguntar; si se corta, cada 15 s.
+    refetchInterval: live ? false : 15_000,
   })
+
+/** Los mensajes en orden cronológico (de la página más antigua cargada a la más reciente). */
+export const flattenMessages = (data: InfiniteData<Page<ChatMessage>, unknown> | undefined): ChatMessage[] =>
+  data ? [...data.pages].reverse().flatMap((p) => p.items) : []
+
+/** Suma un mensaje al final del hilo, sin repetir (puede llegar por el stream y por la respuesta). */
+export function appendMessage(qc: QueryClient, clientId: string, msg: ChatMessage, replaceId?: string) {
+  qc.setQueryData<MessagePages>(qk.messages(clientId), (d) => {
+    if (!d) return d
+    const pages = d.pages.map((p) => ({ ...p, items: p.items.filter((m) => m.id !== msg.id && m.id !== replaceId) }))
+    const [first, ...rest] = pages
+    return { ...d, pages: [{ ...(first ?? { nextCursor: null }), items: [...(first?.items ?? []), msg] }, ...rest] }
+  })
+}
+
+export function removeMessage(qc: QueryClient, clientId: string, id: string) {
+  qc.setQueryData<MessagePages>(qk.messages(clientId), (d) =>
+    d ? { ...d, pages: d.pages.map((p) => ({ ...p, items: p.items.filter((m) => m.id !== id) })) } : d,
+  )
+}
+
+export type OutgoingMessage = { body: string; photos: File[] }
 
 export function useSendMessage(clientId: string) {
   const qc = useQueryClient()
   return useMutation({
-    mutationFn: (body: string) => api<Message>(`/api/threads/${clientId}/messages`, { method: "POST", body: { body } }),
-    onSuccess: (msg) => {
-      qc.setQueryData<Message[]>(qk.messages(clientId), (old) => [...(old ?? []), msg])
+    mutationFn: ({ body, photos }: OutgoingMessage & { tempId: string }) => {
+      if (photos.length === 0)
+        return api<ChatMessage>(`/api/threads/${clientId}/messages`, { method: "POST", body: { body } })
+      const form = new FormData()
+      form.append("body", body)
+      for (const p of photos) form.append("photos", p)
+      return api<ChatMessage>(`/api/threads/${clientId}/messages`, { method: "POST", body: form })
+    },
+    onSuccess: (msg, v) => {
+      appendMessage(qc, clientId, msg, v.tempId)
       qc.invalidateQueries({ queryKey: qk.threads })
     },
+    onError: (_e, v) => removeMessage(qc, clientId, v.tempId),
   })
 }
 

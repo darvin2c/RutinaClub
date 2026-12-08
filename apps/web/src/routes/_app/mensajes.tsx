@@ -3,6 +3,7 @@ import { ArrowLeftIcon, MessageSquareIcon } from "lucide-react"
 import { z } from "zod"
 import { MessageThread } from "@/components/message-thread"
 import { EmptyState, ErrorState, Initials, LoadingRows, PageHeader, PageShell } from "@/components/page"
+import type { ChatMessage } from "@/lib/api-types"
 import { formatDateTime } from "@/lib/format"
 import { useThreads } from "@/lib/queries"
 import { cn } from "@/lib/utils"
@@ -68,7 +69,7 @@ function InboxPage() {
                       {t.client.name}
                     </span>
                     <span className="truncate text-muted-foreground text-xs">
-                      {t.lastMessage ? `${t.lastMessage.body}` : "Sin mensajes"}
+                      {t.lastMessage ? lastMessageText(t.lastMessage as ChatMessage) : "Sin mensajes"}
                     </span>
                   </span>
                   <span className="flex flex-col items-end gap-1">
@@ -124,4 +125,10 @@ function InboxPage() {
       )}
     </PageShell>
   )
+}
+
+function lastMessageText(m: ChatMessage): string {
+  if (m.body) return m.body
+  const n = m.photoUrls?.length ?? 0
+  return n > 1 ? `${n} fotos` : "Foto"
 }

@@ -10,6 +10,7 @@ import { SummaryTab } from "@/components/client/summary-tab"
 import { WorkoutsTab } from "@/components/client/workouts-tab"
 import { ClientStatePill } from "@/components/client-state"
 import { MessageThread } from "@/components/message-thread"
+import { NotificationsBell } from "@/components/notifications-bell"
 import { ErrorState, Initials, LoadingRows, PageShell } from "@/components/page"
 import { buttonVariants } from "@/components/ui/button"
 import { SidebarTrigger } from "@/components/ui/sidebar"
@@ -62,6 +63,7 @@ function ClientPage() {
           <ArrowLeftIcon className="size-4" aria-hidden />
           Clientes
         </Link>
+        <NotificationsBell className="ml-auto" />
       </div>
       {client.isPending ? (
         <LoadingRows rows={5} />

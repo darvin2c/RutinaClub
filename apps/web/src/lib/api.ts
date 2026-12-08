@@ -39,10 +39,22 @@ type Options = {
   signal?: AbortSignal
 }
 
-export async function api<T>(
+export async function api<T>(path: string, options: Options = {}): Promise<T> {
+  return (await request<T>(path, options)).data
+}
+
+/** Una página de una lista larga: la API manda `X-Next-Cursor` si hay más (se pide con `?cursor=`). */
+export type Page<T> = { items: T[]; nextCursor: string | null }
+
+export async function apiPage<T>(path: string, options: Options = {}): Promise<Page<T>> {
+  const { data, headers } = await request<T[]>(path, options)
+  return { items: data ?? [], nextCursor: headers.get("X-Next-Cursor") || null }
+}
+
+async function request<T>(
   path: string,
   { method = "GET", body, query, org = true, signal }: Options = {},
-): Promise<T> {
+): Promise<{ data: T; headers: Headers }> {
   const url = new URL(`${API_URL}${path}`)
   for (const [k, v] of Object.entries(query ?? {})) {
     if (v !== undefined && v !== null && v !== "") url.searchParams.set(k, String(v))
@@ -62,14 +74,14 @@ export async function api<T>(
     if ((e as Error).name === "AbortError") throw e
     throw new ApiError(0, "network", "No se pudo conectar con el servidor. Revisa tu conexión.")
   }
-  if (res.status === 204) return undefined as T
+  if (res.status === 204) return { data: undefined as T, headers: res.headers }
   const text = await res.text()
   const data = text ? safeJson(text) : undefined
   if (!res.ok) {
     const err = (data as ApiErrorBody | undefined)?.error
     throw new ApiError(res.status, err?.code ?? "error", err?.message ?? defaultMessage(res.status), err?.details)
   }
-  return data as T
+  return { data: data as T, headers: res.headers }
 }
 
 function safeJson(text: string): unknown {
@@ -84,6 +96,7 @@ function defaultMessage(status: number) {
   if (status === 401) return "Tu sesión terminó. Vuelve a entrar."
   if (status === 403) return "No tienes permiso para esto."
   if (status === 404) return "No se encontró."
+  if (status === 413) return "El archivo pesa demasiado."
   if (status === 429) return "Llegaste al límite. Intenta más tarde."
   return "Algo salió mal. Intenta de nuevo."
 }

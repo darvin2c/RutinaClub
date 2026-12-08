@@ -1,6 +1,7 @@
 import { Link } from "@tanstack/react-router"
 import { AlertCircleIcon, LockIcon, type LucideIcon } from "lucide-react"
 import type * as React from "react"
+import { NotificationsBell } from "@/components/notifications-bell"
 import { Button, buttonVariants } from "@/components/ui/button"
 import { SidebarTrigger } from "@/components/ui/sidebar"
 import { Skeleton } from "@/components/ui/skeleton"
@@ -33,7 +34,10 @@ export function PageHeader({
         <h1 className="min-w-0 flex-1 truncate font-bold text-[17px] text-foreground tracking-tight md:text-2xl">
           {title}
         </h1>
-        {actions ? <div className="flex shrink-0 items-center gap-2">{actions}</div> : null}
+        <div className="flex shrink-0 items-center gap-2">
+          <NotificationsBell />
+          {actions}
+        </div>
       </div>
       {subtitle ? <div className="text-muted-foreground text-sm">{subtitle}</div> : null}
     </header>
