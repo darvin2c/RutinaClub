@@ -84,7 +84,7 @@ function ExerciseRow({
       <div className="flex items-start gap-2">
         <span className="mt-0.5 w-5 text-right font-bold text-muted-foreground text-xs tabular-nums">{index + 1}</span>
         <div className="flex min-w-0 flex-1 flex-col">
-          <span className="truncate font-semibold text-sm">{ex.exercise.name}</span>
+          <span className="font-semibold text-sm leading-snug">{ex.exercise.name}</span>
           <span className="text-muted-foreground text-xs">
             {label(MUSCLE_LABEL, ex.exercise.primaryMuscle)} · {label(EQUIPMENT_LABEL, ex.exercise.equipment)}
           </span>

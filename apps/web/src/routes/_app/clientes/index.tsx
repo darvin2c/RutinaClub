@@ -127,60 +127,94 @@ function ClientsPage() {
           />
         )
       ) : (
-        <div className={cn("overflow-x-auto rounded-xl border bg-card", clients.isFetching && "opacity-70")}>
-          <table className="w-full min-w-[780px] border-collapse text-sm">
-            <thead>
-              <tr className="bg-muted text-left text-muted-foreground text-xs">
-                <th className="px-3 py-2.5 font-bold">Cliente</th>
-                <th className="px-3 py-2.5 font-bold">Entrenador</th>
-                <th className="px-3 py-2.5 font-bold">Rutina</th>
-                <th className="px-3 py-2.5 font-bold">Dieta</th>
-                <th className="w-[150px] px-3 py-2.5 font-bold">Cumplimiento</th>
-                <th className="px-3 py-2.5 font-bold">Estado</th>
-              </tr>
-            </thead>
-            <tbody ref={body}>
-              {list.map((c, i) => (
-                <tr
-                  key={c.person.id}
-                  {...rowProps(i)}
-                  className="cursor-pointer border-t outline-none hover:bg-muted/50 focus-visible:bg-primary-soft/60 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset"
+        <>
+          {/* Móvil: tarjetas; la tabla no entra en 390 px. */}
+          <ul className={cn("flex flex-col gap-2 md:hidden", clients.isFetching && "opacity-70")}>
+            {list.map((c) => (
+              <li key={c.person.id}>
+                <Link
+                  to="/clientes/$clientId"
+                  params={{ clientId: c.person.id }}
+                  className="flex flex-col gap-2 rounded-xl border bg-card p-3 outline-none focus-visible:ring-2 focus-visible:ring-ring"
                 >
-                  <td className="px-3 py-2.5">
-                    <span className="flex items-center gap-2.5">
-                      <Initials name={c.person.name} />
-                      <Link
-                        to="/clientes/$clientId"
-                        params={{ clientId: c.person.id }}
-                        className="font-bold hover:underline"
-                      >
-                        {c.person.name}
-                      </Link>
-                    </span>
-                  </td>
-                  <td className="px-3 py-2.5">
-                    {c.trainer?.name ?? <span className="text-muted-foreground">Sin asignar</span>}
-                  </td>
-                  <td className="px-3 py-2.5">
-                    {c.routine?.name ?? <span className="text-muted-foreground">Sin rutina</span>}
-                  </td>
-                  <td className="px-3 py-2.5">
-                    {c.diet?.name ?? <span className="text-muted-foreground">Sin dieta</span>}
-                  </td>
-                  <td className="px-3 py-2.5">
-                    <DataBar value={c.compliance.workout} label={`Cumplimiento de ${c.person.name}`} />
-                  </td>
-                  <td className="px-3 py-2.5">
+                  <span className="flex items-center gap-2.5">
+                    <Initials name={c.person.name} />
+                    <span className="min-w-0 flex-1 font-bold text-sm leading-snug">{c.person.name}</span>
                     <ClientStatePill client={c} />
-                  </td>
+                  </span>
+                  <span className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-0.5 text-xs">
+                    <span className="text-muted-foreground">Entrenador</span>
+                    <span className="truncate">{c.trainer?.name ?? "Sin asignar"}</span>
+                    <span className="text-muted-foreground">Rutina</span>
+                    <span className="truncate">{c.routine?.name ?? "Sin rutina"}</span>
+                    <span className="text-muted-foreground">Dieta</span>
+                    <span className="truncate">{c.diet?.name ?? "Sin dieta"}</span>
+                  </span>
+                  <DataBar value={c.compliance.workout} label={`Cumplimiento de ${c.person.name}`} />
+                </Link>
+              </li>
+            ))}
+          </ul>
+          <div
+            className={cn(
+              "hidden overflow-x-auto rounded-xl border bg-card md:block",
+              clients.isFetching && "opacity-70",
+            )}
+          >
+            <table className="w-full min-w-[780px] border-collapse text-sm">
+              <thead>
+                <tr className="bg-muted text-left text-muted-foreground text-xs">
+                  <th className="px-3 py-2.5 font-bold">Cliente</th>
+                  <th className="px-3 py-2.5 font-bold">Entrenador</th>
+                  <th className="px-3 py-2.5 font-bold">Rutina</th>
+                  <th className="px-3 py-2.5 font-bold">Dieta</th>
+                  <th className="w-[150px] px-3 py-2.5 font-bold">Cumplimiento</th>
+                  <th className="px-3 py-2.5 font-bold">Estado</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
-          <p className="hidden border-t px-3 py-2 text-muted-foreground text-xs md:block">
-            Atajos: <Kbd>/</Kbd> buscar · <Kbd>↑</Kbd> <Kbd>↓</Kbd> moverse · <Kbd>Enter</Kbd> abrir
-          </p>
-        </div>
+              </thead>
+              <tbody ref={body}>
+                {list.map((c, i) => (
+                  <tr
+                    key={c.person.id}
+                    {...rowProps(i)}
+                    className="cursor-pointer border-t outline-none hover:bg-muted/50 focus-visible:bg-primary-soft/60 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset"
+                  >
+                    <td className="px-3 py-2.5">
+                      <span className="flex items-center gap-2.5">
+                        <Initials name={c.person.name} />
+                        <Link
+                          to="/clientes/$clientId"
+                          params={{ clientId: c.person.id }}
+                          className="font-bold hover:underline"
+                        >
+                          {c.person.name}
+                        </Link>
+                      </span>
+                    </td>
+                    <td className="px-3 py-2.5">
+                      {c.trainer?.name ?? <span className="text-muted-foreground">Sin asignar</span>}
+                    </td>
+                    <td className="px-3 py-2.5">
+                      {c.routine?.name ?? <span className="text-muted-foreground">Sin rutina</span>}
+                    </td>
+                    <td className="px-3 py-2.5">
+                      {c.diet?.name ?? <span className="text-muted-foreground">Sin dieta</span>}
+                    </td>
+                    <td className="px-3 py-2.5">
+                      <DataBar value={c.compliance.workout} label={`Cumplimiento de ${c.person.name}`} />
+                    </td>
+                    <td className="px-3 py-2.5">
+                      <ClientStatePill client={c} />
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+            <p className="hidden border-t px-3 py-2 text-muted-foreground text-xs md:block">
+              Atajos: <Kbd>/</Kbd> buscar · <Kbd>↑</Kbd> <Kbd>↓</Kbd> moverse · <Kbd>Enter</Kbd> abrir
+            </p>
+          </div>
+        </>
       )}
       {canInvite ? <InviteDialog open={inviting} onOpenChange={setInviting} defaultRole="client" /> : null}
     </PageShell>

@@ -1,7 +1,6 @@
 import { keepPreviousData, type QueryClient, useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { api } from "./api"
 import type {
-  Me,
   Checkin,
   ClientDetail,
   ClientFilter,
@@ -17,6 +16,7 @@ import type {
   FoodInput,
   FoodLogDay,
   Invitation,
+  Me,
   Message,
   Org,
   OrgPatch,
@@ -356,7 +356,9 @@ export function useReviewCheckin(clientId: string) {
       (list, v) => {
         const me = qc.getQueryData<Me | null>(meQueryKey)
         const by = { id: me?.user.id ?? "", name: me?.user.name ?? "" }
-        return list.map((c) => (c.id === v.id ? { ...c, review: { comment: v.comment, by, at: new Date().toISOString() } } : c))
+        return list.map((c) =>
+          c.id === v.id ? { ...c, review: { comment: v.comment, by, at: new Date().toISOString() } } : c,
+        )
       },
       [qk.client(clientId), qk.dashboard],
     ),

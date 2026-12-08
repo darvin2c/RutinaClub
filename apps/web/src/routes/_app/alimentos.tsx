@@ -219,42 +219,73 @@ function FoodsPage() {
       ) : foods.data.length === 0 ? (
         <EmptyState icon={AppleIcon} title="No hay alimentos con esa búsqueda." />
       ) : (
-        <div className={cn("overflow-x-auto rounded-xl border bg-card", foods.isFetching && "opacity-70")}>
-          <table className="w-full min-w-[720px] text-sm">
-            <thead>
-              <tr className="bg-muted text-left text-muted-foreground text-xs">
-                <th className="px-3 py-2.5 font-bold">Alimento</th>
-                <th className="px-3 py-2.5 font-bold">Grupo</th>
-                <th className="px-3 py-2.5 text-right font-bold">kcal</th>
-                <th className="px-3 py-2.5 text-right font-bold">Proteína</th>
-                <th className="px-3 py-2.5 text-right font-bold">Carbohid.</th>
-                <th className="px-3 py-2.5 text-right font-bold">Grasas</th>
-                <th className="px-3 py-2.5 font-bold">Porciones</th>
-              </tr>
-            </thead>
-            <tbody>
-              {foods.data.map((f) => (
-                <tr key={f.id} className="border-t">
-                  <td className="px-3 py-2">
-                    <span className="flex flex-wrap items-center gap-1.5 font-semibold">
-                      {f.name}
-                      {f.isDish ? <Pill tone="neutral">Plato</Pill> : null}
-                      {f.orgId ? <Pill tone="neutral">Propio</Pill> : null}
-                    </span>
-                  </td>
-                  <td className="px-3 py-2 text-muted-foreground">{groupName(f.group)}</td>
-                  <td className="px-3 py-2 text-right font-bold tabular-nums">{formatNumber(f.per100g.kcal)}</td>
-                  <td className="px-3 py-2 text-right tabular-nums">{formatNumber(f.per100g.proteinG, 1)} g</td>
-                  <td className="px-3 py-2 text-right tabular-nums">{formatNumber(f.per100g.carbsG, 1)} g</td>
-                  <td className="px-3 py-2 text-right tabular-nums">{formatNumber(f.per100g.fatG, 1)} g</td>
-                  <td className="px-3 py-2 text-muted-foreground text-xs">
-                    {f.portions.map((p) => `${p.label} = ${formatNumber(p.grams)} g`).join(" · ") || "—"}
-                  </td>
+        <>
+          {/* Móvil: una tarjeta por alimento con sus macros. */}
+          <ul className={cn("flex flex-col gap-2 md:hidden", foods.isFetching && "opacity-70")}>
+            {foods.data.map((f) => (
+              <li key={f.id} className="flex flex-col gap-1.5 rounded-xl border bg-card p-3">
+                <span className="flex items-start justify-between gap-3">
+                  <span className="flex flex-wrap items-center gap-1.5 font-semibold text-sm leading-snug">
+                    {f.name}
+                    {f.isDish ? <Pill tone="neutral">Plato</Pill> : null}
+                    {f.orgId ? <Pill tone="neutral">Propio</Pill> : null}
+                  </span>
+                  <span className="shrink-0 font-bold text-sm tabular-nums">{formatNumber(f.per100g.kcal)} kcal</span>
+                </span>
+                <span className="text-muted-foreground text-xs">
+                  {groupName(f.group)} · P {formatNumber(f.per100g.proteinG, 1)} g · C{" "}
+                  {formatNumber(f.per100g.carbsG, 1)} g · G {formatNumber(f.per100g.fatG, 1)} g
+                </span>
+                {f.portions.length > 0 ? (
+                  <span className="text-muted-foreground text-xs">
+                    {f.portions.map((p) => `${p.label} = ${formatNumber(p.grams)} g`).join(" · ")}
+                  </span>
+                ) : null}
+              </li>
+            ))}
+          </ul>
+          <div
+            className={cn(
+              "hidden overflow-x-auto rounded-xl border bg-card md:block",
+              foods.isFetching && "opacity-70",
+            )}
+          >
+            <table className="w-full min-w-[720px] text-sm">
+              <thead>
+                <tr className="bg-muted text-left text-muted-foreground text-xs">
+                  <th className="px-3 py-2.5 font-bold">Alimento</th>
+                  <th className="px-3 py-2.5 font-bold">Grupo</th>
+                  <th className="px-3 py-2.5 text-right font-bold">kcal</th>
+                  <th className="px-3 py-2.5 text-right font-bold">Proteína</th>
+                  <th className="px-3 py-2.5 text-right font-bold">Carbohid.</th>
+                  <th className="px-3 py-2.5 text-right font-bold">Grasas</th>
+                  <th className="px-3 py-2.5 font-bold">Porciones</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+              </thead>
+              <tbody>
+                {foods.data.map((f) => (
+                  <tr key={f.id} className="border-t">
+                    <td className="px-3 py-2">
+                      <span className="flex flex-wrap items-center gap-1.5 font-semibold">
+                        {f.name}
+                        {f.isDish ? <Pill tone="neutral">Plato</Pill> : null}
+                        {f.orgId ? <Pill tone="neutral">Propio</Pill> : null}
+                      </span>
+                    </td>
+                    <td className="px-3 py-2 text-muted-foreground">{groupName(f.group)}</td>
+                    <td className="px-3 py-2 text-right font-bold tabular-nums">{formatNumber(f.per100g.kcal)}</td>
+                    <td className="px-3 py-2 text-right tabular-nums">{formatNumber(f.per100g.proteinG, 1)} g</td>
+                    <td className="px-3 py-2 text-right tabular-nums">{formatNumber(f.per100g.carbsG, 1)} g</td>
+                    <td className="px-3 py-2 text-right tabular-nums">{formatNumber(f.per100g.fatG, 1)} g</td>
+                    <td className="px-3 py-2 text-muted-foreground text-xs">
+                      {f.portions.map((p) => `${p.label} = ${formatNumber(p.grams)} g`).join(" · ") || "—"}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </>
       )}
       <p className="text-muted-foreground text-xs">
         Fuente: INS/CENAN, Tablas Peruanas de Composición de Alimentos 2023.

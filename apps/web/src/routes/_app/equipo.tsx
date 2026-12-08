@@ -71,7 +71,7 @@ function TeamContent() {
               return (
                 <li key={m.person.id} className="flex flex-wrap items-center gap-3 border-t py-2.5 first:border-t-0">
                   <Initials name={m.person.name} className="size-9" />
-                  <div className="flex min-w-0 flex-1 flex-col">
+                  <div className="flex min-w-0 flex-[1_1_180px] flex-col">
                     <span className="truncate font-bold text-sm">
                       {m.person.name}
                       {isMe ? <span className="font-normal text-muted-foreground"> (tú)</span> : null}
@@ -84,11 +84,11 @@ function TeamContent() {
                     </span>
                   </div>
                   {editable ? (
-                    <>
+                    <div className="flex items-center gap-1 max-sm:w-full max-sm:pl-12">
                       <NativeSelect
                         aria-label={`Rol de ${m.person.name}`}
                         value={m.role}
-                        className="w-40"
+                        className="flex-1 sm:w-40 sm:flex-none"
                         disabled={changeRole.isPending}
                         onChange={(e) =>
                           changeRole.mutate(
@@ -121,7 +121,7 @@ function TeamContent() {
                           })
                         }
                       />
-                    </>
+                    </div>
                   ) : (
                     <span className="font-semibold text-muted-foreground text-sm">{ROLE_LABEL[m.role]}</span>
                   )}

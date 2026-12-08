@@ -27,16 +27,14 @@ function ReviewForm({ checkin, clientId }: { checkin: Checkin; clientId: string 
       return
     }
     setError(null)
-    review.mutate(
-      { id: checkin.id, comment: comment.trim() },
-      {
-        onSuccess: () => {
-          clear()
-          toast.success("Check-in revisado")
-        },
-        onError: (err) => toast.error(`No se guardó la revisión. ${errorMessage(err)}`),
-      },
-    )
+    // La revisión se muestra al instante y este formulario se desmonta: la promesa sí llega igual.
+    review
+      .mutateAsync({ id: checkin.id, comment: comment.trim() })
+      .then(() => {
+        clear()
+        toast.success("Check-in revisado")
+      })
+      .catch((err) => toast.error(`No se guardó la revisión. ${errorMessage(err)}`))
   }
   return (
     <form onSubmit={submit} className="flex flex-col gap-2" noValidate>

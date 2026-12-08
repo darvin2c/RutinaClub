@@ -3,12 +3,16 @@ import type * as React from "react"
 import { Button } from "@/components/ui/button"
 import { SidebarTrigger } from "@/components/ui/sidebar"
 import { Skeleton } from "@/components/ui/skeleton"
-import { errorMessage } from "@/lib/api"
+import { ApiError, errorMessage } from "@/lib/api"
 import { cn } from "@/lib/utils"
 
 /** Contenido de página sobre el lienzo: `p-4 sm:p-6` (sallca). */
 export function PageShell({ children, className }: { children: React.ReactNode; className?: string }) {
-  return <div className={cn("flex w-full min-w-0 flex-col gap-5 p-4 duration-200 animate-in fade-in-0 sm:p-6", className)}>{children}</div>
+  return (
+    <div className={cn("flex w-full min-w-0 flex-col gap-5 p-4 duration-200 animate-in fade-in-0 sm:p-6", className)}>
+      {children}
+    </div>
+  )
 }
 
 /** Encabezado: h1 17 px (24 px desde md), subtítulo gris en su fila, acción principal a la derecha. */
@@ -71,7 +75,21 @@ export function LoadingRows({ rows = 4, className }: { rows?: number; className?
   )
 }
 
-export function ErrorState({ error, onRetry }: { error: unknown; onRetry?: () => void }) {
+export function ErrorState({
+  error,
+  onRetry,
+  hint,
+  action,
+}: {
+  error: unknown
+  onRetry?: () => void
+  /** Explicación extra bajo el mensaje. */
+  hint?: React.ReactNode
+  /** Salida para cuando reintentar no sirve (no existe o sin permiso). */
+  action?: React.ReactNode
+}) {
+  // Reintentar no cambia un "no existe" ni un "sin permiso".
+  const final = error instanceof ApiError && (error.status === 403 || error.status === 404)
   return (
     <div
       role="alert"
@@ -81,7 +99,9 @@ export function ErrorState({ error, onRetry }: { error: unknown; onRetry?: () =>
         <AlertCircleIcon className="size-4" aria-hidden />
         {errorMessage(error)}
       </span>
-      {onRetry ? (
+      {hint ? <p className="text-danger/90">{hint}</p> : null}
+      {action}
+      {onRetry && !final ? (
         <Button variant="outline" size="sm" onClick={onRetry}>
           Reintentar
         </Button>

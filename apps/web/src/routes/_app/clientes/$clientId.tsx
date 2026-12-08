@@ -13,7 +13,9 @@ import { MessageThread } from "@/components/message-thread"
 import { ErrorState, Initials, LoadingRows, PageShell } from "@/components/page"
 import { buttonVariants } from "@/components/ui/button"
 import { SidebarTrigger } from "@/components/ui/sidebar"
+import { isManager } from "@/lib/permissions"
 import { useClient } from "@/lib/queries"
+import { useOrg } from "@/lib/session"
 import { cn } from "@/lib/utils"
 
 const TABS = [
@@ -43,6 +45,7 @@ function ClientPage() {
   const { tab = "resumen" } = Route.useSearch()
   const navigate = useNavigate({ from: Route.fullPath })
   const client = useClient(clientId)
+  const { role } = useOrg()
 
   function setTab(next: TabKey) {
     navigate({ search: { tab: next === "resumen" ? undefined : next }, replace: true })
@@ -63,7 +66,20 @@ function ClientPage() {
       {client.isPending ? (
         <LoadingRows rows={5} />
       ) : client.isError ? (
-        <ErrorState error={client.error} onRetry={() => client.refetch()} />
+        <ErrorState
+          error={client.error}
+          onRetry={() => client.refetch()}
+          hint={
+            isManager(role)
+              ? undefined
+              : "Solo ves a los clientes que tienes asignados. Si debería ser tuyo, pídeselo al dueño o a un administrador."
+          }
+          action={
+            <Link to="/clientes" className={buttonVariants({ variant: "outline", size: "sm" })}>
+              Volver a clientes
+            </Link>
+          }
+        />
       ) : (
         <>
           <header className="flex flex-wrap items-center gap-3">

@@ -97,7 +97,7 @@ function MealCard({
             className="font-bold"
           />
         </div>
-        <div className="flex w-28 flex-col gap-1">
+        <div className="flex w-36 flex-col gap-1">
           <Label htmlFor={`meal-time-${meal.key}`} className="font-semibold text-muted-foreground text-xs">
             Hora
           </Label>

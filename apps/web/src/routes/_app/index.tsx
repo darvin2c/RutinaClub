@@ -244,10 +244,12 @@ function HomePage() {
           <Kpis data={dashboard.data} />
           <div className="flex flex-wrap items-start gap-3">
             <Attention data={dashboard.data} />
-            <div className="flex flex-[1_1_280px] flex-col gap-3">
-              {manager ? <PlanUsage data={dashboard.data} /> : null}
-              {manager ? <TeamPanel data={dashboard.data} /> : null}
-            </div>
+            {manager ? (
+              <div className="flex flex-[1_1_280px] flex-col gap-3">
+                <PlanUsage data={dashboard.data} />
+                <TeamPanel data={dashboard.data} />
+              </div>
+            ) : null}
           </div>
         </>
       )}

@@ -73,7 +73,56 @@ async function prepare() {
     })
     invitationId = r.invitation.id
   }
-  const clients = await json<{ person: { id: string; name: string } }[]>(owner, "/api/clients", titan.id)
+  // Textos largos: una clienta con nombre y objetivo muy largos, asignada al entrenador Diego.
+  const LONG_NAME = "María de los Ángeles Fernández-Castañeda Villanueva de la Torre"
+  let clients = await json<{ person: { id: string; name: string } }[]>(owner, "/api/clients", titan.id)
+  if (!clients.some((x) => x.person.name === LONG_NAME)) {
+    const { invitation } = await json<{ invitation: { id: string } }>(owner, "/api/invitations", titan.id, {
+      method: "POST",
+      data: { email: "larga.revision@demo.pe", role: "client" },
+    })
+    const longClient = await apiAs("larga.revision@demo.pe", PASSWORD, LONG_NAME)
+    await json(longClient, `/api/invitations/${invitation.id}/accept`, undefined, { method: "POST" })
+    clients = await json(owner, "/api/clients", titan.id)
+  }
+  const long = clients.find((x) => x.person.name === LONG_NAME) as { person: { id: string } }
+  const staff = await json<{ person: { id: string; email: string } }[]>(owner, "/api/team", titan.id)
+  await json(owner, `/api/clients/${long.person.id}`, titan.id, {
+    method: "PATCH",
+    data: {
+      trainerId: staff.find((t) => t.person.email === "diego@demo.pe")?.person.id ?? null,
+      goal: "Bajar 8 kilos antes del matrimonio de mi hermana en marzo, ganar fuerza en piernas y espalda, y correr 10 km sin parar",
+      notes:
+        "Lesión antigua en la rodilla derecha (menisco, 2019). Entrena de lunes a viernes a las 6:00 a. m. antes de ir a trabajar. No come mariscos.",
+    },
+  })
+  const routinesNow = await json<{ id: string; name: string }[]>(owner, "/api/routines?templates=true", titan.id)
+  const LONG_ROUTINE = "Hipertrofia de tren superior e inferior con énfasis en glúteos y espalda alta (fase 2 de 3)"
+  if (!routinesNow.some((r) => r.name === LONG_ROUTINE)) {
+    const exercises = await json<{ id: string }[]>(owner, "/api/exercises", titan.id)
+    await json(owner, "/api/routines", titan.id, {
+      method: "POST",
+      data: {
+        name: LONG_ROUTINE,
+        description:
+          "Cuatro días por semana. Subir el peso cuando completes todas las series en el tope del rango durante dos sesiones seguidas; si no, mantener. Calentar 10 minutos antes.",
+        isTemplate: true,
+        days: [
+          {
+            name: "Día 1 · Empuje con énfasis en pecho superior y hombro anterior",
+            exercises: exercises.slice(0, 2).map((e) => ({
+              exerciseId: e.id,
+              sets: 4,
+              repsMin: 8,
+              repsMax: 12,
+              restSeconds: 90,
+              notes: "Controla la bajada en tres segundos y pausa de un segundo abajo, sin rebotar.",
+            })),
+          },
+        ],
+      },
+    })
+  }
   const lucia = clients.find((c) => c.person.name.startsWith("Lucía")) ?? clients[0]
   const routines = await json<{ id: string }[]>(owner, "/api/routines?templates=true", titan.id)
   const diets = await json<{ id: string }[]>(owner, "/api/diets?templates=true", titan.id)
@@ -83,6 +132,7 @@ async function prepare() {
     originalColor: titan.brand.color,
     invitationId,
     clientId: lucia?.person.id as string,
+    longClientId: long.person.id,
     routineId: routines[0]?.id as string,
     dietId: diets[0]?.id as string,
   }
@@ -93,6 +143,8 @@ type Screen = { name: string; path: string; open?: (page: Page) => Promise<void>
 
 function staffScreens(c: Ctx, role: "owner" | "admin" | "trainer" | "nutritionist"): Screen[] {
   const manager = role === "owner" || role === "admin"
+  // Diego (entrenador) no tiene a Lucía: usa a la clienta de texto largo, que sí es suya.
+  const clientId = role === "trainer" ? c.longClientId : c.clientId
   const tabs = ["resumen", "rutina", "dieta", "entrenamientos", "comidas", "progreso", "checkins", "mensajes"]
   const list: Screen[] = [
     { name: "01-inicio", path: "/" },
@@ -102,7 +154,8 @@ function staffScreens(c: Ctx, role: "owner" | "admin" | "trainer" | "nutritionis
       path: "/clientes",
       open: async (p) => p.getByRole("button", { name: "Invitar cliente" }).click(),
     },
-    ...tabs.map((t, i) => ({ name: `04-ficha-${i + 1}-${t}`, path: `/clientes/${c.clientId}?tab=${t}` })),
+    ...tabs.map((t, i) => ({ name: `04-ficha-${i + 1}-${t}`, path: `/clientes/${clientId}?tab=${t}` })),
+    ...(role === "owner" ? [{ name: "04-ficha-9-texto-largo", path: `/clientes/${c.longClientId}` }] : []),
     { name: "05-rutinas", path: "/rutinas" },
     { name: "06-rutina-editor", path: `/rutinas/${c.routineId}` },
     { name: "07-rutina-nueva", path: "/rutinas/nueva" },
@@ -111,7 +164,7 @@ function staffScreens(c: Ctx, role: "owner" | "admin" | "trainer" | "nutritionis
     { name: "10-dieta-editor", path: `/dietas/${c.dietId}` },
     { name: "11-dieta-nueva", path: "/dietas/nueva" },
     { name: "12-alimentos", path: "/alimentos" },
-    { name: "13-mensajes", path: `/mensajes?cliente=${c.clientId}` },
+    { name: "13-mensajes", path: `/mensajes?cliente=${clientId}` },
     {
       name: "14-menu-cuenta",
       path: "/",
@@ -127,6 +180,9 @@ function staffScreens(c: Ctx, role: "owner" | "admin" | "trainer" | "nutritionis
       { name: "16-marca", path: "/marca" },
       { name: "17-ajustes", path: "/ajustes" },
     )
+  } else {
+    list.push({ name: "18-sin-permiso-equipo", path: "/equipo" }, { name: "19-sin-permiso-marca", path: "/marca" })
+    if (role === "trainer") list.push({ name: "20-sin-permiso-cliente-ajeno", path: `/clientes/${c.clientId}` })
   }
   return list
 }
