@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 import 'core/theme/app_theme.dart';
 import 'models/org.dart';
 import 'state/session.dart';
+import 'ui/boot_screen.dart';
 import 'ui/auth/auth_screens.dart';
 import 'ui/food/food_tab.dart';
 import 'ui/food/photo_screen.dart';
@@ -42,7 +43,7 @@ final routerProvider = Provider<GoRouter>((ref) {
       return null;
     },
     routes: [
-      GoRoute(path: '/cargando', builder: (_, _) => const Scaffold(body: Center(child: CircularProgressIndicator()))),
+      GoRoute(path: '/cargando', builder: (_, _) => const BootScreen()),
       GoRoute(path: '/entrar', builder: (_, _) => const LoginScreen()),
       GoRoute(
         path: '/entrar-invitacion',
@@ -58,7 +59,10 @@ final routerProvider = Provider<GoRouter>((ref) {
           return SignUpScreen(invitationId: a?.id, email: a?.email);
         },
       ),
-      GoRoute(path: '/invitacion', builder: (_, s) => InvitationScreen(initial: s.uri.queryParameters['codigo'])),
+      GoRoute(
+        path: '/invitacion',
+        builder: (_, s) => InvitationScreen(initial: s.uri.queryParameters['codigo']),
+      ),
       GoRoute(path: '/perfil', builder: (_, _) => const ProfileScreen()),
       GoRoute(
         path: '/entreno/sesion/:dayId',
@@ -68,7 +72,10 @@ final routerProvider = Provider<GoRouter>((ref) {
           transitionDuration: const Duration(milliseconds: 650),
           reverseTransitionDuration: const Duration(milliseconds: 450),
           transitionsBuilder: (context, a, _, child) => FadeTransition(
-            opacity: CurvedAnimation(parent: a, curve: const Interval(0.25, 1, curve: Curves.easeOut)),
+            opacity: CurvedAnimation(
+              parent: a,
+              curve: const Interval(0.25, 1, curve: Curves.easeOut),
+            ),
             child: child,
           ),
           child: SessionScreen(dayId: s.pathParameters['dayId']!),
@@ -79,11 +86,26 @@ final routerProvider = Provider<GoRouter>((ref) {
       ShellRoute(
         builder: (context, state, child) => HomeShell(location: state.matchedLocation, child: child),
         routes: [
-          GoRoute(path: '/hoy', pageBuilder: (_, _) => const NoTransitionPage(child: TodayScreen())),
-          GoRoute(path: '/entreno', pageBuilder: (_, _) => const NoTransitionPage(child: WorkoutTab())),
-          GoRoute(path: '/comer', pageBuilder: (_, _) => const NoTransitionPage(child: FoodTab())),
-          GoRoute(path: '/progreso', pageBuilder: (_, _) => const NoTransitionPage(child: ProgressTab())),
-          GoRoute(path: '/mensajes', pageBuilder: (_, _) => const NoTransitionPage(child: MessagesTab())),
+          GoRoute(
+            path: '/hoy',
+            pageBuilder: (_, _) => const NoTransitionPage(child: TodayScreen()),
+          ),
+          GoRoute(
+            path: '/entreno',
+            pageBuilder: (_, _) => const NoTransitionPage(child: WorkoutTab()),
+          ),
+          GoRoute(
+            path: '/comer',
+            pageBuilder: (_, _) => const NoTransitionPage(child: FoodTab()),
+          ),
+          GoRoute(
+            path: '/progreso',
+            pageBuilder: (_, _) => const NoTransitionPage(child: ProgressTab()),
+          ),
+          GoRoute(
+            path: '/mensajes',
+            pageBuilder: (_, _) => const NoTransitionPage(child: MessagesTab()),
+          ),
         ],
       ),
     ],

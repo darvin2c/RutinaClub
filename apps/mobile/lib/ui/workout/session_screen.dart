@@ -23,6 +23,7 @@ import '../fx/glow_ring.dart';
 import '../fx/mesh.dart';
 import '../fx/motion.dart';
 import '../fx/rolling_number.dart';
+import '../fx/skeleton.dart';
 import '../today/today_screen.dart' show meshFlight, sessionHeroTag;
 import 'exercise_sheet.dart';
 import 'session_controller.dart';
@@ -186,7 +187,25 @@ class _SessionBody extends StatelessWidget {
       return Column(
         children: [
           _Header(c: c),
-          const Expanded(child: Center(child: CircularProgressIndicator())),
+          // Esqueleto con la forma real: título, chips y las tarjetas de las series.
+          Expanded(
+            child: Shimmer(
+              child: ListView(
+                key: const Key('session-skeleton'),
+                physics: const NeverScrollableScrollPhysics(),
+                padding: const EdgeInsets.fromLTRB(16, 22, 16, 0),
+                children: [
+                  const FractionallySizedBox(alignment: Alignment.centerLeft, widthFactor: 0.7, child: Bone(height: 34, radius: 10)),
+                  const SizedBox(height: 14),
+                  const Row(
+                    children: [Bone(width: 120, height: 30, radius: 12), SizedBox(width: 8), Bone(width: 130, height: 30, radius: 12)],
+                  ),
+                  const SizedBox(height: 22),
+                  for (var i = 0; i < 3; i++) const Padding(padding: EdgeInsets.only(bottom: 12), child: Bone(height: 104, radius: 26)),
+                ],
+              ),
+            ),
+          ),
         ],
       );
     }
