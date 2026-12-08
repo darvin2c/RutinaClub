@@ -163,7 +163,11 @@ function staffScreens(c: Ctx, role: "owner" | "admin" | "trainer" | "nutritionis
     {
       name: "08-ejercicio-detalle",
       path: "/ejercicios",
-      open: async (p) => p.getByRole("button", { name: /Sentadilla con barra/ }).first().click(),
+      open: async (p) =>
+        p
+          .getByRole("button", { name: /Sentadilla con barra/ })
+          .first()
+          .click(),
     },
     { name: "09-dietas", path: "/dietas" },
     { name: "10-dieta-editor", path: `/dietas/${c.dietId}` },
@@ -184,7 +188,11 @@ function staffScreens(c: Ctx, role: "owner" | "admin" | "trainer" | "nutritionis
     {
       name: "23-avisos",
       path: "/",
-      open: async (p) => p.getByRole("button", { name: /^Avisos/ }).first().click(),
+      open: async (p) =>
+        p
+          .getByRole("button", { name: /^Avisos/ })
+          .first()
+          .click(),
     },
   )
   if (manager) {
