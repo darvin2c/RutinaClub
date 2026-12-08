@@ -58,8 +58,15 @@ describe("Mi cuenta", () => {
     expect(accountErrorMessage({ status: 400, code: "INVALID_PASSWORD" })).toBe("La contraseña no es correcta.")
     expect(accountErrorMessage({ status: 429 })).toMatch(/Demasiados intentos/)
     expect(accountErrorMessage({ status: 0 })).toMatch(/Revisa tu conexión/)
-    expect(accountErrorMessage({ status: 409, message: "Antes de eliminar tu cuenta…" })).toBe(
-      "Antes de eliminar tu cuenta…",
+    // Formato de la API: mensaje en español y el código de Better Auth en `reason`.
+    expect(
+      accountErrorMessage({
+        status: 409,
+        error: { code: "conflict", reason: "OWNS_ORGANIZATIONS", message: "Antes de eliminar tu cuenta…" },
+      }),
+    ).toBe("Antes de eliminar tu cuenta…")
+    expect(accountErrorMessage({ status: 400, error: { code: "invalid", reason: "INVALID_PASSWORD" } })).toBe(
+      "La contraseña no es correcta.",
     )
   })
 })

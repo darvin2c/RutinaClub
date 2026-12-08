@@ -21,6 +21,7 @@ import { UnsavedGuard } from "@/components/unsaved-guard"
 import { errorMessage } from "@/lib/api"
 import type { Person } from "@/lib/api-types"
 import { authClient } from "@/lib/auth-client"
+import { type AuthErrorLike, authErrorReason, authErrorText } from "@/lib/auth-errors"
 import { deviceLabel } from "@/lib/device"
 import { formatDateTime } from "@/lib/format"
 import { useUpdateMe } from "@/lib/queries"
@@ -28,18 +29,9 @@ import { useOrg } from "@/lib/session"
 
 export const Route = createFileRoute("/_app/cuenta")({ component: AccountPage })
 
-type AuthError = { status?: number; code?: string; message?: string } | null | undefined
-
 /** Errores de Better Auth en palabras de la persona. */
-export function accountErrorMessage(error: AuthError): string | null {
-  if (!error) return null
-  if (error.code === "INVALID_PASSWORD" || error.code === "INVALID_EMAIL_OR_PASSWORD")
-    return "La contraseña no es correcta."
-  if (error.code === "PASSWORD_TOO_SHORT") return "La contraseña nueva debe tener al menos 8 caracteres."
-  if (error.code === "PASSWORD_TOO_LONG") return "La contraseña nueva es demasiado larga."
-  if (error.status === 429) return "Demasiados intentos. Espera un momento y vuelve a intentar."
-  if (!error.status) return "No se pudo conectar con el servidor. Revisa tu conexión."
-  return error.message || "No se pudo completar. Intenta de nuevo."
+export function accountErrorMessage(error: AuthErrorLike): string | null {
+  return authErrorText(error)
 }
 
 export const profileSchema = z.object({
@@ -391,7 +383,10 @@ export function DeleteAccountDialog({ open, onOpenChange }: { open: boolean; onO
       setError(null)
       const res = await authClient.deleteUser({ password: value.password })
       if (res.error) {
-        setError({ message: accountErrorMessage(res.error) ?? "", owner: res.error.status === 409 })
+        setError({
+          message: accountErrorMessage(res.error) ?? "",
+          owner: res.error.status === 409 || authErrorReason(res.error) === "OWNS_ORGANIZATIONS",
+        })
         return
       }
       queryClient.clear()

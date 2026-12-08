@@ -92,7 +92,7 @@ export function useDeleteLogo() {
 export function useTransferOrg() {
   const qc = useQueryClient()
   return useMutation({
-    mutationFn: (userId: string) => api<Org>("/api/orgs/current/transfer", { method: "POST", body: { userId } }),
+    mutationFn: (userId: string) => api<{ ok: true }>("/api/orgs/current/transfer", { method: "POST", body: { userId } }),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: meQueryKey })
       qc.invalidateQueries({ queryKey: qk.team })

@@ -6,6 +6,7 @@ import { AuthLayout } from "@/components/auth-layout"
 import { FormError, TextField } from "@/components/form"
 import { Button } from "@/components/ui/button"
 import { authClient } from "@/lib/auth-client"
+import { type AuthErrorLike, authErrorText } from "@/lib/auth-errors"
 
 export const Route = createFileRoute("/restablecer")({
   validateSearch: z.object({ token: z.string().optional() }),
@@ -31,11 +32,9 @@ function ResetPage() {
       const res = await authClient.resetPassword({ newPassword: value.password, token: token ?? "" })
       if (res.error) {
         setError(
-          res.error.code === "INVALID_TOKEN" || res.error.status === 400
+          res.error.status === 400 && !(res.error as AuthErrorLike)?.error?.message
             ? "El enlace venció o ya se usó. Pide uno nuevo."
-            : !res.error.status
-              ? "No se pudo conectar con el servidor. Revisa tu conexión."
-              : (res.error.message ?? "No se pudo guardar. Intenta de nuevo."),
+            : authErrorText(res.error, "No se pudo guardar. Intenta de nuevo."),
         )
         return
       }

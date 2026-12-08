@@ -6,6 +6,7 @@ import { AuthLayout } from "@/components/auth-layout"
 import { FormError, TextField } from "@/components/form"
 import { Button } from "@/components/ui/button"
 import { authClient } from "@/lib/auth-client"
+import { authErrorText } from "@/lib/auth-errors"
 
 export const Route = createFileRoute("/olvide-contrasena")({ component: ForgotPage })
 
@@ -22,13 +23,7 @@ function ForgotPage() {
         redirectTo: `${window.location.origin}/restablecer`,
       })
       if (res.error) {
-        setError(
-          res.error.status === 429
-            ? "Demasiados intentos. Espera un momento y vuelve a intentar."
-            : !res.error.status
-              ? "No se pudo conectar con el servidor. Revisa tu conexión."
-              : (res.error.message ?? "No se pudo enviar. Intenta de nuevo."),
-        )
+        setError(authErrorText(res.error, "No se pudo enviar. Intenta de nuevo."))
         return
       }
       setSent(true)

@@ -7,6 +7,7 @@ import { AuthLayout } from "@/components/auth-layout"
 import { FormError, TextField } from "@/components/form"
 import { Button } from "@/components/ui/button"
 import { authClient } from "@/lib/auth-client"
+import { type AuthErrorLike, authErrorText } from "@/lib/auth-errors"
 import { refreshMe } from "@/lib/session"
 
 export const signInSchema = z.object({
@@ -22,14 +23,8 @@ export const Route = createFileRoute("/entrar")({
   component: SignInPage,
 })
 
-export function authErrorMessage(error: { status?: number; code?: string; message?: string } | null | undefined) {
-  if (!error) return null
-  if (error.status === 401 || error.code === "INVALID_EMAIL_OR_PASSWORD") return "Correo o contraseña incorrectos."
-  if (error.code === "USER_ALREADY_EXISTS" || error.code === "USER_ALREADY_EXISTS_USE_ANOTHER_EMAIL")
-    return "Ya hay una cuenta con ese correo. Entra con tu contraseña."
-  if (error.code === "PASSWORD_TOO_SHORT") return "La contraseña debe tener al menos 8 caracteres."
-  if (error.status === 0 || !error.status) return "No se pudo conectar con el servidor. Revisa tu conexión."
-  return error.message || "No se pudo completar. Intenta de nuevo."
+export function authErrorMessage(error: AuthErrorLike) {
+  return authErrorText(error)
 }
 
 export function SignInForm({ onDone, defaultEmail = "" }: { onDone: () => void; defaultEmail?: string }) {

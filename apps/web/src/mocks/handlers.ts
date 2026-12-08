@@ -306,7 +306,7 @@ export function createHandlers(db: Db, session: MockSession, base = "http://loca
       if (!target) return err(404, "not_found", "Esa persona no está en el equipo.")
       target.role = "owner"
       c.member.role = "admin"
-      return HttpResponse.json(orgOut(c.org))
+      return HttpResponse.json({ ok: true })
     }),
     http.delete(u("/api/orgs/current"), async ({ request }) => {
       const c = ctx(request)
