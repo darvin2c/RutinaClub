@@ -1,0 +1,10 @@
+{
+  "key": "pan-con-queso",
+  "name": "Pan con queso fresco",
+  "group": "cereales",
+  "portion": { "label": "1 unidad", "grams": 100 },
+  "ingredients": [
+    { "food": "pan-frances-fortificado-con-hierro", "grams": 70 },
+    { "food": "queso-fresco-de-vaca", "grams": 30 }
+  ]
+}

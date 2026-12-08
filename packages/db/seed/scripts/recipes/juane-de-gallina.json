@@ -1,0 +1,14 @@
+{
+  "key": "juane-de-gallina",
+  "name": "Juane de gallina",
+  "group": "cereales",
+  "portion": { "label": "1 unidad", "grams": 380 },
+  "ingredients": [
+    { "food": "arroz-pilado-o-pulido-cocido", "grams": 200 },
+    { "food": "gallina-pierna-de-sin-piel", "grams": 90 },
+    { "food": "huevo-de-gallina-entero-sancochado-en-agua", "grams": 50 },
+    { "food": "aceituna-de-botija", "grams": 10 },
+    { "food": "cebolla-de-cabeza", "grams": 20 },
+    { "food": "aceite-vegetal-de-soya", "grams": 10 }
+  ]
+}

@@ -1,0 +1,13 @@
+{
+  "key": "pan-con-chicharron",
+  "name": "Pan con chicharrón",
+  "group": "cereales",
+  "portion": { "label": "1 unidad", "grams": 240 },
+  "ingredients": [
+    { "food": "pan-frances-fortificado-con-hierro", "grams": 70 },
+    { "food": "cerdo-pulpa-de-sin-piel-sancochada-sin-sal", "grams": 80 },
+    { "food": "aceite-vegetal-de-soya", "grams": 8 },
+    { "food": "camote-amarillo-sin-cascara", "grams": 50 },
+    { "food": "cebolla-de-cabeza", "grams": 30 }
+  ]
+}

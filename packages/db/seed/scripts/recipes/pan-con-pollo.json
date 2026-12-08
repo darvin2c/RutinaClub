@@ -1,0 +1,12 @@
+{
+  "key": "pan-con-pollo",
+  "name": "Pan con pollo",
+  "group": "cereales",
+  "portion": { "label": "1 unidad", "grams": 150 },
+  "ingredients": [
+    { "food": "pan-frances-fortificado-con-hierro", "grams": 70 },
+    { "food": "pollo-pechuga-de-sin-piel-sancochada-sin-sal", "grams": 60 },
+    { "food": "lechuga-americana", "grams": 10 },
+    { "food": "mayonesa-con-sal-envasada", "grams": 10 }
+  ]
+}
