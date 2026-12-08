@@ -4,7 +4,14 @@ import type { MiddlewareHandler } from "hono"
 import type { Deps } from "../deps"
 import { forbidden, HttpError } from "./http"
 
-export type AuthUser = { id: string; name: string; email: string; phone: string | null; image: string | null }
+export type AuthUser = {
+  id: string
+  name: string
+  email: string
+  phone: string | null
+  image: string | null
+  emailVerified: boolean
+}
 export type OrgRow = typeof orgs.$inferSelect
 export type ClientScope = "all" | "assigned" | "self"
 export type OrgCtx = { user: AuthUser; org: OrgRow; role: Role; clientScope: ClientScope }
@@ -17,8 +24,15 @@ export function requireAuth(deps: Deps): MiddlewareHandler<AppEnv> {
     const session = await deps.auth.api.getSession({ headers: c.req.raw.headers })
     if (!session) throw new HttpError("unauthenticated", "Inicia sesión para continuar.")
     const [row] = await deps.db.select().from(user).where(eq(user.id, session.user.id))
-    if (!row) throw new HttpError("unauthenticated", "Inicia sesión para continuar.")
-    c.set("user", { id: row.id, name: row.name, email: row.email, phone: row.phone, image: row.image })
+    if (!row || row.deletedAt) throw new HttpError("unauthenticated", "Inicia sesión para continuar.")
+    c.set("user", {
+      id: row.id,
+      name: row.name,
+      email: row.email,
+      phone: row.phone,
+      image: row.image,
+      emailVerified: row.emailVerified,
+    })
     await next()
   }
 }
@@ -27,9 +41,10 @@ export function requireAuth(deps: Deps): MiddlewareHandler<AppEnv> {
  * Resuelve la organización activa desde `X-Org-Id` verificando la membresía en cada pedido:
  * `{ user, org, role, clientScope }`. Sin cabecera o sin membresía: 403.
  */
-export function requireOrg(deps: Deps): MiddlewareHandler<AppEnv> {
+export function requireOrg(deps: Deps, options: { allowQuery?: boolean } = {}): MiddlewareHandler<AppEnv> {
   return async (c, next) => {
-    const orgId = c.req.header("x-org-id")
+    // `?orgId=` solo en los streams SSE: `EventSource` del navegador no puede mandar cabeceras.
+    const orgId = c.req.header("x-org-id") || (options.allowQuery ? c.req.query("orgId") : undefined)
     if (!orgId) throw forbidden("Elige una organización.")
     const authUser = c.get("user")
     const [row] = await deps.db

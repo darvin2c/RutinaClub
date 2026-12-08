@@ -1,12 +1,18 @@
 export type Config = {
   port: number
-  /** URL pública de la API, para armar enlaces de archivos y logos. */
+  /** URL pública de la API, para armar enlaces de archivos, logos y correos. */
   publicUrl: string
   webOrigin: string
   production: boolean
   authSecret: string
-  /** Límite de tamaño de imágenes subidas. */
+  /** Límite de tamaño de cada imagen subida. */
   maxUploadBytes: number
+  /** Límite del cuerpo JSON. */
+  maxJsonBytes: number
+  /** Leer la IP de `X-Forwarded-For` (solo detrás de un proxy propio). */
+  trustProxy: boolean
+  /** Cada cuánto se manda un latido en las conexiones SSE. */
+  sseHeartbeatMs: number
 }
 
 export function configFromEnv(env: NodeJS.ProcessEnv = process.env): Config {
@@ -18,9 +24,12 @@ export function configFromEnv(env: NodeJS.ProcessEnv = process.env): Config {
   return {
     port,
     publicUrl,
-    webOrigin: env.WEB_ORIGIN || "http://localhost:3000",
+    webOrigin: (env.WEB_ORIGIN || "http://localhost:3000").replace(/\/$/, ""),
     production,
     authSecret: authSecret || "easygym-solo-desarrollo-no-usar-en-produccion-0000",
     maxUploadBytes: 10 * 1024 * 1024,
+    maxJsonBytes: 1024 * 1024,
+    trustProxy: env.TRUST_PROXY === "1" || env.TRUST_PROXY === "true",
+    sseHeartbeatMs: 25_000,
   }
 }

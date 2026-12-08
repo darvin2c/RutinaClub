@@ -21,6 +21,7 @@ import type { Deps } from "../deps"
 import { getAccessibleClient, requireActiveSelfClient, resolveClientId } from "../lib/access"
 import { type AppEnv, isManager, type OrgCtx, requireAuth, requireOrg } from "../lib/context"
 import { body, conflict, forbidden, HttpError, invalid, notFound, query, zBoolString, zDay } from "../lib/http"
+import { decodeCursor, encodeCursor, likeEscape, offsetCursor, setNextCursor, zLimit } from "../lib/page"
 import { fileUrl, iso, round1 } from "../lib/serialize"
 import { readImageFile } from "../lib/upload"
 import { dietsOut, dietToInput, foodOut, writeDietMeals } from "../services/diets"
@@ -213,17 +214,19 @@ export function nutritionRoutes(deps: Deps) {
     const q = query(
       c,
       z.object({
-        q: z.string().optional(),
+        q: z.string().max(200).optional(),
         group: z.string().optional(),
         dishes: zBoolString,
-        limit: z.coerce.number().int().min(1).max(200).optional().default(50),
+        limit: zLimit(50, 200),
+        cursor: z.string().optional(),
       }),
     )
+    const offset = decodeCursor(q.cursor, offsetCursor)?.o ?? 0
     const conds: (SQL | undefined)[] = [or(isNull(foods.orgId), eq(foods.orgId, ctx.org.id))]
     const term = q.q?.trim()
     if (term) {
       // Cada palabra debe aparecer (sin importar el orden).
-      for (const word of term.split(/\s+/).slice(0, 5)) conds.push(ilike(foods.name, `%${word}%`))
+      for (const word of term.split(/\s+/).slice(0, 5)) conds.push(ilike(foods.name, `%${likeEscape(word)}%`))
     }
     if (q.group) conds.push(eq(foods.group, q.group))
     if (q.dishes) conds.push(eq(foods.isDish, true))
@@ -231,9 +234,16 @@ export function nutritionRoutes(deps: Deps) {
       .select()
       .from(foods)
       .where(and(...conds))
-      .orderBy(...(term ? [desc(ilike(foods.name, `${term}%`))] : []), asc(foods.catalogRank), asc(foods.name))
-      .limit(q.limit)
-    return c.json(rows.map(foodOut))
+      .orderBy(
+        ...(term ? [desc(ilike(foods.name, `${likeEscape(term)}%`))] : []),
+        asc(foods.catalogRank),
+        asc(foods.name),
+        asc(foods.id),
+      )
+      .limit(q.limit + 1)
+      .offset(offset)
+    setNextCursor(c, rows.length > q.limit ? encodeCursor({ o: offset + q.limit }) : null)
+    return c.json(rows.slice(0, q.limit).map(foodOut))
   })
 
   r.post("/foods", auth, org, async (c) => {
@@ -347,6 +357,16 @@ export function nutritionRoutes(deps: Deps) {
       await writeDietMeals(tx, row.id, input)
     })
     const [fresh] = await deps.db.select().from(diets).where(eq(diets.id, row.id))
+    if (row.clientId && row.active)
+      deps.notifier.emit({
+        userIds: [row.clientId],
+        orgId: ctx.org.id,
+        kind: "diet_changed",
+        category: "plan",
+        title: "Tu dieta cambió",
+        body: `${ctx.user.name} actualizó tu plan ${input.name}.`,
+        data: { clientId: row.clientId, dietId: row.id },
+      })
     return c.json((await dietsOut(deps, [fresh as typeof diets.$inferSelect]))[0])
   })
 
@@ -394,6 +414,15 @@ export function nutritionRoutes(deps: Deps) {
       return dietId
     })
     const [fresh] = await deps.db.select().from(diets).where(eq(diets.id, id))
+    deps.notifier.emit({
+      userIds: [input.clientId],
+      orgId: ctx.org.id,
+      kind: "diet_assigned",
+      category: "plan",
+      title: "Tienes un plan de alimentación nuevo",
+      body: `${ctx.user.name} te asignó ${copy.name}.`,
+      data: { clientId: input.clientId, dietId: id },
+    })
     return c.json((await dietsOut(deps, [fresh as typeof diets.$inferSelect]))[0], 201)
   })
 

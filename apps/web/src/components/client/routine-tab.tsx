@@ -90,7 +90,7 @@ export function RoutineTab({ client }: { client: ClientDetail }) {
   return (
     <div className="flex flex-col gap-3">
       <div className="flex flex-wrap items-center gap-2">
-        <div className="flex min-w-0 flex-1 flex-col">
+        <div className="flex min-w-0 flex-[1_1_260px] flex-col">
           <h2 className="font-bold text-[15px]">{current.name}</h2>
           <span className="text-muted-foreground text-sm">
             {current.startDate ? `Desde el ${formatDate(current.startDate)}` : "Sin fecha de inicio"} · por{" "}

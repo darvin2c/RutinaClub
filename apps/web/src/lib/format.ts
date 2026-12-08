@@ -132,6 +132,22 @@ export function relativeDays(value: string | null | undefined): string {
   return `Hace ${days} días`
 }
 
+/** "Ahora", "Hace 5 min", "Hace 2 h", "Ayer, 08:05 a. m." o la fecha corta. */
+export function relativeTime(value: string, now = Date.now()): string {
+  const t = new Date(value).getTime()
+  const min = Math.floor((now - t) / 60_000)
+  if (min < 1) return "Ahora"
+  if (min < 60) return `Hace ${min} min`
+  if (min < 12 * 60) return `Hace ${Math.floor(min / 60)} h`
+  const d = new Date(t)
+  const day = (x: Date) => new Date(x.getFullYear(), x.getMonth(), x.getDate()).getTime()
+  const diff = Math.round((day(new Date(now)) - day(d)) / 86_400_000)
+  const time = d.toLocaleTimeString(LOCALE, { hour: "2-digit", minute: "2-digit" })
+  if (diff === 0) return `Hoy, ${time}`
+  if (diff === 1) return `Ayer, ${time}`
+  return d.toLocaleDateString(LOCALE, { day: "numeric", month: "short" })
+}
+
 export function todayISO(): string {
   const d = new Date()
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`

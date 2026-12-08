@@ -1,11 +1,11 @@
 import { useForm } from "@tanstack/react-form"
 import { createFileRoute } from "@tanstack/react-router"
 import { AppleIcon, PlusIcon, SearchIcon } from "lucide-react"
-import { useState } from "react"
+import { useRef, useState } from "react"
 import { toast } from "sonner"
 import { FieldShell, FormError, TextField } from "@/components/form"
 import { NativeSelect } from "@/components/native-select"
-import { EmptyState, ErrorState, LoadingRows, PageHeader, PageShell, Pill } from "@/components/page"
+import { EmptyState, ErrorState, LoadingRows, LoadMore, PageHeader, PageShell, Pill } from "@/components/page"
 import { Button } from "@/components/ui/button"
 import { Checkbox } from "@/components/ui/checkbox"
 import {
@@ -26,6 +26,7 @@ import { canEditDiets } from "@/lib/permissions"
 import { useCreateFood, useExchangeGroups, useFoods } from "@/lib/queries"
 import { useOrg } from "@/lib/session"
 import { useDebounced } from "@/lib/use-debounced"
+import { useSlashToSearch } from "@/lib/use-keys"
 import { cn } from "@/lib/utils"
 
 export const Route = createFileRoute("/_app/alimentos")({ component: FoodsPage })
@@ -150,6 +151,8 @@ function NewFoodDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (o
 }
 
 function FoodsPage() {
+  const searchInput = useRef<HTMLInputElement>(null)
+  useSlashToSearch(searchInput)
   const { role } = useOrg()
   const [q, setQ] = useState("")
   const [group, setGroup] = useState("")
@@ -178,6 +181,8 @@ function FoodsPage() {
         <div className="relative flex flex-[1_1_240px]">
           <SearchIcon className="absolute top-2.5 left-3 size-4 text-muted-foreground" aria-hidden />
           <Input
+            ref={searchInput}
+            aria-keyshortcuts="/"
             aria-label="Buscar alimento"
             placeholder="Buscar alimento o plato"
             value={q}
@@ -211,45 +216,82 @@ function FoodsPage() {
         <LoadingRows rows={6} />
       ) : foods.isError ? (
         <ErrorState error={foods.error} onRetry={() => foods.refetch()} />
-      ) : foods.data.length === 0 ? (
+      ) : foods.items.length === 0 ? (
         <EmptyState icon={AppleIcon} title="No hay alimentos con esa búsqueda." />
       ) : (
-        <div className={cn("overflow-x-auto rounded-xl border bg-card", foods.isFetching && "opacity-70")}>
-          <table className="w-full min-w-[720px] text-sm">
-            <thead>
-              <tr className="bg-muted text-left text-muted-foreground text-xs">
-                <th className="px-3 py-2.5 font-bold">Alimento</th>
-                <th className="px-3 py-2.5 font-bold">Grupo</th>
-                <th className="px-3 py-2.5 text-right font-bold">kcal</th>
-                <th className="px-3 py-2.5 text-right font-bold">Proteína</th>
-                <th className="px-3 py-2.5 text-right font-bold">Carbohid.</th>
-                <th className="px-3 py-2.5 text-right font-bold">Grasas</th>
-                <th className="px-3 py-2.5 font-bold">Porciones</th>
-              </tr>
-            </thead>
-            <tbody>
-              {foods.data.map((f) => (
-                <tr key={f.id} className="border-t">
-                  <td className="px-3 py-2">
-                    <span className="flex flex-wrap items-center gap-1.5 font-semibold">
-                      {f.name}
-                      {f.isDish ? <Pill tone="neutral">Plato</Pill> : null}
-                      {f.orgId ? <Pill tone="neutral">Propio</Pill> : null}
-                    </span>
-                  </td>
-                  <td className="px-3 py-2 text-muted-foreground">{groupName(f.group)}</td>
-                  <td className="px-3 py-2 text-right font-bold tabular-nums">{formatNumber(f.per100g.kcal)}</td>
-                  <td className="px-3 py-2 text-right tabular-nums">{formatNumber(f.per100g.proteinG, 1)} g</td>
-                  <td className="px-3 py-2 text-right tabular-nums">{formatNumber(f.per100g.carbsG, 1)} g</td>
-                  <td className="px-3 py-2 text-right tabular-nums">{formatNumber(f.per100g.fatG, 1)} g</td>
-                  <td className="px-3 py-2 text-muted-foreground text-xs">
-                    {f.portions.map((p) => `${p.label} = ${formatNumber(p.grams)} g`).join(" · ") || "—"}
-                  </td>
+        <>
+          {/* Móvil: una tarjeta por alimento con sus macros. */}
+          <ul className={cn("flex flex-col gap-2 md:hidden", foods.isFetching && "opacity-70")}>
+            {foods.items.map((f) => (
+              <li key={f.id} className="flex flex-col gap-1.5 rounded-xl border bg-card p-3">
+                <span className="flex items-start justify-between gap-3">
+                  <span className="flex flex-wrap items-center gap-1.5 font-semibold text-sm leading-snug">
+                    {f.name}
+                    {f.isDish ? <Pill tone="neutral">Plato</Pill> : null}
+                    {f.orgId ? <Pill tone="neutral">Propio</Pill> : null}
+                  </span>
+                  <span className="shrink-0 font-bold text-sm tabular-nums">{formatNumber(f.per100g.kcal)} kcal</span>
+                </span>
+                <span className="text-muted-foreground text-xs">
+                  {groupName(f.group)} · P {formatNumber(f.per100g.proteinG, 1)} g · C{" "}
+                  {formatNumber(f.per100g.carbsG, 1)} g · G {formatNumber(f.per100g.fatG, 1)} g
+                </span>
+                {f.portions.length > 0 ? (
+                  <span className="text-muted-foreground text-xs">
+                    {f.portions.map((p) => `${p.label} = ${formatNumber(p.grams)} g`).join(" · ")}
+                  </span>
+                ) : null}
+              </li>
+            ))}
+          </ul>
+          <div
+            className={cn(
+              "hidden overflow-x-auto rounded-xl border bg-card md:block",
+              foods.isFetching && "opacity-70",
+            )}
+          >
+            <table className="w-full min-w-[720px] text-sm">
+              <thead>
+                <tr className="bg-muted text-left text-muted-foreground text-xs">
+                  <th className="px-3 py-2.5 font-bold">Alimento</th>
+                  <th className="px-3 py-2.5 font-bold">Grupo</th>
+                  <th className="px-3 py-2.5 text-right font-bold">kcal</th>
+                  <th className="px-3 py-2.5 text-right font-bold">Proteína</th>
+                  <th className="px-3 py-2.5 text-right font-bold">Carbohid.</th>
+                  <th className="px-3 py-2.5 text-right font-bold">Grasas</th>
+                  <th className="px-3 py-2.5 font-bold">Porciones</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+              </thead>
+              <tbody>
+                {foods.items.map((f) => (
+                  <tr key={f.id} className="border-t">
+                    <td className="px-3 py-2">
+                      <span className="flex flex-wrap items-center gap-1.5 font-semibold">
+                        {f.name}
+                        {f.isDish ? <Pill tone="neutral">Plato</Pill> : null}
+                        {f.orgId ? <Pill tone="neutral">Propio</Pill> : null}
+                      </span>
+                    </td>
+                    <td className="px-3 py-2 text-muted-foreground">{groupName(f.group)}</td>
+                    <td className="px-3 py-2 text-right font-bold tabular-nums">{formatNumber(f.per100g.kcal)}</td>
+                    <td className="px-3 py-2 text-right tabular-nums">{formatNumber(f.per100g.proteinG, 1)} g</td>
+                    <td className="px-3 py-2 text-right tabular-nums">{formatNumber(f.per100g.carbsG, 1)} g</td>
+                    <td className="px-3 py-2 text-right tabular-nums">{formatNumber(f.per100g.fatG, 1)} g</td>
+                    <td className="px-3 py-2 text-muted-foreground text-xs">
+                      {f.portions.map((p) => `${p.label} = ${formatNumber(p.grams)} g`).join(" · ") || "—"}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          <LoadMore
+            hasMore={!!foods.hasNextPage}
+            loading={foods.isFetchingNextPage}
+            onMore={() => foods.fetchNextPage()}
+            label="Mostrar más alimentos"
+          />
+        </>
       )}
       <p className="text-muted-foreground text-xs">
         Fuente: INS/CENAN, Tablas Peruanas de Composición de Alimentos 2023.

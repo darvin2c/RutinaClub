@@ -1,0 +1,110 @@
+import {
+  checkins,
+  clients,
+  type Db,
+  files,
+  foodLogs,
+  foodPhotos,
+  invitations,
+  memberships,
+  messages,
+  orgs,
+  user,
+} from "@easygym/db"
+import { and, eq, inArray, ne, sql } from "drizzle-orm"
+import { uuidv7 } from "uuidv7"
+import type { Storage } from "../storage"
+
+export const DELETED_NAME = "Cuenta eliminada"
+
+/** Tablas que se van con la cuenta (Better Auth las borra en cascada): no pasan a la cuenta anónima. */
+const GOES_WITH_ACCOUNT = new Set(["session", "account", "devices", "notification_prefs", "notifications"])
+
+export type OwnedOrg = { id: string; name: string }
+
+export async function ownedOrgs(db: Db, userId: string): Promise<OwnedOrg[]> {
+  return db
+    .select({ id: orgs.id, name: orgs.name })
+    .from(memberships)
+    .innerJoin(orgs, eq(orgs.id, memberships.orgId))
+    .where(and(eq(memberships.userId, userId), eq(memberships.role, "owner")))
+    .orderBy(orgs.name)
+}
+
+export const OWNS_ORGS_MESSAGE = "Antes de eliminar tu cuenta, pasa la organización a otra persona o elimínala."
+
+/**
+ * Se corre justo antes de que Better Auth borre la fila del usuario (`POST /api/auth/delete-user`).
+ *
+ * El historial (entrenamientos, comidas, medidas, mensajes de texto, rutinas y dietas creadas, revisiones)
+ * pasa a una cuenta nueva "Cuenta eliminada" sin correo ni contraseña, así la organización lo conserva
+ * anónimo. Antes se borra lo personal: fotos del cuerpo y de comidas, fotos que mandó en mensajes,
+ * invitaciones pendientes. Como cliente queda inactivo; como equipo sale de las organizaciones y sus
+ * clientes quedan sin asignar. Después Better Auth borra el usuario original (sesiones, contraseña,
+ * dispositivos, avisos y preferencias se van en cascada).
+ *
+ * Quien es dueño de alguna organización no llega aquí: la API responde 409 antes (ver `auth.ts`).
+ */
+export async function anonymizeBeforeDelete(
+  db: Db,
+  storage: Storage,
+  u: { id: string; email: string },
+  log: (m: string) => void,
+): Promise<{ ghostId: string }> {
+  const sentPhotos = await db
+    .select({ keys: messages.photoKeys })
+    .from(messages)
+    .where(and(eq(messages.authorId, u.id), sql`jsonb_array_length(${messages.photoKeys}) > 0`))
+  const personal = await db
+    .select({ key: files.key })
+    .from(files)
+    .where(and(eq(files.clientId, u.id), inArray(files.kind, ["checkin_photo", "food_photo"])))
+  const keys = [...new Set([...personal.map((f) => f.key), ...sentPhotos.flatMap((m) => m.keys)])]
+
+  // Columnas que apuntan a `user.id` (se leen del catálogo de Postgres para no olvidar tablas nuevas).
+  const fkRows = await db.execute<{ tbl: string; col: string }>(sql`
+    select c.conrelid::regclass::text as tbl, a.attname as col
+    from pg_constraint c
+    join pg_attribute a on a.attrelid = c.conrelid and a.attnum = any(c.conkey)
+    where c.contype = 'f' and c.confrelid = '"user"'::regclass`)
+  const fks = (Array.isArray(fkRows) ? fkRows : (fkRows as { rows: { tbl: string; col: string }[] }).rows)
+    .map((r) => ({ table: r.tbl.replace(/^"|"$/g, ""), column: r.col }))
+    .filter((r) => !GOES_WITH_ACCOUNT.has(r.table))
+
+  const ghostId = uuidv7()
+  await db.transaction(async (tx) => {
+    // Equipo: sale de las organizaciones y sus clientes quedan sin asignar.
+    await tx.update(clients).set({ trainerId: null }).where(eq(clients.trainerId, u.id))
+    await tx.update(clients).set({ nutritionistId: null }).where(eq(clients.nutritionistId, u.id))
+    await tx.delete(memberships).where(and(eq(memberships.userId, u.id), ne(memberships.role, "client")))
+    // Cliente: inactivo, sin fecha de fin.
+    await tx.update(clients).set({ status: "inactive", endsAt: null }).where(eq(clients.userId, u.id))
+    // Fotos personales fuera.
+    await tx.update(checkins).set({ photoKeys: [] }).where(eq(checkins.clientId, u.id))
+    await tx.update(foodLogs).set({ photoKey: null }).where(eq(foodLogs.clientId, u.id))
+    await tx.delete(foodPhotos).where(eq(foodPhotos.clientId, u.id))
+    await tx.update(messages).set({ photoKeys: [] }).where(eq(messages.authorId, u.id))
+    if (keys.length) await tx.delete(files).where(inArray(files.key, keys))
+    await tx
+      .update(invitations)
+      .set({ status: "canceled" })
+      .where(and(eq(invitations.email, u.email), eq(invitations.status, "pending")))
+
+    // El historial pasa a la cuenta anónima.
+    await tx.insert(user).values({
+      id: ghostId,
+      name: DELETED_NAME,
+      email: `eliminada-${ghostId.toLowerCase()}@easygym.invalid`,
+      emailVerified: false,
+      deletedAt: new Date(),
+    })
+    for (const fk of fks)
+      await tx.execute(
+        sql`update ${sql.identifier(fk.table)} set ${sql.identifier(fk.column)} = ${ghostId} where ${sql.identifier(fk.column)} = ${u.id}`,
+      )
+    await tx.update(files).set({ clientId: ghostId }).where(eq(files.clientId, u.id))
+  })
+  for (const key of keys) await storage.delete(key).catch(() => {})
+  log(`Cuenta eliminada: ${u.id} (historial anónimo en ${ghostId})`)
+  return { ghostId }
+}

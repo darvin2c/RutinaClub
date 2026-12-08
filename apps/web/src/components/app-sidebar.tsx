@@ -10,10 +10,14 @@ import {
   HomeIcon,
   LogOutIcon,
   MessageSquareIcon,
+  MonitorIcon,
+  MoonIcon,
   PaletteIcon,
   PlusIcon,
   SaladIcon,
   SettingsIcon,
+  SunIcon,
+  UserRoundIcon,
   UsersRoundIcon,
 } from "lucide-react"
 import type * as React from "react"
@@ -23,6 +27,8 @@ import {
   DropdownMenuGroup,
   DropdownMenuItem,
   DropdownMenuLabel,
+  DropdownMenuRadioGroup,
+  DropdownMenuRadioItem,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
@@ -46,6 +52,7 @@ import { initials, ORG_KIND_LABEL, ROLE_LABEL } from "@/lib/format"
 import { canSee, type Section } from "@/lib/permissions"
 import { useThreads } from "@/lib/queries"
 import { useOrg } from "@/lib/session"
+import { THEME_LABEL, type ThemeChoice, useTheme } from "@/lib/theme"
 
 type NavItem = { section: Section; to: string; label: string; icon: React.ComponentType<{ className?: string }> }
 
@@ -159,7 +166,7 @@ function NavList({ items, unread }: { items: NavItem[]; unread: number }) {
               <span>{item.label}</span>
             </SidebarMenuButton>
             {item.section === "mensajes" && unread > 0 ? (
-              <SidebarMenuBadge className="rounded-full bg-foreground px-1.5 text-background">
+              <SidebarMenuBadge className="rounded-full bg-primary-fill px-1.5 text-primary-fill-foreground! peer-hover/menu-button:text-primary-fill-foreground peer-data-active/menu-button:text-primary-fill-foreground">
                 {unread > 99 ? "99+" : unread}
                 <span className="sr-only"> sin leer</span>
               </SidebarMenuBadge>
@@ -173,6 +180,7 @@ function NavList({ items, unread }: { items: NavItem[]; unread: number }) {
 
 export function AppSidebar() {
   const { me, role } = useOrg()
+  const { setOpenMobile } = useSidebar()
   const { main, bottom } = navItemsFor(role)
   const threads = useThreads()
   const unread = (threads.data ?? []).reduce((sum, t) => sum + (t.unread > 0 ? 1 : 0), 0)
@@ -206,25 +214,86 @@ export function AppSidebar() {
       <SidebarFooter className="gap-1 px-2 pb-3">
         {bottom.length > 0 ? <NavList items={bottom} unread={0} /> : null}
         <SidebarSeparator className="mx-1 my-1.5" />
-        <div className="flex h-12 items-center gap-2.5 px-2">
-          <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-secondary font-bold text-muted-foreground text-xs">
-            {initials(me.user.name)}
-          </span>
-          <span className="flex min-w-0 flex-1 flex-col leading-tight">
-            <span className="truncate font-bold text-[13px]">{me.user.name}</span>
-            <span className="text-muted-foreground text-xs">{ROLE_LABEL[role]}</span>
-          </span>
-          <button
-            type="button"
-            onClick={signOut}
-            aria-label="Salir"
-            title="Salir"
-            className="flex size-8 items-center justify-center rounded-lg text-muted-foreground hover:bg-muted hover:text-foreground"
-          >
-            <LogOutIcon className="size-4" />
-          </button>
-        </div>
+        <UserMenu
+          name={me.user.name}
+          email={me.user.email}
+          roleLabel={ROLE_LABEL[role]}
+          onSignOut={signOut}
+          onNavigate={() => setOpenMobile(false)}
+        />
       </SidebarFooter>
     </Sidebar>
+  )
+}
+
+const THEME_ICON: Record<ThemeChoice, React.ComponentType<{ className?: string }>> = {
+  system: MonitorIcon,
+  light: SunIcon,
+  dark: MoonIcon,
+}
+
+function UserMenu({
+  name,
+  email,
+  roleLabel,
+  onSignOut,
+  onNavigate,
+}: {
+  name: string
+  email: string
+  roleLabel: string
+  onSignOut: () => void
+  onNavigate: () => void
+}) {
+  const [theme, setTheme] = useTheme()
+  return (
+    <DropdownMenu>
+      <DropdownMenuTrigger
+        aria-label={`Tu cuenta: ${name}`}
+        className="flex h-12 w-full items-center gap-2.5 rounded-xl px-2 text-left outline-none hover:bg-sidebar-accent focus-visible:ring-2 focus-visible:ring-sidebar-ring data-popup-open:bg-sidebar-accent"
+      >
+        <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-secondary font-bold text-muted-foreground text-xs">
+          {initials(name)}
+        </span>
+        <span className="flex min-w-0 flex-1 flex-col leading-tight">
+          <span className="truncate font-bold text-[13px]">{name}</span>
+          <span className="truncate text-muted-foreground text-xs">{roleLabel}</span>
+        </span>
+        <ChevronsUpDownIcon className="size-4 shrink-0 text-muted-foreground" aria-hidden />
+      </DropdownMenuTrigger>
+      <DropdownMenuContent side="top" align="start" className="w-60">
+        <DropdownMenuGroup>
+          <DropdownMenuLabel className="flex flex-col gap-0.5">
+            <span className="truncate font-bold text-foreground">{name}</span>
+            <span className="truncate font-normal">{email}</span>
+          </DropdownMenuLabel>
+        </DropdownMenuGroup>
+        <DropdownMenuSeparator />
+        <DropdownMenuItem render={<Link to="/cuenta" />} onClick={onNavigate}>
+          <UserRoundIcon className="size-4" aria-hidden />
+          Mi cuenta
+        </DropdownMenuItem>
+        <DropdownMenuSeparator />
+        <DropdownMenuGroup>
+          <DropdownMenuLabel>Tema del panel</DropdownMenuLabel>
+          <DropdownMenuRadioGroup value={theme} onValueChange={(v) => setTheme(v as ThemeChoice)}>
+            {(Object.keys(THEME_LABEL) as ThemeChoice[]).map((t) => {
+              const Icon = THEME_ICON[t]
+              return (
+                <DropdownMenuRadioItem key={t} value={t}>
+                  <Icon className="size-4" aria-hidden />
+                  {THEME_LABEL[t]}
+                </DropdownMenuRadioItem>
+              )
+            })}
+          </DropdownMenuRadioGroup>
+        </DropdownMenuGroup>
+        <DropdownMenuSeparator />
+        <DropdownMenuItem onClick={onSignOut}>
+          <LogOutIcon className="size-4" aria-hidden />
+          Cerrar sesión
+        </DropdownMenuItem>
+      </DropdownMenuContent>
+    </DropdownMenu>
   )
 }

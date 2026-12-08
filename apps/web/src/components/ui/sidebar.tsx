@@ -197,6 +197,8 @@ function Sidebar({
         data-slot="sidebar-gap"
         className={cn(
           "relative w-(--sidebar-width) bg-transparent transition-[width] duration-200 ease-linear",
+          // La columna del menú se pinta a lo alto de toda la página (también en capturas de página completa).
+          variant === "sidebar" && "bg-sidebar group-data-[side=left]:border-r group-data-[side=right]:border-l",
           "group-data-[collapsible=offcanvas]:w-0",
           "group-data-[side=right]:rotate-180",
           variant === "floating" || variant === "inset"
