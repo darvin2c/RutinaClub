@@ -38,11 +38,11 @@ import { MotionProps, type MotionPropsHandle } from "../src/features/figure/moti
 import { motionSkeleton } from "../src/features/figure/motion/skeleton"
 import { Rig } from "../src/features/figure/rig"
 import { attachBodyUv } from "../src/features/figure/shorts"
+import { bake } from "../src/motion/bake.ts"
 import { fk } from "../src/motion/fk.ts"
 import { boneRotations } from "../src/motion/retarget.ts"
-import { bake } from "../src/motion/bake.ts"
-import { TOUCH_Y } from "../src/motion/templates/press-bench.ts"
 import { getTemplate, parseParams } from "../src/motion/templates/index.ts"
+import { TOUCH_Y } from "../src/motion/templates/press-bench.ts"
 import { customMotion } from "./custom/index.ts"
 import { clay, equipmentMaterial, HIGHLIGHT, highlightMaterial, MASK_ALPHA, maskTexture } from "./look.ts"
 import { ATLAS_GROUP_TO_MUSCLE, type MeshMuscle } from "./muscles.ts"
@@ -65,6 +65,15 @@ export type ExportRequest = {
   start?: "top" | "bottom"
   /** accesorios de tenset que no se exportan (por clave), p. ej. el rack del press de banca */
   hide?: string[]
+  /**
+   * Para el render en Blender (ver ../blender/render.py): sin short, pelo ni capa de resaltado, sin comprimir, y
+   * con los mapas anatómicos (máscara por músculo y altura del relieve) en el espacio UV de la piel.
+   */
+  forBlender?: boolean
+  /** tempo [excéntrica, pausa abajo, concéntrica, pausa arriba] en segundos; obliga a volver a hornear */
+  tempo?: [number, number, number, number]
+  /** repeticiones seguidas en el clip (por defecto 1) */
+  loops?: number
 }
 
 export type ExportResult = {
@@ -78,7 +87,19 @@ export type ExportResult = {
   concentric: [number, number]
   /** claves de los accesorios que había, para elegir cuáles ocultar */
   propKeys: string[]
+  /** solo con forBlender: PNG (data URL) en el espacio UV de la piel */
+  maps?: AnatomyMaps
 }
+
+export type AnatomyMaps = {
+  /** R = músculo principal, G = cualquiera que trabaja (principal o secundario), con bordes suaves */
+  mask: string
+  /** altura en gris: HEIGHT_RANGE_MM[0]..[1] → 0..255 (relieve muscular de tenset menos surcos entre músculos) */
+  height: string
+}
+
+/** Rango de la altura codificada en el PNG de relieve, en mm (Blender lo lee con este mismo rango). */
+export const HEIGHT_RANGE_MM = [-2, 8] as const
 
 declare global {
   interface Window {
@@ -113,12 +134,15 @@ async function loadRegions(): Promise<{ data: Uint8ClampedArray; size: number }>
 type Regions = Awaited<ReturnType<typeof loadRegions>>
 
 const REGION_MUSCLE = new Map<number, MeshMuscle>()
+/** grupo anatómico de cada región (las cabezas de un mismo músculo comparten grupo) */
+const REGION_GROUP = new Map<number, string>()
 
 async function loadAtlasMeta() {
   const meta = (await (await fetch("/models/atlas.json")).json()) as {
     regions: { index: number; group: string | null }[]
   }
   for (const r of meta.regions) {
+    if (r.group) REGION_GROUP.set(r.index, r.group)
     const m = r.group ? ATLAS_GROUP_TO_MUSCLE[r.group] : undefined
     if (m) REGION_MUSCLE.set(r.index, m)
   }
@@ -209,6 +233,89 @@ function bakeMask(reg: Regions, muscles: MeshMuscle[]): HTMLCanvasElement {
   return out
 }
 
+let reliefCache: Uint8ClampedArray | null = null
+
+async function loadRelief(size: number): Promise<Uint8ClampedArray> {
+  if (reliefCache) return reliefCache
+  const img = new Image()
+  img.src = "/models/atlas-relief.webp"
+  await img.decode()
+  const c = document.createElement("canvas")
+  c.width = c.height = size
+  const ctx = c.getContext("2d", { willReadFrequently: true }) as CanvasRenderingContext2D
+  ctx.drawImage(img, 0, 0, size, size)
+  reliefCache = ctx.getImageData(0, 0, size, size).data
+  return reliefCache
+}
+
+function toPng(N: number, fill: (p: number, px: Uint8ClampedArray) => void): string {
+  const c = document.createElement("canvas")
+  c.width = c.height = N
+  const ctx = c.getContext("2d") as CanvasRenderingContext2D
+  const img = ctx.createImageData(N, N)
+  for (let p = 0; p < N * N; p++) fill(p, img.data)
+  ctx.putImageData(img, 0, 0)
+  return c.toDataURL("image/png")
+}
+
+/**
+ * Mapas para el écorché en Blender, a 2048 px:
+ * - máscara: los músculos que trabajan con su contorno anatómico (atlas de regiones), suavizado y antialiasado;
+ * - altura: el relieve muscular del atlas de tenset (0-6 mm) y surcos de ~1.4 mm donde se tocan dos regiones
+ *   distintas, que separan cada músculo como en una lámina de anatomía.
+ */
+async function anatomyMaps(reg: Regions, muscles: MeshMuscle[]): Promise<AnatomyMaps> {
+  const N = reg.size
+  const kind = new Map<number, number>()
+  for (const [idx, m] of REGION_MUSCLE) {
+    const k = muscles.indexOf(m)
+    if (k >= 0) kind.set(idx, k === 0 ? 1 : 2)
+  }
+  const prim = new Float32Array(N * N)
+  const any = new Float32Array(N * N)
+  const edge = new Float32Array(N * N)
+  /** surco entre regiones: hondo entre músculos distintos, apenas insinuado entre cabezas del mismo músculo */
+  const groove = (a: number, b: number) => {
+    if (!a || !b || a === b) return 0
+    const ga = REGION_GROUP.get(a)
+    return ga && ga === REGION_GROUP.get(b) ? 0.3 : 1
+  }
+  const id = (x: number, y: number) => reg.data[(y * N + x) * 4] ?? 0
+  for (let y = 0; y < N; y++)
+    for (let x = 0; x < N; x++) {
+      const p = y * N + x
+      const r = id(x, y)
+      const c = kind.get(r) ?? 0
+      prim[p] = c === 1 ? 1 : 0
+      any[p] = c > 0 ? 1 : 0
+      const rx = id(Math.min(N - 1, x + 1), y)
+      const ry = id(x, Math.min(N - 1, y + 1))
+      edge[p] = Math.max(groove(r, rx), groove(r, ry))
+    }
+  blur(prim, N, 4)
+  blur(any, N, 4)
+  blur(edge, N, 2)
+  const relief = await loadRelief(N)
+  // el relieve trae arrugas finas (pectoral alto, serratos) que en arcilla lisa se leen como ruido: se suaviza
+  const rel = new Float32Array(N * N)
+  for (let p = 0; p < N * N; p++) rel[p] = relief[p * 4] ?? 0
+  blur(rel, N, 3)
+  const [lo, hi] = HEIGHT_RANGE_MM
+  const mask = toPng(N, (p, d) => {
+    d[p * 4] = Math.round(255 * smoothstep(0.35, 0.65, prim[p] as number))
+    d[p * 4 + 1] = Math.round(255 * smoothstep(0.35, 0.65, any[p] as number))
+    d[p * 4 + 2] = 0
+    d[p * 4 + 3] = 255
+  })
+  const height = toPng(N, (p, d) => {
+    const mm = ((rel[p] as number) / 255) * 6 - 1.4 * Math.min(1, (edge[p] as number) * 2.2)
+    const v = Math.round((255 * (mm - lo)) / (hi - lo))
+    d[p * 4] = d[p * 4 + 1] = d[p * 4 + 2] = Math.min(255, Math.max(0, v))
+    d[p * 4 + 3] = 255
+  })
+  return { mask, height }
+}
+
 /** Músculos que el short tapa: lo demás (abdomen, espalda en la pretina) se trata como hueco. */
 const UNDER_SHORTS = new Set<MeshMuscle>(["gluteos", "cuadriceps", "isquiotibiales", "aductores"])
 
@@ -227,7 +334,9 @@ function shortsMask(geo: BufferGeometry, uvAttr: BufferAttribute, reg: Regions, 
   }
   const near: Set<number>[] = label.map(() => new Set<number>())
   for (let t = 0; t < index.count; t += 3) {
-    const a = index.getX(t), b = index.getX(t + 1), c = index.getX(t + 2)
+    const a = index.getX(t),
+      b = index.getX(t + 1),
+      c = index.getX(t + 2)
     near[a]?.add(b).add(c)
     near[b]?.add(a).add(c)
     near[c]?.add(a).add(b)
@@ -266,7 +375,9 @@ function shortsMask(geo: BufferGeometry, uvAttr: BufferAttribute, reg: Regions, 
       return sum / ((near[v]?.size ?? 0) + 1)
     })
   const col = new Float32Array(label.length * 4)
-  alpha.forEach((a, v) => col.set([1, 1, 1, a], v * 4))
+  alpha.forEach((a, v) => {
+    col.set([1, 1, 1, a], v * 4)
+  })
   geo.setAttribute("color", new BufferAttribute(col, 4))
 }
 
@@ -332,12 +443,16 @@ async function buildScene(req: ExportRequest) {
   if (req.source.kind === "tenset") {
     const ex = catalog.get(req.source.id)
     if (!ex) throw new Error(`tenset ${req.source.id} no existe`)
-    const tw = req.source.tweak
+    const tw = req.source.tweak ?? (req.tempo ? {} : undefined)
     if (tw) {
       // se vuelve a hornear la plantilla de tenset con los cambios de easyGym (sin tocar su código)
       const base = (await loadMotionFile(req.source.id)).motion
       const template = getTemplate(base.template)
-      const params = parseParams(base.template, { ...base.params, ...tw.params })
+      const params = parseParams(base.template, {
+        ...base.params,
+        ...tw.params,
+        ...(req.tempo ? { tempo: req.tempo } : {}),
+      })
       const before = TOUCH_Y.flat
       if (tw.touchY !== undefined) TOUCH_Y.flat = tw.touchY
       try {
@@ -357,7 +472,8 @@ async function buildScene(req: ExportRequest) {
   const propKeys = scene.props.map((p) => p.key)
   if (req.hide?.length) {
     const unknown = req.hide.filter((k) => !propKeys.includes(k))
-    if (unknown.length) throw new Error(`accesorios a ocultar que no existen: ${unknown.join(", ")} (hay: ${propKeys.join(", ")})`)
+    if (unknown.length)
+      throw new Error(`accesorios a ocultar que no existen: ${unknown.join(", ")} (hay: ${propKeys.join(", ")})`)
     scene = { ...scene, props: scene.props.filter((p) => !req.hide?.includes(p.key)) }
   }
   return { skel, scene, extra, extraRoot, propKeys }
@@ -377,21 +493,39 @@ window.exportExercise = async (req) => {
   const rig = new Rig(figure)
   const correctives = Correctives.fromScene(rig, figure, true)
   const mask = maskTexture(bakeMask(regionsCache as Regions, req.muscles))
-  figure.traverse((o) => {
-    const mesh = o as SkinnedMesh
-    if (!mesh.isSkinnedMesh) return
-    const name = (mesh.material as Material).name
-    mesh.geometry = mesh.geometry.clone()
-    mesh.frustumCulled = false
-    if (name === "skin") withHighlight(mesh, clay.skin(), highlightMaterial(mask))
-    else if (name === "shorts") {
-      shortsMask(mesh.geometry, mesh.geometry.getAttribute("bodyUv") as BufferAttribute, regionsCache as Regions, req.muscles)
-      withHighlight(mesh, clay.shorts(), highlightMaterial(null))
-    } else if (name === "hair") mesh.material = clay.hair()
-    else if (name === "eyes") mesh.visible = false // sin rasgos realistas: la cabeza queda esculpida
-    mesh.geometry.deleteAttribute("bodyUv")
-    if (name !== "shorts") mesh.geometry.deleteAttribute("color")
-  })
+  if (req.forBlender)
+    figure.traverse((o) => {
+      const mesh = o as SkinnedMesh
+      if (!mesh.isSkinnedMesh) return
+      const name = (mesh.material as Material).name
+      mesh.geometry = mesh.geometry.clone()
+      mesh.frustumCulled = false
+      if (name === "skin") mesh.material = clay.skin()
+      else mesh.visible = false // short, pelo y ojos: el écorché va sin ropa, sin pelo y sin rostro
+      mesh.geometry.deleteAttribute("bodyUv")
+      mesh.geometry.deleteAttribute("color")
+    })
+  else
+    figure.traverse((o) => {
+      const mesh = o as SkinnedMesh
+      if (!mesh.isSkinnedMesh) return
+      const name = (mesh.material as Material).name
+      mesh.geometry = mesh.geometry.clone()
+      mesh.frustumCulled = false
+      if (name === "skin") withHighlight(mesh, clay.skin(), highlightMaterial(mask))
+      else if (name === "shorts") {
+        shortsMask(
+          mesh.geometry,
+          mesh.geometry.getAttribute("bodyUv") as BufferAttribute,
+          regionsCache as Regions,
+          req.muscles,
+        )
+        withHighlight(mesh, clay.shorts(), highlightMaterial(null))
+      } else if (name === "hair") mesh.material = clay.hair()
+      else if (name === "eyes") mesh.visible = false // sin rasgos realistas: la cabeza queda esculpida
+      mesh.geometry.deleteAttribute("bodyUv")
+      if (name !== "shorts") mesh.geometry.deleteAttribute("color")
+    })
 
   // accesorios
   const { handle, root: propsRoot } = await mountProps(scene)
@@ -466,7 +600,8 @@ window.exportExercise = async (req) => {
   const conStart = wrap((pt / 2 + ecc + pb) / T - offset)
   const concentric: [number, number] = [conStart, wrap(conStart + con / T)]
   let layout = -1
-  for (let i = 0; i <= n; i++) {
+  const loops = Math.max(1, Math.round(req.loops ?? 1))
+  for (let i = 0; i <= n * loops; i++) {
     const u = wrap(i / n + offset)
     times.push((i / n) * dur)
     const pose = scene.poseAt(u)
@@ -577,7 +712,7 @@ window.exportExercise = async (req) => {
     if (varies(s.rot, 4, 1e-5)) tracks.push(new QuaternionKeyframeTrack(`${mesh.name}.quaternion`, times, s.rot))
     if (varies(s.scl, 3, 1e-5)) tracks.push(new VectorKeyframeTrack(`${mesh.name}.scale`, times, s.scl))
   })
-  const clip = new AnimationClip("bucle", dur, tracks)
+  const clip = new AnimationClip("bucle", dur * loops, tracks)
 
   // reponer la pose del primer cuadro para que el GLB abra en el inicio del bucle
   const exporter = new GLTFExporter()
@@ -592,6 +727,7 @@ window.exportExercise = async (req) => {
     hero: scene.hero,
     concentric,
     propKeys,
+    maps: req.forBlender ? await anatomyMaps(regionsCache as Regions, req.muscles) : undefined,
   }
 }
 
@@ -601,6 +737,5 @@ function toBase64(buf: ArrayBuffer) {
   for (let i = 0; i < bytes.length; i += 0x8000) s += String.fromCharCode(...bytes.subarray(i, i + 0x8000))
   return btoa(s)
 }
-
 
 window.__ready = true

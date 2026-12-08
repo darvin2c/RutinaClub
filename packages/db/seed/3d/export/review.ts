@@ -3,22 +3,22 @@
 // con la marca y su brillo pulsando en la fase concéntrica. Saca cuadros sueltos y videos girando la cámara.
 
 import {
-  AnimationMixer,
+  ACESFilmicToneMapping,
   type AnimationClip,
+  AnimationMixer,
   CanvasTexture,
   Color,
   DirectionalLight,
   HemisphereLight,
   type Material,
   type Mesh,
-  type MeshPhysicalMaterial,
+  MeshBasicMaterial,
   Mesh as MeshCtor,
+  type MeshPhysicalMaterial,
   type Object3D,
   PerspectiveCamera,
   PlaneGeometry,
-  MeshBasicMaterial,
   PMREMGenerator,
-  ACESFilmicToneMapping,
   Scene,
   ShadowMaterial,
   type SkinnedMesh,
@@ -27,9 +27,9 @@ import {
   VSMShadowMap,
   WebGLRenderer,
 } from "three"
+import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js"
 import { MeshoptDecoder } from "three/examples/jsm/libs/meshopt_decoder.module.js"
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js"
-import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js"
 import { DEFAULT_BRAND, HIGHLIGHT } from "./look.ts"
 
 export type View = { az: number; elev: number }
@@ -275,7 +275,10 @@ function frame(st: Stage, cam: PerspectiveCamera, view: View) {
     cam.position.copy(target).addScaledVector(dir, dist)
     cam.lookAt(target)
     cam.updateMatrixWorld(true)
-    let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity
+    let minX = Infinity,
+      maxX = -Infinity,
+      minY = Infinity,
+      maxY = -Infinity
     for (const p of st.all) {
       ndc.copy(p).project(cam)
       minX = Math.min(minX, ndc.x)
@@ -296,9 +299,17 @@ function place(st: Stage, cam: PerspectiveCamera, target: Vector3, dir: Vector3,
   // la principal llega desde arriba, adelante y a la izquierda de la cámara; el contraluz desde atrás y arriba
   const right = new Vector3().crossVectors(dir, new Vector3(0, 1, 0)).normalize()
   const flat = new Vector3(dir.x, 0, dir.z).normalize()
-  st.key.position.copy(st.center).addScaledVector(flat, 1.6).addScaledVector(right, 1.3).add(new Vector3(0, 6, 0))
+  st.key.position
+    .copy(st.center)
+    .addScaledVector(flat, 1.6)
+    .addScaledVector(right, 1.3)
+    .add(new Vector3(0, 6, 0))
   st.key.target.position.copy(st.center)
-  st.rim.position.copy(st.center).addScaledVector(flat, -3).addScaledVector(right, -1.2).add(new Vector3(0, 2.6, 0))
+  st.rim.position
+    .copy(st.center)
+    .addScaledVector(flat, -3)
+    .addScaledVector(right, -1.2)
+    .add(new Vector3(0, 2.6, 0))
   st.rim.target.position.copy(st.center)
 }
 

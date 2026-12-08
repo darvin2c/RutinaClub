@@ -8,29 +8,13 @@ import { execFileSync } from "node:child_process"
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs"
 import { tmpdir } from "node:os"
 import { dirname, resolve } from "node:path"
-import { pathToFileURL } from "node:url"
 import { contactSheet, type SheetRow } from "./contact-sheet.ts"
 import { DEFAULT_BRAND } from "./export/constants.ts"
 import { demoMuscles, SOURCES } from "./mapping.ts"
-import { ensureTenset, outDir, reviewDir, seedDir, tensetDir } from "./tenset.ts"
+import { imp, openSession } from "./session.ts"
+import { outDir, reviewDir, seedDir } from "./tenset.ts"
 
 type Exercise = { key: string; name: string; primaryMuscle: string; secondaryMuscles: string[] }
-
-/** Importa un paquete instalado en el checkout de tenset (vite, playwright, gltf-transform, meshoptimizer). */
-async function imp<T>(name: string, sub = "."): Promise<T> {
-  const dir = resolve(tensetDir, "node_modules", name)
-  const pkg = JSON.parse(readFileSync(resolve(dir, "package.json"), "utf8"))
-  const pick = (e: unknown): string | undefined => {
-    if (typeof e === "string") return e
-    if (e && typeof e === "object") {
-      const o = e as Record<string, unknown>
-      return pick(o.import) ?? pick(o.node) ?? pick(o.default) ?? pick(o.require)
-    }
-    return undefined
-  }
-  const entry = pick(pkg.exports?.[sub] ?? (sub === "." ? pkg.exports : undefined)) ?? pkg.module ?? pkg.main
-  return import(pathToFileURL(resolve(dir, entry)).href) as Promise<T>
-}
 
 const args = process.argv.slice(2)
 const only = args.includes("--only") ? new Set((args[args.indexOf("--only") + 1] ?? "").split(",")) : null
@@ -51,7 +35,24 @@ function encodeVideo(frames: string[], out: string) {
     mkdirSync(dirname(out), { recursive: true })
     execFileSync(
       "ffmpeg",
-      ["-y", "-loglevel", "error", "-framerate", "30", "-i", resolve(tmp, "%04d.jpg"), "-c:v", "libx264", "-pix_fmt", "yuv420p", "-crf", "22", "-movflags", "+faststart", out],
+      [
+        "-y",
+        "-loglevel",
+        "error",
+        "-framerate",
+        "30",
+        "-i",
+        resolve(tmp, "%04d.jpg"),
+        "-c:v",
+        "libx264",
+        "-pix_fmt",
+        "yuv420p",
+        "-crf",
+        "22",
+        "-movflags",
+        "+faststart",
+        out,
+      ],
       { stdio: "inherit" },
     )
   } finally {
@@ -63,30 +64,8 @@ const exercises: Exercise[] = JSON.parse(readFileSync(resolve(seedDir, "data/exe
 const todo = exercises.filter((e) => !only || only.has(e.key))
 for (const e of todo) if (!SOURCES[e.key]) throw new Error(`sin fuente de animación: ${e.key}`)
 
-ensureTenset()
 mkdirSync(outDir, { recursive: true })
-
-const vite = await imp<typeof import("vite")>("vite")
-const server = await vite.createServer({
-  root: tensetDir,
-  configFile: resolve(tensetDir, "vite.config.ts"),
-  server: { port: 5310, strictPort: false },
-  logLevel: "warn",
-})
-await server.listen()
-const url = server.resolvedUrls?.local[0] ?? "http://localhost:5310/"
-
-const { chromium } = await imp<typeof import("playwright")>("@playwright/test")
-const browser = await chromium.launch({
-  channel: "chrome",
-  args: ["--enable-unsafe-swiftshader", "--use-angle=swiftshader"],
-})
-const page = await browser.newPage({ viewport: { width: 640, height: 640 } })
-page.on("console", (m) => {
-  if (m.type() === "error") console.error("  [página]", m.text())
-})
-await page.goto(`${url}easygym/index.html`)
-await page.waitForFunction(() => window.__ready === true, null, { timeout: 120_000 })
+const { browser, page, close } = await openSession()
 
 const gt = await imp<typeof import("@gltf-transform/core")>("@gltf-transform/core")
 const { ALL_EXTENSIONS } = await imp<typeof import("@gltf-transform/extensions")>("@gltf-transform/extensions")
@@ -198,8 +177,7 @@ if (sheet.length) {
   await sp.close()
   console.log(`hoja de contacto: ${resolve(reviewDir, `${name}.png`)}`)
 }
-await browser.close()
-await server.close()
+await close()
 if (failures.length) {
   console.error(`\n${failures.length} fallaron:\n${failures.join("\n")}`)
   process.exit(1)

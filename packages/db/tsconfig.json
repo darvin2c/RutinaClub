@@ -2,5 +2,5 @@
   "extends": "../../tsconfig.base.json",
   "compilerOptions": { "types": ["node"] },
   "include": ["src", "seed", "test", "drizzle.config.ts"],
-  "exclude": ["seed/scripts"]
+  "exclude": ["seed/scripts", "seed/3d"]
 }
