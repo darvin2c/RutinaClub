@@ -1,0 +1,14 @@
+{
+  "key": "avena-con-leche",
+  "name": "Avena con leche",
+  "group": "bebidas",
+  "isDish": false,
+  "note": "Se cocina con agua; el peso final de la bebida es 260 g.",
+  "portion": { "label": "1 taza", "grams": 260 },
+  "cookedWeightG": 260,
+  "ingredients": [
+    { "food": "avena-hojuela-cruda", "grams": 30 },
+    { "food": "leche-evaporada-entera", "grams": 60 },
+    { "food": "azucar-granulada-o-refinada", "grams": 10 }
+  ]
+}

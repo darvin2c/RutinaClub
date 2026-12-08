@@ -1,0 +1,13 @@
+{
+  "key": "tortilla-de-verduras",
+  "name": "Tortilla de verduras",
+  "group": "huevos",
+  "portion": { "label": "1 porción", "grams": 170 },
+  "ingredients": [
+    { "food": "huevo-de-gallina-entero-crudo", "grams": 100 },
+    { "food": "zanahoria", "grams": 20 },
+    { "food": "cebolla-de-cabeza", "grams": 20 },
+    { "food": "tomate", "grams": 20 },
+    { "food": "aceite-vegetal-de-soya", "grams": 8 }
+  ]
+}

@@ -1,0 +1,15 @@
+{
+  "key": "picarones",
+  "name": "Picarones con miel",
+  "group": "azucares",
+  "note": "Masa de zapallo, camote y harina frita; la miel es de chancaca.",
+  "portion": { "label": "1 porción (4 unidades)", "grams": 180 },
+  "cookedWeightG": 230,
+  "ingredients": [
+    { "food": "zapallo-macre", "grams": 60 },
+    { "food": "camote-amarillo-sin-cascara", "grams": 60 },
+    { "food": "trigo-harina-fortificada-con-hierro-de", "grams": 80 },
+    { "food": "aceite-vegetal-de-soya", "grams": 25 },
+    { "food": "chancaca", "grams": 40 }
+  ]
+}

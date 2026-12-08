@@ -1,0 +1,13 @@
+{
+  "key": "chicharron-de-cerdo-con-camote",
+  "name": "Chicharrón de cerdo con camote y sarsa",
+  "group": "carnes",
+  "portion": { "label": "1 plato", "grams": 360 },
+  "ingredients": [
+    { "food": "cerdo-pulpa-de-sin-piel-sancochada-sin-sal", "grams": 150 },
+    { "food": "aceite-vegetal-de-soya", "grams": 12 },
+    { "food": "camote-amarillo-sin-cascara", "grams": 150 },
+    { "food": "cebolla-de-cabeza", "grams": 40 },
+    { "food": "limon-jugo-de", "grams": 8 }
+  ]
+}

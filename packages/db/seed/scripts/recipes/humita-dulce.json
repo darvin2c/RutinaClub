@@ -1,0 +1,13 @@
+{
+  "key": "humita-dulce",
+  "name": "Humita dulce",
+  "group": "cereales",
+  "portion": { "label": "1 unidad", "grams": 150 },
+  "cookedWeightG": 150,
+  "ingredients": [
+    { "food": "maiz-grano-fresco-choclo", "grams": 120 },
+    { "food": "mantequilla", "grams": 10 },
+    { "food": "azucar-granulada-o-refinada", "grams": 12 },
+    { "food": "queso-fresco-de-vaca", "grams": 15 }
+  ]
+}
