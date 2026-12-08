@@ -30,8 +30,24 @@ Grabado en el emulador (Pixel, 1080×2340, Android 15) con la app en modo **prof
 
 `flutter analyze` limpio; `flutter test`: 262 pruebas verdes (se agregaron: atrás en el descanso, refresco del plan al terminar, etiqueta de récord nuevo).
 
+## Correcciones tras la primera revisión del dueño (8 fallos)
+
+Video `03-correcciones.mp4` (62 s, mismo emulador, modo profile, API real con el seed demo) y cuadros en `capturas/correcciones/`. Solo muestra lo corregido:
+
+| # | Fallo | Corrección |
+| --- | --- | --- |
+| 1 | Una línea tachaba "Jalón al pecho" sin estar hecho | Era la barra de gestos del sistema dibujada sobre el contenido. La lista de la sesión se desvanece al llegar al borde inferior (`BottomFade`) y su relleno inferior usa el inset real del sistema (`viewPadding`; dentro de la sesión `padding` llegaba en 0): al final, "Terminar sesión" queda por encima de la barra. |
+| 2 | Transición Hero con textos fantasma superpuestos | Un fondo liso tapa Hoy al empezar, la malla vuela sola y el contenido de la sesión entra recién al aterrizar. El título de la sesión viaja con la malla y aparece mientras aterriza (antes quedaba un instante la malla sola y luego el título de golpe). La etiqueta de récord ya no aparece tarde empujando todo: tiene su lugar desde el inicio (hueso que brilla mientras llega, "Aún sin récord" si no hay). |
+| 3 | Dígitos del contador de descanso superpuestos | Reloj nuevo (`TickingNumber`): cada cifra en su ventana recortada y solo se mueve la que cambia, un paso (la cuenta regresiva cae desde arriba; con +15 s sube). Prueba en `test/fx_test.dart`. |
+| 4 | Pantalla de descanso pobre | Fondo degradado oscuro teñido con la marca sobre la sesión desenfocada, anillo que respira con halo, tarjeta "Sigue" con miniatura, nombre grande y la carga, y resumen de la sesión (series, volumen, minutos). |
+| 5 | Filas de series planas | La serie actual va destacada (borde de la marca, sombra, números grandes); las hechas se comprimen a una línea "12.5 kg × 10" con su ✓; las futuras van atenuadas. |
+| 6 | Aviso de récord tapado por el confeti | El aviso va por encima del confeti; el confeti cae sobre la sesión y el descanso, detrás del aviso. |
+| 7 | Splash nativo e ícono de Flutter | Ícono adaptativo con el degradado de easyGym y la pesa (y monocromo para íconos temáticos); splash nativo (Android 12+ y anteriores, claro y oscuro) con el mismo logo, en el mismo lugar y tamaño que la pantalla de arranque de la app, y sin el fundido del sistema: el paso no se nota. |
+| 8 | Contenido cortado bajo la barra flotante | Degradado inferior hacia el fondo detrás de la barra, opaco desde su mitad: lo que pasa por detrás se desvanece en vez de verse cortado. |
+
+`flutter analyze` limpio; `flutter test`: 263 pruebas verdes.
+
 ## Pendiente (siguientes pantallas, tras el visto bueno)
 
-- Ícono de la app y splash nativo de Android: aún son los de Flutter (se ven ~1 s antes del arranque con la marca; recortado del video). Va con "Entrar".
 - Entrar, organizaciones/invitación, Comer, Foto del plato, Progreso, check-in, Mensajes y Perfil con este mismo lenguaje; ficha "Cómo se hace" con el video 3D (nuevo contrato `demo3d`).
 - Perfil de rendimiento documentado (`rendimiento.md`) y video de recorrido completo en claro/oscuro con dos marcas, al final.
