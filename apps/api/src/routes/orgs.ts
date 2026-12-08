@@ -1,7 +1,7 @@
 import { clients, files, memberships, normalizeTimezone, orgs, todayInZone, user } from "@easygym/db"
 import { normalizeBrandColor } from "@easygym/shared"
 import type { MeResponse } from "@easygym/shared/api-types"
-import { and, eq } from "drizzle-orm"
+import { and, eq, ne } from "drizzle-orm"
 import { Hono } from "hono"
 import { uuidv7 } from "uuidv7"
 import { z } from "zod"
@@ -12,6 +12,7 @@ import { type AppEnv, requireAuth, requireOrg, requireRole } from "../lib/contex
 import { body, invalid, notFound } from "../lib/http"
 import { orgOut, personOut } from "../lib/serialize"
 import { readImageFile } from "../lib/upload"
+import { orgDeletedMail } from "../mail/templates"
 
 export function orgRoutes(deps: Deps) {
   const r = new Hono<AppEnv>()
@@ -28,7 +29,7 @@ export function orgRoutes(deps: Deps) {
       .where(eq(memberships.userId, u.id))
       .orderBy(memberships.createdAt)
     const out: MeResponse = {
-      user: personOut(u),
+      user: { ...personOut(u), emailVerified: u.emailVerified },
       memberships: rows.map((m) => ({
         org: orgOut(m.org, deps.config),
         role: m.role,
@@ -140,6 +141,59 @@ export function orgRoutes(deps: Deps) {
     const [row] = await deps.db.update(orgs).set({ logoKey: null }).where(eq(orgs.id, ctx.org.id)).returning()
     if (old) await removeFile(deps, old)
     return c.json(orgOut(row ?? ctx.org, deps.config))
+  })
+
+  // Pasar la organización a otra persona del equipo: ella queda como dueña y quien la pasa, como administrador.
+  r.post("/orgs/current/transfer", auth, org, async (c) => {
+    const ctx = c.get("ctx")
+    requireRole(ctx, ["owner"], "Solo el dueño puede pasar la organización a otra persona.")
+    const input = await body(c, z.object({ userId: z.string().min(1, "Elige a la persona.") }))
+    if (input.userId === ctx.user.id) throw invalid("Elige a otra persona del equipo.")
+    const [target] = await deps.db
+      .select()
+      .from(memberships)
+      .where(and(eq(memberships.orgId, ctx.org.id), eq(memberships.userId, input.userId)))
+    if (!target || target.role === "client")
+      throw notFound("No encontramos a esa persona en el equipo. Solo se pasa a alguien del equipo, no a un cliente.")
+    await deps.db.transaction(async (tx) => {
+      await tx
+        .update(memberships)
+        .set({ role: "owner" })
+        .where(and(eq(memberships.orgId, ctx.org.id), eq(memberships.userId, input.userId)))
+      await tx
+        .update(memberships)
+        .set({ role: "admin" })
+        .where(and(eq(memberships.orgId, ctx.org.id), eq(memberships.userId, ctx.user.id)))
+    })
+    return c.json({ ok: true })
+  })
+
+  // Eliminar la organización con todos sus datos. Pide escribir el nombre exacto.
+  r.delete("/orgs/current", auth, org, async (c) => {
+    const ctx = c.get("ctx")
+    requireRole(ctx, ["owner"], "Solo el dueño puede eliminar la organización.")
+    const input = await body(c, z.object({ confirmName: z.string().max(200) }))
+    if (input.confirmName.trim() !== ctx.org.name)
+      throw invalid("Escribe el nombre exacto de la organización para confirmar.", [
+        { path: "confirmName", message: "No coincide" },
+      ])
+    const people = await deps.db
+      .select({ email: user.email, name: user.name, deletedAt: user.deletedAt })
+      .from(memberships)
+      .innerJoin(user, eq(user.id, memberships.userId))
+      .where(and(eq(memberships.orgId, ctx.org.id), ne(memberships.userId, ctx.user.id)))
+    const keys = (await deps.db.select({ key: files.key }).from(files).where(eq(files.orgId, ctx.org.id))).map(
+      (f) => f.key,
+    )
+    // Todo lo de la organización cuelga de `orgs` con borrado en cascada.
+    await deps.db.delete(orgs).where(eq(orgs.id, ctx.org.id))
+    for (const key of keys) await deps.storage.delete(key).catch(() => {})
+    for (const p of people.filter((x) => !x.deletedAt))
+      await deps.mailer
+        .send(orgDeletedMail({ to: p.email, name: p.name, orgName: ctx.org.name, link: deps.config.webOrigin }))
+        .catch((err: Error) => deps.log(`No se pudo avisar a ${p.email}: ${err.message}`))
+    deps.log(`Organización eliminada: ${ctx.org.id} (${people.length} personas avisadas)`)
+    return c.body(null, 204)
   })
 
   // Logo público (para la pantalla de invitación, correos y la app antes de entrar).

@@ -1,13 +1,46 @@
 import { exercises, routineDays, routineExercises, type routines, user } from "@easygym/db"
-import type { Exercise, Routine, RoutineInput } from "@easygym/shared/api-types"
+import { demo3dPath } from "@easygym/db/seed"
+import type { Demo3d, Exercise, Routine, RoutineInput } from "@easygym/shared/api-types"
 import { and, asc, eq, inArray, isNull, notInArray, or } from "drizzle-orm"
+import type { Config } from "../config"
 import type { Deps } from "../deps"
 import { invalid } from "../lib/http"
 
 type ExerciseRow = typeof exercises.$inferSelect
 type RoutineRow = typeof routines.$inferSelect
 
-export function exerciseOut(e: ExerciseRow): Exercise {
+/** ¿Existe el archivo? Se recuerda por proceso (los videos se publican con la semilla). */
+const demoFiles = new Map<string, boolean>()
+function hasDemoFile(key: string, file: string) {
+  const id = `${key}/${file}`
+  let ok = demoFiles.get(id)
+  if (ok === undefined) {
+    ok = demo3dPath(key, file) !== null
+    demoFiles.set(id, ok)
+  }
+  return ok
+}
+
+export const demo3dUrl = (config: Config, key: string, file: string) =>
+  `${config.publicUrl}/api/public/exercise-3d/${encodeURIComponent(key)}/${encodeURIComponent(file)}`
+
+/** Solo los ángulos con video y póster; sin ninguno, no hay demostración. */
+function demo3dOut(e: ExerciseRow, config: Config): Demo3d | null {
+  if (e.orgId !== null || !e.key || !e.demo3d?.angles?.length) return null
+  const key = e.key
+  const url = (file: string) => (hasDemoFile(key, file) ? demo3dUrl(config, key, file) : null)
+  const angles = e.demo3d.angles.flatMap((name) => {
+    const videoUrl = url(`${name}.mp4`)
+    const posterUrl = url(`poster-${name}.png`)
+    if (!videoUrl || !posterUrl) return []
+    return [
+      { name, videoUrl, verticalVideoUrl: url(`${name}-vertical.mp4`), maskUrl: url(`mask-${name}.mp4`), posterUrl },
+    ]
+  })
+  return angles.length ? { durationS: e.demo3d.durationS, muscles: e.demo3d.muscles, angles } : null
+}
+
+export function exerciseOut(e: ExerciseRow, config: Config): Exercise {
   return {
     id: e.id,
     orgId: e.orgId,
@@ -19,6 +52,7 @@ export function exerciseOut(e: ExerciseRow): Exercise {
     instructions: e.instructions ?? [],
     tips: e.tips ?? [],
     mediaUrl: e.mediaUrl,
+    demo3d: demo3dOut(e, config),
     source: e.source,
     license: e.license,
   }
@@ -65,7 +99,7 @@ export async function routinesOut(deps: Deps, rows: RoutineRow[]): Promise<Routi
           .map((i) => ({
             id: i.item.id,
             order: i.item.order,
-            exercise: exerciseOut(i.exercise),
+            exercise: exerciseOut(i.exercise, deps.config),
             sets: i.item.sets,
             repsMin: i.item.repsMin,
             repsMax: i.item.repsMax,

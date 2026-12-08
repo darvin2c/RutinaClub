@@ -23,8 +23,11 @@ export class LunaWriter implements Writer {
       kcalHoy: Math.round(input.totals.kcal),
       metaKcalHoy: input.targets ? Math.round(input.targets.kcal) : null,
       kcalQueQuedan: input.targets ? Math.round(input.targets.kcal - input.totals.kcal) : null,
-      proteinaHoyG: Math.round(input.totals.proteinG),
-      metaProteinaG: input.targets ? Math.round(input.targets.proteinG) : null,
+      // Solo si falta bastante (más de 20 g); si no, Luna no habla de proteína.
+      proteinaQueFaltaG:
+        input.targets && input.targets.proteinG - input.totals.proteinG > 20
+          ? Math.round(input.targets.proteinG - input.totals.proteinG)
+          : null,
     }
     try {
       const response = await this.client.responses.create({
@@ -34,7 +37,8 @@ export class LunaWriter implements Writer {
           "Eres el asistente de un gym en Perú. Escribe UN mensaje breve al cliente que acaba de registrar una comida: " +
           "máximo 2 oraciones y 35 palabras, en español de Perú, cálido y llano, tuteando y en primera persona del plural (registramos). " +
           "Primera oración: qué se registró y sus kcal. Segunda: cómo va su día frente a su meta de kcal (cuántas le quedan o cuánto se pasó) " +
-          "y, solo si ayuda, un consejo corto sobre la proteína. Usa SOLO los números del JSON, tal cual, sin decimales; " +
+          "Si proteinaQueFaltaG no es null, añade en esa misma oración que hoy le faltan esos gramos de proteína; si es null, no menciones la proteína. " +
+          "Usa SOLO los números del JSON, tal cual, sin decimales; " +
           "no menciones carbohidratos ni grasas. Si metaKcalHoy es null, solo di cuántas kcal lleva hoy. Sin emojis, sin listas.",
         input: JSON.stringify(facts),
       })

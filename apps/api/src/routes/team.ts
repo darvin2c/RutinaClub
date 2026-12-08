@@ -8,6 +8,8 @@ import { isClientActive } from "../lib/access"
 import { type AppEnv, isManager, type OrgCtx, requireAuth, requireOrg, requireRole } from "../lib/context"
 import { body, conflict, forbidden, notFound } from "../lib/http"
 import { brandOf, iso, orgOut, personOut } from "../lib/serialize"
+import { orgMailBrand } from "../mail/brand"
+import { invitationMail } from "../mail/templates"
 import { markActiveMonth } from "../services/active-clients"
 
 const INVITE_DAYS = 7
@@ -124,11 +126,17 @@ export function teamRoutes(deps: Deps) {
       return row as InvitationRow
     })
     const link = `${deps.config.webOrigin}/invitacion/${invitation.id}`
-    await deps.mailer.send({
-      to: input.email,
-      subject: `${ctx.user.name} te invita a ${ctx.org.name} en easyGym`,
-      text: `Hola:\n\n${ctx.user.name} te invita a unirte a ${ctx.org.name} como ${ROLE_NAMES[input.role]}.\n\nAcepta aquí (vence en ${INVITE_DAYS} días):\n${link}\n`,
-    })
+    await deps.mailer.send(
+      invitationMail({
+        to: input.email,
+        brand: orgMailBrand(ctx.org, deps.config),
+        inviterName: ctx.user.name,
+        orgName: ctx.org.name,
+        roleName: ROLE_NAMES[input.role],
+        link,
+        days: INVITE_DAYS,
+      }),
+    )
     const [out] = await invitationOut(deps, ctx, [invitation])
     return c.json({ invitation: out, link: deps.config.production ? null : link }, 201)
   })
@@ -240,9 +248,24 @@ export function teamRoutes(deps: Deps) {
   r.patch("/team/:userId", auth, org, async (c) => {
     const ctx = c.get("ctx")
     requireRole(ctx, ["owner", "admin"], "Solo el dueño o un administrador cambia roles.")
-    const input = await body(c, z.object({ role: z.enum(["admin", "trainer", "nutritionist"]) }))
+    const input = await body(c, z.object({ role: z.enum(["owner", "admin", "trainer", "nutritionist"]) }))
     const target = await staffMember(deps, ctx, c.req.param("userId"))
     if (target.role === "owner") throw forbidden("No se puede cambiar el rol del dueño.")
+    if (input.role === "owner") {
+      // Pasar la organización: solo el dueño; quien la pasa queda como administrador.
+      if (ctx.role !== "owner") throw forbidden("Solo el dueño puede pasar la organización a otra persona.")
+      await deps.db.transaction(async (tx) => {
+        await tx
+          .update(memberships)
+          .set({ role: "owner" })
+          .where(and(eq(memberships.orgId, ctx.org.id), eq(memberships.userId, target.userId)))
+        await tx
+          .update(memberships)
+          .set({ role: "admin" })
+          .where(and(eq(memberships.orgId, ctx.org.id), eq(memberships.userId, ctx.user.id)))
+      })
+      return c.json({ ok: true })
+    }
     await deps.db.transaction(async (tx) => {
       await tx
         .update(memberships)

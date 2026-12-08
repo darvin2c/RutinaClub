@@ -10,6 +10,10 @@ import { createAuth } from "../src/auth"
 import type { Config } from "../src/config"
 import type { Deps } from "../src/deps"
 import { LogMailer } from "../src/mailer"
+import { LogPusher } from "../src/push"
+import { Realtime } from "../src/realtime"
+import { createAuthLimits } from "../src/routes/auth"
+import { Notifier } from "../src/services/notify"
 import { MemoryStorage } from "../src/storage"
 
 export type TestEnv = Awaited<ReturnType<typeof createTestEnv>>
@@ -47,7 +51,7 @@ async function testDb(): Promise<{ handle: DbHandle; close: () => Promise<void> 
   }
 }
 
-export async function createTestEnv(options: { production?: boolean } = {}) {
+export async function createTestEnv(options: { production?: boolean; ipFactor?: number } = {}) {
   const { handle, close } = await testDb()
   openEnvs.push({ close })
   await handle.migrate()
@@ -59,19 +63,30 @@ export async function createTestEnv(options: { production?: boolean } = {}) {
     production: options.production ?? false,
     authSecret: "secreto-de-pruebas-con-mas-de-32-caracteres",
     maxUploadBytes: 10 * 1024 * 1024,
+    maxJsonBytes: 1024 * 1024,
+    trustProxy: false,
+    sseHeartbeatMs: 50,
   }
   const logs: string[] = []
   const mailer = new LogMailer((m) => logs.push(m))
   const storage = new MemoryStorage()
+  const log = (m: string) => logs.push(m)
+  const pusher = new LogPusher(log)
+  const realtime = new Realtime()
   const deps: Deps = {
     db: handle.db,
-    auth: createAuth(handle.db, config),
+    auth: createAuth(handle.db, config, mailer, { storage, log }),
     config,
     storage,
     mailer,
     classifier: new SimulatedClassifier(),
     writer: new SimulatedWriter(),
-    log: (m) => logs.push(m),
+    pusher,
+    realtime,
+    notifier: new Notifier({ db: handle.db, pusher, realtime, log }),
+    // Todas las pruebas salen de la misma IP: los topes por IP se amplían (los de correo no).
+    authLimits: createAuthLimits({ ipFactor: options.ipFactor ?? 1000 }),
+    log,
   }
   const app = createApp(deps)
 
@@ -138,7 +153,22 @@ export async function createTestEnv(options: { production?: boolean } = {}) {
     await handle.db.update(orgs).set(patch).where(eq(orgs.id, orgId))
   }
 
-  return { handle, deps, app, request, signUp, createOrg, join, setOrg, logs, mailer, storage, db: handle.db }
+  return {
+    handle,
+    deps,
+    app,
+    request,
+    signUp,
+    createOrg,
+    join,
+    setOrg,
+    logs,
+    mailer,
+    storage,
+    pusher,
+    realtime,
+    db: handle.db,
+  }
 }
 
 /** Una foto de prueba (PNG con un "plato"). */
@@ -155,4 +185,98 @@ export function imageForm(field: string, data: Uint8Array, extra: Record<string,
   form.append(field, new Blob([data as Uint8Array<ArrayBuffer>], { type }), "foto.png")
   for (const [k, v] of Object.entries(extra)) form.append(k, v)
   return form
+}
+
+export type SseEvent = { event: string; data: string; id: string | null }
+
+/** Abre un stream SSE de la app y permite esperar eventos. */
+export async function openStream(
+  app: { request: (url: string, init?: RequestInit) => Response | Promise<Response> },
+  path: string,
+  opts: { token?: string; org?: string; headers?: Record<string, string> } = {},
+) {
+  const headers: Record<string, string> = { accept: "text/event-stream", ...opts.headers }
+  if (opts.token) headers.authorization = `Bearer ${opts.token}`
+  if (opts.org) headers["x-org-id"] = opts.org
+  const ctrl = new AbortController()
+  const res = await app.request(`http://api.test${path}`, { headers, signal: ctrl.signal })
+  const reader = res.body?.getReader()
+  const decoder = new TextDecoder()
+  let buffer = ""
+  const queue: SseEvent[] = []
+  let ended = false
+
+  const parse = () => {
+    let i = buffer.indexOf("\n\n")
+    while (i >= 0) {
+      const block = buffer.slice(0, i)
+      buffer = buffer.slice(i + 2)
+      const ev: SseEvent = { event: "message", data: "", id: null }
+      let has = false
+      for (const line of block.split("\n")) {
+        if (!line || line.startsWith(":")) continue
+        const [field, ...rest] = line.split(":")
+        const value = rest.join(":").replace(/^ /, "")
+        if (field === "event") ev.event = value
+        else if (field === "data") ev.data += (ev.data ? "\n" : "") + value
+        else if (field === "id") ev.id = value
+        else continue
+        has = true
+      }
+      if (has) queue.push(ev)
+      i = buffer.indexOf("\n\n")
+    }
+  }
+
+  /** Espera el próximo evento que cumpla `pred` (los demás se descartan). */
+  async function next(pred: (e: SseEvent) => boolean = () => true, timeoutMs = 4000): Promise<SseEvent> {
+    const deadline = Date.now() + timeoutMs
+    for (;;) {
+      const idx = queue.findIndex(pred)
+      if (idx >= 0) return queue.splice(idx, 1)[0] as SseEvent
+      queue.length = 0
+      if (ended || !reader) throw new Error("El stream terminó sin el evento esperado.")
+      const left = deadline - Date.now()
+      if (left <= 0) throw new Error("No llegó el evento esperado a tiempo.")
+      const chunk = await Promise.race([
+        reader.read(),
+        new Promise<"timeout">((r) => setTimeout(() => r("timeout"), left)),
+      ])
+      if (chunk === "timeout") throw new Error("No llegó el evento esperado a tiempo.")
+      if (chunk.done) ended = true
+      else buffer += decoder.decode(chunk.value, { stream: true })
+      parse()
+    }
+  }
+
+  /** Espera a que el servidor cierre el stream. */
+  async function closedByServer(timeoutMs = 4000) {
+    const deadline = Date.now() + timeoutMs
+    while (!ended && reader) {
+      const left = deadline - Date.now()
+      if (left <= 0) return false
+      const chunk = await Promise.race([
+        reader.read(),
+        new Promise<"timeout">((r) => setTimeout(() => r("timeout"), left)),
+      ])
+      if (chunk === "timeout") return false
+      if (chunk.done) ended = true
+      else {
+        buffer += decoder.decode(chunk.value, { stream: true })
+        parse()
+      }
+    }
+    return true
+  }
+
+  return {
+    res,
+    next,
+    closedByServer,
+    queue,
+    close: () => {
+      ctrl.abort()
+      reader?.cancel().catch(() => {})
+    },
+  }
 }

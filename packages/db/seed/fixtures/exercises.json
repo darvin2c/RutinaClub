@@ -17,9 +17,9 @@
     "source": "easyGym",
     "license": "propio",
     "demo3d": {
-      "file": "sentadilla-con-barra.glb",
       "durationS": 3.2,
-      "muscles": ["cuadriceps", "gluteos", "isquiotibiales"]
+      "muscles": ["cuadriceps", "gluteos", "isquiotibiales"],
+      "angles": ["front", "side"]
     }
   },
   {

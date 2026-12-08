@@ -211,6 +211,11 @@ export const files = pgTable("files", {
 
 // ── Ejercicios y rutinas ──────────────────────────────────────────────────
 
+/** Ángulos de cámara de las demostraciones 3D. */
+export type Demo3dAngle = "front" | "side"
+/** Lo que guarda la semilla: los videos se buscan por la clave del ejercicio y el ángulo. */
+export type Demo3dSeed = { durationS: number; muscles: string[]; angles: Demo3dAngle[] }
+
 export const exercises = pgTable(
   "exercises",
   {
@@ -225,8 +230,8 @@ export const exercises = pgTable(
     instructions: jsonb("instructions").$type<string[]>().notNull().default([]),
     tips: jsonb("tips").$type<string[]>().notNull().default([]),
     mediaUrl: text("media_url"),
-    /** Demostración 3D (archivo `.glb` en `seed/data/3d`), solo en la biblioteca global. */
-    demo3d: jsonb("demo3d").$type<{ file: string; durationS: number; muscles: string[] }>(),
+    /** Demostración 3D en video (archivos en `seed/data/3d/<key>/`), solo en la biblioteca global. */
+    demo3d: jsonb("demo3d").$type<Demo3dSeed>(),
     source: text("source").notNull().default("easyGym"),
     license: text("license").notNull().default("propio"),
     archivedAt: timestamp("archived_at", { withTimezone: true }),
@@ -556,11 +561,14 @@ export const devices = pgTable(
 )
 
 export type NotificationPrefsData = {
+  /** Push al teléfono; apagado: solo la bandeja. */
   push: boolean
   messages: boolean
-  checkinReviewed: boolean
-  planChanged: boolean
-  membershipExpiring: boolean
+  /** Check-in revisado (cliente) o nuevo check-in (equipo). */
+  checkins: boolean
+  /** Rutina o dieta asignada o cambiada. */
+  plan: boolean
+  membership: boolean
   workoutReminder: { enabled: boolean; time: string }
   mealReminder: { enabled: boolean; time: string }
   weeklyCheckin: { enabled: boolean; weekday: number; time: string }
