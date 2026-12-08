@@ -1,0 +1,356 @@
+// Tipos del contrato de la API (docs/API.md). Solo tipos: si cambia el contrato, cambia aquí en el mismo commit.
+
+// ── Comunes ─────────────────────────────────────────────────────────────────
+
+export type Role = "owner" | "admin" | "trainer" | "nutritionist" | "client"
+export type OrgKind = "gym" | "trainer"
+export type BrandTokensOut = {
+  primary: string
+  fill: string
+  fillForeground: string
+  fillHover: string
+  soft: string
+  softForeground: string
+}
+export type Brand = {
+  /** Hex elegido, "#2563eb" por defecto. */
+  color: string
+  appTheme: "light" | "dark"
+  logoUrl: string | null
+  /** Modo claro. */
+  palette: BrandTokensOut
+  paletteDark: BrandTokensOut
+}
+export type Org = {
+  id: string
+  name: string
+  kind: OrgKind
+  timezone: string
+  staffSeesAllClients: boolean
+  dailyPhotoLimit: number
+  brand: Brand
+}
+export type Person = { id: string; name: string; email: string; phone: string | null; image: string | null }
+export type ClientStatus = "active" | "inactive"
+export type ApiError = { error: { code: ErrorCode; message: string; details?: unknown } }
+export type ErrorCode = "invalid" | "unauthenticated" | "forbidden" | "not_found" | "conflict" | "limit_reached"
+export type PersonRef = { id: string; name: string }
+
+// ── Públicos ────────────────────────────────────────────────────────────────
+
+export type PublicInvitation = {
+  id: string
+  email: string
+  role: Role
+  status: "pending" | "accepted" | "expired" | "canceled"
+  expiresAt: string
+  org: { name: string; kind: OrgKind; brand: Brand }
+}
+
+// ── Yo y organizaciones ─────────────────────────────────────────────────────
+
+export type Membership = { org: Org; role: Role; clientStatus: ClientStatus | null }
+export type MeResponse = { user: Person; memberships: Membership[] }
+export type MePatch = { name?: string; phone?: string | null }
+export type OrgCreate = { name: string; kind: OrgKind }
+export type OrgPatch = {
+  name?: string
+  timezone?: string
+  staffSeesAllClients?: boolean
+  dailyPhotoLimit?: number
+  brandColor?: string
+  appTheme?: "light" | "dark"
+}
+
+// ── Invitaciones y equipo ───────────────────────────────────────────────────
+
+export type Invitation = {
+  id: string
+  email: string
+  role: Role
+  status: string
+  expiresAt: string
+  invitedBy: PersonRef
+}
+export type InvitationCreate = { email: string; role: Role }
+export type InvitationCreated = { invitation: Invitation; link: string | null }
+export type InvitationAccepted = { org: Org; role: Role }
+export type TeamMember = { person: Person; role: Role; clientsCount: number }
+export type TeamPatch = { role: Role }
+
+// ── Clientes ────────────────────────────────────────────────────────────────
+
+export type StaffRef = { id: string; name: string; phone: string | null }
+export type ClientRow = {
+  person: Person
+  status: ClientStatus
+  endsAt: string | null
+  membershipEndsAt: string | null
+  trainer: StaffRef | null
+  nutritionist: StaffRef | null
+  routine: PersonRef | null
+  diet: PersonRef | null
+  /** 0..100, últimos 7 días. */
+  compliance: { workout: number | null; diet: number | null }
+  lastWorkoutAt: string | null
+  lastFoodLogAt: string | null
+}
+export type ClientDetail = ClientRow & {
+  goal: string | null
+  heightCm: number | null
+  birthDate: string | null
+  sex: "f" | "m" | "x" | null
+  notes: string | null
+  latestCheckin: Checkin | null
+}
+export type ClientsQuery = { status?: "active" | "inactive" | "expiring" | "all"; q?: string; staffId?: string }
+export type ClientPatch = {
+  status?: ClientStatus
+  endsAt?: string | null
+  membershipEndsAt?: string | null
+  trainerId?: string | null
+  nutritionistId?: string | null
+  goal?: string | null
+  heightCm?: number | null
+  birthDate?: string | null
+  sex?: "f" | "m" | "x" | null
+  notes?: string | null
+}
+
+// ── Panel ───────────────────────────────────────────────────────────────────
+
+export type AttentionKind = "no_workout" | "no_food_log" | "membership_expiring" | "checkin_pending"
+export type Dashboard = {
+  activeClientsThisMonth: number
+  activeClientsPrevMonth: number
+  pendingCheckins: number
+  checkinsToday: number
+  workoutCompliance: number | null
+  dietCompliance: number | null
+  attention: { client: PersonRef; kind: AttentionKind; detail: string; staffName: string | null }[]
+  team: { trainers: number; nutritionists: number; pendingInvitations: number }
+}
+export type BillingUsage = { month: string; activeClients: number }[]
+
+// ── Ejercicios ──────────────────────────────────────────────────────────────
+
+export type Muscle =
+  | "pecho"
+  | "espalda"
+  | "hombros"
+  | "biceps"
+  | "triceps"
+  | "antebrazos"
+  | "abdomen"
+  | "gluteos"
+  | "cuadriceps"
+  | "isquiotibiales"
+  | "pantorrillas"
+  | "aductores"
+  | "cuerpo_completo"
+  | "cardio"
+export type Equipment =
+  | "barra"
+  | "mancuernas"
+  | "maquina"
+  | "polea"
+  | "peso_corporal"
+  | "kettlebell"
+  | "banda"
+  | "banco"
+  | "otro"
+export type ExerciseLevel = "principiante" | "intermedio" | "avanzado"
+export type Exercise = {
+  id: string
+  orgId: string | null
+  name: string
+  primaryMuscle: string
+  secondaryMuscles: string[]
+  equipment: string
+  level: ExerciseLevel
+  instructions: string[]
+  tips: string[]
+  mediaUrl: string | null
+  source: string
+  license: string
+}
+export type ExerciseInput = Omit<Exercise, "id" | "orgId" | "source" | "license"> & {
+  source?: string
+  license?: string
+}
+export type ExerciseHistory = {
+  record: { weightKg: number; reps: number; date: string } | null
+  sessions: { date: string; sets: { weightKg: number | null; reps: number | null }[] }[]
+}
+
+// ── Rutinas ─────────────────────────────────────────────────────────────────
+
+export type RoutineInput = {
+  name: string
+  description?: string
+  isTemplate: boolean
+  days: {
+    name: string
+    exercises: {
+      exerciseId: string
+      sets: number
+      repsMin: number
+      repsMax: number
+      restSeconds: number
+      targetWeightKg?: number | null
+      notes?: string | null
+    }[]
+  }[]
+}
+export type RoutineExercise = {
+  id: string
+  order: number
+  exercise: Exercise
+  sets: number
+  repsMin: number
+  repsMax: number
+  restSeconds: number
+  targetWeightKg: number | null
+  notes: string | null
+}
+export type RoutineDay = { id: string; name: string; order: number; exercises: RoutineExercise[] }
+export type Routine = {
+  id: string
+  name: string
+  description: string | null
+  isTemplate: boolean
+  clientId: string | null
+  startDate: string | null
+  createdBy: PersonRef
+  days: RoutineDay[]
+}
+export type AssignInput = { clientId: string; startDate: string }
+
+// ── Plan del cliente y entrenamientos ───────────────────────────────────────
+
+export type MyPlan = {
+  routine: Routine | null
+  diet: Diet | null
+  nextDayId: string | null
+  streakDays: number
+  week: { date: string; workedOut: boolean }[]
+}
+export type WorkoutSet = {
+  id: string
+  routineExerciseId: string
+  exerciseId: string
+  setNumber: number
+  weightKg: number | null
+  reps: number | null
+  done: boolean
+  previous: { weightKg: number | null; reps: number | null } | null
+}
+export type Workout = {
+  id: string
+  clientId: string
+  routineDayId: string
+  dayName: string
+  startedAt: string
+  finishedAt: string | null
+  sets: WorkoutSet[]
+}
+export type WorkoutSetsInput = {
+  sets: { routineExerciseId: string; setNumber: number; weightKg: number | null; reps: number | null; done: boolean }[]
+}
+
+// ── Alimentos y dietas ──────────────────────────────────────────────────────
+
+export type ExchangeGroup = { key: string; name: string }
+export type Food = {
+  id: string
+  orgId: string | null
+  name: string
+  group: string
+  isDish: boolean
+  per100g: { kcal: number; proteinG: number; carbsG: number; fatG: number; fiberG: number | null }
+  portions: { label: string; grams: number }[]
+  source: string
+}
+export type FoodInput = Omit<Food, "id" | "orgId" | "source"> & { source?: string }
+export type DietMealInput = { name: string; time: string; exchanges: Record<string, number>; exampleMenu?: string }
+export type DietInput = {
+  name: string
+  isTemplate: boolean
+  kcalTarget: number
+  proteinG: number
+  carbsG: number
+  fatG: number
+  notes?: string
+  meals: DietMealInput[]
+}
+export type Diet = Omit<DietInput, "meals"> & {
+  id: string
+  clientId: string | null
+  startDate: string | null
+  meals: (DietMealInput & { id: string; order: number })[]
+}
+
+// ── Registro de comidas y foto del plato ───────────────────────────────────
+
+export type Macros = { kcal: number; proteinG: number; carbsG: number; fatG: number }
+export type FoodLog = {
+  id: string
+  date: string
+  mealName: string
+  food: PersonRef
+  grams: number
+  macros: Macros
+  source: "manual" | "photo"
+  photoUrl: string | null
+  createdAt: string
+}
+export type FoodLogDay = { date: string; entries: FoodLog[]; totals: Macros; targets: Macros | null }
+export type FoodLogInput = { date: string; mealName: string; foodId: string; grams: number }
+export type Box = { top: number; left: number; bottom: number; right: number }
+export type PhotoAnalysis = {
+  id: string
+  provider: "jev" | "simulado"
+  imageUrl: string
+  hasFood: boolean
+  /** Ordenados, el primero es el sugerido. */
+  candidates: { foodId: string; name: string; confidence: number }[]
+  /** Caja 0..1 relativa a la imagen. */
+  components: { name: string; confidence: number; box: Box | null }[]
+  portion: { options: { label: string; factor: number; grams: number }[]; suggestedFactor: number; confidence: number }
+  remainingToday: number
+}
+export type PhotoConfirmInput = { foodId: string; portionFactor: number; mealName: string }
+export type PhotoConfirmed = { foodLog: FoodLog; totals: Macros; targets: Macros | null; message: string }
+
+// ── Seguimiento ─────────────────────────────────────────────────────────────
+
+export type Measurements = { waistCm?: number; hipCm?: number; chestCm?: number; armCm?: number; thighCm?: number }
+export type CheckinInput = {
+  date: string
+  weightKg?: number
+  bodyFatPct?: number
+  measurements?: Measurements
+  note?: string
+}
+export type Checkin = {
+  id: string
+  clientId: string
+  date: string
+  weightKg: number | null
+  bodyFatPct: number | null
+  measurements: Record<string, number>
+  photoUrls: string[]
+  note: string | null
+  review: { comment: string; by: PersonRef; at: string } | null
+}
+export type Progress = {
+  weight: { date: string; kg: number }[]
+  measurements: ({ date: string } & Record<string, number | string>)[]
+  records: { exercise: PersonRef; weightKg: number; reps: number; date: string }[]
+  photos: { date: string; url: string; checkinId: string }[]
+}
+
+// ── Mensajes ────────────────────────────────────────────────────────────────
+
+export type Message = { id: string; author: { id: string; name: string; role: Role }; body: string; createdAt: string }
+export type Thread = { client: PersonRef; lastMessage: Message | null; unread: number }

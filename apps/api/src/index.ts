@@ -1,0 +1,29 @@
+import { existsSync } from "node:fs"
+import { fileURLToPath } from "node:url"
+import { createDbFromEnv, loadRootEnv } from "@easygym/db"
+import { serve } from "@hono/node-server"
+import { createApp } from "./app"
+import { scheduleActiveClientsJob } from "./jobs/active-clients"
+import { depsFromEnv } from "./main"
+
+loadRootEnv()
+const handle = createDbFromEnv()
+// En el build (dist/) las migraciones viajan en dist/drizzle; en desarrollo se leen de @easygym/db.
+const bundled = fileURLToPath(new URL("./drizzle", import.meta.url))
+await handle.migrate(existsSync(bundled) ? bundled : undefined)
+const deps = depsFromEnv(handle)
+const app = createApp(deps)
+const stopJob = scheduleActiveClientsJob(deps)
+
+const server = serve({ fetch: app.fetch, port: deps.config.port }, (info) => {
+  console.log(`API de easyGym en http://localhost:${info.port} (base de datos: ${handle.driver})`)
+})
+
+const shutdown = async () => {
+  stopJob()
+  server.close()
+  await handle.close()
+  process.exit(0)
+}
+process.on("SIGINT", shutdown)
+process.on("SIGTERM", shutdown)

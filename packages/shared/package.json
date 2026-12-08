@@ -3,6 +3,16 @@
   "version": "0.0.0",
   "private": true,
   "type": "module",
-  "exports": { ".": "./src/index.ts", "./brand-color": "./src/brand-color.ts" },
-  "scripts": { "typecheck": "tsc --noEmit", "test": "vitest run" }
+  "exports": {
+    ".": "./src/index.ts",
+    "./brand-color": "./src/brand-color.ts",
+    "./api-types": "./src/api-types.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run --passWithNoTests"
+  },
+  "devDependencies": {
+    "vitest": "^5.1.2"
+  }
 }
