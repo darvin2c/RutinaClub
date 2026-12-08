@@ -2,12 +2,10 @@
 
 `data/` tiene los JSON que carga el seed de `@easygym/db`. Se generan con los scripts de `scripts/`, así que no los edites a mano.
 
-| Archivo | Contenido |
-|---|---|
-| `data/exercises.json` | 194 ejercicios (`Exercise` de `docs/API.md` sin `id`/`orgId`, más `key`). Textos propios: `source: "easyGym"`, `license: "propio"`. |
-| `data/foods.json` | 1 631 alimentos (`Food` sin `id`/`orgId`, más `key`): 1 111 del CSV del INS, 504 preparaciones del grupo S del INS (467 entradas y segundos con `isDish: true`, y 37 refrescos y postres como alimentos) y 16 por receta estándar (15 platos y la avena con leche). En total hay 482 platos. |
-| `data/exchange-groups.json` | `[{ key, name, kcal, proteinG, carbsG, fatG }]` por porción de intercambio. La referencia (SMAE) está en `scripts/build-exchange-groups.ts`. |
-| `data/dish-catalog.json` | 255 opciones para el clasificador de la foto: `{ key, name, isDish, group }`. `key` es la clave del alimento en `foods.json`. |
+- `data/exercises.json`: 194 ejercicios (`Exercise` de `docs/API.md` sin `id`/`orgId`, más `key`). Textos propios: `source: "easyGym"`, `license: "propio"`.
+- `data/foods.json`: 1 631 alimentos (`Food` sin `id`/`orgId`, más `key`): 1 111 del CSV del INS, 504 preparaciones del grupo S del INS (467 entradas y segundos con `isDish: true`, y 37 refrescos y postres como alimentos) y 16 por receta estándar (15 platos y la avena con leche). En total hay 482 platos.
+- `data/exchange-groups.json`: `[{ key, name, kcal, proteinG, carbsG, fatG }]` por porción de intercambio. La referencia (SMAE) está en `scripts/build-exchange-groups.ts`.
+- `data/dish-catalog.json`: 255 opciones para el clasificador de la foto: `{ key, name, isDish, group }`. `key` es la clave del alimento en `foods.json`.
 
 Fuente de los alimentos: INS/CENAN, Tablas Peruanas de Composición de Alimentos 2023.
 
