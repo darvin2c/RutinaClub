@@ -69,7 +69,7 @@ function ClientsPage() {
         title="Clientes"
         subtitle={
           clients.data
-            ? `${list.length}${clients.hasNextPage ? "+" : ""} ${list.length === 1 && !clients.hasNextPage ? "cliente" : "clientes"} en esta vista`
+            ? clientCount(clients.total ?? list.length, clients.total === undefined && !!clients.hasNextPage)
             : "Tus clientes"
         }
         actions={
@@ -237,4 +237,8 @@ function ClientsPage() {
       {canInvite ? <InviteDialog open={inviting} onOpenChange={setInviting} defaultRole="client" /> : null}
     </PageShell>
   )
+}
+
+function clientCount(n: number, more: boolean) {
+  return `${n}${more ? "+" : ""} ${n === 1 && !more ? "cliente" : "clientes"} en esta vista`
 }

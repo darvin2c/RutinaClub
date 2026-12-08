@@ -9,7 +9,7 @@ function ClientsHarness() {
   const clients = useClients("all", "")
   return (
     <div>
-      <p>{`${clients.items.length}${clients.hasNextPage ? "+" : ""} clientes`}</p>
+      <p>{`${clients.items.length} de ${clients.total} clientes`}</p>
       <LoadMore
         hasMore={!!clients.hasNextPage}
         loading={clients.isFetchingNextPage}
@@ -45,11 +45,11 @@ describe("listas largas", () => {
     }
     const total = db.members.filter((m) => m.orgId === org && m.role === "client").length
     const { user } = await renderWithOrg(<ClientsHarness />)
-    expect(await screen.findByText("100+ clientes")).toBeInTheDocument()
+    expect(await screen.findByText(`100 de ${total} clientes`)).toBeInTheDocument()
     await user.click(screen.getByRole("button", { name: "Mostrar más clientes" }))
-    expect(await screen.findByText("200+ clientes")).toBeInTheDocument()
+    expect(await screen.findByText(`200 de ${total} clientes`)).toBeInTheDocument()
     await user.click(screen.getByRole("button", { name: "Mostrar más clientes" }))
-    expect(await screen.findByText(`${total} clientes`)).toBeInTheDocument()
+    expect(await screen.findByText(`${total} de ${total} clientes`)).toBeInTheDocument()
     await waitFor(() => expect(screen.queryByRole("button", { name: "Mostrar más clientes" })).toBeNull())
   })
 })

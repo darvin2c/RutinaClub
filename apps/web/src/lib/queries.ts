@@ -493,7 +493,11 @@ function usePagedList<T>(key: readonly unknown[], path: string, query: Query, en
     placeholderData: keepPreviousData,
     enabled,
   })
-  return Object.assign(q, { items: q.data?.pages.flatMap((p) => p.items) ?? [] })
+  return Object.assign(q, {
+    items: q.data?.pages.flatMap((p) => p.items) ?? [],
+    /** El total que manda la API (`X-Total-Count`), si lo manda. */
+    total: q.data?.pages[0]?.total,
+  })
 }
 
 function optimistic<T, V>(

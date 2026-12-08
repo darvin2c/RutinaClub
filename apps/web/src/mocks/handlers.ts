@@ -54,10 +54,9 @@ export function createHandlers(db: Db, session: MockSession, base = "http://loca
     const limit = Number(url.searchParams.get("limit") ?? rows.length) || rows.length
     const start = Number(url.searchParams.get("cursor") ?? 0)
     const end = start + limit
-    return HttpResponse.json(
-      rows.slice(start, end),
-      end < rows.length ? { headers: { "X-Next-Cursor": String(end) } } : undefined,
-    )
+    const headers: Record<string, string> = { "X-Total-Count": String(rows.length) }
+    if (end < rows.length) headers["X-Next-Cursor"] = String(end)
+    return HttpResponse.json(rows.slice(start, end), { headers })
   }
   const manager = (m: MemberRow) => m.role === "owner" || m.role === "admin"
 

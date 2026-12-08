@@ -1,5 +1,6 @@
 import { ArrowDownIcon, ArrowUpIcon, PlusIcon, Trash2Icon } from "lucide-react"
 import { type FormEvent, useCallback, useId, useState } from "react"
+import { ExerciseDemoButton } from "@/components/exercise-demo"
 import { FormError } from "@/components/form"
 import { Panel } from "@/components/page"
 import { Button } from "@/components/ui/button"
@@ -90,6 +91,7 @@ function ExerciseRow({
           </span>
         </div>
         <div className="flex shrink-0 gap-0.5">
+          <ExerciseDemoButton demo={ex.exercise.demo3d} name={ex.exercise.name} />
           <Button
             type="button"
             variant="ghost"

@@ -5,6 +5,7 @@ import { useRef, useState } from "react"
 import { toast } from "sonner"
 import { z } from "zod"
 import { ConfirmButton } from "@/components/confirm-button"
+import { ExerciseDemo } from "@/components/exercise-demo"
 import { FieldShell, FormError, TextField } from "@/components/form"
 import { NativeSelect } from "@/components/native-select"
 import { EmptyState, ErrorState, LoadingRows, PageHeader, PageShell, Pill } from "@/components/page"
@@ -240,6 +241,7 @@ function ExerciseDetail({ exercise, onClose }: { exercise: Exercise | null; onCl
                 {label(LEVEL_LABEL, exercise.level)}
               </DialogDescription>
             </DialogHeader>
+            {exercise.demo3d ? <ExerciseDemo demo={exercise.demo3d} name={exercise.name} /> : null}
             {exercise.mediaUrl ? (
               <a
                 href={exercise.mediaUrl}
@@ -248,13 +250,9 @@ function ExerciseDetail({ exercise, onClose }: { exercise: Exercise | null; onCl
                 className="flex items-center gap-2 font-semibold text-primary text-sm"
               >
                 <VideoIcon className="size-4" aria-hidden />
-                Ver demostración
+                Ver video del ejercicio
               </a>
-            ) : (
-              <div className="flex h-28 items-center justify-center rounded-xl bg-muted text-muted-foreground text-sm">
-                Demostración próximamente
-              </div>
-            )}
+            ) : null}
             {exercise.secondaryMuscles.length > 0 ? (
               <p className="text-sm">
                 <span className="text-muted-foreground">También trabaja: </span>

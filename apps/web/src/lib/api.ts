@@ -44,11 +44,16 @@ export async function api<T>(path: string, options: Options = {}): Promise<T> {
 }
 
 /** Una página de una lista larga: la API manda `X-Next-Cursor` si hay más (se pide con `?cursor=`). */
-export type Page<T> = { items: T[]; nextCursor: string | null }
+export type Page<T> = { items: T[]; nextCursor: string | null; total?: number }
 
 export async function apiPage<T>(path: string, options: Options = {}): Promise<Page<T>> {
   const { data, headers } = await request<T[]>(path, options)
-  return { items: data ?? [], nextCursor: headers.get("X-Next-Cursor") || null }
+  const total = headers.get("X-Total-Count")
+  return {
+    items: data ?? [],
+    nextCursor: headers.get("X-Next-Cursor") || null,
+    ...(total !== null && total !== "" ? { total: Number(total) } : {}),
+  }
 }
 
 async function request<T>(

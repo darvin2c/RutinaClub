@@ -62,7 +62,7 @@ function AccountPage() {
       <PageHeader title="Mi cuenta" subtitle={me.user.email} />
       <div className="flex max-w-[560px] flex-col gap-3">
         <ProfilePanel user={me.user} />
-        <EmailPanel email={me.user.email} />
+        <EmailPanel email={me.user.email} verified={me.user.emailVerified} />
         <PasswordPanel />
         <SessionsPanel />
         <DeletePanel />
@@ -127,11 +127,9 @@ function ProfilePanel({ user }: { user: Person }) {
   )
 }
 
-function EmailPanel({ email }: { email: string }) {
-  const session = authClient.useSession()
+function EmailPanel({ email, verified }: { email: string; verified: boolean }) {
   const [state, setState] = useState<"idle" | "sending" | "sent">("idle")
   const [error, setError] = useState<string | null>(null)
-  const verified = session.data?.user.emailVerified
   async function resend() {
     if (state === "sending") return
     setError(null)
@@ -151,7 +149,7 @@ function EmailPanel({ email }: { email: string }) {
     <Panel title="Correo">
       <div className="flex flex-col gap-3">
         <p className="break-all font-semibold text-sm">{email}</p>
-        {session.isPending ? null : verified ? (
+        {verified ? (
           <p className="flex items-center gap-1.5 text-sm text-success">
             <CheckCircle2Icon className="size-4 shrink-0" aria-hidden />
             Verificado
