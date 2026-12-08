@@ -1,0 +1,28 @@
+import { createFileRoute, Outlet, redirect } from "@tanstack/react-router"
+import { AppSidebar } from "@/components/app-sidebar"
+import { SidebarInset, SidebarProvider } from "@/components/ui/sidebar"
+import { OrgProvider, meQueryOptions, staffMemberships, useMe } from "@/lib/session"
+
+export const Route = createFileRoute("/_app")({
+  beforeLoad: async ({ context, location }) => {
+    const me = await context.queryClient.ensureQueryData(meQueryOptions)
+    if (!me) throw redirect({ to: "/entrar", search: { redirect: location.href } })
+    if (staffMemberships(me).length === 0) throw redirect({ to: "/crear-organizacion" })
+  },
+  component: AppLayout,
+})
+
+function AppLayout() {
+  const me = useMe()
+  if (!me.data) return null
+  return (
+    <OrgProvider me={me.data}>
+      <SidebarProvider>
+        <AppSidebar />
+        <SidebarInset className="min-w-0 bg-canvas">
+          <Outlet />
+        </SidebarInset>
+      </SidebarProvider>
+    </OrgProvider>
+  )
+}

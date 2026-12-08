@@ -1,0 +1,164 @@
+import { createFileRoute, Link, useNavigate } from "@tanstack/react-router"
+import { SearchIcon, UserPlusIcon, UsersRoundIcon } from "lucide-react"
+import { useEffect, useState } from "react"
+import { z } from "zod"
+import { ClientStatePill } from "@/components/client-state"
+import { InviteDialog } from "@/components/invite-dialog"
+import { DataBar, EmptyState, ErrorState, Initials, LoadingRows, PageHeader, PageShell } from "@/components/page"
+import { Button } from "@/components/ui/button"
+import { Input } from "@/components/ui/input"
+import type { ClientFilter } from "@/lib/api-types"
+import { invitableRoles } from "@/lib/permissions"
+import { useClients } from "@/lib/queries"
+import { useDebounced } from "@/lib/use-debounced"
+import { useOrg } from "@/lib/session"
+import { cn } from "@/lib/utils"
+
+const FILTERS: { key: ClientFilter; label: string }[] = [
+  { key: "all", label: "Todos" },
+  { key: "active", label: "Activos" },
+  { key: "expiring", label: "Por vencer" },
+  { key: "inactive", label: "Inactivos" },
+]
+
+export const Route = createFileRoute("/_app/clientes/")({
+  validateSearch: z.object({
+    estado: z.enum(["all", "active", "expiring", "inactive"]).optional().catch(undefined),
+    q: z.string().optional().catch(undefined),
+  }),
+  component: ClientsPage,
+})
+
+function ClientsPage() {
+  const { role } = useOrg()
+  const search = Route.useSearch()
+  const navigate = useNavigate({ from: Route.fullPath })
+  const filter = search.estado ?? "all"
+  const [q, setQ] = useState(search.q ?? "")
+  const debounced = useDebounced(q.trim())
+  const clients = useClients(filter, debounced)
+  const [inviting, setInviting] = useState(false)
+  const canInvite = invitableRoles(role).includes("client")
+
+  useEffect(() => {
+    navigate({ search: (s) => ({ ...s, q: debounced || undefined }), replace: true })
+  }, [debounced, navigate])
+
+  const list = clients.data ?? []
+
+  return (
+    <PageShell>
+      <PageHeader
+        title="Clientes"
+        subtitle={
+          clients.data ? `${list.length} ${list.length === 1 ? "cliente" : "clientes"} en esta vista` : "Tus clientes"
+        }
+        actions={
+          canInvite ? (
+            <Button onClick={() => setInviting(true)}>
+              <UserPlusIcon />
+              <span className="max-sm:sr-only">Invitar cliente</span>
+            </Button>
+          ) : null
+        }
+      />
+      <div className="flex flex-wrap items-center gap-2">
+        <label className="relative flex flex-[1_1_260px]">
+          <SearchIcon className="absolute top-2.5 left-3 size-4 text-muted-foreground" aria-hidden />
+          <Input
+            aria-label="Buscar cliente"
+            placeholder="Buscar por nombre o correo"
+            value={q}
+            onChange={(e) => setQ(e.target.value)}
+            className="pl-9"
+          />
+        </label>
+        <div role="group" aria-label="Filtrar por estado" className="flex flex-wrap gap-1.5">
+          {FILTERS.map((f) => (
+            <button
+              key={f.key}
+              type="button"
+              aria-pressed={filter === f.key}
+              onClick={() => navigate({ search: (s) => ({ ...s, estado: f.key === "all" ? undefined : f.key }) })}
+              className={cn(
+                "h-8 rounded-full border px-3 font-semibold text-[13px] outline-none focus-visible:ring-3 focus-visible:ring-ring/50",
+                filter === f.key
+                  ? "border-primary-soft bg-primary-soft text-primary-soft-foreground"
+                  : "border-input bg-background hover:bg-muted",
+              )}
+            >
+              {f.label}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      {clients.isPending ? (
+        <LoadingRows rows={6} />
+      ) : clients.isError ? (
+        <ErrorState error={clients.error} onRetry={() => clients.refetch()} />
+      ) : list.length === 0 ? (
+        debounced || filter !== "all" ? (
+          <EmptyState icon={SearchIcon} title="Ningún cliente coincide con la búsqueda." />
+        ) : (
+          <EmptyState
+            icon={UsersRoundIcon}
+            title="Aún no tienes clientes"
+            description="Invita a tu primer cliente: le llega un enlace para usar la app."
+            action={
+              canInvite ? (
+                <Button onClick={() => setInviting(true)}>
+                  <UserPlusIcon />
+                  Invitar cliente
+                </Button>
+              ) : null
+            }
+          />
+        )
+      ) : (
+        <div className={cn("overflow-x-auto rounded-xl border bg-card", clients.isFetching && "opacity-70")}>
+          <table className="w-full min-w-[780px] border-collapse text-sm">
+            <thead>
+              <tr className="bg-muted text-left text-muted-foreground text-xs">
+                <th className="px-3 py-2.5 font-bold">Cliente</th>
+                <th className="px-3 py-2.5 font-bold">Entrenador</th>
+                <th className="px-3 py-2.5 font-bold">Rutina</th>
+                <th className="px-3 py-2.5 font-bold">Dieta</th>
+                <th className="w-[150px] px-3 py-2.5 font-bold">Cumplimiento</th>
+                <th className="px-3 py-2.5 font-bold">Estado</th>
+              </tr>
+            </thead>
+            <tbody>
+              {list.map((c) => (
+                <tr key={c.person.id} className="border-t hover:bg-muted/50">
+                  <td className="px-3 py-2.5">
+                    <span className="flex items-center gap-2.5">
+                      <Initials name={c.person.name} />
+                      <Link
+                        to="/clientes/$clientId"
+                        params={{ clientId: c.person.id }}
+                        className="font-bold hover:underline"
+                      >
+                        {c.person.name}
+                      </Link>
+                    </span>
+                  </td>
+                  <td className="px-3 py-2.5">{c.trainer?.name ?? <span className="text-muted-foreground">Sin asignar</span>}</td>
+                  <td className="px-3 py-2.5">{c.routine?.name ?? <span className="text-muted-foreground">Sin rutina</span>}</td>
+                  <td className="px-3 py-2.5">{c.diet?.name ?? <span className="text-muted-foreground">Sin dieta</span>}</td>
+                  <td className="px-3 py-2.5">
+                    <DataBar value={c.compliance.workout} label={`Cumplimiento de ${c.person.name}`} />
+                  </td>
+                  <td className="px-3 py-2.5">
+                    <ClientStatePill client={c} />
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+      {canInvite ? <InviteDialog open={inviting} onOpenChange={setInviting} defaultRole="client" /> : null}
+    </PageShell>
+  )
+}

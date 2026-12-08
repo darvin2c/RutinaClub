@@ -1,0 +1,187 @@
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
+import { createFileRoute, useNavigate } from "@tanstack/react-router"
+import { CheckCircle2Icon } from "lucide-react"
+import { useLayoutEffect, useState } from "react"
+import { AuthLayout } from "@/components/auth-layout"
+import { FormError } from "@/components/form"
+import { LoadingRows } from "@/components/page"
+import { Button } from "@/components/ui/button"
+import { api, errorMessage, fileUrl } from "@/lib/api"
+import type { Org, PublicInvitation, Role } from "@/lib/api-types"
+import { authClient } from "@/lib/auth-client"
+import { applyBrandColor } from "@/lib/brand"
+import { initials, ORG_KIND_LABEL, ROLE_LABEL } from "@/lib/format"
+import { meQueryKey, storeOrg, useMe } from "@/lib/session"
+import { cn } from "@/lib/utils"
+import { SignUpForm } from "./crear-cuenta"
+import { SignInForm } from "./entrar"
+
+export const Route = createFileRoute("/invitacion/$id")({ component: InvitationPage })
+
+const STATUS_TEXT: Record<Exclude<PublicInvitation["status"], "pending">, string> = {
+  accepted: "Esta invitación ya fue aceptada.",
+  expired: "Esta invitación venció. Pide una nueva a quien te invitó.",
+  canceled: "Esta invitación fue cancelada.",
+}
+
+function OrgBrand({ invitation }: { invitation: PublicInvitation }) {
+  const logo = fileUrl(invitation.org.brand.logoUrl)
+  return (
+    <div className="flex flex-col items-center gap-2 text-center">
+      {logo ? (
+        <img src={logo} alt={`Logo de ${invitation.org.name}`} className="size-16 rounded-2xl border bg-white object-contain" />
+      ) : (
+        <span className="flex size-16 items-center justify-center rounded-2xl bg-primary-fill font-extrabold text-primary-fill-foreground text-xl">
+          {initials(invitation.org.name)}
+        </span>
+      )}
+      <span className="font-extrabold text-lg tracking-tight">{invitation.org.name}</span>
+      <span className="text-muted-foreground text-xs">{ORG_KIND_LABEL[invitation.org.kind]}</span>
+    </div>
+  )
+}
+
+function InvitationPage() {
+  const { id } = Route.useParams()
+  const navigate = useNavigate()
+  const queryClient = useQueryClient()
+  const me = useMe()
+  const [mode, setMode] = useState<"signup" | "signin">("signup")
+  const [accepted, setAccepted] = useState<{ org: Org; role: Role } | null>(null)
+
+  const invitation = useQuery({
+    queryKey: ["public-invitation", id],
+    queryFn: () => api<PublicInvitation>(`/api/public/invitations/${id}`, { org: false }),
+  })
+
+  useLayoutEffect(() => {
+    applyBrandColor(invitation.data?.org.brand.color)
+  }, [invitation.data?.org.brand.color])
+
+  const accept = useMutation({
+    mutationFn: () => api<{ org: Org; role: Role }>(`/api/invitations/${id}/accept`, { method: "POST", org: false }),
+    onSuccess: async (res) => {
+      await queryClient.invalidateQueries({ queryKey: meQueryKey })
+      if (res.role === "client") {
+        setAccepted(res)
+        return
+      }
+      storeOrg(res.org.id)
+      navigate({ to: "/" })
+    },
+  })
+
+  async function afterAuth() {
+    await queryClient.invalidateQueries({ queryKey: meQueryKey })
+    accept.mutate()
+  }
+
+  if (invitation.isPending || me.isPending) {
+    return (
+      <AuthLayout title="Invitación">
+        <LoadingRows rows={3} />
+      </AuthLayout>
+    )
+  }
+  if (invitation.isError) {
+    return (
+      <AuthLayout title="Invitación">
+        <FormError message={errorMessage(invitation.error)} />
+      </AuthLayout>
+    )
+  }
+
+  const inv = invitation.data
+  const brand = <OrgBrand invitation={inv} />
+  const subtitle = (
+    <>
+      Te invitan como <strong className="text-foreground">{ROLE_LABEL[inv.role].toLowerCase()}</strong> con el correo{" "}
+      <strong className="text-foreground">{inv.email}</strong>.
+    </>
+  )
+
+  if (accepted) {
+    return (
+      <AuthLayout title="¡Listo!" brand={brand}>
+        <p className="flex items-start gap-2 text-sm">
+          <CheckCircle2Icon className="mt-0.5 size-4 shrink-0 text-success" aria-hidden />
+          Ya eres parte de {accepted.org.name}. Descarga la app de easyGym y entra con tu correo para ver tu rutina y tu
+          dieta.
+        </p>
+      </AuthLayout>
+    )
+  }
+
+  if (inv.status !== "pending") {
+    return (
+      <AuthLayout title="Invitación" brand={brand}>
+        <FormError message={STATUS_TEXT[inv.status]} />
+      </AuthLayout>
+    )
+  }
+
+  const user = me.data?.user
+  if (user) {
+    const sameEmail = user.email.toLowerCase() === inv.email.toLowerCase()
+    return (
+      <AuthLayout title="Aceptar invitación" subtitle={subtitle} brand={brand}>
+        {sameEmail ? (
+          <>
+            <FormError message={accept.isError ? errorMessage(accept.error) : null} />
+            <Button size="lg" onClick={() => accept.mutate()} disabled={accept.isPending}>
+              {accept.isPending ? "Aceptando…" : "Aceptar invitación"}
+            </Button>
+          </>
+        ) : (
+          <>
+            <p className="text-sm">
+              Entraste como <strong>{user.email}</strong>. Para aceptar, sal y entra con <strong>{inv.email}</strong>.
+            </p>
+            <Button
+              variant="outline"
+              onClick={async () => {
+                await authClient.signOut().catch(() => undefined)
+                await queryClient.invalidateQueries({ queryKey: meQueryKey })
+              }}
+            >
+              Salir de esta cuenta
+            </Button>
+          </>
+        )}
+      </AuthLayout>
+    )
+  }
+
+  return (
+    <AuthLayout title="Aceptar invitación" subtitle={subtitle} brand={brand}>
+      <div role="tablist" aria-label="Cuenta" className="grid grid-cols-2 gap-0.5 rounded-xl bg-secondary p-0.5">
+        {(
+          [
+            ["signup", "Soy nuevo"],
+            ["signin", "Ya tengo cuenta"],
+          ] as const
+        ).map(([key, text]) => (
+          <button
+            key={key}
+            type="button"
+            role="tab"
+            aria-selected={mode === key}
+            onClick={() => setMode(key)}
+            className={cn(
+              "h-8 rounded-[10px] font-semibold text-[13px]",
+              mode === key ? "bg-background shadow-xs" : "text-muted-foreground",
+            )}
+          >
+            {text}
+          </button>
+        ))}
+      </div>
+      {mode === "signup" ? (
+        <SignUpForm defaultEmail={inv.email} lockEmail submitLabel="Crear cuenta y aceptar" onDone={afterAuth} />
+      ) : (
+        <SignInForm defaultEmail={inv.email} onDone={afterAuth} />
+      )}
+      <FormError message={accept.isError ? errorMessage(accept.error) : null} />
+    </AuthLayout>
+  )
+}
