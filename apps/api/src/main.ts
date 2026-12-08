@@ -8,7 +8,7 @@ import type { Deps } from "./deps"
 import { mailerFromEnv } from "./mailer"
 import { pusherFromEnv } from "./push"
 import { Realtime } from "./realtime"
-import { createAuthLimits } from "./routes/auth"
+import { authLimitsFromEnv } from "./routes/auth"
 import { Notifier } from "./services/notify"
 import { LocalStorage } from "./storage"
 
@@ -32,7 +32,7 @@ export function depsFromEnv(handle: DbHandle): Deps {
     pusher,
     realtime,
     notifier: new Notifier({ db: handle.db, pusher, realtime, log }),
-    authLimits: createAuthLimits(),
+    authLimits: authLimitsFromEnv(process.env, log),
     log,
   }
 }

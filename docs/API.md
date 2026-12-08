@@ -12,7 +12,7 @@ API HTTP JSON en `apps/api` (Hono). Base: `http://localhost:8787`. Este document
   - Web: cookie de sesión (`credentials: "include"`, CORS con `WEB_ORIGIN`).
   - App: `Authorization: Bearer <token>` (plugin `bearer`). `POST /api/auth/sign-in/email` y `POST /api/auth/sign-up/email` (`{email, password, name}`) devuelven el token en la cabecera `set-auth-token` y en el cuerpo (`token`).
   - `POST /api/auth/sign-out`.
-  - Límite de intentos (por correo y por IP): 5 contraseñas fallidas por correo cada 15 min; 10 cuentas nuevas por IP por hora; 3 correos de restablecer o verificar por correo por hora. Pasado el tope: 429 `"Demasiados intentos. Prueba de nuevo en N minutos."` con `Retry-After`.
+  - Límite de intentos (por correo y por IP): 5 contraseñas fallidas por correo cada 15 min; 10 cuentas nuevas por IP por hora; 3 correos de restablecer o verificar por correo por hora. Pasado el tope: 429 `"Demasiados intentos. Prueba de nuevo en N minutos."` con `Retry-After`. Con `AUTH_RATE_LIMIT=off` (solo si `NODE_ENV !== "production"`; en producción se ignora y queda una advertencia en el log) no hay topes: lo usa el e2e del panel.
 - **Organización activa**: cabecera `X-Org-Id: <orgId>` en todo lo marcado 🏢. La API verifica la membresía en cada pedido (un id enviado por el cliente nunca autoriza por sí solo). Sin cabecera o sin membresía: 403.
 - Permisos: ver la matriz al final. "Con acceso al cliente" = el propio cliente, `owner`/`admin`, o el `trainer`/`nutritionist` asignado (o cualquiera del equipo si `staffSeesAllClients`).
 - Endpoints con `clientId`: si quien pide es `client`, `clientId` es opcional, por defecto él mismo, y si viene distinto → 403.

@@ -23,21 +23,36 @@ export type AuthLimits = ReturnType<typeof createAuthLimits>
 /**
  * Límites de `/api/auth`. `ipFactor` multiplica los topes por IP (en pruebas todo sale de la misma IP).
  */
-export function createAuthLimits(options: { now?: () => number; ipFactor?: number } = {}) {
+export function createAuthLimits(options: { now?: () => number; ipFactor?: number; off?: boolean } = {}) {
   const now = options.now ?? Date.now
-  const f = options.ipFactor ?? 1
+  // Apagados: topes infinitos (solo desarrollo y pruebas, ver `authLimitsFromEnv`).
+  const f = options.off ? Number.POSITIVE_INFINITY : (options.ipFactor ?? 1)
   const min = 60_000
   return {
     /** Contraseñas fallidas por correo. */
-    signInEmail: new RateLimiter(5, 15 * min, now),
+    signInEmail: new RateLimiter(options.off ? f : 5, 15 * min, now),
     signInIp: new RateLimiter(30 * f, 15 * min, now),
     signUpIp: new RateLimiter(10 * f, 60 * min, now),
-    resetEmail: new RateLimiter(3, 60 * min, now),
+    resetEmail: new RateLimiter(options.off ? f : 3, 60 * min, now),
     resetIp: new RateLimiter(10 * f, 60 * min, now),
-    verifyEmail: new RateLimiter(3, 60 * min, now),
+    verifyEmail: new RateLimiter(options.off ? f : 3, 60 * min, now),
     tokenIp: new RateLimiter(10 * f, 15 * min, now),
     passwordIp: new RateLimiter(10 * f, 15 * min, now),
   }
+}
+
+/**
+ * Límites según el entorno: `AUTH_RATE_LIMIT=off` los apaga para el e2e y el desarrollo local
+ * (muchas cuentas desde la misma IP). En producción se ignora y se avisa en el log.
+ */
+export function authLimitsFromEnv(env: NodeJS.ProcessEnv = process.env, log: (m: string) => void = console.log) {
+  if (env.AUTH_RATE_LIMIT !== "off") return createAuthLimits()
+  if (env.NODE_ENV === "production") {
+    log("AUTH_RATE_LIMIT=off se ignora en producción: los límites de intentos siguen activos.")
+    return createAuthLimits()
+  }
+  log("Límites de intentos de /api/auth apagados (AUTH_RATE_LIMIT=off, solo fuera de producción).")
+  return createAuthLimits({ off: true })
 }
 
 const tooMany = (c: Context, ms: number) => {

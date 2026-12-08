@@ -15,6 +15,24 @@ jobs:
       - run: pnpm check
       - run: pnpm typecheck
       - run: pnpm test
+  web-e2e:
+    # El panel de punta a punta contra la API real (PGlite con la semilla demo).
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 24, cache: pnpm }
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm db:seed --demo
+      - run: pnpm --filter @easygym/web exec playwright install --with-deps chromium
+      - run: pnpm --filter @easygym/web e2e
+      - if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: e2e-trazas
+          path: apps/web/test-results
+          retention-days: 7
   api-postgres:
     # La misma suite de la API contra un Postgres real (cada archivo de pruebas crea y borra su base),
     # más migraciones y seed de demostración desde cero.
