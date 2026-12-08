@@ -1,5 +1,5 @@
 import { ArrowDownIcon, ArrowUpIcon, PlusIcon, Trash2Icon } from "lucide-react"
-import { type FormEvent, useState } from "react"
+import { type FormEvent, useId, useState } from "react"
 import { FormError } from "@/components/form"
 import { Panel } from "@/components/page"
 import { Button } from "@/components/ui/button"
@@ -247,6 +247,7 @@ export function RoutineEditor({
   onSaved?: (routine: Routine) => void
   onCancel?: () => void
 }) {
+  const uid = useId()
   const [draft, setDraft] = useState<RoutineDraft>(() => routineToDraft(routine))
   const [issues, setIssues] = useState<string[]>([])
   const [pickerFor, setPickerFor] = useState<number | null>(null)
@@ -270,22 +271,22 @@ export function RoutineEditor({
     <form noValidate onSubmit={submit} className="flex flex-col gap-3">
       <Panel>
         <div className="flex flex-col gap-1.5">
-          <Label htmlFor="routine-name" className="font-semibold">
+          <Label htmlFor={`${uid}-routine-name`} className="font-semibold">
             Nombre
           </Label>
           <Input
-            id="routine-name"
+            id={`${uid}-routine-name`}
             value={draft.name}
             placeholder="Hipertrofia 4 días"
             onChange={(e) => setDraft((d) => ({ ...d, name: e.target.value }))}
           />
         </div>
         <div className="flex flex-col gap-1.5">
-          <Label htmlFor="routine-description" className="font-semibold">
+          <Label htmlFor={`${uid}-routine-description`} className="font-semibold">
             Descripción
           </Label>
           <Textarea
-            id="routine-description"
+            id={`${uid}-routine-description`}
             rows={2}
             value={draft.description}
             placeholder="Para quién es y cómo progresar."

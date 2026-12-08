@@ -152,6 +152,7 @@ export function PhonePreview({
         <section className="flex flex-col gap-3 rounded-3xl p-4" style={card}>
           <div className="flex items-center gap-4">
             <svg width="88" height="88" viewBox="0 0 92 92" aria-hidden className="shrink-0">
+              <title>Calorías de hoy</title>
               <circle cx="46" cy="46" r="38" fill="none" stroke={g.track} strokeWidth="10" />
               <circle
                 cx="46"

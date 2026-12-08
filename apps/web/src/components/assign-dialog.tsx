@@ -1,4 +1,4 @@
-import { useState } from "react"
+import { useId, useState } from "react"
 import { FormError } from "@/components/form"
 import { NativeSelect } from "@/components/native-select"
 import { LoadingRows } from "@/components/page"
@@ -38,6 +38,7 @@ export function AssignDialog({
   error: unknown
   onAssign: (templateId: string, startDate: string) => void
 }) {
+  const uid = useId()
   const [templateId, setTemplateId] = useState("")
   const [startDate, setStartDate] = useState(todayISO())
   const chosen = templateId || templates[0]?.id || ""
@@ -61,10 +62,14 @@ export function AssignDialog({
             }}
           >
             <div className="flex flex-col gap-1.5">
-              <Label htmlFor="assign-template" className="font-semibold">
+              <Label htmlFor={`${uid}-assign-template`} className="font-semibold">
                 Plantilla
               </Label>
-              <NativeSelect id="assign-template" value={chosen} onChange={(e) => setTemplateId(e.target.value)}>
+              <NativeSelect
+                id={`${uid}-assign-template`}
+                value={chosen}
+                onChange={(e) => setTemplateId(e.target.value)}
+              >
                 {templates.map((t) => (
                   <option key={t.id} value={t.id}>
                     {t.name}
@@ -73,11 +78,11 @@ export function AssignDialog({
               </NativeSelect>
             </div>
             <div className="flex flex-col gap-1.5">
-              <Label htmlFor="assign-start" className="font-semibold">
+              <Label htmlFor={`${uid}-assign-start`} className="font-semibold">
                 Empieza el
               </Label>
               <Input
-                id="assign-start"
+                id={`${uid}-assign-start`}
                 type="date"
                 required
                 value={startDate}

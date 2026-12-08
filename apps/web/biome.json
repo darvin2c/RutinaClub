@@ -1,5 +1,5 @@
 {
-  "$schema": "https://biomejs.dev/schemas/2.6.10/schema.json",
+  "$schema": "https://biomejs.dev/schemas/2.2.7/schema.json",
   "root": false,
   "extends": "//",
   "files": {
@@ -9,13 +9,9 @@
       "!src/routeTree.gen.ts",
       "!public/mockServiceWorker.js",
       "!playwright-report",
-      "!test-results"
+      "!test-results",
+      "!src/styles.css"
     ]
-  },
-  "css": {
-    "parser": {
-      "tailwindDirectives": true
-    }
   },
   "linter": {
     "rules": {

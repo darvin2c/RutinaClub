@@ -1,5 +1,5 @@
 import { ArrowDownIcon, ArrowUpIcon, PlusIcon, Trash2Icon } from "lucide-react"
-import { type FormEvent, useState } from "react"
+import { type FormEvent, useId, useState } from "react"
 import { FormError } from "@/components/form"
 import { Panel } from "@/components/page"
 import { Button } from "@/components/ui/button"
@@ -211,6 +211,7 @@ export function DietEditor({
   onSaved?: (diet: Diet) => void
   onCancel?: () => void
 }) {
+  const uid = useId()
   const [draft, setDraft] = useState<DietDraft>(() => dietToDraft(diet))
   const [issues, setIssues] = useState<string[]>([])
   const groupsQuery = useExchangeGroups()
@@ -236,11 +237,11 @@ export function DietEditor({
     <form noValidate onSubmit={submit} className="flex flex-col gap-3">
       <Panel>
         <div className="flex flex-col gap-1.5">
-          <Label htmlFor="diet-name" className="font-semibold">
+          <Label htmlFor={`${uid}-diet-name`} className="font-semibold">
             Nombre
           </Label>
           <Input
-            id="diet-name"
+            id={`${uid}-diet-name`}
             value={draft.name}
             placeholder="Déficit 1,900 kcal"
             onChange={(e) => set({ name: e.target.value })}
@@ -248,23 +249,33 @@ export function DietEditor({
         </div>
         <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
           <Num
-            id="diet-kcal"
+            id={`${uid}-diet-kcal`}
             label="Meta (kcal)"
             value={draft.kcalTarget}
             step={50}
             onChange={(v) => set({ kcalTarget: v })}
           />
-          <Num id="diet-protein" label="Proteína (g)" value={draft.proteinG} onChange={(v) => set({ proteinG: v })} />
-          <Num id="diet-carbs" label="Carbohidratos (g)" value={draft.carbsG} onChange={(v) => set({ carbsG: v })} />
-          <Num id="diet-fat" label="Grasas (g)" value={draft.fatG} onChange={(v) => set({ fatG: v })} />
+          <Num
+            id={`${uid}-diet-protein`}
+            label="Proteína (g)"
+            value={draft.proteinG}
+            onChange={(v) => set({ proteinG: v })}
+          />
+          <Num
+            id={`${uid}-diet-carbs`}
+            label="Carbohidratos (g)"
+            value={draft.carbsG}
+            onChange={(v) => set({ carbsG: v })}
+          />
+          <Num id={`${uid}-diet-fat`} label="Grasas (g)" value={draft.fatG} onChange={(v) => set({ fatG: v })} />
         </div>
         <Totals draft={draft} />
         <div className="flex flex-col gap-1.5">
-          <Label htmlFor="diet-notes" className="font-semibold">
+          <Label htmlFor={`${uid}-diet-notes`} className="font-semibold">
             Notas
           </Label>
           <Textarea
-            id="diet-notes"
+            id={`${uid}-diet-notes`}
             rows={2}
             value={draft.notes}
             placeholder="Tomar 2 litros de agua, evitar frituras…"

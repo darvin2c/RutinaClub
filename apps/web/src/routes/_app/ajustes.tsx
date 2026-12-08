@@ -1,5 +1,6 @@
 import { useForm } from "@tanstack/react-form"
 import { createFileRoute } from "@tanstack/react-router"
+import { useId } from "react"
 import { toast } from "sonner"
 import { z } from "zod"
 import { FieldShell, FormError, TextField } from "@/components/form"
@@ -46,6 +47,7 @@ const valuesOf = (org: Org) => ({
 })
 
 function SettingsContent() {
+  const uid = useId()
   const { org } = useOrg()
   const update = useUpdateOrg()
   const form = useForm({
@@ -92,14 +94,18 @@ function SettingsContent() {
         <Panel title="Equipo">
           <form.Field name="staffSeesAllClients">
             {(f) => (
-              <label htmlFor="staffSeesAllClients" className="flex items-start justify-between gap-4">
+              <label htmlFor={`${uid}-staffSeesAllClients`} className="flex items-start justify-between gap-4">
                 <span className="flex flex-col gap-0.5">
                   <span className="font-semibold text-sm">Todo el equipo ve a todos los clientes</span>
                   <span className="text-muted-foreground text-xs">
                     Apagado: entrenadores y nutricionistas ven solo a sus clientes asignados.
                   </span>
                 </span>
-                <Switch id="staffSeesAllClients" checked={f.state.value} onCheckedChange={(v) => f.handleChange(v)} />
+                <Switch
+                  id={`${uid}-staffSeesAllClients`}
+                  checked={f.state.value}
+                  onCheckedChange={(v) => f.handleChange(v)}
+                />
               </label>
             )}
           </form.Field>

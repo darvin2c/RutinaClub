@@ -1,7 +1,7 @@
 import { brandPalette, normalizeBrandColor } from "@easygym/shared"
 import { createFileRoute } from "@tanstack/react-router"
 import { ImageUpIcon, Trash2Icon } from "lucide-react"
-import { type DragEvent, useEffect, useRef, useState } from "react"
+import { type DragEvent, useEffect, useId, useRef, useState } from "react"
 import { toast } from "sonner"
 import { PhonePreview } from "@/components/brand/phone-preview"
 import { FormError } from "@/components/form"
@@ -117,6 +117,7 @@ function LogoField() {
 }
 
 function BrandContent() {
+  const uid = useId()
   const { org } = useOrg()
   const update = useUpdateOrg()
   const [name, setName] = useState(org.name)
@@ -157,11 +158,11 @@ function BrandContent() {
         <div className="flex min-w-0 max-w-[560px] flex-[1_1_380px] flex-col gap-3">
           <Panel className="gap-5 p-5">
             <div className="flex flex-col gap-1.5">
-              <Label htmlFor="org-name" className="font-bold">
+              <Label htmlFor={`${uid}-org-name`} className="font-bold">
                 Nombre visible
               </Label>
               <Input
-                id="org-name"
+                id={`${uid}-org-name`}
                 value={name}
                 onChange={(e) => setName(e.target.value)}
                 aria-invalid={nameError ? true : undefined}
@@ -210,7 +211,7 @@ function BrandContent() {
               </div>
               {warning ? (
                 <p
-                  role="status"
+                  aria-live="polite"
                   className="rounded-lg bg-warning-soft px-3 py-2.5 text-[13px] text-warning leading-snug"
                 >
                   {warning}

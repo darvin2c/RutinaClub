@@ -61,7 +61,8 @@ export function Panel({
 
 export function LoadingRows({ rows = 4, className }: { rows?: number; className?: string }) {
   return (
-    <div className={cn("flex flex-col gap-2", className)} role="status" aria-busy="true" aria-label="Cargando">
+    <div className={cn("flex flex-col gap-2", className)} aria-busy="true">
+      <span className="sr-only">Cargando…</span>
       {Array.from({ length: rows }, (_, i) => (
         // biome-ignore lint/suspicious/noArrayIndexKey: filas de carga sin identidad
         <Skeleton key={i} className="h-10 w-full" />
