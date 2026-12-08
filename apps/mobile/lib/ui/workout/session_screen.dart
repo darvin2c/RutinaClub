@@ -483,52 +483,44 @@ class _ExerciseBlock extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Expanded(
-              child: Text(
-                re.exercise.name,
-                style: const TextStyle(fontSize: 28, fontWeight: FontWeight.w800, letterSpacing: -0.9, height: 1.1),
+        // El récord va arriba del nombre, en su propia línea: al batirlo la etiqueta crece a lo
+        // ancho sin mover nada de la pantalla.
+        if (record != null) ...[
+          Align(
+            alignment: Alignment.centerLeft,
+            child: Container(
+              key: const Key('record-chip'),
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+              decoration: BoxDecoration(
+                gradient: const LinearGradient(colors: [Color(0xffffe082), Color(0xffffb300)]),
+                borderRadius: BorderRadius.circular(12),
+                boxShadow: [BoxShadow(color: const Color(0xffffb300).withValues(alpha: 0.35), blurRadius: 10, offset: const Offset(0, 3))],
+              ),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const Icon(Icons.emoji_events_rounded, size: 14, color: Color(0xff5d3a00)),
+                  const SizedBox(width: 4),
+                  AnimatedSwitcher(
+                    duration: const Duration(milliseconds: 520),
+                    switchInCurve: Motion.bouncyCurve,
+                    transitionBuilder: (child, a) => ScaleTransition(
+                      scale: a,
+                      child: FadeTransition(opacity: a, child: child),
+                    ),
+                    child: Text(
+                      beaten ? 'Nuevo récord ${decimal(sessionBest)} kg' : 'Récord ${decimal(record)} kg',
+                      key: ValueKey(beaten),
+                      style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: Color(0xff5d3a00)),
+                    ),
+                  ),
+                ],
               ),
             ),
-            if (record != null) ...[
-              const SizedBox(width: 10),
-              Container(
-                key: const Key('record-chip'),
-                margin: const EdgeInsets.only(top: 4),
-                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-                decoration: BoxDecoration(
-                  gradient: const LinearGradient(colors: [Color(0xffffe082), Color(0xffffb300)]),
-                  borderRadius: BorderRadius.circular(12),
-                  boxShadow: [
-                    BoxShadow(color: const Color(0xffffb300).withValues(alpha: 0.35), blurRadius: 10, offset: const Offset(0, 3)),
-                  ],
-                ),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    const Icon(Icons.emoji_events_rounded, size: 14, color: Color(0xff5d3a00)),
-                    const SizedBox(width: 4),
-                    AnimatedSwitcher(
-                      duration: const Duration(milliseconds: 520),
-                      switchInCurve: Motion.bouncyCurve,
-                      transitionBuilder: (child, a) => ScaleTransition(
-                        scale: a,
-                        child: FadeTransition(opacity: a, child: child),
-                      ),
-                      child: Text(
-                        beaten ? 'Nuevo récord ${decimal(sessionBest)} kg' : 'Récord ${decimal(record)} kg',
-                        key: ValueKey(beaten),
-                        style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: Color(0xff5d3a00)),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ],
-          ],
-        ),
+          ),
+          const SizedBox(height: 10),
+        ],
+        Text(re.exercise.name, style: const TextStyle(fontSize: 28, fontWeight: FontWeight.w800, letterSpacing: -0.9, height: 1.1)),
         const SizedBox(height: 8),
         Wrap(
           spacing: 8,
