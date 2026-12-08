@@ -1,12 +1,12 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
-import { createFileRoute, useNavigate } from "@tanstack/react-router"
+import { createFileRoute, Link, useNavigate } from "@tanstack/react-router"
 import { CheckCircle2Icon } from "lucide-react"
 import { useLayoutEffect, useState } from "react"
 import { AuthLayout } from "@/components/auth-layout"
 import { FormError } from "@/components/form"
 import { LoadingRows } from "@/components/page"
 import { Button } from "@/components/ui/button"
-import { api, errorMessage, fileUrl } from "@/lib/api"
+import { ApiError, api, errorMessage, fileUrl } from "@/lib/api"
 import type { Org, PublicInvitation, Role } from "@/lib/api-types"
 import { authClient } from "@/lib/auth-client"
 import { applyBrandColor } from "@/lib/brand"
@@ -88,9 +88,26 @@ function InvitationPage() {
     )
   }
   if (invitation.isError) {
+    const notFound = invitation.error instanceof ApiError && invitation.error.status === 404
     return (
-      <AuthLayout title="Invitación">
-        <FormError message={errorMessage(invitation.error)} />
+      <AuthLayout
+        title={notFound ? "No encontramos esta invitación" : "No pudimos abrir la invitación"}
+        subtitle={
+          notFound
+            ? "Revisa que el enlace esté completo o pide a quien te invitó que te mande uno nuevo."
+            : errorMessage(invitation.error)
+        }
+        footer={
+          <Link to="/entrar" className="font-semibold text-primary">
+            Ir a entrar
+          </Link>
+        }
+      >
+        {notFound ? null : (
+          <Button variant="outline" onClick={() => invitation.refetch()}>
+            Reintentar
+          </Button>
+        )}
       </AuthLayout>
     )
   }

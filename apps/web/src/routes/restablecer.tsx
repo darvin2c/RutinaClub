@@ -6,6 +6,7 @@ import { AuthLayout } from "@/components/auth-layout"
 import { FormError, TextField } from "@/components/form"
 import { Button } from "@/components/ui/button"
 import { authClient } from "@/lib/auth-client"
+import { type AuthErrorLike, authErrorText } from "@/lib/auth-errors"
 
 export const Route = createFileRoute("/restablecer")({
   validateSearch: z.object({ token: z.string().optional() }),
@@ -17,16 +18,27 @@ function ResetPage() {
   const navigate = useNavigate()
   const [error, setError] = useState<string | null>(null)
   const form = useForm({
-    defaultValues: { password: "" },
-    validators: { onSubmit: z.object({ password: z.string().min(8, "Usa al menos 8 caracteres.") }) },
+    defaultValues: { password: "", repeat: "" },
+    validators: {
+      onSubmit: z
+        .object({
+          password: z.string().min(8, "Usa al menos 8 caracteres.").max(128, "Máximo 128 caracteres."),
+          repeat: z.string(),
+        })
+        .refine((v) => v.password === v.repeat, { path: ["repeat"], message: "No coincide con la contraseña nueva." }),
+    },
     onSubmit: async ({ value }) => {
       setError(null)
       const res = await authClient.resetPassword({ newPassword: value.password, token: token ?? "" })
       if (res.error) {
-        setError("El enlace ya no sirve. Pide uno nuevo.")
+        setError(
+          res.error.status === 400 && !(res.error as AuthErrorLike)?.error?.message
+            ? "El enlace venció o ya se usó. Pide uno nuevo."
+            : authErrorText(res.error, "No se pudo guardar. Intenta de nuevo."),
+        )
         return
       }
-      navigate({ to: "/entrar" })
+      navigate({ to: "/entrar", search: { aviso: "contrasena-nueva" } })
     },
   })
   return (
@@ -54,10 +66,19 @@ function ResetPage() {
               <TextField field={field} label="Contraseña nueva" type="password" autoComplete="new-password" />
             )}
           </form.Field>
+          <form.Field name="repeat">
+            {(field) => (
+              <TextField field={field} label="Repite la contraseña" type="password" autoComplete="new-password" />
+            )}
+          </form.Field>
           <FormError message={error} />
-          <Button type="submit" size="lg">
-            Guardar contraseña
-          </Button>
+          <form.Subscribe selector={(s) => s.isSubmitting}>
+            {(submitting) => (
+              <Button type="submit" size="lg" disabled={submitting}>
+                {submitting ? "Guardando…" : "Guardar contraseña"}
+              </Button>
+            )}
+          </form.Subscribe>
         </form>
       )}
     </AuthLayout>

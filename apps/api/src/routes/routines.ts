@@ -7,6 +7,7 @@ import type { Deps } from "../deps"
 import { getAccessibleClient, resolveClientId } from "../lib/access"
 import { type AppEnv, type OrgCtx, requireAuth, requireOrg, requireRole } from "../lib/context"
 import { body, forbidden, notFound, query, zBoolString, zDay } from "../lib/http"
+import { likeEscape } from "../lib/page"
 import { iso } from "../lib/serialize"
 import { checkExercises, exerciseOut, routinesOut, routineToInput, writeRoutineDays } from "../services/routines"
 
@@ -101,7 +102,7 @@ export function routineRoutes(deps: Deps) {
       or(isNull(exercises.orgId), eq(exercises.orgId, ctx.org.id)),
       isNull(exercises.archivedAt),
     ]
-    if (q.q?.trim()) conds.push(ilike(exercises.name, `%${q.q.trim()}%`))
+    if (q.q?.trim()) conds.push(ilike(exercises.name, `%${likeEscape(q.q.trim())}%`))
     if (q.muscle) conds.push(eq(exercises.primaryMuscle, q.muscle))
     if (q.equipment) conds.push(eq(exercises.equipment, q.equipment))
     const rows = await deps.db
@@ -109,7 +110,7 @@ export function routineRoutes(deps: Deps) {
       .from(exercises)
       .where(and(...conds))
       .orderBy(asc(exercises.name))
-    return c.json(rows.map(exerciseOut))
+    return c.json(rows.map((e) => exerciseOut(e, deps.config)))
   })
 
   r.post("/exercises", auth, org, async (c) => {
@@ -126,7 +127,7 @@ export function routineRoutes(deps: Deps) {
         license: input.license || "propio",
       })
       .returning()
-    return c.json(exerciseOut(row as typeof exercises.$inferSelect), 201)
+    return c.json(exerciseOut(row as typeof exercises.$inferSelect, deps.config), 201)
   })
 
   const ownExercise = async (ctx: OrgCtx, id: string) => {
@@ -154,7 +155,7 @@ export function routineRoutes(deps: Deps) {
     const [updated] = Object.keys(patch).length
       ? await deps.db.update(exercises).set(patch).where(eq(exercises.id, row.id)).returning()
       : [row]
-    return c.json(exerciseOut(updated ?? row))
+    return c.json(exerciseOut(updated ?? row, deps.config))
   })
 
   r.delete("/exercises/:id", auth, org, async (c) => {
@@ -304,6 +305,16 @@ export function routineRoutes(deps: Deps) {
     })
     const [fresh] = await deps.db.select().from(routines).where(eq(routines.id, row.id))
     const [out] = await routinesOut(deps, [fresh as typeof routines.$inferSelect])
+    if (row.clientId && row.active)
+      deps.notifier.emit({
+        userIds: [row.clientId],
+        orgId: ctx.org.id,
+        kind: "routine_changed",
+        category: "plan",
+        title: "Tu rutina cambió",
+        body: `${ctx.user.name} actualizó tu rutina ${input.name}.`,
+        data: { clientId: row.clientId, routineId: row.id },
+      })
     return c.json(out)
   })
 
@@ -348,6 +359,15 @@ export function routineRoutes(deps: Deps) {
     })
     const [row] = await deps.db.select().from(routines).where(eq(routines.id, id))
     const [out] = await routinesOut(deps, [row as typeof routines.$inferSelect])
+    deps.notifier.emit({
+      userIds: [input.clientId],
+      orgId: ctx.org.id,
+      kind: "routine_assigned",
+      category: "plan",
+      title: "Tienes una rutina nueva",
+      body: `${ctx.user.name} te asignó ${source.name}.`,
+      data: { clientId: input.clientId, routineId: id },
+    })
     return c.json(out, 201)
   })
 

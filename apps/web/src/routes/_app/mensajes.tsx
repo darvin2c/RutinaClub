@@ -3,6 +3,7 @@ import { ArrowLeftIcon, MessageSquareIcon } from "lucide-react"
 import { z } from "zod"
 import { MessageThread } from "@/components/message-thread"
 import { EmptyState, ErrorState, Initials, LoadingRows, PageHeader, PageShell } from "@/components/page"
+import type { ChatMessage } from "@/lib/api-types"
 import { formatDateTime } from "@/lib/format"
 import { useThreads } from "@/lib/queries"
 import { cn } from "@/lib/utils"
@@ -21,11 +22,15 @@ function InboxPage() {
   const unreadCount = list.filter((t) => t.unread > 0).length
 
   return (
-    <PageShell className="lg:h-svh">
+    <PageShell className={cliente ? "h-svh" : "lg:h-svh"}>
       <PageHeader
         title="Mensajes"
         subtitle={
-          threads.data ? (unreadCount ? `${unreadCount} sin leer` : "Todo leído") : "Conversaciones con tus clientes"
+          threads.data?.length
+            ? unreadCount
+              ? `${unreadCount} sin leer`
+              : "Todo leído"
+            : "Conversaciones con tus clientes"
         }
       />
       {threads.isPending ? (
@@ -64,7 +69,7 @@ function InboxPage() {
                       {t.client.name}
                     </span>
                     <span className="truncate text-muted-foreground text-xs">
-                      {t.lastMessage ? `${t.lastMessage.body}` : "Sin mensajes"}
+                      {t.lastMessage ? lastMessageText(t.lastMessage as ChatMessage) : "Sin mensajes"}
                     </span>
                   </span>
                   <span className="flex flex-col items-end gap-1">
@@ -74,7 +79,7 @@ function InboxPage() {
                       </span>
                     ) : null}
                     {t.unread > 0 ? (
-                      <span className="rounded-full bg-foreground px-1.5 font-bold text-[11px] text-background">
+                      <span className="rounded-full bg-primary-fill px-1.5 font-bold text-[11px] text-primary-fill-foreground">
                         {t.unread}
                         <span className="sr-only"> sin leer</span>
                       </span>
@@ -109,7 +114,7 @@ function InboxPage() {
                   key={cliente}
                   clientId={cliente}
                   clientName={selected?.client.name ?? "el cliente"}
-                  className="min-h-[60vh] flex-1 lg:min-h-0"
+                  className="min-h-80 flex-1 lg:min-h-0"
                 />
               </>
             ) : (
@@ -120,4 +125,10 @@ function InboxPage() {
       )}
     </PageShell>
   )
+}
+
+function lastMessageText(m: ChatMessage): string {
+  if (m.body) return m.body
+  const n = m.photoUrls?.length ?? 0
+  return n > 1 ? `${n} fotos` : "Foto"
 }

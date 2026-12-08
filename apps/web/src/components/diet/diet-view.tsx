@@ -36,7 +36,7 @@ export function DietView({ diet }: { diet: Diet }) {
                 <p className="text-sm">
                   {entries.length === 0
                     ? "Sin intercambios."
-                    : entries.map(([g, n]) => `${formatNumber(n, 1)} ${name(g).toLowerCase()}`).join(" · ")}
+                    : entries.map(([g, n]) => `${name(g)}: ${formatNumber(n, 1)}`).join(" · ")}
                 </p>
                 <span className="text-muted-foreground text-xs">
                   ~{formatNumber(exchangesMacros(m.exchanges).kcal)} kcal

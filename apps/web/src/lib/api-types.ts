@@ -50,3 +50,8 @@ export const EQUIPMENT = [
   "otro",
 ] as const satisfies readonly Equipment[]
 export const LEVELS = ["principiante", "intermedio", "avanzado"] as const satisfies readonly Level[]
+
+// Nombres del panel para tipos del contrato.
+export type ChatMessage = import("@easygym/shared/api-types").Message
+export type ExerciseWithDemo = import("@easygym/shared/api-types").Exercise
+export type Demo3dAngle = import("@easygym/shared/api-types").Demo3dAngleOut

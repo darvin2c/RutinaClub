@@ -24,7 +24,8 @@ function Chart({ data, unit, label }: { data: { date: string; value: number }[];
             axisLine={false}
           />
           <YAxis
-            domain={["dataMin - 1", "dataMax + 1"]}
+            domain={[(min: number) => Math.floor(min - 1), (max: number) => Math.ceil(max + 1)]}
+            allowDecimals={false}
             tick={{ fontSize: 11, fill: "var(--muted-foreground)" }}
             tickFormatter={(v: number) => formatNumber(v)}
             tickLine={false}
@@ -153,7 +154,7 @@ export function ProgressTab({ clientId }: { clientId: string }) {
               {p.records.map((r) => (
                 <li key={r.exercise.id} className="flex items-center gap-3 border-t py-2 first:border-t-0">
                   <TrophyIcon className="size-4 text-muted-foreground" aria-hidden />
-                  <span className="min-w-0 flex-1 truncate font-semibold text-sm">{r.exercise.name}</span>
+                  <span className="line-clamp-2 min-w-0 flex-1 font-semibold text-sm">{r.exercise.name}</span>
                   <span className="font-bold text-sm tabular-nums">
                     {formatNumber(r.weightKg, 1)} kg × {r.reps}
                   </span>

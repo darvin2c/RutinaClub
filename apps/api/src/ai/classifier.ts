@@ -1,7 +1,14 @@
 /** Jev (TypeSafe AI) clasifica la foto del plato. Ningún número nutricional sale de aquí: solo qué plato y qué porción. */
 
 export type Box = { top: number; left: number; bottom: number; right: number }
-export type CatalogItem = { foodId: string; key: string | null; name: string; group: string }
+export type CatalogItem = {
+  foodId: string
+  key: string | null
+  name: string
+  group: string
+  /** Cómo se ve el plato (opcional). Ayuda a Jev a separar platos parecidos. */
+  description?: string | null
+}
 export type PortionOption = { label: string; factor: number }
 
 export type ClassifyInput = {

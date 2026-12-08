@@ -19,6 +19,7 @@ import type { Deps } from "../deps"
 import { getAccessibleClient, isClientActive, visibleClientsWhere } from "../lib/access"
 import { type AppEnv, isManager, requireAuth, requireOrg, requireRole } from "../lib/context"
 import { body, forbidden, invalid, query, zDay } from "../lib/http"
+import { decodeCursor, encodeCursor, likeEscape, offsetCursor, setNextCursor, zLimit } from "../lib/page"
 import { markActiveMonth } from "../services/active-clients"
 import {
   buildClientDetail,
@@ -40,10 +41,13 @@ export function clientRoutes(deps: Deps) {
       c,
       z.object({
         status: z.enum(["active", "inactive", "expiring", "all"]).optional().default("all"),
-        q: z.string().optional(),
+        q: z.string().max(200).optional(),
         staffId: z.string().optional(),
+        limit: zLimit(100, 500),
+        cursor: z.string().optional(),
       }),
     )
+    const offset = decodeCursor(q.cursor, offsetCursor)?.o ?? 0
     const today = todayInZone(ctx.org.timezone)
     const in7 = addDays(today, 7)
     const effectiveActive = or(eq(clients.status, "active"), and(isNotNull(clients.endsAt), gte(clients.endsAt, today)))
@@ -61,16 +65,28 @@ export function clientRoutes(deps: Deps) {
       )
     if (q.staffId) conds.push(or(eq(clients.trainerId, q.staffId), eq(clients.nutritionistId, q.staffId)))
     if (q.q?.trim()) {
-      const term = `%${q.q.trim()}%`
+      const term = `%${likeEscape(q.q.trim())}%`
       conds.push(or(ilike(user.name, term), ilike(user.email, term)))
     }
+    const where = and(...conds)
+    const [total] = await deps.db
+      .select({ n: count() })
+      .from(clients)
+      .innerJoin(user, eq(user.id, clients.userId))
+      .innerJoin(memberships, and(eq(memberships.orgId, clients.orgId), eq(memberships.userId, clients.userId)))
+      .where(where)
     const rows = await deps.db
       .select({ client: clients })
       .from(clients)
       .innerJoin(user, eq(user.id, clients.userId))
       .innerJoin(memberships, and(eq(memberships.orgId, clients.orgId), eq(memberships.userId, clients.userId)))
-      .where(and(...conds))
-      .orderBy(user.name)
+      .where(where)
+      .orderBy(user.name, user.id)
+      .limit(q.limit)
+      .offset(offset)
+    const n = total?.n ?? 0
+    c.header("X-Total-Count", String(n))
+    setNextCursor(c, offset + rows.length < n ? encodeCursor({ o: offset + rows.length }) : null)
     return c.json(
       await buildClientRows(
         deps,

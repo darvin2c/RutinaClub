@@ -6,6 +6,7 @@ import { AuthLayout } from "@/components/auth-layout"
 import { FormError, TextField } from "@/components/form"
 import { Button } from "@/components/ui/button"
 import { authClient } from "@/lib/auth-client"
+import { authErrorText } from "@/lib/auth-errors"
 
 export const Route = createFileRoute("/olvide-contrasena")({ component: ForgotPage })
 
@@ -22,11 +23,7 @@ function ForgotPage() {
         redirectTo: `${window.location.origin}/restablecer`,
       })
       if (res.error) {
-        setError(
-          res.error.status === 404
-            ? "Por ahora no se puede cambiar la contraseña desde aquí. Pide ayuda al dueño de tu gym."
-            : (res.error.message ?? "No se pudo enviar. Intenta de nuevo."),
-        )
+        setError(authErrorText(res.error, "No se pudo enviar. Intenta de nuevo."))
         return
       }
       setSent(true)
@@ -62,7 +59,7 @@ function ForgotPage() {
           <form.Subscribe selector={(s) => s.isSubmitting}>
             {(submitting) => (
               <Button type="submit" size="lg" disabled={submitting}>
-                Enviar enlace
+                {submitting ? "Enviando…" : "Enviar enlace"}
               </Button>
             )}
           </form.Subscribe>

@@ -15,7 +15,12 @@
     "tips": ["Mantén el pecho arriba y la espalda neutra."],
     "mediaUrl": null,
     "source": "easyGym",
-    "license": "propio"
+    "license": "propio",
+    "demo3d": {
+      "durationS": 3.2,
+      "muscles": ["cuadriceps", "gluteos", "isquiotibiales"],
+      "angles": ["front", "side"]
+    }
   },
   {
     "key": "prensa-de-piernas",

@@ -1,14 +1,20 @@
-import { AlertCircleIcon, type LucideIcon } from "lucide-react"
-import type * as React from "react"
-import { Button } from "@/components/ui/button"
+import { Link } from "@tanstack/react-router"
+import { AlertCircleIcon, LockIcon, type LucideIcon } from "lucide-react"
+import * as React from "react"
+import { NotificationsBell } from "@/components/notifications-bell"
+import { Button, buttonVariants } from "@/components/ui/button"
 import { SidebarTrigger } from "@/components/ui/sidebar"
 import { Skeleton } from "@/components/ui/skeleton"
-import { errorMessage } from "@/lib/api"
+import { ApiError, errorMessage } from "@/lib/api"
 import { cn } from "@/lib/utils"
 
 /** Contenido de página sobre el lienzo: `p-4 sm:p-6` (sallca). */
 export function PageShell({ children, className }: { children: React.ReactNode; className?: string }) {
-  return <div className={cn("flex w-full min-w-0 flex-col gap-5 p-4 sm:p-6", className)}>{children}</div>
+  return (
+    <div className={cn("flex w-full min-w-0 flex-col gap-5 p-4 duration-200 animate-in fade-in-0 sm:p-6", className)}>
+      {children}
+    </div>
+  )
 }
 
 /** Encabezado: h1 17 px (24 px desde md), subtítulo gris en su fila, acción principal a la derecha. */
@@ -28,7 +34,10 @@ export function PageHeader({
         <h1 className="min-w-0 flex-1 truncate font-bold text-[17px] text-foreground tracking-tight md:text-2xl">
           {title}
         </h1>
-        {actions ? <div className="flex shrink-0 items-center gap-2">{actions}</div> : null}
+        <div className="flex shrink-0 items-center gap-2">
+          <NotificationsBell />
+          {actions}
+        </div>
       </div>
       {subtitle ? <div className="text-muted-foreground text-sm">{subtitle}</div> : null}
     </header>
@@ -71,7 +80,21 @@ export function LoadingRows({ rows = 4, className }: { rows?: number; className?
   )
 }
 
-export function ErrorState({ error, onRetry }: { error: unknown; onRetry?: () => void }) {
+export function ErrorState({
+  error,
+  onRetry,
+  hint,
+  action,
+}: {
+  error: unknown
+  onRetry?: () => void
+  /** Explicación extra bajo el mensaje. */
+  hint?: React.ReactNode
+  /** Salida para cuando reintentar no sirve (no existe o sin permiso). */
+  action?: React.ReactNode
+}) {
+  // Reintentar no cambia un "no existe" ni un "sin permiso".
+  const final = error instanceof ApiError && (error.status === 403 || error.status === 404)
   return (
     <div
       role="alert"
@@ -81,7 +104,9 @@ export function ErrorState({ error, onRetry }: { error: unknown; onRetry?: () =>
         <AlertCircleIcon className="size-4" aria-hidden />
         {errorMessage(error)}
       </span>
-      {onRetry ? (
+      {hint ? <p className="text-danger/90">{hint}</p> : null}
+      {action}
+      {onRetry && !final ? (
         <Button variant="outline" size="sm" onClick={onRetry}>
           Reintentar
         </Button>
@@ -195,7 +220,65 @@ export function Forbidden() {
   return (
     <PageShell>
       <PageHeader title="Sin acceso" />
-      <EmptyState title="Esta sección es para el dueño y los administradores." />
+      <EmptyState
+        icon={LockIcon}
+        title="Esta sección es para el dueño y los administradores."
+        description="Si necesitas cambiar algo aquí, pídeselo a alguno de ellos."
+        action={
+          <Link to="/" className={buttonVariants({ variant: "outline" })}>
+            Ir al inicio
+          </Link>
+        }
+      />
     </PageShell>
+  )
+}
+
+/** Una tecla, para los textos de atajos. */
+export function Kbd({ children }: { children: React.ReactNode }) {
+  return (
+    <kbd className="inline-flex h-5 min-w-5 items-center justify-center rounded-md border bg-muted px-1 font-sans font-semibold text-[11px] text-foreground">
+      {children}
+    </kbd>
+  )
+}
+
+/**
+ * Fin de una lista por páginas: carga lo siguiente sola al acercarse (y con el botón, para
+ * teclado o si el navegador no avisa).
+ */
+export function LoadMore({
+  hasMore,
+  loading,
+  onMore,
+  label = "Mostrar más",
+}: {
+  hasMore: boolean
+  loading: boolean
+  onMore: () => void
+  label?: string
+}) {
+  const ref = React.useRef<HTMLDivElement>(null)
+  const more = React.useRef(onMore)
+  more.current = onMore
+  React.useEffect(() => {
+    const el = ref.current
+    if (!el || !hasMore || typeof IntersectionObserver === "undefined") return
+    const io = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((e) => e.isIntersecting)) more.current()
+      },
+      { rootMargin: "400px" },
+    )
+    io.observe(el)
+    return () => io.disconnect()
+  }, [hasMore])
+  if (!hasMore) return null
+  return (
+    <div ref={ref} className="flex justify-center py-2">
+      <Button variant="outline" onClick={onMore} disabled={loading}>
+        {loading ? "Cargando…" : label}
+      </Button>
+    </div>
   )
 }

@@ -10,10 +10,13 @@ import { SummaryTab } from "@/components/client/summary-tab"
 import { WorkoutsTab } from "@/components/client/workouts-tab"
 import { ClientStatePill } from "@/components/client-state"
 import { MessageThread } from "@/components/message-thread"
+import { NotificationsBell } from "@/components/notifications-bell"
 import { ErrorState, Initials, LoadingRows, PageShell } from "@/components/page"
 import { buttonVariants } from "@/components/ui/button"
 import { SidebarTrigger } from "@/components/ui/sidebar"
+import { isManager } from "@/lib/permissions"
 import { useClient } from "@/lib/queries"
+import { useOrg } from "@/lib/session"
 import { cn } from "@/lib/utils"
 
 const TABS = [
@@ -43,6 +46,7 @@ function ClientPage() {
   const { tab = "resumen" } = Route.useSearch()
   const navigate = useNavigate({ from: Route.fullPath })
   const client = useClient(clientId)
+  const { role } = useOrg()
 
   function setTab(next: TabKey) {
     navigate({ search: { tab: next === "resumen" ? undefined : next }, replace: true })
@@ -59,17 +63,33 @@ function ClientPage() {
           <ArrowLeftIcon className="size-4" aria-hidden />
           Clientes
         </Link>
+        <NotificationsBell className="ml-auto" />
       </div>
       {client.isPending ? (
         <LoadingRows rows={5} />
       ) : client.isError ? (
-        <ErrorState error={client.error} onRetry={() => client.refetch()} />
+        <ErrorState
+          error={client.error}
+          onRetry={() => client.refetch()}
+          hint={
+            isManager(role)
+              ? undefined
+              : "Solo ves a los clientes que tienes asignados. Si debería ser tuyo, pídeselo al dueño o a un administrador."
+          }
+          action={
+            <Link to="/clientes" className={buttonVariants({ variant: "outline", size: "sm" })}>
+              Volver a clientes
+            </Link>
+          }
+        />
       ) : (
         <>
           <header className="flex flex-wrap items-center gap-3">
             <Initials name={client.data.person.name} className="size-12 text-sm" />
             <div className="flex min-w-0 flex-1 flex-col gap-0.5">
-              <h1 className="truncate font-bold text-[17px] tracking-tight md:text-2xl">{client.data.person.name}</h1>
+              <h1 className="line-clamp-2 break-words font-bold text-[17px] tracking-tight md:text-2xl">
+                {client.data.person.name}
+              </h1>
               <span className="flex flex-wrap items-center gap-2 text-muted-foreground text-sm">
                 <ClientStatePill client={client.data} />
                 {client.data.person.email}
@@ -94,7 +114,25 @@ function ClientPage() {
                 id={`tab-${t.key}`}
                 aria-selected={tab === t.key}
                 aria-controls={`panel-${t.key}`}
+                tabIndex={tab === t.key ? 0 : -1}
                 onClick={() => setTab(t.key)}
+                onKeyDown={(e) => {
+                  const i = TABS.findIndex((x) => x.key === t.key)
+                  const next =
+                    e.key === "ArrowRight"
+                      ? TABS[(i + 1) % TABS.length]
+                      : e.key === "ArrowLeft"
+                        ? TABS[(i - 1 + TABS.length) % TABS.length]
+                        : e.key === "Home"
+                          ? TABS[0]
+                          : e.key === "End"
+                            ? TABS[TABS.length - 1]
+                            : undefined
+                  if (!next) return
+                  e.preventDefault()
+                  setTab(next.key)
+                  document.getElementById(`tab-${next.key}`)?.focus()
+                }}
                 className={cn(
                   "-mb-px shrink-0 border-b-2 px-3 py-2 font-semibold text-sm outline-none focus-visible:ring-3 focus-visible:ring-ring/50",
                   tab === t.key
@@ -107,7 +145,13 @@ function ClientPage() {
             ))}
           </div>
 
-          <div role="tabpanel" id={`panel-${tab}`} aria-labelledby={`tab-${tab}`} className="min-w-0">
+          <div
+            key={tab}
+            role="tabpanel"
+            id={`panel-${tab}`}
+            aria-labelledby={`tab-${tab}`}
+            className="min-w-0 duration-200 animate-in fade-in-0"
+          >
             {tab === "resumen" ? <SummaryTab client={client.data} /> : null}
             {tab === "rutina" ? <RoutineTab client={client.data} /> : null}
             {tab === "dieta" ? <DietTab client={client.data} /> : null}

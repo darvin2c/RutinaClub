@@ -9,9 +9,15 @@ import { errorMessage, fileUrl } from "@/lib/api"
 import type { Checkin } from "@/lib/api-types"
 import { formatDate, formatDateTime, formatNumber, MEASUREMENT_LABEL } from "@/lib/format"
 import { useCheckins, useReviewCheckin } from "@/lib/queries"
+import { useOrg } from "@/lib/session"
+import { useDraft } from "@/lib/use-draft"
+
+const emptyComment = () => ""
 
 function ReviewForm({ checkin, clientId }: { checkin: Checkin; clientId: string }) {
-  const [comment, setComment] = useState("")
+  const { org } = useOrg()
+  // Borrador: si el guardado falla (la revisión se muestra al instante), el comentario no se pierde.
+  const { draft: comment, setDraft: setComment, clear } = useDraft(`${org.id}:revision:${checkin.id}`, emptyComment)
   const [error, setError] = useState<string | null>(null)
   const review = useReviewCheckin(clientId)
   function submit(e: FormEvent) {
@@ -21,7 +27,14 @@ function ReviewForm({ checkin, clientId }: { checkin: Checkin; clientId: string 
       return
     }
     setError(null)
-    review.mutate({ id: checkin.id, comment: comment.trim() }, { onSuccess: () => toast.success("Check-in revisado") })
+    // La revisión se muestra al instante y este formulario se desmonta: la promesa sí llega igual.
+    review
+      .mutateAsync({ id: checkin.id, comment: comment.trim() })
+      .then(() => {
+        clear()
+        toast.success("Check-in revisado")
+      })
+      .catch((err) => toast.error(`No se guardó la revisión. ${errorMessage(err)}`))
   }
   return (
     <form onSubmit={submit} className="flex flex-col gap-2" noValidate>

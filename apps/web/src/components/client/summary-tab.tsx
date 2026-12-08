@@ -7,6 +7,7 @@ import { NativeSelect } from "@/components/native-select"
 import { DataBar, Panel } from "@/components/page"
 import { Button } from "@/components/ui/button"
 import { Textarea } from "@/components/ui/textarea"
+import { UnsavedGuard } from "@/components/unsaved-guard"
 import { errorMessage } from "@/lib/api"
 import type { ClientDetail, ClientPatch, ClientStatus, Sex } from "@/lib/api-types"
 import { formatDate, relativeDays } from "@/lib/format"
@@ -193,12 +194,18 @@ export function SummaryTab({ client }: { client: ClientDetail }) {
           <div className="grid gap-3 sm:grid-cols-2">
             <form.Field name="goal">
               {(field) => (
-                <TextField
-                  field={field}
-                  label="Objetivo"
-                  placeholder="Bajar 5 kg, ganar fuerza…"
-                  className="sm:col-span-2"
-                />
+                <FieldShell field={field} label="Objetivo" className="sm:col-span-2">
+                  <Textarea
+                    id={field.name}
+                    value={field.state.value}
+                    onChange={(e) => field.handleChange(e.target.value.replace(/\s*\n\s*/g, " "))}
+                    onBlur={field.handleBlur}
+                    rows={1}
+                    maxLength={200}
+                    className="min-h-9 resize-none"
+                    placeholder="Bajar 5 kg, ganar fuerza…"
+                  />
+                </FieldShell>
               )}
             </form.Field>
             <form.Field name="heightCm">
@@ -240,6 +247,9 @@ export function SummaryTab({ client }: { client: ClientDetail }) {
           </div>
         </Panel>
         <FormError message={update.isError ? errorMessage(update.error) : null} />
+        <form.Subscribe selector={(s) => s.isDirty && !s.isSubmitting}>
+          {(dirty) => <UnsavedGuard dirty={dirty} />}
+        </form.Subscribe>
         <form.Subscribe selector={(s) => [s.isDirty, s.isSubmitting] as const}>
           {([dirty, submitting]) => (
             <div className="flex gap-2">

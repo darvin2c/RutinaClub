@@ -1,10 +1,11 @@
 import { useForm } from "@tanstack/react-form"
 import { createFileRoute } from "@tanstack/react-router"
 import { ActivityIcon, PencilIcon, PlusIcon, SearchIcon, Trash2Icon, VideoIcon } from "lucide-react"
-import { useState } from "react"
+import { useRef, useState } from "react"
 import { toast } from "sonner"
 import { z } from "zod"
 import { ConfirmButton } from "@/components/confirm-button"
+import { ExerciseDemo } from "@/components/exercise-demo"
 import { FieldShell, FormError, TextField } from "@/components/form"
 import { NativeSelect } from "@/components/native-select"
 import { EmptyState, ErrorState, LoadingRows, PageHeader, PageShell, Pill } from "@/components/page"
@@ -26,6 +27,7 @@ import { canEditRoutines } from "@/lib/permissions"
 import { useDeleteExercise, useExercises, useSaveExercise } from "@/lib/queries"
 import { useOrg } from "@/lib/session"
 import { useDebounced } from "@/lib/use-debounced"
+import { useSlashToSearch } from "@/lib/use-keys"
 
 export const Route = createFileRoute("/_app/ejercicios")({ component: ExercisesPage })
 
@@ -239,6 +241,7 @@ function ExerciseDetail({ exercise, onClose }: { exercise: Exercise | null; onCl
                 {label(LEVEL_LABEL, exercise.level)}
               </DialogDescription>
             </DialogHeader>
+            {exercise.demo3d ? <ExerciseDemo demo={exercise.demo3d} name={exercise.name} /> : null}
             {exercise.mediaUrl ? (
               <a
                 href={exercise.mediaUrl}
@@ -247,13 +250,9 @@ function ExerciseDetail({ exercise, onClose }: { exercise: Exercise | null; onCl
                 className="flex items-center gap-2 font-semibold text-primary text-sm"
               >
                 <VideoIcon className="size-4" aria-hidden />
-                Ver demostración
+                Ver video del ejercicio
               </a>
-            ) : (
-              <div className="flex h-28 items-center justify-center rounded-xl bg-muted text-muted-foreground text-sm">
-                Demostración próximamente
-              </div>
-            )}
+            ) : null}
             {exercise.secondaryMuscles.length > 0 ? (
               <p className="text-sm">
                 <span className="text-muted-foreground">También trabaja: </span>
@@ -289,6 +288,8 @@ function ExerciseDetail({ exercise, onClose }: { exercise: Exercise | null; onCl
 }
 
 function ExercisesPage() {
+  const searchInput = useRef<HTMLInputElement>(null)
+  useSlashToSearch(searchInput)
   const { role } = useOrg()
   const canEdit = canEditRoutines(role)
   const [q, setQ] = useState("")
@@ -320,6 +321,8 @@ function ExercisesPage() {
         <div className="relative flex flex-[1_1_240px]">
           <SearchIcon className="absolute top-2.5 left-3 size-4 text-muted-foreground" aria-hidden />
           <Input
+            ref={searchInput}
+            aria-keyshortcuts="/"
             aria-label="Buscar ejercicio"
             placeholder="Buscar ejercicio"
             value={q}

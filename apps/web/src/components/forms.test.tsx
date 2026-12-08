@@ -55,7 +55,7 @@ describe("Entrar", () => {
 
 describe("Invitar", () => {
   it("invita un cliente y muestra el enlace", async () => {
-    const { user } = renderWithOrg(<InviteDialog open onOpenChange={() => {}} />)
+    const { user } = await renderWithOrg(<InviteDialog open onOpenChange={() => {}} />)
     await user.type(screen.getByLabelText("Correo"), "Nueva@Correo.pe")
     await user.click(screen.getByRole("button", { name: "Enviar invitación" }))
     const link = (await screen.findByLabelText("Enlace de la invitación")) as HTMLInputElement
@@ -64,15 +64,15 @@ describe("Invitar", () => {
     expect(inv).toMatchObject({ email: "nueva@correo.pe", role: "client" })
   })
 
-  it("el entrenador solo invita clientes (sin elegir rol)", () => {
-    renderWithOrg(<InviteDialog open onOpenChange={() => {}} />, { role: "trainer", userId: "u_diego" })
+  it("el entrenador solo invita clientes (sin elegir rol)", async () => {
+    await renderWithOrg(<InviteDialog open onOpenChange={() => {}} />, { role: "trainer", userId: "u_diego" })
     expect(screen.queryByLabelText("Rol")).not.toBeInTheDocument()
   })
 })
 
 describe("Check-ins", () => {
   it("revisa un check-in con comentario", async () => {
-    const { user } = renderWithOrg(<CheckinsTab clientId="u_marco" />)
+    const { user } = await renderWithOrg(<CheckinsTab clientId="u_marco" />)
     const item = await screen.findByRole("listitem", { name: /Check-in del/ })
     expect(within(item).getByText("Por revisar")).toBeInTheDocument()
     await user.click(within(item).getByRole("button", { name: "Marcar revisado" }))
@@ -92,7 +92,7 @@ describe("Ficha: resumen", () => {
       mock.ref.session.userId = "u_owner"
       return api<ClientDetail>("/api/clients/u_jose")
     })()
-    const { user } = renderWithOrg(<SummaryTab client={client} />)
+    const { user } = await renderWithOrg(<SummaryTab client={client} />)
     await user.selectOptions(screen.getByLabelText("Estado"), "inactive")
     await user.type(screen.getByLabelText("Activo hasta"), "2027-01-15")
     await waitFor(() => expect(screen.getByLabelText("Entrenador")).toHaveTextContent("Diego Rojas"))
@@ -126,7 +126,7 @@ describe("Ficha: resumen", () => {
       notes: null,
       latestCheckin: null,
     } satisfies ClientDetail
-    renderWithOrg(<SummaryTab client={detail} />, { role: "trainer", userId: "u_diego" })
+    await renderWithOrg(<SummaryTab client={detail} />, { role: "trainer", userId: "u_diego" })
     expect(screen.queryByLabelText("Estado")).not.toBeInTheDocument()
     expect(screen.getByLabelText("Objetivo")).toBeInTheDocument()
   })
@@ -135,7 +135,7 @@ describe("Ficha: resumen", () => {
 describe("Editor de rutina", () => {
   it("no guarda sin nombre ni ejercicios y guarda una plantilla completa", async () => {
     const onSaved = vi.fn()
-    const { user } = renderWithOrg(<RoutineEditor routine={null} isTemplate onSaved={onSaved} />)
+    const { user } = await renderWithOrg(<RoutineEditor routine={null} isTemplate onSaved={onSaved} />)
     await user.click(screen.getByRole("button", { name: "Guardar rutina" }))
     const alert = await screen.findByRole("alert")
     expect(alert).toHaveTextContent("Ponle un nombre a la rutina.")
@@ -150,5 +150,21 @@ describe("Editor de rutina", () => {
     const saved = mock.ref.db.routines.at(-1)
     expect(saved).toMatchObject({ name: "Full body", isTemplate: true })
     expect(saved?.days[0]?.exercises[0]).toMatchObject({ sets: 3, repsMin: 8, repsMax: 12, restSeconds: 90 })
+  })
+})
+
+describe("Borradores", () => {
+  it("el editor recupera lo escrito si se sale sin guardar, y se puede descartar", async () => {
+    const first = await renderWithOrg(<RoutineEditor routine={null} isTemplate />)
+    await first.user.type(screen.getByLabelText("Nombre"), "Rutina a medias")
+    await new Promise((r) => setTimeout(r, 300))
+    first.unmount()
+
+    const { user } = await renderWithOrg(<RoutineEditor routine={null} isTemplate />)
+    expect(screen.getByLabelText("Nombre")).toHaveValue("Rutina a medias")
+    expect(screen.getByText("Recuperamos cambios que no guardaste.")).toBeInTheDocument()
+    await user.click(screen.getByRole("button", { name: "Descartarlos" }))
+    expect(screen.getByLabelText("Nombre")).toHaveValue("")
+    expect(screen.queryByText("Recuperamos cambios que no guardaste.")).not.toBeInTheDocument()
   })
 })

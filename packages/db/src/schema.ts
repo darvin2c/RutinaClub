@@ -34,6 +34,8 @@ export const user = pgTable("user", {
   emailVerified: boolean("email_verified").notNull().default(false),
   image: text("image"),
   phone: text("phone"),
+  /** Cuenta eliminada: los datos personales se borran y el historial queda anónimo. */
+  deletedAt: timestamp("deleted_at", { withTimezone: true }),
   createdAt: createdAt(),
   updatedAt: updatedAt(),
 })
@@ -146,7 +148,12 @@ export const clients = pgTable(
     notes: text("notes"),
     createdAt: createdAt(),
   },
-  (t) => [primaryKey({ columns: [t.orgId, t.userId] })],
+  (t) => [
+    primaryKey({ columns: [t.orgId, t.userId] }),
+    index("clients_trainer_idx").on(t.orgId, t.trainerId),
+    index("clients_nutritionist_idx").on(t.orgId, t.nutritionistId),
+    index("clients_user_idx").on(t.userId),
+  ],
 )
 
 export const invitations = pgTable(
@@ -204,6 +211,11 @@ export const files = pgTable("files", {
 
 // ── Ejercicios y rutinas ──────────────────────────────────────────────────
 
+/** Ángulos de cámara de las demostraciones 3D. */
+export type Demo3dAngle = "front" | "side"
+/** Lo que guarda la semilla: los videos se buscan por la clave del ejercicio y el ángulo. */
+export type Demo3dSeed = { durationS: number; muscles: string[]; angles: Demo3dAngle[] }
+
 export const exercises = pgTable(
   "exercises",
   {
@@ -218,6 +230,8 @@ export const exercises = pgTable(
     instructions: jsonb("instructions").$type<string[]>().notNull().default([]),
     tips: jsonb("tips").$type<string[]>().notNull().default([]),
     mediaUrl: text("media_url"),
+    /** Demostración 3D en video (archivos en `seed/data/3d/<key>/`), solo en la biblioteca global. */
+    demo3d: jsonb("demo3d").$type<Demo3dSeed>(),
     source: text("source").notNull().default("easyGym"),
     license: text("license").notNull().default("propio"),
     archivedAt: timestamp("archived_at", { withTimezone: true }),
@@ -504,6 +518,8 @@ export const messages = pgTable(
       .notNull()
       .references(() => user.id, { onDelete: "cascade" }),
     body: text("body").notNull(),
+    /** Fotos del mensaje (claves de `files`, tipo `message_photo`). */
+    photoKeys: jsonb("photo_keys").$type<string[]>().notNull().default([]),
     createdAt: createdAt(),
   },
   (t) => [index("messages_thread_idx").on(t.orgId, t.clientId, t.createdAt)],
@@ -524,4 +540,83 @@ export const threadReads = pgTable(
     lastReadAt: timestamp("last_read_at", { withTimezone: true }).notNull(),
   },
   (t) => [primaryKey({ columns: [t.orgId, t.clientId, t.userId] })],
+)
+
+// ── Notificaciones ─────────────────────────────────────────────────────────
+
+/** Dispositivos con token de FCM para push. Un token pertenece a una sola persona. */
+export const devices = pgTable(
+  "devices",
+  {
+    id: id(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    token: text("token").notNull().unique(),
+    platform: text("platform", { enum: ["android", "ios", "web"] }).notNull(),
+    createdAt: createdAt(),
+    lastSeenAt: timestamp("last_seen_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index("devices_user_idx").on(t.userId)],
+)
+
+export type NotificationPrefsData = {
+  /** Push al teléfono; apagado: solo la bandeja. */
+  push: boolean
+  messages: boolean
+  /** Check-in revisado (cliente) o nuevo check-in (equipo). */
+  checkins: boolean
+  /** Rutina o dieta asignada o cambiada. */
+  plan: boolean
+  membership: boolean
+  workoutReminder: { enabled: boolean; time: string }
+  mealReminder: { enabled: boolean; time: string }
+  weeklyCheckin: { enabled: boolean; weekday: number; time: string }
+}
+
+/** Preferencias de notificación por persona (sin fila: las de fábrica). */
+export const notificationPrefs = pgTable("notification_prefs", {
+  userId: text("user_id")
+    .primaryKey()
+    .references(() => user.id, { onDelete: "cascade" }),
+  prefs: jsonb("prefs").$type<NotificationPrefsData>().notNull(),
+  updatedAt: updatedAt(),
+})
+
+export const NOTIFICATION_KINDS = [
+  "message",
+  "checkin_reviewed",
+  "checkin_submitted",
+  "routine_assigned",
+  "routine_changed",
+  "diet_assigned",
+  "diet_changed",
+  "workout_reminder",
+  "meal_reminder",
+  "checkin_reminder",
+  "membership_expiring",
+] as const
+export type NotificationKind = (typeof NOTIFICATION_KINDS)[number]
+
+/** Bandeja de notificaciones (panel y app). Lo mismo que se manda por push. */
+export const notifications = pgTable(
+  "notifications",
+  {
+    id: id(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    orgId: text("org_id").references(() => orgs.id, { onDelete: "cascade" }),
+    kind: text("kind", { enum: NOTIFICATION_KINDS }).notNull(),
+    title: text("title").notNull(),
+    body: text("body").notNull(),
+    /** Para abrir la pantalla correspondiente: `{ clientId, routineId, checkinId, … }`. */
+    data: jsonb("data").$type<Record<string, string>>().notNull().default({}),
+    /** Evita repetir un recordatorio (p. ej. `workout:<org>:<user>:<día>`). */
+    dedupeKey: text("dedupe_key").unique(),
+    pushedAt: timestamp("pushed_at", { withTimezone: true }),
+    readAt: timestamp("read_at", { withTimezone: true }),
+    createdAt: createdAt(),
+  },
+  (t) => [index("notifications_user_idx").on(t.userId, t.createdAt)],
 )

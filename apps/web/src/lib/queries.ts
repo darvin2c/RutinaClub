@@ -1,6 +1,15 @@
-import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
-import { api } from "./api"
+import {
+  type InfiniteData,
+  keepPreviousData,
+  type QueryClient,
+  useInfiniteQuery,
+  useMutation,
+  useQuery,
+  useQueryClient,
+} from "@tanstack/react-query"
+import { api, apiPage, type Page } from "./api"
 import type {
+  ChatMessage,
   Checkin,
   ClientDetail,
   ClientFilter,
@@ -16,9 +25,11 @@ import type {
   FoodInput,
   FoodLogDay,
   Invitation,
-  Message,
+  Me,
+  MePatch,
   Org,
   OrgPatch,
+  Person,
   Progress,
   Role,
   Routine,
@@ -85,6 +96,36 @@ export function useDeleteLogo() {
   })
 }
 
+/** El dueño pasa la organización a alguien del equipo; queda como administrador. */
+export function useTransferOrg() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: (userId: string) =>
+      api<{ ok: true }>("/api/orgs/current/transfer", { method: "POST", body: { userId } }),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: meQueryKey })
+      qc.invalidateQueries({ queryKey: qk.team })
+    },
+  })
+}
+
+/** El dueño elimina la organización escribiendo su nombre exacto. */
+export function useDeleteOrg() {
+  return useMutation({
+    mutationFn: (confirmName: string) => api<void>("/api/orgs/current", { method: "DELETE", body: { confirmName } }),
+  })
+}
+
+// ---------- Mi cuenta ----------
+
+export function useUpdateMe() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: (patch: MePatch) => api<Person>("/api/me", { method: "PATCH", body: patch, org: false }),
+    onSuccess: () => qc.invalidateQueries({ queryKey: meQueryKey }),
+  })
+}
+
 // ---------- Inicio ----------
 
 export const useDashboard = () => useQuery({ queryKey: qk.dashboard, queryFn: () => api<Dashboard>("/api/dashboard") })
@@ -98,10 +139,11 @@ export const useUsage = (enabled: boolean) =>
 // ---------- Clientes ----------
 
 export const useClients = (filter: ClientFilter, q: string, staffId?: string) =>
-  useQuery({
-    queryKey: [...qk.clients(filter, q), staffId ?? ""],
-    queryFn: () => api<ClientRow[]>("/api/clients", { query: { status: filter, q, staffId } }),
-    placeholderData: keepPreviousData,
+  usePagedList<ClientRow>([...qk.clients(filter, q), staffId ?? ""], "/api/clients", {
+    status: filter,
+    q,
+    staffId,
+    limit: 100,
   })
 
 export const useClient = (id: string) =>
@@ -141,7 +183,7 @@ export function useCancelInvitation() {
   const qc = useQueryClient()
   return useMutation({
     mutationFn: (id: string) => api<void>(`/api/invitations/${id}`, { method: "DELETE" }),
-    onSuccess: () => qc.invalidateQueries({ queryKey: qk.invitations }),
+    ...optimistic<Invitation[], string>(qc, qk.invitations, (list, id) => list.filter((i) => i.id !== id)),
   })
 }
 
@@ -150,7 +192,9 @@ export function useChangeRole() {
   return useMutation({
     mutationFn: ({ userId, role }: { userId: string; role: Role }) =>
       api<unknown>(`/api/team/${userId}`, { method: "PATCH", body: { role } }),
-    onSuccess: () => qc.invalidateQueries({ queryKey: qk.team }),
+    ...optimistic<TeamMember[], { userId: string; role: Role }>(qc, qk.team, (list, v) =>
+      list.map((m) => (m.person.id === v.userId ? { ...m, role: v.role } : m)),
+    ),
   })
 }
 
@@ -158,10 +202,9 @@ export function useRemoveMember() {
   const qc = useQueryClient()
   return useMutation({
     mutationFn: (userId: string) => api<void>(`/api/team/${userId}`, { method: "DELETE" }),
-    onSuccess: () => {
-      qc.invalidateQueries({ queryKey: qk.team })
-      qc.invalidateQueries({ queryKey: ["clients"] })
-    },
+    ...optimistic<TeamMember[], string>(qc, qk.team, (list, id) => list.filter((m) => m.person.id !== id), [
+      ["clients"],
+    ]),
   })
 }
 
@@ -310,12 +353,12 @@ export const useExchangeGroups = () =>
   })
 
 export const useFoods = (q: string, group: string, dishes = false, enabled = true) =>
-  useQuery({
-    queryKey: [...qk.foods(q, group), dishes],
-    queryFn: () => api<Food[]>("/api/foods", { query: { q, group, dishes: dishes || undefined, limit: 50 } }),
-    placeholderData: keepPreviousData,
+  usePagedList<Food>(
+    [...qk.foods(q, group), dishes],
+    "/api/foods",
+    { q, group, dishes: dishes || undefined, limit: 50 },
     enabled,
-  })
+  )
 
 export function useCreateFood() {
   const qc = useQueryClient()
@@ -328,10 +371,7 @@ export function useCreateFood() {
 // ---------- Seguimiento ----------
 
 export const useWorkouts = (clientId: string) =>
-  useQuery({
-    queryKey: qk.workouts(clientId),
-    queryFn: () => api<Workout[]>("/api/workouts", { query: { clientId, limit: 20 } }),
-  })
+  usePagedList<Workout>(qk.workouts(clientId), "/api/workouts", { clientId, limit: 20 })
 
 export const useFoodLogs = (clientId: string, date: string) =>
   useQuery({
@@ -348,11 +388,18 @@ export function useReviewCheckin(clientId: string) {
   return useMutation({
     mutationFn: ({ id, comment }: { id: string; comment: string }) =>
       api<Checkin>(`/api/checkins/${id}/review`, { method: "POST", body: { comment } }),
-    onSuccess: () => {
-      qc.invalidateQueries({ queryKey: qk.checkins(clientId) })
-      qc.invalidateQueries({ queryKey: qk.client(clientId) })
-      qc.invalidateQueries({ queryKey: qk.dashboard })
-    },
+    ...optimistic<Checkin[], { id: string; comment: string }>(
+      qc,
+      qk.checkins(clientId),
+      (list, v) => {
+        const me = qc.getQueryData<Me | null>(meQueryKey)
+        const by = { id: me?.user.id ?? "", name: me?.user.name ?? "" }
+        return list.map((c) =>
+          c.id === v.id ? { ...c, review: { comment: v.comment, by, at: new Date().toISOString() } } : c,
+        )
+      },
+      [qk.client(clientId), qk.dashboard],
+    ),
   })
 }
 
@@ -364,21 +411,58 @@ export const useProgress = (clientId: string) =>
 export const useThreads = () =>
   useQuery({ queryKey: qk.threads, queryFn: () => api<Thread[]>("/api/threads"), refetchInterval: 15_000 })
 
-export const useMessages = (clientId: string) =>
-  useQuery({
+export type MessagePages = InfiniteData<Page<ChatMessage>, string | undefined>
+
+/** El hilo por páginas: la primera es la más reciente; `X-Next-Cursor` trae la anterior. */
+export const useMessages = (clientId: string, live = false) =>
+  useInfiniteQuery({
     queryKey: qk.messages(clientId),
-    queryFn: () => api<Message[]>(`/api/threads/${clientId}/messages`),
-    refetchInterval: 15_000,
+    queryFn: ({ pageParam }) =>
+      apiPage<ChatMessage>(`/api/threads/${clientId}/messages`, { query: { limit: 50, cursor: pageParam } }),
+    initialPageParam: undefined as string | undefined,
+    getNextPageParam: (last) => last.nextCursor ?? undefined,
+    // Con tiempo real no hace falta preguntar; si se corta, cada 15 s.
+    refetchInterval: live ? false : 15_000,
   })
+
+/** Los mensajes en orden cronológico (de la página más antigua cargada a la más reciente). */
+export const flattenMessages = (data: InfiniteData<Page<ChatMessage>, unknown> | undefined): ChatMessage[] =>
+  data ? [...data.pages].reverse().flatMap((p) => p.items) : []
+
+/** Suma un mensaje al final del hilo, sin repetir (puede llegar por el stream y por la respuesta). */
+export function appendMessage(qc: QueryClient, clientId: string, msg: ChatMessage, replaceId?: string) {
+  qc.setQueryData<MessagePages>(qk.messages(clientId), (d) => {
+    if (!d) return d
+    const pages = d.pages.map((p) => ({ ...p, items: p.items.filter((m) => m.id !== msg.id && m.id !== replaceId) }))
+    const [first, ...rest] = pages
+    return { ...d, pages: [{ ...(first ?? { nextCursor: null }), items: [...(first?.items ?? []), msg] }, ...rest] }
+  })
+}
+
+export function removeMessage(qc: QueryClient, clientId: string, id: string) {
+  qc.setQueryData<MessagePages>(qk.messages(clientId), (d) =>
+    d ? { ...d, pages: d.pages.map((p) => ({ ...p, items: p.items.filter((m) => m.id !== id) })) } : d,
+  )
+}
+
+export type OutgoingMessage = { body: string; photos: File[] }
 
 export function useSendMessage(clientId: string) {
   const qc = useQueryClient()
   return useMutation({
-    mutationFn: (body: string) => api<Message>(`/api/threads/${clientId}/messages`, { method: "POST", body: { body } }),
-    onSuccess: (msg) => {
-      qc.setQueryData<Message[]>(qk.messages(clientId), (old) => [...(old ?? []), msg])
+    mutationFn: ({ body, photos }: OutgoingMessage & { tempId: string }) => {
+      if (photos.length === 0)
+        return api<ChatMessage>(`/api/threads/${clientId}/messages`, { method: "POST", body: { body } })
+      const form = new FormData()
+      form.append("body", body)
+      for (const p of photos) form.append("photos", p)
+      return api<ChatMessage>(`/api/threads/${clientId}/messages`, { method: "POST", body: form })
+    },
+    onSuccess: (msg, v) => {
+      appendMessage(qc, clientId, msg, v.tempId)
       qc.invalidateQueries({ queryKey: qk.threads })
     },
+    onError: (_e, v) => removeMessage(qc, clientId, v.tempId),
   })
 }
 
@@ -388,4 +472,53 @@ export function useMarkRead(clientId: string) {
     mutationFn: () => api<void>(`/api/threads/${clientId}/read`, { method: "POST" }),
     onSuccess: () => qc.invalidateQueries({ queryKey: qk.threads }),
   })
+}
+
+/**
+ * Cambio optimista sobre una lista en caché: se ve al instante, vuelve atrás si falla
+ * y al final se pide de nuevo lo real (y las consultas relacionadas).
+ */
+type Query = Record<string, string | number | boolean | null | undefined>
+
+/**
+ * Lista larga por páginas (`X-Next-Cursor`): `items` trae todo lo cargado y `fetchNextPage`
+ * pide lo siguiente con el mismo filtro.
+ */
+function usePagedList<T>(key: readonly unknown[], path: string, query: Query, enabled = true) {
+  const q = useInfiniteQuery({
+    queryKey: key,
+    queryFn: ({ pageParam }) => apiPage<T>(path, { query: { ...query, cursor: pageParam } }),
+    initialPageParam: undefined as string | undefined,
+    getNextPageParam: (last) => last.nextCursor ?? undefined,
+    placeholderData: keepPreviousData,
+    enabled,
+  })
+  return Object.assign(q, {
+    items: q.data?.pages.flatMap((p) => p.items) ?? [],
+    /** El total que manda la API (`X-Total-Count`), si lo manda. */
+    total: q.data?.pages[0]?.total,
+  })
+}
+
+function optimistic<T, V>(
+  qc: QueryClient,
+  key: readonly unknown[],
+  apply: (data: T, vars: V) => T,
+  related: (readonly unknown[])[] = [],
+) {
+  return {
+    onMutate: async (vars: V) => {
+      await qc.cancelQueries({ queryKey: key })
+      const before = qc.getQueryData<T>(key)
+      if (before !== undefined) qc.setQueryData<T>(key, apply(before, vars))
+      return { before }
+    },
+    onError: (_e: unknown, _v: V, ctx: { before: T | undefined } | undefined) => {
+      if (ctx?.before !== undefined) qc.setQueryData(key, ctx.before)
+    },
+    onSettled: () => {
+      qc.invalidateQueries({ queryKey: key })
+      for (const k of related) qc.invalidateQueries({ queryKey: k })
+    },
+  }
 }

@@ -7,7 +7,10 @@ export const mock = createMockServer()
 
 beforeAll(() => mock.server.listen({ onUnhandledFrame: "error" }))
 beforeEach(() => mock.reset("u_owner"))
-afterEach(() => cleanup())
+afterEach(() => {
+  cleanup()
+  localStorage.clear()
+})
 afterAll(() => mock.server.close())
 
 // jsdom no trae estas APIs que usan Base UI y los gráficos.

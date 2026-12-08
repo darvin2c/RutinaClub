@@ -4,7 +4,9 @@ import type { Exercise, Routine, RoutineInput } from "./api-types"
 let seq = 0
 export const newKey = () => `k${Date.now().toString(36)}${(seq++).toString(36)}`
 
-export type ExerciseRef = Pick<Exercise, "id" | "name" | "primaryMuscle" | "equipment">
+export type ExerciseRef = Pick<Exercise, "id" | "name" | "primaryMuscle" | "equipment"> & {
+  demo3d?: Exercise["demo3d"]
+}
 export type ExerciseDraft = {
   key: string
   exercise: ExerciseRef
@@ -28,7 +30,13 @@ const int = (label: string, min: number, max: number) =>
 export const exerciseDraftSchema = z
   .object({
     key: z.string(),
-    exercise: z.object({ id: z.string(), name: z.string(), primaryMuscle: z.string(), equipment: z.string() }),
+    exercise: z.object({
+      id: z.string(),
+      name: z.string(),
+      primaryMuscle: z.string(),
+      equipment: z.string(),
+      demo3d: z.unknown().optional(),
+    }),
     sets: int("Series", 1, 20),
     repsMin: int("Reps mín.", 1, 100),
     repsMax: int("Reps máx.", 1, 100),
@@ -64,6 +72,7 @@ export function exerciseDraft(exercise: ExerciseRef): ExerciseDraft {
       name: exercise.name,
       primaryMuscle: exercise.primaryMuscle,
       equipment: exercise.equipment,
+      demo3d: exercise.demo3d ?? null,
     },
     sets: 3,
     repsMin: 8,
@@ -93,6 +102,7 @@ export function routineToDraft(r: Routine | null | undefined): RoutineDraft {
               name: e.exercise.name,
               primaryMuscle: e.exercise.primaryMuscle,
               equipment: e.exercise.equipment,
+              demo3d: e.exercise.demo3d ?? null,
             },
             sets: e.sets,
             repsMin: e.repsMin,

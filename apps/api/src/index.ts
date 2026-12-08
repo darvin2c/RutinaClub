@@ -4,6 +4,7 @@ import { createDbFromEnv, loadRootEnv } from "@easygym/db"
 import { serve } from "@hono/node-server"
 import { createApp } from "./app"
 import { scheduleActiveClientsJob } from "./jobs/active-clients"
+import { scheduleReminders } from "./jobs/reminders"
 import { depsFromEnv } from "./main"
 
 loadRootEnv()
@@ -14,6 +15,7 @@ await handle.migrate(existsSync(bundled) ? bundled : undefined)
 const deps = depsFromEnv(handle)
 const app = createApp(deps)
 const stopJob = scheduleActiveClientsJob(deps)
+const stopReminders = scheduleReminders(deps)
 
 const server = serve({ fetch: app.fetch, port: deps.config.port }, (info) => {
   console.log(`API de easyGym en http://localhost:${info.port} (base de datos: ${handle.driver})`)
@@ -21,7 +23,9 @@ const server = serve({ fetch: app.fetch, port: deps.config.port }, (info) => {
 
 const shutdown = async () => {
   stopJob()
+  stopReminders()
   server.close()
+  await deps.notifier.idle()
   await handle.close()
   process.exit(0)
 }
