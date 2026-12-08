@@ -4,10 +4,13 @@
 //   node packages/db/seed/3d/run.ts --only a,b      # algunos
 //   node packages/db/seed/3d/run.ts --review        # además, 3 cuadros por ejercicio y hoja de contacto
 
-import { mkdirSync, readFileSync, writeFileSync } from "node:fs"
-import { resolve } from "node:path"
+import { execFileSync } from "node:child_process"
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs"
+import { tmpdir } from "node:os"
+import { dirname, resolve } from "node:path"
 import { pathToFileURL } from "node:url"
 import { contactSheet, type SheetRow } from "./contact-sheet.ts"
+import { DEFAULT_BRAND } from "./export/constants.ts"
 import { demoMuscles, SOURCES } from "./mapping.ts"
 import { ensureTenset, outDir, reviewDir, seedDir, tensetDir } from "./tenset.ts"
 
@@ -33,6 +36,28 @@ const args = process.argv.slice(2)
 const only = args.includes("--only") ? new Set((args[args.indexOf("--only") + 1] ?? "").split(",")) : null
 const review = args.includes("--review")
 const reviewOnly = args.includes("--review-only")
+const videos = args.includes("--video")
+/** marca por defecto (vista de la app) y una de ejemplo (perfil), para comprobar que el resaltado se tiñe */
+const BRANDS = [DEFAULT_BRAND, "#e4572e"] as [string, string]
+const videoDir = resolve(reviewDir, "video")
+
+/** Cuadros JPEG → MP4 H.264 (30 cps) con ffmpeg. */
+function encodeVideo(frames: string[], out: string) {
+  const tmp = mkdtempSync(resolve(tmpdir(), "easygym-3d-"))
+  try {
+    frames.forEach((f, i) => {
+      writeFileSync(resolve(tmp, `${String(i).padStart(4, "0")}.jpg`), Buffer.from(f.split(",")[1] ?? "", "base64"))
+    })
+    mkdirSync(dirname(out), { recursive: true })
+    execFileSync(
+      "ffmpeg",
+      ["-y", "-loglevel", "error", "-framerate", "30", "-i", resolve(tmp, "%04d.jpg"), "-c:v", "libx264", "-pix_fmt", "yuv420p", "-crf", "22", "-movflags", "+faststart", out],
+      { stdio: "inherit" },
+    )
+  } finally {
+    rmSync(tmp, { recursive: true, force: true })
+  }
+}
 
 const exercises: Exercise[] = JSON.parse(readFileSync(resolve(seedDir, "data/exercises.json"), "utf8"))
 const todo = exercises.filter((e) => !only || only.has(e.key))
@@ -85,7 +110,15 @@ async function optimize(raw: Uint8Array): Promise<Uint8Array> {
   return io.writeBinary(doc)
 }
 
-type Meta = { durationS: number; bytes: number; props: number; source: string; view: { az: number; elev: number } }
+type Meta = {
+  durationS: number
+  bytes: number
+  props: number
+  source: string
+  view: { az: number; elev: number }
+  /** fase concéntrica del bucle exportado, en fracción [inicio, fin] */
+  concentric: [number, number]
+}
 const meta: Record<string, Meta> = {}
 const metaPath = resolve(outDir, "meta.json")
 try {
@@ -106,8 +139,12 @@ for (const [i, e] of todo.entries()) {
       const res = await page.evaluate((req) => window.exportExercise(req), {
         key: e.key,
         source:
-          "tenset" in src ? { kind: "tenset" as const, id: src.tenset } : { kind: "custom" as const, name: src.custom },
+          "tenset" in src
+            ? { kind: "tenset" as const, id: src.tenset, tweak: src.tweak }
+            : { kind: "custom" as const, name: src.custom },
         muscles,
+        start: src.start,
+        hide: src.hide,
       })
       glb = await optimize(Buffer.from(res.glb, "base64"))
       writeFileSync(file, glb)
@@ -117,6 +154,7 @@ for (const [i, e] of todo.entries()) {
         props: res.props,
         source: "tenset" in src ? `tenset:${src.tenset}` : `easygym:${src.custom}`,
         view: src.view ?? res.hero,
+        concentric: res.concentric.map((x) => Math.round(x * 1000) / 1000) as [number, number],
       }
       console.log(
         `${tag}: ${(glb.byteLength / 1024).toFixed(0)} KB, ${res.durationS.toFixed(2)} s, ${res.props} piezas`,
@@ -125,15 +163,23 @@ for (const [i, e] of todo.entries()) {
     if (review || reviewOnly) {
       mkdirSync(reviewDir, { recursive: true })
       const view = src.view ?? meta[e.key]?.view ?? { az: -35, elev: 0.3 }
-      const shots = await page.evaluate(([b64, v]) => window.renderGlb(b64, v), [
-        Buffer.from(glb).toString("base64"),
-        view,
-      ] as const)
+      const b64 = Buffer.from(glb).toString("base64")
+      const shots = await page.evaluate(([g, v, b]) => window.renderGlb(g, v, b), [b64, view, BRANDS] as const)
       const png = (s: string) => Buffer.from(s.split(",")[1] ?? "", "base64")
       shots.hero.forEach((s, k) => {
         writeFileSync(resolve(reviewDir, `${e.key}-${k + 1}.png`), png(s))
       })
-      sheet.push({ e, src, meta: meta[e.key], us: shots.us, hero: shots.hero, side: shots.side })
+      let video: string | undefined
+      if (videos) {
+        const frames = await page.evaluate(([g, v, b]) => window.renderTurntable(g, v, b, 640, 2), [
+          b64,
+          view,
+          BRANDS[0],
+        ] as const)
+        video = resolve(videoDir, `${e.key}.mp4`)
+        encodeVideo(frames, video)
+      }
+      sheet.push({ e, src, meta: meta[e.key], us: shots.us, hero: shots.hero, side: shots.side, video })
     }
   } catch (err) {
     failures.push(`${e.key}: ${(err as Error).message}`)

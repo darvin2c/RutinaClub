@@ -1,32 +1,44 @@
 {
   "press-de-banca-plano-con-barra": {
     "durationS": 3.7,
-    "bytes": 770616,
-    "props": 98,
+    "bytes": 708180,
+    "props": 33,
     "source": "tenset:101",
     "view": {
-      "az": -25,
-      "elev": 0.55
-    }
+      "az": 155,
+      "elev": 0.9
+    },
+    "concentric": [
+      0.662,
+      0.932
+    ]
   },
   "curl-biceps-barra": {
     "durationS": 3.7,
-    "bytes": 598320,
+    "bytes": 636332,
     "props": 15,
     "source": "tenset:710",
     "view": {
       "az": -35,
       "elev": 0.3
-    }
+    },
+    "concentric": [
+      0.027,
+      0.297
+    ]
   },
   "sentadilla-con-barra": {
     "durationS": 3.7,
-    "bytes": 628356,
+    "bytes": 692824,
     "props": 17,
     "source": "tenset:401",
     "view": {
       "az": -40,
       "elev": 0.2
-    }
+    },
+    "concentric": [
+      0.662,
+      0.932
+    ]
   }
 }

@@ -10,6 +10,8 @@ export type SheetRow = {
   us: number[]
   hero: string[]
   side: string[]
+  /** MP4 girando la cámara (ruta absoluta), si se generó */
+  video?: string
 }
 
 const MUSCLE_ES: Record<string, string> = {
@@ -35,7 +37,7 @@ const PHASE = ["Inicio", "Mitad del recorrido", "Extremo del recorrido"]
 export function contactSheet(rows: SheetRow[]): string {
   const date = new Date().toLocaleDateString("es-PE", { day: "numeric", month: "long", year: "numeric" })
   const cards = rows
-    .map(({ e, src, meta, us, hero, side }) => {
+    .map(({ e, src, meta, us, hero, side, video }) => {
       const muscles = demoMuscles(e)
       const chips = muscles
         .map((m, i) => `<span class="chip ${i === 0 ? "p" : "s"}">${esc(MUSCLE_ES[m] ?? m)}</span>`)
@@ -60,7 +62,8 @@ export function contactSheet(rows: SheetRow[]): string {
     <div class="chips">${chips}</div>
   </header>
   ${strip(hero, "Vista de la app")}
-  ${strip(side, "Perfil (técnica)")}
+  ${strip(side, "Perfil (técnica) · otra marca")}
+  ${video ? `<p class="vid"><video src="video/${esc(e.key)}.mp4" controls loop muted playsinline></video></p>` : ""}
   <p class="foot">Origen: ${origin}${src.note ? ` · ${esc(src.note)}` : ""}${
     meta
       ? ` · bucle de ${meta.durationS.toFixed(1)} s · ${(meta.bytes / 1024).toFixed(0)} KB · ${meta.props} piezas de equipo`
@@ -84,19 +87,21 @@ export function contactSheet(rows: SheetRow[]): string {
   code { color: #7a8090; font-size: 12.5px; }
   .chips { display: flex; flex-wrap: wrap; gap: 6px; justify-content: flex-end; }
   .chip { padding: 3px 10px; border-radius: 99px; font-size: 13px; font-weight: 600; }
-  .chip.p { background: #ff5a1f; color: #fff; }
-  .chip.s { background: #ffe1d2; color: #a3360b; }
+  .chip.p { background: #2563eb; color: #fff; }
+  .chip.s { background: #dbe6fd; color: #1e40af; }
   .strip { display: grid; grid-template-columns: 92px repeat(3, 1fr); gap: 12px; align-items: center; margin-bottom: 10px; }
   .lab { font-size: 12.5px; font-weight: 600; color: #5b6170; text-transform: uppercase; letter-spacing: .04em; }
   figure { margin: 0; }
   img { display: block; width: 100%; aspect-ratio: 1; border-radius: 10px; border: 1px solid #e6e8ec; }
   figcaption { margin-top: 5px; font-size: 12.5px; color: #5b6170; text-align: center; }
+  .vid { margin: 8px 0 0 104px; }
+  .vid video { width: 320px; border-radius: 10px; border: 1px solid #e6e8ec; }
   .foot { margin: 6px 0 0; font-size: 12.5px; color: #7a8090; }
 </style></head>
 <body>
 <h1>Demostraciones 3D · revisión</h1>
 <p class="sub">${rows.length} ejercicio${rows.length === 1 ? "" : "s"} · ${date} · Cuadros sacados del GLB final, tal como lo carga la app.
-<span class="legend"><span><i style="background:#ff5a1f"></i>Músculo principal</span><span><i style="background:#ffa06e"></i>Secundarios</span></span></p>
+<span class="legend"><span><i style="background:#2563eb"></i>Músculo principal</span><span><i style="background:#93b1f5"></i>Secundarios</span><span>Color de la marca: easyGym por defecto en la vista de la app; otra marca en el perfil</span></span></p>
 ${cards}
 </body></html>`
 }

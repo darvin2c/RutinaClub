@@ -6,7 +6,7 @@ export const exercises: ExerciseDraft[] = [
     key: "sentadilla-con-barra",
     name: "Sentadilla con barra",
     primaryMuscle: "cuadriceps",
-    secondaryMuscles: ["gluteos", "isquiotibiales", "abdomen"],
+    secondaryMuscles: ["gluteos", "aductores", "isquiotibiales", "abdomen"],
     equipment: "barra",
     level: "intermedio",
     instructions: [

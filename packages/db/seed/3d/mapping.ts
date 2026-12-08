@@ -5,14 +5,30 @@
 
 import { MESH_MUSCLES, type MeshMuscle } from "./export/muscles.ts"
 
-export type Source = ({ tenset: number } | { custom: string }) & { note?: string; view?: { az: number; elev: number } }
+import type { Tweak } from "./export/page.tsx"
+
+export type Source = ({ tenset: number; tweak?: Tweak } | { custom: string }) & {
+  note?: string
+  /** cámara con la que abre la app: azimut en grados (0 = de frente) y elevación (y del vector de dirección) */
+  view?: { az: number; elev: number }
+  /** "bottom": el bucle arranca en la posición estirada (curl, jalón...); por defecto, en la contracción */
+  start?: "top" | "bottom"
+  /** accesorios de tenset que no se exportan (claves de la escena) */
+  hide?: string[]
+}
 
 const t = (id: number, note?: string): Source => (note ? { tenset: id, note } : { tenset: id })
 const c = (name: string, note?: string): Source => (note ? { custom: name, note } : { custom: name })
 
 export const SOURCES: Record<string, Source> = {
   // pecho
-  "press-de-banca-plano-con-barra": t(101),
+  "press-de-banca-plano-con-barra": {
+    tenset: 101,
+    // tenset toca el pecho alto (-0.05): se baja a la línea de los pezones, con antebrazos verticales abajo
+    tweak: { touchY: -0.1, params: { gripWidth: 1.55 } },
+    hide: ["rack"], // sin rack: la barra se cruzaba visualmente con los parantes
+    view: { az: 155, elev: 0.9 },
+  },
   "press-de-banca-inclinado-con-barra": t(103),
   "press-de-banca-declinado-con-barra": t(116),
   "press-de-banca-plano-con-mancuernas": t(107),
@@ -79,7 +95,7 @@ export const SOURCES: Record<string, Source> = {
   "press-landmine-a-una-mano": t(219),
   "planchas-en-pica": t(223),
   // bíceps
-  "curl-biceps-barra": t(710),
+  "curl-biceps-barra": { tenset: 710, start: "bottom" },
   "curl-barra-z": t(701),
   "curl-alterno-mancuernas": t(711),
   "curl-martillo": t(703),
