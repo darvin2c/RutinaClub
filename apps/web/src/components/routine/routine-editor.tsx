@@ -1,11 +1,12 @@
 import { ArrowDownIcon, ArrowUpIcon, PlusIcon, Trash2Icon } from "lucide-react"
-import { type FormEvent, useId, useState } from "react"
+import { type FormEvent, useCallback, useId, useState } from "react"
 import { FormError } from "@/components/form"
 import { Panel } from "@/components/page"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Textarea } from "@/components/ui/textarea"
+import { RestoredDraftNotice, UnsavedGuard } from "@/components/unsaved-guard"
 import { errorMessage } from "@/lib/api"
 import type { Routine } from "@/lib/api-types"
 import { EQUIPMENT_LABEL, label, MUSCLE_LABEL } from "@/lib/format"
@@ -22,6 +23,8 @@ import {
   routineDraftSchema,
   routineToDraft,
 } from "@/lib/routine-draft"
+import { useOrg } from "@/lib/session"
+import { useDraft } from "@/lib/use-draft"
 import { ExercisePicker } from "./exercise-picker"
 
 function NumberInput({
@@ -248,7 +251,12 @@ export function RoutineEditor({
   onCancel?: () => void
 }) {
   const uid = useId()
-  const [draft, setDraft] = useState<RoutineDraft>(() => routineToDraft(routine))
+  const { org } = useOrg()
+  const initial = useCallback(() => routineToDraft(routine), [routine])
+  const { draft, setDraft, dirtyRef, restored, clear, discard } = useDraft<RoutineDraft>(
+    `${org.id}:rutina:${routine?.id ?? "nueva"}`,
+    initial,
+  )
   const [issues, setIssues] = useState<string[]>([])
   const [pickerFor, setPickerFor] = useState<number | null>(null)
   const save = useSaveRoutine()
@@ -257,6 +265,7 @@ export function RoutineEditor({
 
   async function submit(e: FormEvent) {
     e.preventDefault()
+    if (save.isPending) return
     const parsed = routineDraftSchema.safeParse(draft)
     if (!parsed.success) {
       setIssues(issuesOf(parsed.error))
@@ -264,11 +273,16 @@ export function RoutineEditor({
     }
     setIssues([])
     const saved = await save.mutateAsync({ id: routine?.id, input: draftToInput(draft, isTemplate) }).catch(() => null)
-    if (saved) onSaved?.(saved)
+    if (saved) {
+      clear()
+      onSaved?.(saved)
+    }
   }
 
   return (
     <form noValidate onSubmit={submit} className="flex flex-col gap-3">
+      <UnsavedGuard dirty={dirtyRef} keepsDraft />
+      {restored ? <RestoredDraftNotice onDiscard={discard} /> : null}
       <Panel>
         <div className="flex flex-col gap-1.5">
           <Label htmlFor={`${uid}-routine-name`} className="font-semibold">
@@ -330,7 +344,14 @@ export function RoutineEditor({
           {save.isPending ? "Guardando…" : "Guardar rutina"}
         </Button>
         {onCancel ? (
-          <Button type="button" variant="outline" onClick={onCancel}>
+          <Button
+            type="button"
+            variant="outline"
+            onClick={() => {
+              discard()
+              onCancel()
+            }}
+          >
             Cancelar
           </Button>
         ) : null}

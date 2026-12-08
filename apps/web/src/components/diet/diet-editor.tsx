@@ -1,11 +1,12 @@
 import { ArrowDownIcon, ArrowUpIcon, PlusIcon, Trash2Icon } from "lucide-react"
-import { type FormEvent, useId, useState } from "react"
+import { type FormEvent, useCallback, useId, useState } from "react"
 import { FormError } from "@/components/form"
 import { Panel } from "@/components/page"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Textarea } from "@/components/ui/textarea"
+import { RestoredDraftNotice, UnsavedGuard } from "@/components/unsaved-guard"
 import { errorMessage } from "@/lib/api"
 import type { Diet, ExchangeGroup } from "@/lib/api-types"
 import {
@@ -23,6 +24,8 @@ import {
 import { formatNumber } from "@/lib/format"
 import { useExchangeGroups, useSaveDiet } from "@/lib/queries"
 import { issuesOf, move } from "@/lib/routine-draft"
+import { useOrg } from "@/lib/session"
+import { useDraft } from "@/lib/use-draft"
 import { cn } from "@/lib/utils"
 
 function Num({
@@ -212,7 +215,12 @@ export function DietEditor({
   onCancel?: () => void
 }) {
   const uid = useId()
-  const [draft, setDraft] = useState<DietDraft>(() => dietToDraft(diet))
+  const { org } = useOrg()
+  const initial = useCallback(() => dietToDraft(diet), [diet])
+  const { draft, setDraft, dirtyRef, restored, clear, discard } = useDraft<DietDraft>(
+    `${org.id}:dieta:${diet?.id ?? "nueva"}`,
+    initial,
+  )
   const [issues, setIssues] = useState<string[]>([])
   const groupsQuery = useExchangeGroups()
   const groups: ExchangeGroup[] =
@@ -223,6 +231,7 @@ export function DietEditor({
 
   async function submit(e: FormEvent) {
     e.preventDefault()
+    if (save.isPending) return
     const parsed = dietDraftSchema.safeParse(draft)
     if (!parsed.success) {
       setIssues(issuesOf(parsed.error))
@@ -230,11 +239,16 @@ export function DietEditor({
     }
     setIssues([])
     const saved = await save.mutateAsync({ id: diet?.id, input: draftToDietInput(draft, isTemplate) }).catch(() => null)
-    if (saved) onSaved?.(saved)
+    if (saved) {
+      clear()
+      onSaved?.(saved)
+    }
   }
 
   return (
     <form noValidate onSubmit={submit} className="flex flex-col gap-3">
+      <UnsavedGuard dirty={dirtyRef} keepsDraft />
+      {restored ? <RestoredDraftNotice onDiscard={discard} /> : null}
       <Panel>
         <div className="flex flex-col gap-1.5">
           <Label htmlFor={`${uid}-diet-name`} className="font-semibold">
@@ -319,7 +333,14 @@ export function DietEditor({
           {save.isPending ? "Guardando…" : "Guardar dieta"}
         </Button>
         {onCancel ? (
-          <Button type="button" variant="outline" onClick={onCancel}>
+          <Button
+            type="button"
+            variant="outline"
+            onClick={() => {
+              discard()
+              onCancel()
+            }}
+          >
             Cancelar
           </Button>
         ) : null}

@@ -9,6 +9,7 @@ import { Forbidden, PageHeader, PageShell, Panel } from "@/components/page"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
+import { UnsavedGuard } from "@/components/unsaved-guard"
 import { errorMessage, fileUrl } from "@/lib/api"
 import { brandWarning, DEFAULT_BRAND_COLOR, SUGGESTED_COLORS } from "@/lib/brand"
 import { isManager } from "@/lib/permissions"
@@ -135,7 +136,9 @@ function BrandContent() {
 
   const palette = brandPalette(color).light
   const warning = brandWarning(color)
-  const dirty = name.trim() !== org.name || color !== org.brand.color || theme !== org.brand.appTheme
+  // Lo último guardado: la respuesta del guardado manda hasta que llegue /api/me de nuevo.
+  const saved = update.data?.id === org.id ? update.data : org
+  const dirty = name.trim() !== saved.name || color !== saved.brand.color || theme !== saved.brand.appTheme
   const nameError = name.trim().length < 2 ? "Escribe el nombre." : null
 
   function pick(hex: string) {
@@ -153,6 +156,7 @@ function BrandContent() {
 
   return (
     <PageShell>
+      <UnsavedGuard dirty={dirty && !update.isPending} />
       <PageHeader title="Marca" subtitle="Tus clientes ven la app con tu nombre, tu logo y tu color." />
       <div className="flex flex-wrap items-start gap-6">
         <div className="flex min-w-0 max-w-[560px] flex-[1_1_380px] flex-col gap-3">

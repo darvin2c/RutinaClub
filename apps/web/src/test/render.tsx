@@ -1,5 +1,6 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query"
-import { render } from "@testing-library/react"
+import { createMemoryHistory, createRootRoute, createRouter, RouterProvider } from "@tanstack/react-router"
+import { act, render } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import type { ReactElement } from "react"
 import { setActiveOrgId } from "@/lib/api"
@@ -9,7 +10,7 @@ import { orgOut } from "@/mocks/db"
 import { mock } from "./setup"
 
 /** Pinta con React Query y la organización demo activa, como `role`. */
-export function renderWithOrg(ui: ReactElement, { role = "owner" as Role, userId = "u_owner" } = {}) {
+export async function renderWithOrg(ui: ReactElement, { role = "owner" as Role, userId = "u_owner" } = {}) {
   const db = mock.ref.db
   const org = orgOut(db.orgs[0] as (typeof db.orgs)[number])
   const user = db.users.find((u) => u.id === userId) as (typeof db.users)[number]
@@ -21,12 +22,20 @@ export function renderWithOrg(ui: ReactElement, { role = "owner" as Role, userId
   }
   const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } })
   const value = { me, org, role, memberships: me.memberships, switchOrg: () => {} }
+  const router = createRouter({
+    routeTree: createRootRoute({ component: () => ui }),
+    history: createMemoryHistory({ initialEntries: ["/"] }),
+  })
+  await act(() => router.load())
   return {
     user: userEvent.setup(),
     queryClient,
+    router,
     ...render(
       <QueryClientProvider client={queryClient}>
-        <OrgContextForTests.Provider value={value}>{ui}</OrgContextForTests.Provider>
+        <OrgContextForTests.Provider value={value}>
+          <RouterProvider router={router} />
+        </OrgContextForTests.Provider>
       </QueryClientProvider>,
     ),
   }

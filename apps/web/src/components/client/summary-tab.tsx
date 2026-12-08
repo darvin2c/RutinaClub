@@ -7,6 +7,7 @@ import { NativeSelect } from "@/components/native-select"
 import { DataBar, Panel } from "@/components/page"
 import { Button } from "@/components/ui/button"
 import { Textarea } from "@/components/ui/textarea"
+import { UnsavedGuard } from "@/components/unsaved-guard"
 import { errorMessage } from "@/lib/api"
 import type { ClientDetail, ClientPatch, ClientStatus, Sex } from "@/lib/api-types"
 import { formatDate, relativeDays } from "@/lib/format"
@@ -240,6 +241,9 @@ export function SummaryTab({ client }: { client: ClientDetail }) {
           </div>
         </Panel>
         <FormError message={update.isError ? errorMessage(update.error) : null} />
+        <form.Subscribe selector={(s) => s.isDirty && !s.isSubmitting}>
+          {(dirty) => <UnsavedGuard dirty={dirty} />}
+        </form.Subscribe>
         <form.Subscribe selector={(s) => [s.isDirty, s.isSubmitting] as const}>
           {([dirty, submitting]) => (
             <div className="flex gap-2">

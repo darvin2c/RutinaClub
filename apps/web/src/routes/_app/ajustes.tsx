@@ -8,6 +8,7 @@ import { NativeSelect } from "@/components/native-select"
 import { Forbidden, PageHeader, PageShell, Panel } from "@/components/page"
 import { Button } from "@/components/ui/button"
 import { Switch } from "@/components/ui/switch"
+import { UnsavedGuard } from "@/components/unsaved-guard"
 import { errorMessage } from "@/lib/api"
 import type { Org } from "@/lib/api-types"
 import { isManager } from "@/lib/permissions"
@@ -126,6 +127,9 @@ function SettingsContent() {
           </form.Field>
         </Panel>
         <FormError message={update.isError ? errorMessage(update.error) : null} />
+        <form.Subscribe selector={(s) => s.isDirty && !s.isSubmitting}>
+          {(dirty) => <UnsavedGuard dirty={dirty} />}
+        </form.Subscribe>
         <form.Subscribe selector={(s) => [s.isDirty, s.isSubmitting] as const}>
           {([dirty, submitting]) => (
             <Button type="submit" className="self-start" disabled={!dirty || submitting}>
