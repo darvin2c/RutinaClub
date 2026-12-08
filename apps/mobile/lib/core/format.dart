@@ -1,0 +1,51 @@
+import 'package:intl/intl.dart';
+
+const locale = 'es_PE';
+
+String _cap(String s) => s.isEmpty ? s : s[0].toUpperCase() + s.substring(1);
+
+/// "Martes 8 de diciembre"
+String longDay(DateTime d) => _cap(DateFormat("EEEE d 'de' MMMM", locale).format(d));
+
+/// "8 dic." desde `YYYY-MM-DD`.
+String shortDate(String day) {
+  final d = DateTime.tryParse(day);
+  return d == null ? day : DateFormat('d MMM', locale).format(d);
+}
+
+/// "8 dic. 2026"
+String mediumDate(String day) {
+  final d = DateTime.tryParse(day);
+  return d == null ? day : DateFormat('d MMM y', locale).format(d);
+}
+
+String timeOf(DateTime d) => DateFormat('h:mm a', locale).format(d.toLocal());
+
+/// Inicial del día de la semana: L M M J V S D.
+String weekdayLetter(DateTime d) => const ['L', 'M', 'M', 'J', 'V', 'S', 'D'][d.weekday - 1];
+
+/// 1,450 (sin decimales).
+String number(num v) => NumberFormat('#,##0', locale).format(v.round());
+
+/// 62.5 / 60 (hasta un decimal, sin ceros de sobra).
+String decimal(num? v) {
+  if (v == null) return '–';
+  final r = (v * 10).round() / 10;
+  return r == r.roundToDouble() ? r.toStringAsFixed(0) : r.toStringAsFixed(1);
+}
+
+/// "1:12"
+String clock(int seconds) {
+  final s = seconds < 0 ? 0 : seconds;
+  return '${s ~/ 60}:${(s % 60).toString().padLeft(2, '0')}';
+}
+
+/// "1½", "medio", etc. vienen de la API; para factores sueltos: 1, 1.5 → "1½".
+String factorLabel(double f) {
+  final whole = f.floor();
+  final frac = f - whole;
+  final half = (frac - 0.5).abs() < 0.01;
+  if (whole == 0 && half) return '½';
+  if (half) return '$whole½';
+  return decimal(f);
+}

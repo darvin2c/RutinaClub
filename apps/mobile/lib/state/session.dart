@@ -1,0 +1,161 @@
+import 'dart:async';
+
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../core/api/api_client.dart';
+import '../models/org.dart';
+import 'services.dart';
+
+enum SessionStatus { loading, signedOut, ready }
+
+class SessionState {
+  const SessionState({required this.status, this.me, this.activeOrgId, this.offline = false});
+
+  final SessionStatus status;
+  final Me? me;
+  final String? activeOrgId;
+
+  /// Se abrió con lo guardado en el teléfono porque no hubo red.
+  final bool offline;
+
+  List<Membership> get memberships => me?.clientMemberships ?? const [];
+
+  Membership? get active {
+    for (final m in memberships) {
+      if (m.org.id == activeOrgId) return m;
+    }
+    return memberships.firstOrNull;
+  }
+
+  SessionState copyWith({SessionStatus? status, Me? me, String? activeOrgId, bool? offline}) => SessionState(
+        status: status ?? this.status,
+        me: me ?? this.me,
+        activeOrgId: activeOrgId ?? this.activeOrgId,
+        offline: offline ?? this.offline,
+      );
+}
+
+const _tokenKey = 'auth.token';
+const _meKey = 'cache.me';
+const _orgKey = 'session.org';
+
+class SessionNotifier extends Notifier<SessionState> {
+  Services get _s => ref.read(servicesProvider);
+
+  Timer? _reconnect;
+
+  @override
+  SessionState build() {
+    _s.api.onUnauthorized = () {
+      if (state.status == SessionStatus.ready) signOut();
+    };
+    ref.onDispose(() => _reconnect?.cancel());
+    Future.microtask(bootstrap);
+    return const SessionState(status: SessionStatus.loading);
+  }
+
+  Future<void> bootstrap() async {
+    final token = await _s.secure.read(_tokenKey);
+    if (token == null || token.isEmpty) {
+      state = const SessionState(status: SessionStatus.signedOut);
+      return;
+    }
+    _s.api.token = token;
+    await _loadMe();
+  }
+
+  Future<void> _loadMe() async {
+    final savedOrg = await _s.local.read(_orgKey);
+    Me? me;
+    var offline = false;
+    try {
+      me = await _s.account.me();
+      await _s.local.writeJson(_meKey, me.toJson());
+    } on ApiException catch (e) {
+      if (e.code == 'unauthenticated' || e.status == 401) {
+        await signOut();
+        return;
+      }
+      final cached = await _s.local.readJson(_meKey);
+      if (cached == null) rethrow;
+      me = Me.fromJson(cached);
+      offline = true;
+    }
+    final orgs = me.clientMemberships;
+    final orgId = orgs.any((m) => m.org.id == savedOrg) ? savedOrg : orgs.firstOrNull?.org.id;
+    _s.api.orgId = orgId;
+    state = SessionState(status: SessionStatus.ready, me: me, activeOrgId: orgId, offline: offline);
+    _reconnect?.cancel();
+    // Sin red: se reintenta solo; al volver, los datos que miran `offline` se recargan.
+    if (offline) _reconnect = Timer(const Duration(seconds: 15), _retryOnline);
+  }
+
+  Future<void> _retryOnline() async {
+    if (state.status != SessionStatus.ready || !state.offline) return;
+    try {
+      await _loadMe();
+    } catch (_) {
+      _reconnect = Timer(const Duration(seconds: 15), _retryOnline);
+    }
+  }
+
+  Future<void> signIn(String email, String password) async {
+    final token = await _s.auth.signIn(email: email, password: password);
+    await _saveToken(token);
+    await _loadMe();
+  }
+
+  Future<void> signUp(String name, String email, String password) async {
+    final token = await _s.auth.signUp(name: name, email: email, password: password);
+    await _saveToken(token);
+    await _loadMe();
+  }
+
+  Future<void> _saveToken(String token) async {
+    _s.api.token = token;
+    await _s.secure.write(_tokenKey, token);
+  }
+
+  /// Acepta una invitación (ya con sesión) y deja activa esa organización.
+  Future<void> acceptInvitation(String id) async {
+    final org = await _s.account.acceptInvitation(id);
+    await _s.local.write(_orgKey, org.id);
+    await _loadMe();
+  }
+
+  Future<void> selectOrg(String orgId) async {
+    _s.api.orgId = orgId;
+    await _s.local.write(_orgKey, orgId);
+    state = state.copyWith(activeOrgId: orgId);
+  }
+
+  Future<void> refresh() => _loadMe();
+
+  Future<void> updateProfile({String? name, String? phone}) async {
+    final person = await _s.account.updateMe(name: name, phone: phone);
+    final me = Me(user: person, memberships: state.me?.memberships ?? const []);
+    await _s.local.writeJson(_meKey, me.toJson());
+    state = state.copyWith(me: me);
+  }
+
+  Future<void> signOut() async {
+    await _s.auth.signOut();
+    _s.api.token = null;
+    _s.api.orgId = null;
+    await _s.secure.write(_tokenKey, null);
+    await _s.local.write(_meKey, null);
+    state = const SessionState(status: SessionStatus.signedOut);
+  }
+}
+
+final sessionProvider = NotifierProvider<SessionNotifier, SessionState>(SessionNotifier.new);
+
+/// La organización activa (cambia la marca y todo lo que se pide con `X-Org-Id`).
+final activeMembershipProvider = Provider<Membership?>((ref) => ref.watch(sessionProvider).active);
+
+final activeOrgIdProvider = Provider<String?>((ref) => ref.watch(activeMembershipProvider)?.org.id);
+
+/// Cambia al perder o recuperar la conexión: los datos lo miran para recargarse.
+final offlineProvider = Provider<bool>((ref) => ref.watch(sessionProvider.select((s) => s.offline)));
+
+final meProvider = Provider<Person?>((ref) => ref.watch(sessionProvider).me?.user);
