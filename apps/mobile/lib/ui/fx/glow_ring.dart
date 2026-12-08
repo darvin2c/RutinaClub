@@ -50,6 +50,10 @@ class GlowRing extends StatelessWidget {
 }
 
 class RingPainter extends CustomPainter {
+  /// Lo que pasa de la meta: ámbar (igual en todas las marcas).
+  static const overLight = Color(0xFFFFC15C);
+  static const overColor = Color(0xFFF07A2B);
+
   RingPainter({required this.value, required this.colors, required this.track, required this.stroke, this.glow = true});
 
   final double value;
@@ -109,10 +113,11 @@ class RingPainter extends CustomPainter {
     final head = Offset(c.dx, c.dy - r);
     canvas.drawCircle(head, stroke / 2, Paint()..color = colors.first);
 
-    // Vuelta extra (pasarse de la meta): más oscura, con sombra en la punta.
+    // Vuelta extra (pasarse de la meta): en ámbar, para que se lea "te pasaste" de un vistazo
+    // (en el tono de la marca se confundía con la primera vuelta), con sombra en la punta.
     if (value > 1) {
       final extra = (value - 1).clamp(0.0, 1.0) * 2 * math.pi;
-      final deep = Color.lerp(colors.last, Colors.black, 0.25)!;
+      const deep = overColor;
       canvas.drawArc(
         rect,
         start,
@@ -123,13 +128,13 @@ class RingPainter extends CustomPainter {
           ..strokeWidth = stroke
           ..strokeCap = StrokeCap.round
           ..shader = SweepGradient(
-            colors: [colors.last, deep],
+            colors: const [overLight, deep],
             endAngle: math.max(extra, 0.01),
             transform: const GradientRotation(start),
           ).createShader(rect),
       );
       // Igual que arriba: la tapa de la vuelta extra continúa el final de la primera vuelta.
-      canvas.drawCircle(head, stroke / 2, Paint()..color = colors.last);
+      canvas.drawCircle(head, stroke / 2, Paint()..color = overLight);
     }
 
     // Punta: sombra hacia adelante y brillo.
@@ -143,7 +148,7 @@ class RingPainter extends CustomPainter {
         ..color = Colors.black.withValues(alpha: 0.28)
         ..maskFilter = MaskFilter.blur(BlurStyle.normal, stroke * 0.25),
     );
-    canvas.drawCircle(tip, stroke / 2, Paint()..color = value > 1 ? Color.lerp(colors.last, Colors.black, 0.25)! : colors.last);
+    canvas.drawCircle(tip, stroke / 2, Paint()..color = value > 1 ? overColor : colors.last);
     if (glow) {
       canvas.drawCircle(
         tip,

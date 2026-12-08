@@ -1,11 +1,9 @@
-import 'dart:math' as math;
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/format.dart';
-import '../../core/theme/app_theme.dart';
 import '../../models/diet.dart';
 import '../../models/json.dart';
 import '../../models/org.dart';
@@ -14,9 +12,9 @@ import '../../models/training.dart';
 import '../../state/data.dart';
 import '../../state/session.dart';
 import '../common.dart';
+import '../food/nutrition.dart';
 import '../fx/brand_fx.dart';
 import '../fx/flame.dart';
-import '../fx/glow_ring.dart';
 import '../fx/mesh.dart';
 import '../fx/motion.dart';
 import '../fx/rolling_number.dart';
@@ -526,7 +524,6 @@ class _NutritionCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final b = context.brand;
-    final g = b.grays;
     final day = food.value;
     final totals = day?.totals ?? const Macros();
     final targets = day?.targets ?? diet?.targets;
@@ -545,78 +542,11 @@ class _NutritionCard extends StatelessWidget {
                   style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800, letterSpacing: -0.3),
                 ),
               ),
-              if (left != null)
-                Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-                  decoration: BoxDecoration(color: left >= 0 ? b.soft : StatusColors.warningSoft, borderRadius: BorderRadius.circular(12)),
-                  child: Text(
-                    left >= 0 ? 'quedan ${number(left)} kcal' : 'pasaste ${number(-left)} kcal',
-                    style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: left >= 0 ? b.softForeground : StatusColors.warning),
-                  ),
-                ),
+              if (left != null) KcalLeftChip(left: left),
             ],
           ),
           const SizedBox(height: 16),
-          if (targets == null && totals.kcal <= 0)
-            // Sin dieta asignada y sin nada registrado: un anillo vacío con ceros no dice nada.
-            Row(
-              children: [
-                _EmptyPlate(color: b.fill, track: g.track),
-                const SizedBox(width: 18),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      const Text('Aún sin dieta', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800)),
-                      const SizedBox(height: 4),
-                      Muted('Tu nutricionista te la asignará. Mientras, toma foto a tus platos y lleva la cuenta.', size: 13),
-                    ],
-                  ),
-                ),
-              ],
-            )
-          else
-            Row(
-              children: [
-                Semantics(
-                  label: t > 0 ? '${totals.kcal.round()} de ${t.round()} kilocalorías' : '${totals.kcal.round()} kilocalorías',
-                  excludeSemantics: true,
-                  child: GlowRing(
-                    value: t <= 0 ? 0 : totals.kcal / t,
-                    colors: b.ringColors,
-                    track: g.track,
-                    size: 148,
-                    stroke: 16,
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        RollingNumber(
-                          number(totals.kcal),
-                          style: const TextStyle(fontSize: 32, fontWeight: FontWeight.w800, letterSpacing: -1),
-                        ),
-                        const SizedBox(height: 2),
-                        Text(
-                          t > 0 ? 'de ${number(t)} kcal' : 'kcal',
-                          style: TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: g.mutedForeground),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-                const SizedBox(width: 20),
-                Expanded(
-                  child: Column(
-                    children: [
-                      _MacroLine(label: 'Proteína', value: totals.proteinG, target: targets?.proteinG, color: b.fill, index: 0),
-                      const SizedBox(height: 12),
-                      _MacroLine(label: 'Carbos', value: totals.carbsG, target: targets?.carbsG, color: b.accentTone, index: 1),
-                      const SizedBox(height: 12),
-                      _MacroLine(label: 'Grasas', value: totals.fatG, target: targets?.fatG, color: b.deepTone, index: 2),
-                    ],
-                  ),
-                ),
-              ],
-            ),
+          NutritionRow(totals: totals, targets: targets),
           const SizedBox(height: 18),
           Semantics(
             button: true,
@@ -646,177 +576,6 @@ class _NutritionCard extends StatelessWidget {
           ),
         ],
       ),
-    );
-  }
-}
-
-class _MacroLine extends StatelessWidget {
-  const _MacroLine({required this.label, required this.value, required this.target, required this.color, required this.index});
-  final String label;
-  final double value;
-  final double? target;
-  final Color color;
-  final int index;
-
-  @override
-  Widget build(BuildContext context) {
-    final g = context.grays;
-    final t = target ?? 0;
-    final progress = t <= 0 ? 0.0 : (value / t).clamp(0.0, 1.0);
-    return Semantics(
-      label: t > 0 ? '$label ${value.round()} de ${t.round()} gramos' : '$label ${value.round()} gramos',
-      excludeSemantics: true,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.end,
-            children: [
-              Expanded(
-                child: Text(
-                  label,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: g.mutedForeground),
-                ),
-              ),
-              RollingNumber('${value.round()}', style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w800)),
-              Text(
-                t > 0 ? ' / ${t.round()} g' : ' g',
-                style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: g.mutedForeground),
-              ),
-            ],
-          ),
-          const SizedBox(height: 6),
-          GrowBar(value: progress, color: color, track: g.track, delay: index * 90),
-        ],
-      ),
-    );
-  }
-}
-
-/// Plato vacío: anillo punteado que gira despacio con el ícono de cubiertos.
-class _EmptyPlate extends StatefulWidget {
-  const _EmptyPlate({required this.color, required this.track});
-  final Color color;
-  final Color track;
-
-  @override
-  State<_EmptyPlate> createState() => _EmptyPlateState();
-}
-
-class _EmptyPlateState extends State<_EmptyPlate> with SingleTickerProviderStateMixin {
-  late final _spin = AnimationController(vsync: this, duration: const Duration(seconds: 18));
-
-  @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    if (Motion.reduced(context)) {
-      _spin.stop();
-    } else if (!_spin.isAnimating) {
-      _spin.repeat();
-    }
-  }
-
-  @override
-  void dispose() {
-    _spin.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) => SizedBox.square(
-    dimension: 104,
-    child: Stack(
-      alignment: Alignment.center,
-      children: [
-        RotationTransition(
-          turns: _spin,
-          child: CustomPaint(
-            size: const Size.square(104),
-            painter: _DashedRing(color: widget.color.withValues(alpha: 0.55), track: widget.track),
-          ),
-        ),
-        Container(
-          width: 62,
-          height: 62,
-          decoration: BoxDecoration(shape: BoxShape.circle, color: widget.color.withValues(alpha: 0.14)),
-          child: Icon(Icons.restaurant_rounded, color: widget.color, size: 28),
-        ),
-      ],
-    ),
-  );
-}
-
-class _DashedRing extends CustomPainter {
-  _DashedRing({required this.color, required this.track});
-  final Color color;
-  final Color track;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final c = size.center(Offset.zero);
-    final r = size.shortestSide / 2 - 5;
-    canvas.drawCircle(
-      c,
-      r,
-      Paint()
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 10
-        ..color = track,
-    );
-    const n = 24;
-    final p = Paint()
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 4
-      ..strokeCap = StrokeCap.round
-      ..color = color;
-    for (var i = 0; i < n; i++) {
-      final a = i / n * 2 * math.pi;
-      canvas.drawArc(Rect.fromCircle(center: c, radius: r), a, 2 * math.pi / n * 0.35, false, p);
-    }
-  }
-
-  @override
-  bool shouldRepaint(_DashedRing old) => old.color != color || old.track != track;
-}
-
-/// Barra que crece con resorte.
-class GrowBar extends StatelessWidget {
-  const GrowBar({super.key, required this.value, required this.color, required this.track, this.height = 8, this.delay = 0});
-  final double value;
-  final Color color;
-  final Color track;
-  final double height;
-  final int delay;
-
-  @override
-  Widget build(BuildContext context) {
-    Widget bar(double v) => LayoutBuilder(
-      builder: (context, box) => Stack(
-        children: [
-          Container(
-            height: height,
-            decoration: BoxDecoration(color: track, borderRadius: BorderRadius.circular(height)),
-          ),
-          Container(
-            height: height,
-            width: (box.maxWidth * v.clamp(0.0, 1.05)).clamp(v > 0 ? height : 0, box.maxWidth),
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(height),
-              gradient: LinearGradient(colors: [Color.lerp(color, Colors.white, 0.25)!, color]),
-              boxShadow: [BoxShadow(color: color.withValues(alpha: 0.35), blurRadius: 8, offset: const Offset(0, 2))],
-            ),
-          ),
-        ],
-      ),
-    );
-    if (Motion.reduced(context)) return bar(value);
-    return TweenAnimationBuilder<double>(
-      tween: Tween(begin: 0, end: value),
-      duration: Duration(milliseconds: 1300 + delay),
-      curve: Motion.gentleCurve,
-      builder: (context, v, _) => bar(v),
     );
   }
 }

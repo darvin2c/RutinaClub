@@ -6,16 +6,14 @@ import 'package:material_ui/material_ui.dart';
 import '../core/api/api_client.dart';
 import '../core/theme/app_theme.dart';
 import '../state/services.dart';
+import 'fx/kit.dart';
 
 extension BrandContext on BuildContext {
   BrandColors get brand => BrandColors.read(this);
   Grays get grays => brand.grays;
 
-  void toast(String text) {
-    ScaffoldMessenger.of(this)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(SnackBar(content: Text(text)));
-  }
+  /// Aviso breve: píldora de vidrio que baja desde arriba con resorte (ver [showToast]).
+  void toast(String text, {bool error = false}) => showToast(this, text, error: error);
 }
 
 /// Tarjeta de superficie con borde (los grises no siguen la marca).
@@ -269,26 +267,16 @@ class ApiImage extends ConsumerWidget {
   }
 }
 
-/// Opciones en fila (chips) con la seleccionada en el tinte de la marca.
+/// Opciones en fila: píldoras con la elegida en el degradado de la marca (ver [PillChoice]).
 class ChoiceRow<T> extends StatelessWidget {
-  const ChoiceRow({super.key, required this.options, required this.selected, required this.label, required this.onSelect});
+  const ChoiceRow({super.key, required this.options, required this.selected, required this.label, required this.onSelect, this.onDark = false});
   final List<T> options;
   final T? selected;
   final String Function(T) label;
   final ValueChanged<T> onSelect;
+  final bool onDark;
 
   @override
-  Widget build(BuildContext context) => Wrap(
-        spacing: 8,
-        runSpacing: 8,
-        children: [
-          for (final o in options)
-            ChoiceChip(
-              label: Text(label(o)),
-              selected: o == selected,
-              showCheckmark: false,
-              onSelected: (_) => onSelect(o),
-            ),
-        ],
-      );
+  Widget build(BuildContext context) =>
+      PillChoice<T>(options: options, selected: selected, label: label, onSelect: onSelect, onDark: onDark);
 }

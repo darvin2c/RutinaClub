@@ -1,3 +1,4 @@
+import 'package:animations/animations.dart';
 import 'package:flutter/physics.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_animate/flutter_animate.dart';
@@ -108,4 +109,35 @@ class _PressableState extends State<Pressable> with SingleTickerProviderStateMix
       ),
     );
   }
+}
+
+/// Cambia un contenido por otro SIN cruce: el viejo se va del todo antes de que entre el nuevo
+/// (eje compartido de Material). Con un fundido cruzado se ven los dos encimados un instante.
+/// [axis] vertical por defecto (textos que ruedan); null = solo fundido con escala.
+class Swap extends StatelessWidget {
+  const Swap({
+    super.key,
+    required this.child,
+    this.axis = SharedAxisTransitionType.vertical,
+    this.duration = const Duration(milliseconds: 360),
+    this.reverse = false,
+    this.alignment = Alignment.centerLeft,
+  });
+
+  final Widget child;
+  final SharedAxisTransitionType? axis;
+  final Duration duration;
+  final bool reverse;
+  final AlignmentGeometry alignment;
+
+  @override
+  Widget build(BuildContext context) => PageTransitionSwitcher(
+    duration: Motion.reduced(context) ? Duration.zero : duration,
+    reverse: reverse,
+    layoutBuilder: (entries) => Stack(alignment: alignment, children: entries),
+    transitionBuilder: (child, a, b) => axis == null
+        ? FadeThroughTransition(animation: a, secondaryAnimation: b, fillColor: Colors.transparent, child: child)
+        : SharedAxisTransition(animation: a, secondaryAnimation: b, transitionType: axis!, fillColor: Colors.transparent, child: child),
+    child: child,
+  );
 }

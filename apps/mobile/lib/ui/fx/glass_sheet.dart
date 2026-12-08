@@ -1,3 +1,4 @@
+import 'dart:math' as math;
 import 'dart:ui' show ImageFilter;
 
 import 'package:flutter/services.dart';
@@ -53,7 +54,8 @@ class GlassSheet extends StatelessWidget {
   Widget build(BuildContext context) {
     final b = context.brand;
     final g = b.grays;
-    final bottom = MediaQuery.paddingOf(context).bottom;
+    // Con el teclado abierto la hoja sube por encima de él.
+    final bottom = math.max(MediaQuery.paddingOf(context).bottom, MediaQuery.viewInsetsOf(context).bottom);
     return Align(
       alignment: Alignment.bottomCenter,
       child: Padding(

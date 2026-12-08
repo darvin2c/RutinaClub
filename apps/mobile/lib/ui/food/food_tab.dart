@@ -1,28 +1,45 @@
+import 'package:animations/animations.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/api/api_client.dart';
 import '../../core/format.dart';
+import '../../core/theme/app_theme.dart';
 import '../../models/diet.dart';
 import '../../state/data.dart';
 import '../../state/services.dart';
 import '../common.dart';
+import '../fx/brand_fx.dart';
+import '../fx/glass_sheet.dart';
+import '../fx/kit.dart';
+import '../fx/motion.dart';
+import '../fx/rolling_number.dart';
+import '../fx/skeleton.dart';
 import '../shell.dart';
+import 'nutrition.dart';
 
 const defaultMeals = ['Desayuno', 'Media mañana', 'Almuerzo', 'Media tarde', 'Cena'];
 
 /// Las comidas del plan, o las de siempre si no hay dieta.
-List<String> mealNames(Diet? diet) =>
-    diet == null || diet.meals.isEmpty ? defaultMeals : diet.meals.map((m) => m.name).toList();
+List<String> mealNames(Diet? diet) => diet == null || diet.meals.isEmpty ? defaultMeals : diet.meals.map((m) => m.name).toList();
 
 /// La comida que toca a esta hora según el plan.
 String mealForNow(Diet? diet, DateTime now) {
   final names = mealNames(diet);
   if (diet == null || diet.meals.isEmpty) {
     final h = now.hour;
-    return h < 10 ? 'Desayuno' : h < 12 ? 'Media mañana' : h < 15 ? 'Almuerzo' : h < 18 ? 'Media tarde' : 'Cena';
+    return h < 10
+        ? 'Desayuno'
+        : h < 12
+        ? 'Media mañana'
+        : h < 15
+        ? 'Almuerzo'
+        : h < 18
+        ? 'Media tarde'
+        : 'Cena';
   }
   final minutes = now.hour * 60 + now.minute;
   var chosen = names.first;
@@ -34,86 +51,204 @@ String mealForNow(Diet? diet, DateTime now) {
   return chosen;
 }
 
-class FoodTab extends ConsumerWidget {
-  const FoodTab({super.key});
+/// Ícono de cada comida por su nombre (desayuno, almuerzo, cena…).
+IconData mealIcon(String name) {
+  final n = name.toLowerCase();
+  if (n.contains('desayuno')) return Icons.wb_twilight_rounded;
+  if (n.contains('almuerzo')) return Icons.lunch_dining_rounded;
+  if (n.contains('cena')) return Icons.nightlight_round;
+  if (n.contains('media') || n.contains('snack') || n.contains('merienda') || n.contains('lonche')) return Icons.cookie_rounded;
+  return Icons.restaurant_rounded;
+}
+
+class FoodTab extends ConsumerStatefulWidget {
+  const FoodTab({super.key, this.now});
+
+  /// Hora fija para pruebas.
+  final DateTime? now;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<FoodTab> createState() => _FoodTabState();
+}
+
+class _FoodTabState extends ConsumerState<FoodTab> {
+  final _scroll = ScrollController();
+
+  @override
+  void dispose() {
+    _scroll.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
     final today = ref.watch(todayProvider);
     final plan = ref.watch(planProvider);
     final day = ref.watch(foodDayProvider(today));
     final groups = ref.watch(exchangeGroupsProvider).value ?? const {};
     final diet = plan.value?.diet;
-    return RefreshIndicator(
-      onRefresh: () async {
-        ref.invalidate(foodDayProvider(today));
-        ref.invalidate(planProvider);
-      },
-      child: ListView(
-        padding: const EdgeInsets.only(bottom: 24),
+    final now = widget.now ?? DateTime.now();
+    final current = mealForNow(diet, now);
+    final b = context.brand;
+    final names = mealNames(diet);
+    final entries = day.value?.entries ?? const <FoodLog>[];
+    final others = entries.where((e) => !names.contains(e.mealName)).map((e) => e.mealName).toSet();
+    var i = 0;
+    return BrandBackdrop(
+      scroll: _scroll,
+      child: Stack(
         children: [
-          const TopBar(),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(18, 10, 18, 0),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                const Text('Comer', style: TextStyle(fontSize: 26, fontWeight: FontWeight.w800, letterSpacing: -0.4)),
-                if (diet != null) Muted(diet.name),
-                const SizedBox(height: 12),
-                AsyncBody<FoodDay>(
-                  value: day,
-                  onRetry: () => ref.invalidate(foodDayProvider(today)),
-                  builder: (d) => _Totals(day: d, diet: diet),
-                ),
-                const SizedBox(height: 12),
-                Row(
-                  children: [
-                    Expanded(
-                      child: FilledButton.icon(
-                        key: const Key('food-photo'),
-                        onPressed: () => context.push('/comer/foto'),
-                        icon: const Icon(Icons.photo_camera_outlined),
-                        label: const Text('Foto del plato'),
-                      ),
+          Positioned.fill(
+            child: RefreshIndicator(
+              color: b.fill,
+              onRefresh: () async {
+                ref.invalidate(foodDayProvider(today));
+                ref.invalidate(planProvider);
+                await ref
+                    .read(foodDayProvider(today).future)
+                    .catchError((_) => FoodDay(date: today, entries: const [], totals: const Macros()));
+              },
+              child: ListView(
+                key: const Key('food-list'),
+                controller: _scroll,
+                padding: EdgeInsets.only(top: MediaQuery.paddingOf(context).top, bottom: 160),
+                children: [
+                  const TopBar(),
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(20, 14, 20, 0),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        Entrance(
+                          index: i++,
+                          child: ScreenTitle(
+                            eyebrow: DateFormat("EEEE d 'de' MMMM", 'es_PE').format(now),
+                            title: 'Comer',
+                            subtitle: diet?.name,
+                          ),
+                        ),
+                        const SizedBox(height: 18),
+                        Entrance(
+                          index: i++,
+                          child: AsyncBody<FoodDay>(
+                            value: day,
+                            onRetry: () => ref.invalidate(foodDayProvider(today)),
+                            loading: const _DaySkeleton(),
+                            builder: (d) => _DayCard(day: d, diet: diet, current: current),
+                          ),
+                        ),
+                        if ((diet?.notes ?? '').isNotEmpty) ...[
+                          const SizedBox(height: 14),
+                          Entrance(
+                            index: i++,
+                            child: _CoachNote(text: diet!.notes!),
+                          ),
+                        ],
+                        const SizedBox(height: 26),
+                        Entrance(
+                          index: i++,
+                          child: const Padding(
+                            padding: EdgeInsets.only(left: 4, bottom: 12),
+                            child: Text(
+                              'Comidas del día',
+                              style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800, letterSpacing: -0.4),
+                            ),
+                          ),
+                        ),
+                        for (final meal in names)
+                          Entrance(
+                            index: i++,
+                            child: _MealCard(
+                              name: meal,
+                              planned: diet?.meals.where((m) => m.name == meal).firstOrNull,
+                              groups: groups,
+                              current: meal == current,
+                              loading: !day.hasValue,
+                              entries: entries.where((e) => e.mealName == meal).toList(),
+                            ),
+                          ),
+                        // Lo registrado en comidas que no están en el plan.
+                        for (final n in others)
+                          Entrance(
+                            index: i++,
+                            child: _MealCard(
+                              name: n,
+                              groups: groups,
+                              current: false,
+                              entries: entries.where((e) => e.mealName == n).toList(),
+                            ),
+                          ),
+                        const SizedBox(height: 8),
+                        const Muted(
+                          'Fuente: INS/CENAN, Tablas Peruanas de Composición de Alimentos 2023',
+                          size: 11,
+                          align: TextAlign.center,
+                        ),
+                      ],
                     ),
-                    const SizedBox(width: 10),
-                    Expanded(
-                      child: OutlinedButton.icon(
-                        key: const Key('food-add'),
-                        onPressed: () => showAddFood(context, ref, meal: mealForNow(diet, DateTime.now())),
-                        icon: const Icon(Icons.add_rounded),
-                        label: const Text('Agregar'),
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 8),
-                if (diet?.notes != null && diet!.notes!.isNotEmpty) ...[
-                  const SizedBox(height: 8),
-                  Notice(kind: NoticeKind.brand, icon: Icons.sticky_note_2_outlined, text: diet.notes!),
-                ],
-                for (final meal in mealNames(diet))
-                  _MealSection(
-                    name: meal,
-                    planned: diet?.meals.where((m) => m.name == meal).firstOrNull,
-                    groups: groups,
-                    entries: day.value?.entries.where((e) => e.mealName == meal).toList() ?? const [],
                   ),
-                // Lo registrado en comidas que no están en el plan.
-                ...() {
-                  final known = mealNames(diet).toSet();
-                  final others = (day.value?.entries ?? const <FoodLog>[]).where((e) => !known.contains(e.mealName)).toList();
-                  final names = others.map((e) => e.mealName).toSet();
-                  return [
-                    for (final n in names)
-                      _MealSection(name: n, groups: groups, entries: others.where((e) => e.mealName == n).toList()),
-                  ];
-                }(),
-                const SizedBox(height: 12),
-                const Muted('Fuente: INS/CENAN, Tablas Peruanas de Composición de Alimentos 2023', size: 11),
-              ],
+                ],
+              ),
             ),
+          ),
+          StatusBarVeil(scroll: _scroll),
+        ],
+      ),
+    );
+  }
+}
+
+/// Lo comido hoy contra la meta, con las dos formas de registrar.
+class _DayCard extends ConsumerWidget {
+  const _DayCard({required this.day, required this.diet, required this.current});
+  final FoodDay day;
+  final Diet? diet;
+  final String current;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final targets = day.targets ?? diet?.targets;
+    final left = targets == null ? null : targets.kcal - day.totals.kcal;
+    return Surface(
+      padding: const EdgeInsets.fromLTRB(20, 18, 20, 20),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
+              const Expanded(
+                child: Text('Hoy', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800, letterSpacing: -0.3)),
+              ),
+              if (left != null) KcalLeftChip(left: left),
+            ],
+          ),
+          const SizedBox(height: 16),
+          NutritionRow(
+            totals: day.totals,
+            targets: targets,
+            emptyText: 'Toma foto a tus platos o agrégalos a mano y lleva la cuenta del día.',
+          ),
+          const SizedBox(height: 18),
+          Row(
+            children: [
+              Expanded(
+                child: BrandButton(
+                  key: const Key('food-photo'),
+                  icon: Icons.photo_camera_rounded,
+                  label: 'Foto del plato',
+                  onTap: () => context.push('/comer/foto'),
+                ),
+              ),
+              const SizedBox(width: 10),
+              BrandButton(
+                key: const Key('food-add'),
+                secondary: true,
+                compact: true,
+                icon: Icons.add_rounded,
+                label: 'Agregar',
+                onTap: () => showAddFood(context, ref, meal: current),
+              ),
+            ],
           ),
         ],
       ),
@@ -121,28 +256,49 @@ class FoodTab extends ConsumerWidget {
   }
 }
 
-class _Totals extends StatelessWidget {
-  const _Totals({required this.day, required this.diet});
-  final FoodDay day;
-  final Diet? diet;
+/// Indicaciones de la nutricionista para toda la dieta.
+class _CoachNote extends StatelessWidget {
+  const _CoachNote({required this.text});
+  final String text;
 
   @override
   Widget build(BuildContext context) {
-    final targets = day.targets ?? diet?.targets;
-    return Panel(
-      radius: 24,
+    final b = context.brand;
+    return Container(
+      padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
+      decoration: BoxDecoration(
+        color: b.soft.withValues(alpha: b.dark ? 0.6 : 0.9),
+        borderRadius: BorderRadius.circular(22),
+        border: Border.all(color: b.fill.withValues(alpha: 0.18)),
+      ),
       child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          CalorieRing(value: day.totals.kcal, target: targets?.kcal),
-          const SizedBox(width: 16),
+          Container(
+            width: 36,
+            height: 36,
+            decoration: BoxDecoration(gradient: b.heroGradient, shape: BoxShape.circle),
+            child: Icon(Icons.sticky_note_2_rounded, size: 18, color: b.fillForeground),
+          ),
+          const SizedBox(width: 12),
           Expanded(
             child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                MacroBar(label: 'Proteína', value: day.totals.proteinG, target: targets?.proteinG, strong: true),
-                const SizedBox(height: 6),
-                MacroBar(label: 'Carbohidratos', value: day.totals.carbsG, target: targets?.carbsG),
-                const SizedBox(height: 6),
-                MacroBar(label: 'Grasas', value: day.totals.fatG, target: targets?.fatG),
+                Text(
+                  'INDICACIONES',
+                  style: TextStyle(
+                    fontSize: 11,
+                    fontWeight: FontWeight.w800,
+                    letterSpacing: 1.2,
+                    color: b.softForeground.withValues(alpha: 0.75),
+                  ),
+                ),
+                const SizedBox(height: 3),
+                Text(
+                  text,
+                  style: TextStyle(fontSize: 14, height: 1.35, fontWeight: FontWeight.w600, color: b.softForeground),
+                ),
               ],
             ),
           ),
@@ -152,98 +308,168 @@ class _Totals extends StatelessWidget {
   }
 }
 
-class _MealSection extends ConsumerWidget {
-  const _MealSection({required this.name, this.planned, required this.groups, required this.entries});
+/// Una comida del plan: su hora, lo indicado (intercambios y ejemplo) y lo registrado.
+class _MealCard extends ConsumerWidget {
+  const _MealCard({
+    required this.name,
+    this.planned,
+    required this.groups,
+    required this.entries,
+    required this.current,
+    this.loading = false,
+  });
   final String name;
   final Meal? planned;
   final Map<String, String> groups;
   final List<FoodLog> entries;
 
+  /// Es la comida que toca ahora: va destacada.
+  final bool current;
+  final bool loading;
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final b = context.brand;
+    final g = b.grays;
     final kcal = entries.fold<double>(0, (s, e) => s + e.macros.kcal);
     final exchanges = planned?.exchanges.entries.where((e) => e.value > 0).toList() ?? const [];
+    final time = planned?.time ?? '';
     return Padding(
-      padding: const EdgeInsets.only(top: 12),
-      child: Panel(
-        padding: const EdgeInsets.fromLTRB(16, 12, 8, 8),
+      padding: const EdgeInsets.only(bottom: 12),
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 400),
+        padding: const EdgeInsets.fromLTRB(16, 14, 10, 12),
+        decoration: BoxDecoration(
+          color: g.card,
+          borderRadius: BorderRadius.circular(26),
+          border: Border.all(
+            width: current ? 1.5 : 1,
+            color: current ? b.fill.withValues(alpha: 0.45) : (b.dark ? Colors.white.withValues(alpha: 0.06) : g.border),
+          ),
+          boxShadow: current
+              ? [BoxShadow(color: b.glow.withValues(alpha: 0.22), blurRadius: 22, offset: const Offset(0, 8))]
+              : b.softShadow,
+        ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             Row(
               children: [
+                Container(
+                  width: 44,
+                  height: 44,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    gradient: current ? b.heroGradient : null,
+                    color: current ? null : b.soft,
+                    boxShadow: current ? [BoxShadow(color: b.glow, blurRadius: 12, offset: const Offset(0, 4))] : null,
+                  ),
+                  child: Icon(mealIcon(name), size: 21, color: current ? b.fillForeground : b.softForeground),
+                ),
+                const SizedBox(width: 12),
                 Expanded(
-                  child: Text.rich(
-                    TextSpan(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(name, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800, letterSpacing: -0.2)),
+                      if (time.isNotEmpty || current)
+                        Row(
+                          children: [
+                            if (time.isNotEmpty)
+                              Text(
+                                time,
+                                style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: g.mutedForeground),
+                              ),
+                            if (time.isNotEmpty && current) const SizedBox(width: 6),
+                            if (current)
+                              Container(
+                                padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+                                decoration: BoxDecoration(color: b.soft, borderRadius: BorderRadius.circular(8)),
+                                child: Text(
+                                  'AHORA',
+                                  style: TextStyle(fontSize: 10, fontWeight: FontWeight.w800, letterSpacing: 1, color: b.softForeground),
+                                ),
+                              ),
+                          ],
+                        ),
+                    ],
+                  ),
+                ),
+                if (entries.isNotEmpty)
+                  Padding(
+                    padding: const EdgeInsets.only(right: 4),
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.end,
                       children: [
-                        TextSpan(text: name, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
-                        if (planned != null && planned!.time.isNotEmpty)
-                          TextSpan(text: '  ${planned!.time}', style: TextStyle(fontSize: 12, color: context.grays.mutedForeground)),
+                        RollingNumber(number(kcal), fromZero: false, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800)),
+                        Padding(
+                          padding: const EdgeInsets.only(left: 3, bottom: 1),
+                          child: Text(
+                            'kcal',
+                            style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: g.mutedForeground),
+                          ),
+                        ),
                       ],
                     ),
                   ),
-                ),
-                if (entries.isNotEmpty) Muted('${number(kcal)} kcal', size: 12),
-                IconButton(
+                RoundIconButton(
+                  icon: Icons.add_rounded,
                   tooltip: 'Agregar a $name',
-                  onPressed: () => showAddFood(context, ref, meal: name),
-                  icon: const Icon(Icons.add_circle_outline_rounded),
+                  size: 38,
+                  filled: current,
+                  onTap: () => showAddFood(context, ref, meal: name),
                 ),
               ],
             ),
-            if (exchanges.isNotEmpty)
+            if (exchanges.isNotEmpty || (planned?.exampleMenu ?? '').isNotEmpty) ...[
+              const SizedBox(height: 10),
               Padding(
-                padding: const EdgeInsets.only(right: 8, bottom: 6),
+                padding: const EdgeInsets.only(right: 6),
                 child: Wrap(
                   spacing: 6,
                   runSpacing: 6,
                   children: [
                     for (final e in exchanges)
-                      Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                        decoration: BoxDecoration(color: context.grays.secondary, borderRadius: BorderRadius.circular(10)),
-                        child: Text(
-                          '${factorLabel(e.value)} ${(groups[e.key] ?? e.key).toLowerCase()}',
-                          style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
-                        ),
-                      ),
+                      ExchangeChip(count: factorLabel(e.value), group: groups[e.key] ?? e.key),
                   ],
                 ),
               ),
-            if ((planned?.exampleMenu ?? '').isNotEmpty)
-              Padding(
-                padding: const EdgeInsets.only(right: 8, bottom: 6),
-                child: Muted('Ejemplo: ${planned!.exampleMenu!}', size: 12),
-              ),
-            for (final e in entries)
-              Dismissible(
-                key: ValueKey(e.id),
-                direction: DismissDirection.endToStart,
-                background: Container(
-                  alignment: Alignment.centerRight,
-                  padding: const EdgeInsets.only(right: 16),
-                  color: Theme.of(context).colorScheme.errorContainer,
-                  child: Icon(Icons.delete_outline_rounded, color: Theme.of(context).colorScheme.error),
+              if ((planned?.exampleMenu ?? '').isNotEmpty)
+                Padding(
+                  padding: const EdgeInsets.only(top: 8, right: 6),
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Padding(
+                        padding: const EdgeInsets.only(top: 1),
+                        child: Icon(Icons.lightbulb_outline_rounded, size: 15, color: g.mutedForeground),
+                      ),
+                      const SizedBox(width: 6),
+                      Expanded(child: Muted(planned!.exampleMenu!, size: 13)),
+                    ],
+                  ),
                 ),
-                confirmDismiss: (_) async {
-                  try {
-                    await ref.read(servicesProvider).food.deleteLog(e.id);
-                    ref.invalidate(foodDayProvider(e.date));
-                    return true;
-                  } catch (err) {
-                    if (context.mounted) context.toast(ApiException.from(err).message);
-                    return false;
-                  }
-                },
-                child: ListTile(
-                  dense: true,
-                  contentPadding: const EdgeInsets.only(right: 8),
-                  leading: Icon(e.source == 'photo' ? Icons.photo_camera_outlined : Icons.edit_note_rounded, size: 20),
-                  title: Text(e.foodName, style: const TextStyle(fontWeight: FontWeight.w600)),
-                  subtitle: Text('${decimal(e.grams)} g · P ${decimal(e.macros.proteinG)} · C ${decimal(e.macros.carbsG)} · G ${decimal(e.macros.fatG)}'),
-                  trailing: Text('${number(e.macros.kcal)} kcal', style: const TextStyle(fontWeight: FontWeight.w600)),
-                ),
+            ],
+            AnimatedSize(
+              duration: const Duration(milliseconds: 380),
+              curve: Curves.easeOutCubic,
+              alignment: Alignment.topCenter,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  if (entries.isNotEmpty) const SizedBox(height: 10),
+                  for (final e in entries) _EntryRow(key: ValueKey(e.id), entry: e),
+                  if (entries.isEmpty && !loading)
+                    Padding(
+                      padding: const EdgeInsets.only(top: 10, left: 56),
+                      child: Text(
+                        'Aún nada registrado',
+                        style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: g.mutedForeground.withValues(alpha: 0.8)),
+                      ),
+                    ),
+                ],
               ),
+            ),
           ],
         ),
       ),
@@ -251,16 +477,110 @@ class _MealSection extends ConsumerWidget {
   }
 }
 
-/// Registro manual: buscar alimento → gramos o porción → comida.
-Future<void> showAddFood(BuildContext context, WidgetRef ref, {required String meal}) => showModalBottomSheet<void>(
-      context: context,
-      isScrollControlled: true,
-      showDragHandle: true,
-      builder: (context) => Padding(
-        padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
-        child: SizedBox(height: MediaQuery.sizeOf(context).height * 0.85, child: AddFoodSheet(meal: meal)),
+/// Lo registrado: se borra deslizando a la izquierda.
+class _EntryRow extends ConsumerWidget {
+  const _EntryRow({super.key, required this.entry});
+  final FoodLog entry;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final b = context.brand;
+    final g = b.grays;
+    final e = entry;
+    final photo = e.source == 'photo';
+    return Padding(
+      padding: const EdgeInsets.only(right: 6, top: 4),
+      child: Dismissible(
+        key: ValueKey('dismiss-${e.id}'),
+        direction: DismissDirection.endToStart,
+        background: Container(
+          alignment: Alignment.centerRight,
+          padding: const EdgeInsets.only(right: 18),
+          decoration: BoxDecoration(color: StatusColors.dangerSoft, borderRadius: BorderRadius.circular(16)),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(
+                'Borrar',
+                style: TextStyle(fontWeight: FontWeight.w800, color: StatusColors.danger),
+              ),
+              const SizedBox(width: 6),
+              Icon(Icons.delete_outline_rounded, color: StatusColors.danger),
+            ],
+          ),
+        ),
+        confirmDismiss: (_) async {
+          HapticFeedback.mediumImpact();
+          try {
+            await ref.read(servicesProvider).food.deleteLog(e.id);
+            ref.invalidate(foodDayProvider(e.date));
+            return true;
+          } catch (err) {
+            if (context.mounted) context.toast(ApiException.from(err).message, error: true);
+            return false;
+          }
+        },
+        child: Container(
+          padding: const EdgeInsets.symmetric(vertical: 8),
+          color: g.card,
+          child: Row(
+            children: [
+              SizedBox(
+                width: 44,
+                height: 44,
+                child: photo && (e.photoUrl ?? '').isNotEmpty
+                    ? ClipRRect(borderRadius: BorderRadius.circular(14), child: ApiImage(e.photoUrl!))
+                    : MacroDonut(macros: e.macros),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      e.foodName,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      '${decimal(e.grams)} g · P ${decimal(e.macros.proteinG)} · C ${decimal(e.macros.carbsG)} · G ${decimal(e.macros.fatG)}',
+                      style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: g.mutedForeground),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 8),
+              Text('${number(e.macros.kcal)} kcal', style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w800)),
+            ],
+          ),
+        ),
       ),
     );
+  }
+}
+
+class _DaySkeleton extends StatelessWidget {
+  const _DaySkeleton();
+
+  @override
+  Widget build(BuildContext context) => const Shimmer(child: Bone(height: 290, radius: 28));
+}
+
+/// Registro manual: buscar alimento → gramos o porción → comida. Hoja de vidrio que sube con
+/// resorte y se acomoda sobre el teclado.
+Future<void> showAddFood(BuildContext context, WidgetRef ref, {required String meal}) => showGlassSheet<void>(
+  context,
+  builder: (context) {
+    final mq = MediaQuery.of(context);
+    final room = mq.size.height - mq.viewInsets.bottom - mq.padding.top - 40;
+    return SizedBox(
+      height: (mq.size.height * 0.82).clamp(260.0, room),
+      child: AddFoodSheet(meal: meal),
+    );
+  },
+);
 
 /// Buscar un alimento en la tabla. Devuelve el elegido.
 class FoodSearch extends ConsumerStatefulWidget {
@@ -276,13 +596,24 @@ class _FoodSearchState extends ConsumerState<FoodSearch> {
   final _q = TextEditingController();
   List<Food> _results = const [];
   bool _busy = false;
+  bool _searched = false;
   String? _error;
   int _seq = 0;
+
+  @override
+  void dispose() {
+    _q.dispose();
+    super.dispose();
+  }
 
   Future<void> _search(String q) async {
     final seq = ++_seq;
     if (q.trim().length < 2) {
-      setState(() => _results = const []);
+      setState(() {
+        _results = const [];
+        _searched = false;
+        _busy = false;
+      });
       return;
     }
     await Future<void>.delayed(const Duration(milliseconds: 300));
@@ -293,7 +624,12 @@ class _FoodSearchState extends ConsumerState<FoodSearch> {
     });
     try {
       final r = await ref.read(servicesProvider).food.searchFoods(q.trim());
-      if (seq == _seq && mounted) setState(() => _results = r);
+      if (seq == _seq && mounted) {
+        setState(() {
+          _results = r;
+          _searched = true;
+        });
+      }
     } catch (e) {
       if (seq == _seq && mounted) setState(() => _error = ApiException.from(e).message);
     } finally {
@@ -302,37 +638,205 @@ class _FoodSearchState extends ConsumerState<FoodSearch> {
   }
 
   @override
-  Widget build(BuildContext context) => Column(
-        children: [
-          TextField(
-            key: const Key('food-search'),
-            controller: _q,
-            autofocus: widget.autofocus,
-            decoration: InputDecoration(
-              hintText: 'Busca: arroz, lomo saltado, plátano…',
-              prefixIcon: const Icon(Icons.search_rounded),
-              suffixIcon: _busy ? const Padding(padding: EdgeInsets.all(14), child: SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2))) : null,
+  Widget build(BuildContext context) {
+    final b = context.brand;
+    final g = b.grays;
+    return Column(
+      children: [
+        TextField(
+          key: const Key('food-search'),
+          controller: _q,
+          autofocus: widget.autofocus,
+          textInputAction: TextInputAction.search,
+          style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
+          decoration: InputDecoration(
+            hintText: 'Busca: arroz, lomo saltado, plátano…',
+            filled: true,
+            fillColor: g.secondary,
+            prefixIcon: Icon(Icons.search_rounded, color: g.mutedForeground),
+            suffixIcon: _busy
+                ? Padding(
+                    padding: const EdgeInsets.only(right: 14),
+                    child: PulseDots(color: b.fill, size: 5),
+                  )
+                : null,
+            suffixIconConstraints: const BoxConstraints(minWidth: 40, minHeight: 20),
+            border: OutlineInputBorder(borderRadius: BorderRadius.circular(18), borderSide: BorderSide.none),
+            focusedBorder: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(18),
+              borderSide: BorderSide(color: b.fill, width: 1.5),
             ),
-            onChanged: _search,
+            contentPadding: const EdgeInsets.symmetric(vertical: 16),
           ),
-          if (_error != null) Padding(padding: const EdgeInsets.only(top: 8), child: Notice(text: _error!, kind: NoticeKind.danger)),
-          Expanded(
-            child: ListView.builder(
-              itemCount: _results.length,
-              itemBuilder: (context, i) {
-                final f = _results[i];
-                return ListTile(
-                  contentPadding: EdgeInsets.zero,
-                  title: Text(f.name, style: const TextStyle(fontWeight: FontWeight.w600)),
-                  subtitle: Text('${number(f.per100g.kcal)} kcal por 100 g${f.isDish ? ' · plato' : ''}'),
-                  trailing: const Icon(Icons.chevron_right_rounded),
-                  onTap: () => widget.onPick(f),
-                );
-              },
+          onChanged: _search,
+        ),
+        if (_error != null)
+          Padding(
+            padding: const EdgeInsets.only(top: 8),
+            child: Notice(text: _error!, kind: NoticeKind.danger),
+          ),
+        const SizedBox(height: 6),
+        Expanded(
+          child: _results.isEmpty
+              ? _SearchHint(
+                  notFound: _searched,
+                  onSuggest: (q) {
+                    _q.text = q;
+                    _q.selection = TextSelection.collapsed(offset: q.length);
+                    _search(q);
+                  },
+                )
+              : ListView.builder(
+                  padding: const EdgeInsets.only(top: 4, bottom: 8),
+                  itemCount: _results.length,
+                  itemBuilder: (context, i) {
+                    final f = _results[i];
+                    return Entrance(
+                      key: ValueKey('${_seq}_${f.id}'),
+                      index: i.clamp(0, 8),
+                      dy: 14,
+                      child: Pressable(
+                        scale: 0.98,
+                        haptic: false,
+                        onTap: () {
+                          HapticFeedback.selectionClick();
+                          widget.onPick(f);
+                        },
+                        child: Container(
+                          margin: const EdgeInsets.only(bottom: 6),
+                          padding: const EdgeInsets.fromLTRB(8, 8, 14, 8),
+                          decoration: BoxDecoration(
+                            color: b.dark ? Colors.white.withValues(alpha: 0.04) : g.secondary.withValues(alpha: 0.55),
+                            borderRadius: BorderRadius.circular(18),
+                          ),
+                          child: Row(
+                            children: [
+                              MacroDonut(macros: f.per100g),
+                              const SizedBox(width: 12),
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      f.name,
+                                      maxLines: 2,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700, height: 1.25),
+                                    ),
+                                    const SizedBox(height: 3),
+                                    Row(
+                                      children: [
+                                        if (f.isDish) ...[
+                                          Container(
+                                            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
+                                            decoration: BoxDecoration(color: b.soft, borderRadius: BorderRadius.circular(6)),
+                                            child: Text(
+                                              'PLATO',
+                                              style: TextStyle(fontSize: 9.5, fontWeight: FontWeight.w800, letterSpacing: 0.8, color: b.softForeground),
+                                            ),
+                                          ),
+                                          const SizedBox(width: 6),
+                                        ],
+                                        Flexible(
+                                          child: Text(
+                                            'P ${decimal(f.per100g.proteinG)} · C ${decimal(f.per100g.carbsG)} · G ${decimal(f.per100g.fatG)}',
+                                            maxLines: 1,
+                                            overflow: TextOverflow.ellipsis,
+                                            style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: g.mutedForeground),
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ],
+                                ),
+                              ),
+                              const SizedBox(width: 10),
+                              Column(
+                                crossAxisAlignment: CrossAxisAlignment.end,
+                                children: [
+                                  Text(
+                                    number(f.per100g.kcal),
+                                    style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800, fontFeatures: [FontFeature.tabularFigures()]),
+                                  ),
+                                  Text(
+                                    'kcal/100 g',
+                                    style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w700, color: g.mutedForeground),
+                                  ),
+                                ],
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    );
+                  },
+                ),
+        ),
+      ],
+    );
+  }
+}
+
+/// Antes de buscar: qué hay y unas sugerencias de un toque. Si no hubo resultados, lo dice.
+class _SearchHint extends StatelessWidget {
+  const _SearchHint({required this.notFound, required this.onSuggest});
+  final bool notFound;
+  final ValueChanged<String> onSuggest;
+
+  static const _suggestions = ['Arroz', 'Pollo', 'Huevo', 'Palta', 'Plátano', 'Avena', 'Lomo saltado', 'Yogurt'];
+
+  @override
+  Widget build(BuildContext context) {
+    final b = context.brand;
+    final g = b.grays;
+    return SingleChildScrollView(
+      padding: const EdgeInsets.only(top: 22, bottom: 8),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Entrance(
+            index: 0,
+            child: Row(
+              children: [
+                Container(
+                  width: 40,
+                  height: 40,
+                  decoration: BoxDecoration(shape: BoxShape.circle, color: notFound ? StatusColors.warningSoft : b.soft),
+                  child: Icon(
+                    notFound ? Icons.search_off_rounded : Icons.restaurant_rounded,
+                    size: 20,
+                    color: notFound ? StatusColors.warning : b.softForeground,
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Text(
+                    notFound
+                        ? 'No encontramos ese alimento. Prueba con otra palabra o una de estas:'
+                        : 'Alimentos y platos peruanos con sus macros. Escribe o toca uno:',
+                    style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: g.mutedForeground, height: 1.35),
+                  ),
+                ),
+              ],
             ),
+          ),
+          const SizedBox(height: 16),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              for (final (i, s) in _suggestions.indexed)
+                Entrance(
+                  index: i + 1,
+                  dy: 10,
+                  child: Pill(label: s, selected: false, onTap: () => onSuggest(s.toLowerCase())),
+                ),
+            ],
           ),
         ],
-      );
+      ),
+    );
+  }
 }
 
 class AddFoodSheet extends ConsumerStatefulWidget {
@@ -351,6 +855,12 @@ class _AddFoodSheetState extends ConsumerState<AddFoodSheet> {
   final _grams = TextEditingController(text: '100');
   bool _busy = false;
 
+  @override
+  void dispose() {
+    _grams.dispose();
+    super.dispose();
+  }
+
   double get _totalGrams => _portion != null ? _portion!.grams * _count : double.tryParse(_grams.text.replaceAll(',', '.')) ?? 0;
 
   Future<void> _save() async {
@@ -361,14 +871,17 @@ class _AddFoodSheetState extends ConsumerState<AddFoodSheet> {
       final date = ref.read(todayProvider);
       await ref.read(servicesProvider).food.log(date: date, mealName: _meal, foodId: food.id, grams: _totalGrams);
       ref.invalidate(foodDayProvider(date));
+      HapticFeedback.mediumImpact();
       if (mounted) {
         Navigator.pop(context);
         context.toast('Registrado en $_meal');
       }
+      // Con éxito se queda "enviando" mientras la hoja baja (si no, el botón parpadea).
     } catch (e) {
-      if (mounted) context.toast(ApiException.from(e).message);
-    } finally {
-      if (mounted) setState(() => _busy = false);
+      if (mounted) {
+        setState(() => _busy = false);
+        context.toast(ApiException.from(e).message, error: true);
+      }
     }
   }
 
@@ -376,107 +889,216 @@ class _AddFoodSheetState extends ConsumerState<AddFoodSheet> {
   Widget build(BuildContext context) {
     final diet = ref.watch(planProvider).value?.diet;
     final food = _food;
+    final g = context.grays;
     return Padding(
-      padding: const EdgeInsets.fromLTRB(20, 0, 20, 16),
+      padding: const EdgeInsets.fromLTRB(20, 14, 20, 18),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Text(food == null ? 'Agregar comida' : food.name, style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w800)),
-          const SizedBox(height: 12),
-          if (food == null)
-            Expanded(child: FoodSearch(onPick: (f) => setState(() {
-                  _food = f;
-                  _portion = f.portions.firstOrNull;
-                })))
-          else
-            Expanded(
-              child: ListView(
-                children: [
-                  const Muted('Comida'),
-                  const SizedBox(height: 6),
-                  ChoiceRow<String>(
-                    options: {...mealNames(diet), _meal}.toList(),
-                    selected: _meal,
-                    label: (m) => m,
-                    onSelect: (m) => setState(() => _meal = m),
+          Row(
+            children: [
+              if (food != null)
+                Padding(
+                  padding: const EdgeInsets.only(right: 4),
+                  child: RoundIconButton(
+                    icon: Icons.arrow_back_rounded,
+                    tooltip: 'Elegir otro alimento',
+                    size: 36,
+                    onTap: () => setState(() => _food = null),
                   ),
-                  const SizedBox(height: 16),
-                  const Muted('¿Cuánto?'),
-                  const SizedBox(height: 6),
-                  ChoiceRow<Portion?>(
-                    options: [...food.portions, null],
-                    selected: _portion,
-                    label: (p) => p == null ? 'En gramos' : '${p.label} (${decimal(p.grams)} g)',
-                    onSelect: (p) => setState(() => _portion = p),
+                ),
+              Expanded(
+                // Sin cruce: el título viejo se va antes de que entre el nuevo.
+                child: PageTransitionSwitcher(
+                  duration: const Duration(milliseconds: 340),
+                  layoutBuilder: (entries) => Stack(alignment: Alignment.centerLeft, children: entries),
+                  transitionBuilder: (child, a, b) => FadeThroughTransition(
+                    animation: a,
+                    secondaryAnimation: b,
+                    fillColor: Colors.transparent,
+                    child: child,
                   ),
-                  const SizedBox(height: 12),
-                  if (_portion != null)
-                    Row(
-                      children: [
-                        IconButton.outlined(
-                          tooltip: 'Menos',
-                          onPressed: _count > 0.5 ? () => setState(() => _count -= 0.5) : null,
-                          icon: const Icon(Icons.remove_rounded),
-                        ),
-                        Expanded(
-                          child: Text(
-                            '${factorLabel(_count)} × ${_portion!.label}',
-                            textAlign: TextAlign.center,
-                            style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700),
-                          ),
-                        ),
-                        IconButton.outlined(
-                          tooltip: 'Más',
-                          onPressed: () => setState(() => _count += 0.5),
-                          icon: const Icon(Icons.add_rounded),
-                        ),
-                      ],
-                    )
-                  else
-                    TextField(
-                      key: const Key('food-grams'),
-                      controller: _grams,
-                      keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                      inputFormatters: [FilteringTextInputFormatter.allow(RegExp(r'[0-9.,]'))],
-                      decoration: const InputDecoration(labelText: 'Gramos', suffixText: 'g'),
-                      onChanged: (_) => setState(() {}),
-                    ),
-                  const SizedBox(height: 16),
-                  _MacroPreview(macros: food.forGrams(_totalGrams), grams: _totalGrams),
-                  const SizedBox(height: 8),
-                  TextButton(onPressed: () => setState(() => _food = null), child: const Text('Elegir otro alimento')),
-                ],
+                  child: Text(
+                    food == null ? 'Agregar a $_meal' : food.name,
+                    key: ValueKey(food?.id),
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w800, letterSpacing: -0.5),
+                  ),
+                ),
               ),
+            ],
+          ),
+          const SizedBox(height: 14),
+          Expanded(
+            // Eje compartido horizontal: la búsqueda sale hacia la izquierda antes de que entre la
+            // cantidad (con un fundido cruzado se veían las dos encimadas).
+            child: PageTransitionSwitcher(
+              duration: const Duration(milliseconds: 420),
+              reverse: food == null,
+              transitionBuilder: (child, a, b) => SharedAxisTransition(
+                animation: a,
+                secondaryAnimation: b,
+                transitionType: SharedAxisTransitionType.horizontal,
+                fillColor: Colors.transparent,
+                child: child,
+              ),
+              child: food == null
+                  ? FoodSearch(
+                      key: const ValueKey('search'),
+                      onPick: (f) => setState(() {
+                        FocusManager.instance.primaryFocus?.unfocus();
+                        _food = f;
+                        _portion = f.portions.firstOrNull;
+                        _count = 1;
+                      }),
+                    )
+                  : ListView(
+                      key: ValueKey('amount-${food.id}'),
+                      children: [
+                        Text('COMIDA', style: _label(g)),
+                        const SizedBox(height: 8),
+                        ChoiceRow<String>(
+                          options: {...mealNames(diet), _meal}.toList(),
+                          selected: _meal,
+                          label: (m) => m,
+                          onSelect: (m) => setState(() => _meal = m),
+                        ),
+                        const SizedBox(height: 18),
+                        Text('¿CUÁNTO?', style: _label(g)),
+                        const SizedBox(height: 8),
+                        ChoiceRow<Portion?>(
+                          options: [...food.portions, null],
+                          selected: _portion,
+                          label: (p) => p == null ? 'En gramos' : portionLabel(p),
+                          onSelect: (p) => setState(() => _portion = p),
+                        ),
+                        const SizedBox(height: 14),
+                        if (_portion != null)
+                          Row(
+                            children: [
+                              RoundIconButton(
+                                icon: Icons.remove_rounded,
+                                tooltip: 'Menos',
+                                onTap: _count > 0.5 ? () => setState(() => _count -= 0.5) : null,
+                              ),
+                              Expanded(
+                                child: Column(
+                                  children: [
+                                    RollingNumber(
+                                      factorLabel(_count),
+                                      fromZero: false,
+                                      style: const TextStyle(fontSize: 30, fontWeight: FontWeight.w800, letterSpacing: -1),
+                                    ),
+                                    Muted('${_portion!.label} · ${decimal(_totalGrams)} g', size: 12, align: TextAlign.center),
+                                  ],
+                                ),
+                              ),
+                              RoundIconButton(icon: Icons.add_rounded, tooltip: 'Más', onTap: () => setState(() => _count += 0.5)),
+                            ],
+                          )
+                        else
+                          TextField(
+                            key: const Key('food-grams'),
+                            controller: _grams,
+                            keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                            inputFormatters: [FilteringTextInputFormatter.allow(RegExp(r'[0-9.,]'))],
+                            textAlign: TextAlign.center,
+                            style: const TextStyle(fontSize: 26, fontWeight: FontWeight.w800),
+                            decoration: InputDecoration(
+                              suffixText: 'g',
+                              filled: true,
+                              fillColor: g.secondary,
+                              border: OutlineInputBorder(borderRadius: BorderRadius.circular(18), borderSide: BorderSide.none),
+                            ),
+                            onChanged: (_) => setState(() {}),
+                          ),
+                        const SizedBox(height: 18),
+                        _MacroPreview(macros: food.forGrams(_totalGrams)),
+                      ],
+                    ),
             ),
-          if (food != null)
-            FilledButton(
+          ),
+          if (food != null) ...[
+            const SizedBox(height: 12),
+            BrandButton(
               key: const Key('food-save'),
-              onPressed: _busy || _totalGrams <= 0 ? null : _save,
-              child: Text('Registrar en $_meal'),
+              icon: Icons.check_rounded,
+              label: 'Registrar en $_meal',
+              busy: _busy,
+              onTap: _totalGrams <= 0 ? null : _save,
             ),
+          ],
         ],
       ),
     );
   }
+
+  static TextStyle _label(Grays g) => TextStyle(fontSize: 11, fontWeight: FontWeight.w800, letterSpacing: 1.2, color: g.mutedForeground);
 }
 
+/// Lo que suma lo elegido; los números ruedan al cambiar la cantidad.
 class _MacroPreview extends StatelessWidget {
-  const _MacroPreview({required this.macros, required this.grams});
+  const _MacroPreview({required this.macros});
   final Macros macros;
-  final double grams;
 
   @override
   Widget build(BuildContext context) {
-    Widget cell(String v, String l) => Expanded(
-          child: Column(children: [Text(v, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800)), Muted(l, size: 12)]),
-        );
-    return Panel(
+    final b = context.brand;
+    final g = b.grays;
+    Widget cell(String v, String unit, String l) => Expanded(
+      child: Column(
+        children: [
+          Row(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.end,
+            children: [
+              RollingNumber(v, fromZero: false, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
+              Text(
+                unit,
+                style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: g.mutedForeground),
+              ),
+            ],
+          ),
+          const SizedBox(height: 2),
+          Muted(l, size: 11),
+        ],
+      ),
+    );
+    return Container(
+      padding: const EdgeInsets.symmetric(vertical: 16, horizontal: 8),
+      decoration: BoxDecoration(
+        color: b.soft.withValues(alpha: b.dark ? 0.5 : 0.7),
+        borderRadius: BorderRadius.circular(22),
+      ),
       child: Row(
         children: [
-          cell(number(macros.kcal), 'kcal'),
-          cell('${decimal(macros.proteinG)} g', 'Proteína'),
-          cell('${decimal(macros.carbsG)} g', 'Carbos'),
-          cell('${decimal(macros.fatG)} g', 'Grasas'),
+          Expanded(
+            flex: 4,
+            child: Column(
+              children: [
+                RollingNumber(
+                  number(macros.kcal),
+                  fromZero: false,
+                  style: TextStyle(fontSize: 30, fontWeight: FontWeight.w800, letterSpacing: -1, color: b.softForeground),
+                ),
+                Text(
+                  'kcal',
+                  style: TextStyle(fontSize: 11, fontWeight: FontWeight.w800, color: b.softForeground),
+                ),
+              ],
+            ),
+          ),
+          Expanded(
+            flex: 9,
+            child: Row(
+              children: [
+                cell(decimal(macros.proteinG), ' g', 'Proteína'),
+                cell(decimal(macros.carbsG), ' g', 'Carbos'),
+                cell(decimal(macros.fatG), ' g', 'Grasas'),
+              ],
+            ),
+          ),
         ],
       ),
     );

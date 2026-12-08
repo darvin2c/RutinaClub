@@ -47,7 +47,29 @@ Video `03-correcciones.mp4` (62 s, mismo emulador, modo profile, API real con el
 
 `flutter analyze` limpio; `flutter test`: 263 pruebas verdes.
 
+## Bloque 1 — Comer y Foto del plato
+
+Video `04-comer-foto.mp4` (81 s, emulador, modo profile, API real con el seed demo y **Jev + Luna reales** para la foto). Cuadros en `capturas/comer/`.
+
+| Momento | Qué se ve |
+| --- | --- |
+| Comer | Título grande con el plan; tarjeta del día con el anillo de kcal (degradado cónico, se llena con resorte) y macros que crecen; "Foto del plato" y "Agregar"; indicaciones de la nutricionista; comidas del plan con su hora, la que toca **ahora** destacada, intercambios con su cantidad en burbuja ("1 Frutas", no "1 frutas") y lo registrado con una **dona de macros** (o la miniatura de la foto si vino de una foto). Borrar deslizando. |
+| Agregar | Hoja de vidrio con resorte que se acomoda sobre el teclado. Antes de escribir, **sugerencias de un toque**; resultados con dona de macros, "PLATO" y kcal/100 g; del buscador a la cantidad con **eje compartido** (sin cruce de contenidos); comida y porción en píldoras; cantidad con ± y números que ruedan; al registrar, **aviso de vidrio** que baja con resorte y el anillo rueda a la cifra nueva. |
+| Foto del plato | Visor oscuro con esquinas que respiran y la comida a elegir; galería o cámara; **escaneo** con barrido de luz sobre rejilla de puntos y mensajes que cambian; **cajas que se dibujan** una tras otra con su etiqueta y confianza; la **hoja del resultado sube con resorte**; alternativas, "Buscar otro" y porciones; kcal y macros que **ruedan** al cambiar la porción; registrado con check que se traza, confeti, el mensaje de **Luna** y cómo va el día. |
+| Oscuro | Coach Karla (rosado, fondo oscuro) sin dieta: plato vacío animado y comidas por defecto. |
+
+Fallos encontrados y corregidos al revisar en el emulador:
+
+- Etiquetas de las cajas cortadas ("Arroz · 9…"): se medían con otra fuente; ahora con la real.
+- Chip "📷 4" sin explicación arriba de la foto: quitado (abajo ya dice "Te quedan 4 fotos hoy").
+- Pasarse de la meta no se notaba (la vuelta extra del anillo iba en el mismo azul): la vuelta extra y la macro pasada van en **ámbar**, igual que el chip "pasaste … kcal".
+- Buscador → cantidad y el título de la hoja se veían **encimados** a mitad de la transición; la etapa "Mirando tu plato…" quedaba sobre el resultado; los mensajes del escaneo y el nombre del plato también se cruzaban. Nuevo `Swap` (eje compartido / fundido sin cruce) para todos.
+- El aviso era la barra negra de Material: ahora píldora de vidrio con resorte (error en rojo con vibración distinta), se descarta deslizando.
+- "100 g (100 g)" en las porciones; título "Palta" centrado y los de dos líneas a la izquierda; botón que volvía a "Registrar" mientras la hoja bajaba; "Cena" sola a la izquierda en el visor (ahora centrado).
+
+`flutter analyze` limpio; `flutter test`: 266 pruebas verdes (nueva: Comer — intercambios, sugerencia, porción sin gramos repetidos, registrar y aviso que se va solo).
+
 ## Pendiente (siguientes pantallas, tras el visto bueno)
 
-- Entrar, organizaciones/invitación, Comer, Foto del plato, Progreso, check-in, Mensajes y Perfil con este mismo lenguaje; ficha "Cómo se hace" con el video 3D (nuevo contrato `demo3d`).
+- Entrar, organizaciones/invitación, Progreso, check-in, Mensajes, Perfil, notificaciones con este mismo lenguaje; ficha "Cómo se hace" con el video 3D (nuevo contrato `demo3d`).
 - Perfil de rendimiento documentado (`rendimiento.md`) y video de recorrido completo en claro/oscuro con dos marcas, al final.

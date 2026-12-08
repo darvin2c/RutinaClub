@@ -19,7 +19,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
 
   Future<void> _save() async {
     if (_name.text.trim().isEmpty) {
-      context.toast('Escribe tu nombre.');
+      context.toast('Escribe tu nombre.', error: true);
       return;
     }
     setState(() => _busy = true);
@@ -27,7 +27,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
       await ref.read(sessionProvider.notifier).updateProfile(name: _name.text.trim(), phone: _phone.text.trim());
       if (mounted) context.toast('Guardado');
     } catch (e) {
-      if (mounted) context.toast(ApiException.from(e).message);
+      if (mounted) context.toast(ApiException.from(e).message, error: true);
     } finally {
       if (mounted) setState(() => _busy = false);
     }

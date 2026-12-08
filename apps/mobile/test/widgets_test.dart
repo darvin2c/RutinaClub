@@ -7,6 +7,10 @@ import 'package:easygym/models/training.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:easygym/ui/fx/brand_fx.dart';
+import 'package:easygym/ui/fx/kit.dart';
+import 'package:easygym/ui/fx/rolling_number.dart';
+import 'package:easygym/ui/food/nutrition.dart';
+import 'package:easygym/models/diet.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'support/fake_api.dart';
@@ -36,7 +40,6 @@ void main() {
 
   group('Hoy', () {
     testWidgets('saludo, racha, entrenamiento del día, calorías y check-in', (tester) async {
-      final semantics = tester.ensureSemantics();
       final api = demoApi();
       await pumpApp(tester, api);
       final plan = Plan.fromJson(asJson(fixture('plan')));
@@ -52,7 +55,6 @@ void main() {
       expect(find.text('Check-in semanal'), findsOneWidget);
       // Todo pedido lleva la organización activa.
       expect(api.calls('GET', '/api/me/plan').first.headers['X-Org-Id'], isNotNull);
-      semantics.dispose();
     });
 
     testWidgets('al bajar aparece el vidrio bajo la barra de estado', (tester) async {
@@ -105,20 +107,25 @@ void main() {
     });
 
     Map<String, dynamic> workout(String id, {List<Object?> sets = const []}) => {
-          'id': id,
-          'clientId': 'u1',
-          'routineDayId': day.id,
-          'dayName': day.name,
-          'startedAt': DateTime.now().toIso8601String(),
-          'finishedAt': null,
-          'sets': sets,
-        };
+      'id': id,
+      'clientId': 'u1',
+      'routineDayId': day.id,
+      'dayName': day.name,
+      'startedAt': DateTime.now().toIso8601String(),
+      'finishedAt': null,
+      'sets': sets,
+    };
 
     testWidgets('series prellenadas, marcar hecha, descanso, sin red y resumen', (tester) async {
       final api = demoApi();
       final re = day.exercises.first;
       api
-        ..on('POST', '/api/workouts', (_) => workout('w1', sets: [
+        ..on(
+          'POST',
+          '/api/workouts',
+          (_) => workout(
+            'w1',
+            sets: [
               {
                 'id': 's1',
                 'routineExerciseId': re.id,
@@ -129,11 +136,17 @@ void main() {
                 'done': false,
                 'previous': {'weightKg': 40, 'reps': 8},
               },
-            ]))
-        ..on('GET', '/api/exercises/${re.exercise.id}/history', (_) => {
-              'record': {'weightKg': 45, 'reps': 6, 'date': '2026-12-01'},
-              'sessions': [],
-            })
+            ],
+          ),
+        )
+        ..on(
+          'GET',
+          '/api/exercises/${re.exercise.id}/history',
+          (_) => {
+            'record': {'weightKg': 45, 'reps': 6, 'date': '2026-12-01'},
+            'sessions': [],
+          },
+        )
         ..on('PUT', '/api/workouts/w1/sets', (_) => workout('w1'))
         ..on('POST', '/api/workouts/w1/finish', (_) => workout('w1'));
       await pumpApp(tester, api);
@@ -244,43 +257,104 @@ void main() {
     });
   });
 
+  group('Comer', () {
+    testWidgets('intercambios con su cantidad, buscar con sugerencia, porción y registrar con aviso', (tester) async {
+      final api = demoApi();
+      api.on('POST', '/api/food-logs', (r) => {
+        'id': 'log-new',
+        'date': r.json['date'],
+        'mealName': r.json['mealName'],
+        'food': {'id': r.json['foodId'], 'name': 'Arroz con pollo'},
+        'grams': r.json['grams'],
+        'macros': {'kcal': 600, 'proteinG': 30, 'carbsG': 70, 'fatG': 20},
+        'source': 'manual',
+        'photoUrl': null,
+        'createdAt': '2026-12-08T13:24:00.000-05:00',
+      });
+      await pumpApp(tester, api);
+      await tester.tap(find.text('Comer').last);
+      await settle(tester);
+      expect(find.text('Comidas del día'), findsOneWidget);
+      expect(find.byType(ExchangeChip), findsWidgets);
+      // Los registros llevan su dona de macros.
+      expect(find.byType(MacroDonut), findsWidgets);
+
+      await tester.tap(find.byKey(const Key('food-add')));
+      await settle(tester);
+      // Antes de escribir: sugerencias de un toque.
+      await tester.tap(find.widgetWithText(Pill, 'Arroz'));
+      await tester.pump(const Duration(milliseconds: 400));
+      await settle(tester);
+      expect(api.calls('GET', '/api/foods').last.query['q'], 'arroz');
+      await tester.tap(find.text('Arroz con pollo'));
+      await settle(tester);
+      // La porción no repite gramos si ya los dice.
+      expect(find.widgetWithText(Pill, '1 plato (450 g)'), findsOneWidget);
+      await tester.tap(find.byKey(const Key('food-save')));
+      await settle(tester);
+      expect(api.calls('POST', '/api/food-logs').single.json['grams'], 450.0);
+      expect(find.textContaining('Registrado en'), findsOneWidget, reason: 'aviso de vidrio');
+      await tester.pump(const Duration(seconds: 5));
+      await settle(tester);
+      expect(find.textContaining('Registrado en'), findsNothing, reason: 'el aviso se va solo');
+    });
+
+    test('porción: sin repetir los gramos', () {
+      expect(portionLabel(const Portion(label: '100 g', grams: 100)), '100 g');
+      expect(portionLabel(const Portion(label: '1/4 unidad', grams: 50)), '1/4 unidad (50 g)');
+    });
+  });
+
   group('Foto del plato', () {
     testWidgets('galería → resultado con cajas y alternativas → confirmar → mensaje de Luna', (tester) async {
+      final semantics = tester.ensureSemantics();
       final api = demoApi();
       final photo = fixture('photo') as Map<String, dynamic>;
       final candidates = (photo['candidates'] as List).cast<Map>();
       api
         ..on('POST', '/api/food-photos', (_) => photo)
-        ..on('GET', '/api/foods', (r) => [
-              {
-                'id': candidates[1]['foodId'],
-                'orgId': null,
-                'name': candidates[1]['name'],
-                'group': 'platos',
-                'isDish': true,
-                'per100g': {'kcal': 150, 'proteinG': 8, 'carbsG': 15, 'fatG': 6, 'fiberG': null},
-                'portions': [],
-                'source': 'INS',
-              },
-            ])
-        ..on('POST', '/api/food-photos/${photo['id']}/confirm', (r) => {
-              'foodLog': {
-                'id': 'log-9',
-                'date': '2026-12-08',
-                'mealName': r.json['mealName'],
-                'food': {'id': r.json['foodId'], 'name': candidates[1]['name']},
-                'grams': 450,
-                'macros': {'kcal': 675, 'proteinG': 36, 'carbsG': 67, 'fatG': 27},
-                'source': 'photo',
-                'photoUrl': null,
-                'createdAt': '2026-12-08T13:24:00.000-05:00',
-              },
-              'totals': {'kcal': 1200, 'proteinG': 70, 'carbsG': 120, 'fatG': 40},
-              'targets': {'kcal': 1600, 'proteinG': 110, 'carbsG': 170, 'fatG': 50},
-              'message': 'Registré tu plato. Te quedan 400 kcal para hoy.',
-            });
+        ..on(
+          'GET',
+          '/api/foods',
+          (r) => [
+            {
+              'id': candidates[1]['foodId'],
+              'orgId': null,
+              'name': candidates[1]['name'],
+              'group': 'platos',
+              'isDish': true,
+              'per100g': {'kcal': 150, 'proteinG': 8, 'carbsG': 15, 'fatG': 6, 'fiberG': null},
+              'portions': [],
+              'source': 'INS',
+            },
+          ],
+        )
+        ..on(
+          'POST',
+          '/api/food-photos/${photo['id']}/confirm',
+          (r) => {
+            'foodLog': {
+              'id': 'log-9',
+              'date': '2026-12-08',
+              'mealName': r.json['mealName'],
+              'food': {'id': r.json['foodId'], 'name': candidates[1]['name']},
+              'grams': 450,
+              'macros': {'kcal': 675, 'proteinG': 36, 'carbsG': 67, 'fatG': 27},
+              'source': 'photo',
+              'photoUrl': null,
+              'createdAt': '2026-12-08T13:24:00.000-05:00',
+            },
+            'totals': {'kcal': 1200, 'proteinG': 70, 'carbsG': 120, 'fatG': 40},
+            'targets': {'kcal': 1600, 'proteinG': 110, 'carbsG': 170, 'fatG': 50},
+            'message': 'Registré tu plato. Te quedan 400 kcal para hoy.',
+          },
+        );
       final bytes = File('test/fixtures/plato.jpg').readAsBytesSync();
-      await pumpApp(tester, api, pickImage: (_) async => UploadImage(bytes: bytes, filename: 'plato.jpg'));
+      await pumpApp(
+        tester,
+        api,
+        pickImage: (_) async => UploadImage(bytes: bytes, filename: 'plato.jpg'),
+      );
       await tester.ensureVisible(find.byKey(const Key('photo-button')));
       await settle(tester);
       await tester.tap(find.byKey(const Key('photo-button')));
@@ -297,12 +371,12 @@ void main() {
       expect(find.textContaining('Te quedan 5 fotos hoy'), findsOneWidget);
 
       // Corrige: elige la alternativa y la porción de 1 plato.
-      await tester.tap(find.widgetWithText(ChoiceChip, candidates[1]['name'] as String));
+      await tester.tap(find.widgetWithText(Pill, candidates[1]['name'] as String));
       await settle(tester);
-      await tester.tap(find.widgetWithText(ChoiceChip, '1 plato · 450 g'));
+      await tester.tap(find.widgetWithText(Pill, '1 plato · 450 g'));
       await settle(tester);
       expect(find.byKey(const Key('photo-kcal')), findsOneWidget);
-      expect(find.text('675'), findsOneWidget, reason: '150 kcal × 4.5');
+      expect(tester.widget<RollingNumber>(find.byKey(const Key('photo-kcal'))).text, '675', reason: '150 kcal × 4.5');
 
       await scrollTo(tester, find.byKey(const Key('photo-confirm')), const Key('photo-result'));
       await settle(tester);
@@ -312,15 +386,24 @@ void main() {
       expect(sent, {'foodId': candidates[1]['foodId'], 'portionFactor': 1.0, 'mealName': 'Almuerzo'});
       expect(find.byKey(const Key('luna-message')), findsOneWidget);
       expect(find.text('Registré tu plato. Te quedan 400 kcal para hoy.'), findsOneWidget);
+      semantics.dispose();
     });
 
     testWidgets('sobre el tope diario muestra el mensaje de la API', (tester) async {
       final api = demoApi();
-      api.on('POST', '/api/food-photos', (_) => const FakeResponse(429, {
-            'error': {'code': 'limit_reached', 'message': 'Llegaste al tope de 6 fotos por hoy.'},
-          }));
+      api.on(
+        'POST',
+        '/api/food-photos',
+        (_) => const FakeResponse(429, {
+          'error': {'code': 'limit_reached', 'message': 'Llegaste al tope de 6 fotos por hoy.'},
+        }),
+      );
       final bytes = File('test/fixtures/plato.jpg').readAsBytesSync();
-      await pumpApp(tester, api, pickImage: (_) async => UploadImage(bytes: bytes, filename: 'plato.jpg'));
+      await pumpApp(
+        tester,
+        api,
+        pickImage: (_) async => UploadImage(bytes: bytes, filename: 'plato.jpg'),
+      );
       await tester.ensureVisible(find.byKey(const Key('photo-button')));
       await settle(tester);
       await tester.tap(find.byKey(const Key('photo-button')));

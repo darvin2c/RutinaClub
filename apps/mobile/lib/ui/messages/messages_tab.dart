@@ -95,7 +95,7 @@ class _MessagesTabState extends ConsumerState<MessagesTab> {
       });
       _toBottom();
     } catch (e) {
-      if (mounted) context.toast(ApiException.from(e).message);
+      if (mounted) context.toast(ApiException.from(e).message, error: true);
     } finally {
       if (mounted) setState(() => _sending = false);
     }
@@ -222,6 +222,6 @@ class _MessagesTabState extends ConsumerState<MessagesTab> {
     final digits = (s.phone ?? '').replaceAll(RegExp(r'[^0-9]'), '');
     final uri = Uri.parse('https://wa.me/$digits');
     final ok = await launchUrl(uri, mode: LaunchMode.externalApplication);
-    if (!ok && context.mounted) context.toast('No se pudo abrir WhatsApp.');
+    if (!ok && context.mounted) context.toast('No se pudo abrir WhatsApp.', error: true);
   }
 }
