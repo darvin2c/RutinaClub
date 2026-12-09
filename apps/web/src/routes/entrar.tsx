@@ -72,7 +72,7 @@ export function SignInForm({ onDone, defaultEmail = "" }: { onDone: () => void; 
 const NOTICE = {
   "contrasena-nueva": "Listo, guardamos tu contraseña nueva. Entra con ella.",
   sesiones: "Cerramos tu sesión en todos tus dispositivos.",
-  "cuenta-eliminada": "Eliminamos tu cuenta. Gracias por usar easyGym.",
+  "cuenta-eliminada": "Eliminamos tu cuenta. Gracias por usar Rutina Club.",
   "organizacion-eliminada": "Eliminamos la organización.",
 } as const
 

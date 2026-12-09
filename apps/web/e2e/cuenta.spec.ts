@@ -130,7 +130,7 @@ test("Ajustes: el dueño elimina su organización y luego su cuenta", async ({ p
   await expect(del.getByText("La contraseña no es correcta.")).toBeVisible()
   await del.getByLabel("Contraseña").fill(PASSWORD)
   await del.getByRole("button", { name: "Eliminar mi cuenta" }).click()
-  await expect(page.getByText("Eliminamos tu cuenta. Gracias por usar easyGym.")).toBeVisible()
+  await expect(page.getByText("Eliminamos tu cuenta. Gracias por usar Rutina Club.")).toBeVisible()
 
   if (MOCK) return
   await page.getByLabel("Correo").fill(email)

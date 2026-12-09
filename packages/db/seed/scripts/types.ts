@@ -48,7 +48,7 @@ export type ExerciseDraft = {
 
 export type ExerciseSeed = ExerciseDraft & {
   mediaUrl: null
-  source: "easyGym"
+  source: "Rutina Club"
   license: "propio"
 }
 

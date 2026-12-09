@@ -135,7 +135,7 @@ function ex(
     instructions: ["Colócate en posición.", "Haz el movimiento controlado.", "Vuelve despacio."],
     tips: ["Respira al subir."],
     mediaUrl: null,
-    source: "easyGym",
+    source: "Rutina Club",
     license: "Propio",
   }
 }

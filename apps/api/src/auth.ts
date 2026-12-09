@@ -27,7 +27,7 @@ export function createAuth(
   extra: { storage: Storage; log: (message: string) => void },
 ) {
   return betterAuth({
-    appName: "easyGym",
+    appName: "Rutina Club",
     baseURL: config.publicUrl,
     basePath: "/api/auth",
     secret: config.authSecret,

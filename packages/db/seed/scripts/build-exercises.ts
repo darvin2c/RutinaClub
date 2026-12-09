@@ -1,5 +1,5 @@
 // Genera data/exercises.json a partir de los ejercicios redactados en scripts/exercises/*.ts.
-// Textos propios de easyGym (no copiados de ninguna base pública).
+// Textos propios de Rutina Club (no copiados de ninguna base pública).
 
 import { resolve } from "node:path"
 import { exercises as brazosCore } from "./exercises/brazos-core.ts"
@@ -19,7 +19,7 @@ export function buildExercises(): ExerciseSeed[] {
     instructions: e.instructions,
     tips: e.tips,
     mediaUrl: null,
-    source: "easyGym",
+    source: "Rutina Club",
     license: "propio",
   }))
 }

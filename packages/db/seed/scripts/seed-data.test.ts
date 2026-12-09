@@ -53,7 +53,7 @@ describe("exercises.json", () => {
       assert.ok(e.instructions.length >= 3 && e.instructions.length <= 6, `${where}: instrucciones`)
       assert.ok(e.tips.length >= 1 && e.tips.length <= 3, `${where}: consejos`)
       assert.ok([...e.instructions, ...e.tips].every(nonEmpty), `${where}: texto vacío`)
-      assert.equal(e.source, "easyGym")
+      assert.equal(e.source, "Rutina Club")
       assert.equal(e.license, "propio")
       assert.equal(e.mediaUrl, null)
       assert.ok(!("id" in e) && !("orgId" in e), `${where}: no debe traer id/orgId`)

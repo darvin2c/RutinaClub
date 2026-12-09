@@ -1,4 +1,4 @@
-# easyGym — contrato de la API (v1)
+# Rutina Club — contrato de la API (v1)
 
 API HTTP JSON en `apps/api` (Hono). Base: `http://localhost:8787`. Este documento es el contrato entre la API, el panel web (`apps/web`) y la app (`apps/mobile`). Cambiarlo exige actualizar este archivo en el mismo cambio.
 
@@ -27,17 +27,17 @@ API HTTP JSON en `apps/api` (Hono). Base: `http://localhost:8787`. Este document
 
 ## Cuentas (Better Auth estándar)
 
-El panel y la app usan los endpoints de Better Auth tal cual (el cliente oficial: `authClient.changePassword`, `revokeSessions`, `sendVerificationEmail`, `requestPasswordReset`/`resetPassword`, `deleteUser`). Correos en español con la marca de la organización más reciente de la persona (o la de easyGym).
+El panel y la app usan los endpoints de Better Auth tal cual (el cliente oficial: `authClient.changePassword`, `revokeSessions`, `sendVerificationEmail`, `requestPasswordReset`/`resetPassword`, `deleteUser`). Correos en español con la marca de la organización más reciente de la persona (o la de Rutina Club).
 
 - `POST /api/auth/request-password-reset` `{ email, redirectTo? }` → 200 siempre (no revela si la cuenta existe). El correo lleva `WEB_ORIGIN/restablecer?token=…`; vence en 1 hora.
 - `POST /api/auth/reset-password` `{ token, newPassword }` → 200. Cierra todas las sesiones. Token usado o vencido → 400 `"El enlace no es válido o ya se usó. Pide uno nuevo."`.
 - Verificar correo: llega al crear la cuenta. `POST /api/auth/send-verification-email` `{ email, callbackURL? }` lo reenvía. El enlace es `GET /api/auth/verify-email?token=…&callbackURL=WEB_ORIGIN/correo-verificado` (vence en 24 h). `GET /api/me` trae `user.emailVerified`.
 - `POST /api/auth/change-password` `{ currentPassword, newPassword, revokeOtherSessions?: boolean }` → `{ token, user }` (con `revokeOtherSessions` el token anterior deja de servir: usar el nuevo). Contraseña actual mala → 400 `"La contraseña no es correcta."`.
 - `POST /api/auth/revoke-sessions` `{}` → 200: cierra sesión en todos los dispositivos (incluido este).
-- `GET /api/auth/list-sessions` → `[{ id, token, userAgent, ipAddress, createdAt, updatedAt, expiresAt }]`: sesiones abiertas. La actual es la de `GET /api/auth/get-session` (`session.id`). `POST /api/auth/revoke-session` `{ token }` cierra una; `POST /api/auth/revoke-other-sessions` `{}` cierra todas menos la actual. La app manda `User-Agent: easyGym/<versión> (Android <versión>; <modelo>)` para que la sesión se reconozca.
+- `GET /api/auth/list-sessions` → `[{ id, token, userAgent, ipAddress, createdAt, updatedAt, expiresAt }]`: sesiones abiertas. La actual es la de `GET /api/auth/get-session` (`session.id`). `POST /api/auth/revoke-session` `{ token }` cierra una; `POST /api/auth/revoke-other-sessions` `{}` cierra todas menos la actual. La app manda `User-Agent: RutinaClub/<versión> (Android <versión>; <modelo>)` (el panel también reconoce el antiguo `easyGym/`) para que la sesión se reconozca.
 - `POST /api/auth/delete-user` `{ password }` → `{ success: true, message: "User deleted" }`. Sin `password` exige una sesión de menos de 1 día. Efecto:
   - Se borran nombre, correo, teléfono, foto de perfil, contraseña, sesiones, dispositivos, avisos, preferencias, fotos del cuerpo y de comidas, y fotos enviadas en mensajes. El correo queda libre para una cuenta nueva.
-  - El historial (entrenamientos, comidas, medidas, mensajes de texto, rutinas y dietas que creó, revisiones) queda en cada organización a nombre de una cuenta anónima **"Cuenta eliminada"** (otro `id`, correo `@easygym.invalid`). Como cliente queda `inactive`; como equipo sale de la organización y sus clientes quedan sin asignar.
+  - El historial (entrenamientos, comidas, medidas, mensajes de texto, rutinas y dietas que creó, revisiones) queda en cada organización a nombre de una cuenta anónima **"Cuenta eliminada"** (otro `id`, correo `@rutinaclub.invalid`). Como cliente queda `inactive`; como equipo sale de la organización y sus clientes quedan sin asignar.
   - Si es dueño de alguna organización → 409 `{ error: { code: "conflict", reason: "OWNS_ORGANIZATIONS", message: "Antes de eliminar tu cuenta, pasa la organización a otra persona o elimínala.", details: { orgs: [{ id, name }] } } }`. Primero `POST /api/orgs/current/transfer` o `DELETE /api/orgs/current`.
 - `POST /api/auth/change-email` y `/api/auth/delete-user/*` (borrado por enlace de correo) no se usan → 404.
 
@@ -69,7 +69,7 @@ type ClientStatus = "active" | "inactive"
 - 🏢 `PATCH /api/orgs/current` `{ name?, timezone?, staffSeesAllClients?, dailyPhotoLimit?, brandColor?, appTheme? }` → `Org` (owner/admin). `brandColor` inválido → 400.
 - 🏢 `POST /api/orgs/current/logo` (multipart `file`) → `Org`; `DELETE /api/orgs/current/logo` → `Org`
 - 🏢 `POST /api/orgs/current/transfer` `{ userId }` → `{ ok: true }` (solo owner). `userId` debe ser del equipo (no un cliente; si no → 404). Pasa a `owner` y quien la pasa queda `admin`.
-- 🏢 `DELETE /api/orgs/current` `{ confirmName }` → 204 (solo owner). `confirmName` debe ser el nombre exacto (si no → 400). Borra todos los datos y archivos de la organización; el equipo y los clientes pierden el acceso y reciben un correo "<org> ya no está en easyGym".
+- 🏢 `DELETE /api/orgs/current` `{ confirmName }` → 204 (solo owner). `confirmName` debe ser el nombre exacto (si no → 400). Borra todos los datos y archivos de la organización; el equipo y los clientes pierden el acceso y reciben un correo "<org> ya no está en Rutina Club".
 
 ## Invitaciones y equipo
 

@@ -95,7 +95,7 @@ export async function anonymizeBeforeDelete(
     await tx.insert(user).values({
       id: ghostId,
       name: DELETED_NAME,
-      email: `eliminada-${ghostId.toLowerCase()}@easygym.invalid`,
+      email: `eliminada-${ghostId.toLowerCase()}@rutinaclub.invalid`,
       emailVerified: false,
       deletedAt: new Date(),
     })

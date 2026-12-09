@@ -27,7 +27,7 @@ const MESSAGES: Record<string, string> = {
   MISSING_OR_NULL_ORIGIN: "Este sitio no tiene permiso para usar la cuenta.",
   INVALID_CALLBACK_URL: "El enlace de regreso no está permitido.",
   INVALID_REDIRECT_URL: "El enlace de regreso no está permitido.",
-  CROSS_SITE_NAVIGATION_LOGIN_BLOCKED: "Por seguridad, inicia sesión desde la página de easyGym.",
+  CROSS_SITE_NAVIGATION_LOGIN_BLOCKED: "Por seguridad, inicia sesión desde la página de Rutina Club.",
   VALIDATION_ERROR: "Revisa los datos.",
   MISSING_FIELD: "Falta un dato obligatorio.",
   BODY_MUST_BE_AN_OBJECT: "Revisa los datos.",

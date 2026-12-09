@@ -1,4 +1,4 @@
-# easyGym — especificación funcional
+# Rutina Club — especificación funcional
 
 SaaS para gyms y entrenadores personales: asignar rutinas y dietas, registrar entrenamientos y comidas, y hacer seguimiento del progreso. Mercado inicial Perú (español, soles, `America/Lima`), diseñado para cualquier país (idioma, moneda y zona horaria por configuración).
 
@@ -30,15 +30,15 @@ Principio de producto: **lo necesario para funcionar bien, sin sobrecargar de fu
 
 - La organización marca a cada cliente como `active` o `inactive`. Al pasar a `inactive` puede indicar una fecha (`endsAt`): sigue activo hasta esa fecha (plazo para cancelar).
 - **Cliente activo en un mes** = tuvo estado activo al menos un día de ese mes (calendario de `America/Lima`). Se registra en `client_active_month (org_id, client_user_id, month)` cada vez que un cliente está activo (al activar, y un proceso diario que marca a los activos). Esa tabla es la base del cobro.
-- easyGym cobra a la organización por cliente activo al mes. **El precio no se fija en la app**: se integra después con el admin de sallca ("la app cuenta, el admin cobra"). El MVP solo muestra el conteo y un texto "Precio según tu plan".
+- Rutina Club cobra a la organización por cliente activo al mes. **El precio no se fija en la app**: se integra después con el admin de sallca ("la app cuenta, el admin cobra"). El MVP solo muestra el conteo y un texto "Precio según tu plan".
 - El cobro de la organización a sus clientes queda fuera: lo maneja cada organización. Solo se guarda `membershipEndsAt` opcional del cliente para avisar "por vencer".
 
 ## 3. Ejercicios
 
-- Biblioteca global (sembrada por easyGym, `orgId = null`) + ejercicios propios de cada organización.
+- Biblioteca global (sembrada por Rutina Club, `orgId = null`) + ejercicios propios de cada organización.
 - Campos: nombre (es), músculo principal, secundarios, equipo, nivel, instrucciones (lista de pasos en español), consejos, `mediaUrl` (opcional, video/imagen) y `source`/`license` (procedencia).
 - **Demostración con avatar 3D** (no personas reales): cada ejercicio de la biblioteca tiene su animación 3D (glTF/GLB) que la app muestra en vivo, se puede girar, pausar y ver a menor velocidad, y resalta los músculos trabajados. Fuentes con licencia libre: vladokuskov/tenset (CC BY 4.0, cuerpo MPFB2 CC0), s1n7ax/openrep (datos CC0). Nada de ExerciseDB ni personas reales.
-- **Licencias**: no usar textos ni imágenes de ExerciseDB, Gym visual, free-exercise-db, exercises.json ni MuscleWiki. Los textos del seed los escribe easyGym (propios).
+- **Licencias**: no usar textos ni imágenes de ExerciseDB, Gym visual, free-exercise-db, exercises.json ni MuscleWiki. Los textos del seed los escribe Rutina Club (propios).
 
 ## 4. Rutinas
 

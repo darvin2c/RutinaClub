@@ -15,6 +15,13 @@
       "when": 1796756922251,
       "tag": "0001_tiempo_real_notificaciones_cuentas",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1796835936804,
+      "tag": "0002_marca_rutina_club",
+      "breakpoints": true
     }
   ]
 }
