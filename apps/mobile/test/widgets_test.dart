@@ -163,7 +163,9 @@ void main() {
       expect(find.text(re.exercise.name), findsWidgets);
       expect(find.text('Récord 45 kg'), findsOneWidget);
       expect(find.text('40 × 8'), findsOneWidget, reason: 'la vez anterior');
-      final kg = tester.widget<TextField>(find.descendant(of: find.byKey(Key('kg-${re.id}-1')), matching: find.byType(TextField)));
+      final kg = tester.widget<TextField>(
+        find.descendant(of: find.byKey(Key('kg-${re.id}-1')), matching: find.byType(TextField)),
+      );
       expect(kg.controller!.text, '40');
 
       // Subo el peso y marco la serie: empieza el descanso y se envía.
@@ -267,17 +269,21 @@ void main() {
   group('Comer', () {
     testWidgets('intercambios con su cantidad, buscar con sugerencia, porción y registrar con aviso', (tester) async {
       final api = demoApi();
-      api.on('POST', '/api/food-logs', (r) => {
-        'id': 'log-new',
-        'date': r.json['date'],
-        'mealName': r.json['mealName'],
-        'food': {'id': r.json['foodId'], 'name': 'Arroz con pollo'},
-        'grams': r.json['grams'],
-        'macros': {'kcal': 600, 'proteinG': 30, 'carbsG': 70, 'fatG': 20},
-        'source': 'manual',
-        'photoUrl': null,
-        'createdAt': '2026-12-08T13:24:00.000-05:00',
-      });
+      api.on(
+        'POST',
+        '/api/food-logs',
+        (r) => {
+          'id': 'log-new',
+          'date': r.json['date'],
+          'mealName': r.json['mealName'],
+          'food': {'id': r.json['foodId'], 'name': 'Arroz con pollo'},
+          'grams': r.json['grams'],
+          'macros': {'kcal': 600, 'proteinG': 30, 'carbsG': 70, 'fatG': 20},
+          'source': 'manual',
+          'photoUrl': null,
+          'createdAt': '2026-12-08T13:24:00.000-05:00',
+        },
+      );
       await pumpApp(tester, api);
       await tester.tap(find.text('Comer').last);
       await settle(tester);
@@ -319,7 +325,9 @@ void main() {
   });
 
   group('Progreso', () {
-    testWidgets('peso con curva que se recorre con el dedo, cifras, medidas, récords que se despliegan y check-ins', (tester) async {
+    testWidgets('peso con curva que se recorre con el dedo, cifras, medidas, récords que se despliegan y check-ins', (
+      tester,
+    ) async {
       await pumpApp(tester, demoApi());
       await tester.tap(find.text('Progreso').last);
       await settle(tester);
@@ -365,7 +373,11 @@ void main() {
       expect(find.text('Escribe al menos tu peso, una medida o agrega una foto.'), findsOneWidget);
       expect(api.calls('POST', '/api/checkins'), isEmpty);
 
-      await tester.dragUntilVisible(find.byKey(const Key('checkin-weight')), find.byKey(const Key('checkin-list')), const Offset(0, 300));
+      await tester.dragUntilVisible(
+        find.byKey(const Key('checkin-weight')),
+        find.byKey(const Key('checkin-list')),
+        const Offset(0, 300),
+      );
       await settle(tester);
       await tester.enterText(find.byKey(const Key('checkin-weight')), '66.1');
       await settle(tester);
@@ -488,7 +500,9 @@ void main() {
           'person': {'id': karla['id'], 'name': karla['name']},
           'lastReadAt': '2026-12-08T19:17:30.000-05:00',
         });
-        return FakeRaw('event: ready\ndata: {}\nretry: 3000\n\nevent: message\nid: m-live\ndata: $msg\n\nevent: read\ndata: $read\n\n$extra');
+        return FakeRaw(
+          'event: ready\ndata: {}\nretry: 3000\n\nevent: message\nid: m-live\ndata: $msg\n\nevent: read\ndata: $read\n\n$extra',
+        );
       });
       return api;
     }
@@ -511,7 +525,11 @@ void main() {
       var tries = 0;
       api.on('POST', '/api/threads/${userId()}/messages', (r) {
         tries++;
-        if (tries == 1) return const FakeResponse(503, {'error': {'code': 'down', 'message': 'Sin servicio'}});
+        if (tries == 1) {
+          return const FakeResponse(503, {
+            'error': {'code': 'down', 'message': 'Sin servicio'},
+          });
+        }
         return {
           'id': 'm-new',
           'author': {'id': userId(), 'name': 'Lucía Fernández', 'role': 'client'},
@@ -537,6 +555,54 @@ void main() {
       expect(tries, 2);
       expect(find.text('No se envió · Toca para reintentar'), findsNothing);
       expect(find.text('Me fue bien'), findsOneWidget);
+      await tester.pump(const Duration(seconds: 4));
+      await settle(tester);
+    });
+
+    testWidgets('al leer arriba, un solo control en su franja: flecha que pasa a "1 nuevo"', (tester) async {
+      final api = demoApi();
+      Map<String, Object?> msg(int i, {String? body}) => {
+        'id': 'm$i',
+        'author': i.isEven ? karla : {'id': userId(), 'name': 'Lucía Fernández', 'role': 'client'},
+        'body': body ?? 'Mensaje número $i del hilo para tener algo que leer arriba',
+        'photoUrls': [],
+        'readBy': [],
+        'createdAt': DateTime.utc(2026, 12, 8, 13).add(Duration(minutes: i * 7)).toIso8601String(),
+      };
+      final history = [for (var i = 0; i < 24; i++) msg(i)];
+      var reading = false; // lo nuevo llega recién cuando ya subiste a leer
+      api.on(
+        'GET',
+        '/api/threads/${userId()}/messages',
+        (r) => r.query['after'] == null ? history : [if (reading) msg(40, body: 'Te dejé la rutina nueva')],
+      );
+      api.on('GET', '/api/threads/${userId()}/stream', (_) => const FakeRaw('event: ready\ndata: {}\n\n'));
+      await pumpApp(tester, api);
+      await tester.tap(find.text('Mensajes').last);
+      await settle(tester, 30);
+      expect(find.byKey(const Key('jump-bottom')), findsNothing);
+
+      await tester.drag(find.byKey(const Key('message-list')), const Offset(0, 500));
+      await settle(tester);
+      expect(find.byKey(const Key('jump-bottom')), findsOneWidget);
+      expect(find.text('1 nuevo'), findsNothing);
+      reading = true;
+
+      // El flujo en vivo terminó: el sondeo de respaldo trae lo nuevo.
+      await tester.pump(const Duration(seconds: 16));
+      await settle(tester);
+      expect(find.byKey(const Key('jump-bottom')), findsOneWidget, reason: 'el mismo control, no otro');
+      expect(find.text('1 nuevo'), findsOneWidget);
+      final pill = tester.getRect(find.byKey(const Key('jump-bottom')));
+      final list = tester.getRect(find.byKey(const Key('message-list')));
+      final composer = tester.getRect(find.byKey(const Key('message-input')));
+      expect(pill.top, greaterThanOrEqualTo(list.bottom), reason: 'franja propia: no tapa burbujas');
+      expect(pill.bottom, lessThanOrEqualTo(composer.top));
+
+      await tester.tap(find.byKey(const Key('jump-bottom')));
+      await settle(tester, 30);
+      expect(find.byKey(const Key('jump-bottom')), findsNothing);
+      expect(find.text('Te dejé la rutina nueva'), findsOneWidget);
       await tester.pump(const Duration(seconds: 4));
       await settle(tester);
     });

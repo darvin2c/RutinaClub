@@ -123,13 +123,14 @@ Video `07-mensajes.mp4` (Gym Titan claro contra la API real, con la entrenadora 
 - **Burbujas**: agrupadas por persona (menos de 5 min), colita en la última, avatar con iniciales y nombre al inicio del grupo, separadores "Hoy / Ayer / Martes 8 dic". Las nuevas entran con resorte desde su esquina y vibran al llegar.
 - **Fotos**: hasta 3 por mensaje (cámara o galería), miniaturas que brotan en el compositor y se quitan; en el hilo, cuadrícula de 1–3 que abre el visor a pantalla completa (Hero, zoom, arrastrar para cerrar).
 - **Envío optimista**: el mensaje aparece al instante ("Enviando…"); si falla queda "No se envió · Toca para reintentar" con hoja Reintentar / Eliminar.
-- **Historial**: páginas de 40 al subir (`X-Next-Cursor`); arriba, "Aquí empieza tu conversación". Si subes y llega algo, píldora "1 nuevo ↓".
+- **Historial**: páginas de 40 al subir (`X-Next-Cursor`); arriba, "Aquí empieza tu conversación".
+- **Volver al final** (`07b-mensajes-volver-al-final.mp4`, capturas 11–12): al subir aparece una franja propia entre la lista y el compositor (la lista se acorta lo mismo: nunca tapa burbujas) con un solo control de vidrio, la flecha ↓; si llega algo mientras lees, ese mismo control se estira con resorte y pasa al degradado de la marca: "1 nuevo ↓", "2 nuevos ↓". Al tocarlo baja al final y la franja se cierra.
 - **Compositor** de vidrio con adjuntar, campo de hasta 5 líneas y botón que se enciende al haber texto o fotos. WhatsApp del equipo en la cabecera.
 - **Vacío**: anillo con ícono y sugerencias que llenan el campo; **carga**: burbujas de esqueleto.
 
-**Fallos encontrados al revisarlo y corregidos**: el SSE moría al abrir (dio entrega `Stream<Uint8List>` y el decodificador esperaba `List<int>`; los mensajes llegaban solo por el sondeo); el teclado se reabría al cerrar el visor de fotos (el foco volvía al campo); "Reconectando…" salía al abrir la galería; recuadro verde de Android en toda la ventana tras usar teclas (resaltado de foco por defecto, desactivado en el tema: Flutter dibuja su propio foco); avatares del equipo demasiado encimados.
+**Fallos encontrados al revisarlo y corregidos**: el SSE moría al abrir (dio entrega `Stream<Uint8List>` y el decodificador esperaba `List<int>`; los mensajes llegaban solo por el sondeo); el teclado se reabría al cerrar el visor de fotos (el foco volvía al campo); "Reconectando…" salía al abrir la galería; recuadro verde de Android en toda la ventana tras usar teclas (resaltado de foco por defecto, desactivado en el tema: Flutter dibuja su propio foco); avatares del equipo demasiado encimados; en la revisión del supervisor, la flecha y la píldora flotaban sobre el texto de las burbujas y eran dos controles distintos (ahora uno solo en su propia franja).
 
-`flutter test`: 279 verdes (lector SSE con bytes partidos y acentos; hilo en vivo con "Visto"; envío fallido y reintento; vacío con sugerencias).
+`flutter test`: 280 verdes (lector SSE con bytes partidos y acentos; hilo en vivo con "Visto"; envío fallido y reintento; vacío con sugerencias; control de volver al final: uno solo, en su franja bajo la lista y sobre el compositor, que pasa de flecha a "1 nuevo").
 
 ## Pendiente (siguientes pantallas, tras el visto bueno)
 

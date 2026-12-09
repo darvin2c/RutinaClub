@@ -408,33 +408,30 @@ class _MessagesTabState extends ConsumerState<MessagesTab> with WidgetsBindingOb
                     child: _body(me?.id),
                   ),
                 ),
-                // Píldora para volver al final, con lo nuevo que llegó mientras leías arriba.
-                Positioned(
-                  bottom: 10,
-                  left: 0,
-                  right: 0,
-                  child: Center(
-                    child: AnimatedSwitcher(
-                      duration: const Duration(milliseconds: 260),
-                      transitionBuilder: (c, a) => ScaleTransition(
-                        scale: a,
-                        child: FadeTransition(opacity: a, child: c),
-                      ),
-                      child: _atBottom || _messages.isEmpty
-                          ? const SizedBox.shrink()
-                          : _JumpPill(
-                              key: const Key('jump-bottom'),
-                              unseen: _unseen,
-                              onTap: () {
-                                _toBottom();
-                                setState(() => _unseen = 0);
-                              },
-                            ),
-                    ),
-                  ),
-                ),
               ],
             ),
+          ),
+          // Volver al final: franja propia sobre el compositor (la lista se acorta, no tapa
+          // burbujas). Un solo control: flecha sola que se vuelve píldora "N nuevos" al llegar algo.
+          AnimatedSize(
+            duration: const Duration(milliseconds: 320),
+            curve: Curves.easeOutCubic,
+            alignment: Alignment.bottomCenter,
+            child: _atBottom || _messages.isEmpty
+                ? const SizedBox(width: double.infinity)
+                : Padding(
+                    padding: const EdgeInsets.only(top: 4, bottom: 8),
+                    child: Center(
+                      child: _JumpPill(
+                        key: const Key('jump-bottom'),
+                        unseen: _unseen,
+                        onTap: () {
+                          _toBottom();
+                          setState(() => _unseen = 0);
+                        },
+                      ),
+                    ),
+                  ),
           ),
           _Composer(
             controller: _text,
@@ -962,39 +959,68 @@ class _JumpPill extends StatelessWidget {
   Widget build(BuildContext context) {
     final b = context.brand;
     final g = b.grays;
+    final news = unseen > 0;
+    const d = Duration(milliseconds: 380);
+    final ink = news ? b.fillForeground : g.foreground;
+    // Vidrio cuando es solo la flecha; degradado de la marca cuando trae nuevos. El mismo control
+    // se estira con resorte y cambia de color: nunca hay dos a la vez.
     return Semantics(
       button: true,
-      label: unseen > 0 ? '$unseen mensajes nuevos. Ir al final' : 'Ir al final',
+      label: news ? '$unseen mensajes nuevos. Ir al final' : 'Ir al final',
       excludeSemantics: true,
       child: Pressable(
         onTap: onTap,
-        child: Container(
-          height: 38,
-          padding: EdgeInsets.symmetric(horizontal: unseen > 0 ? 14 : 10),
+        child: DecoratedBox(
           decoration: BoxDecoration(
-            gradient: unseen > 0 ? b.heroGradient : null,
-            color: unseen > 0 ? null : g.card,
-            borderRadius: BorderRadius.circular(19),
+            borderRadius: BorderRadius.circular(21),
             boxShadow: [
               BoxShadow(
-                color: Colors.black.withValues(alpha: b.dark ? 0.4 : 0.12),
-                blurRadius: 14,
-                offset: const Offset(0, 5),
+                color: news ? b.glow : Colors.black.withValues(alpha: b.dark ? 0.4 : 0.12),
+                blurRadius: 16,
+                offset: const Offset(0, 6),
               ),
             ],
           ),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              if (unseen > 0) ...[
-                Text(
-                  unseen == 1 ? '1 nuevo' : '$unseen nuevos',
-                  style: TextStyle(fontSize: 13, fontWeight: FontWeight.w800, color: b.fillForeground),
+          child: ClipRRect(
+            borderRadius: BorderRadius.circular(21),
+            child: BackdropFilter(
+              filter: ImageFilter.blur(sigmaX: 16, sigmaY: 16),
+              child: AnimatedContainer(
+                duration: d,
+                curve: Curves.easeOutCubic,
+                height: 42,
+                padding: EdgeInsets.symmetric(horizontal: news ? 16 : 11),
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(21),
+                  gradient: news
+                      ? b.heroGradient
+                      : LinearGradient(colors: [g.card.withValues(alpha: 0.82), g.card.withValues(alpha: 0.82)]),
+                  border: Border.all(color: (b.dark ? Colors.white : Colors.black).withValues(alpha: news ? 0 : 0.07)),
                 ),
-                const SizedBox(width: 4),
-              ],
-              Icon(Icons.arrow_downward_rounded, size: 18, color: unseen > 0 ? b.fillForeground : g.foreground),
-            ],
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    AnimatedSize(
+                      duration: d,
+                      curve: Motion.bouncyCurve,
+                      child: news
+                          ? Padding(
+                              padding: const EdgeInsets.only(right: 6),
+                              child: Text(
+                                unseen == 1 ? '1 nuevo' : '$unseen nuevos',
+                                style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w800, color: ink),
+                              ),
+                            )
+                          : const SizedBox.shrink(),
+                    ),
+                    AnimatedSwitcher(
+                      duration: d,
+                      child: Icon(Icons.arrow_downward_rounded, key: ValueKey(news), size: 19, color: ink),
+                    ),
+                  ],
+                ),
+              ),
+            ),
           ),
         ),
       ),
