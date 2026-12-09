@@ -5,7 +5,7 @@ import { dirname, join, normalize } from "node:path"
 import { fileURLToPath } from "node:url"
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..")
-const allowedHosts = new Set(["app.rutinaclub.com", "rutinaclub.com"])
+const allowedHosts = new Set(["app.rutinaclub.com", "rutinaclub.com", "commons.wikimedia.org"])
 const errors = []
 const fail = (file, msg) => errors.push(`${file}: ${msg}`)
 

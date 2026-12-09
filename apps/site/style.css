@@ -1,5 +1,5 @@
 /* Hallmark · shape: Split Studio · genre: editorial · theme: Sport (deal 3/3, seed rutina-club-saas-para-d880·e5c3afd0·2026-12-09·r0) · job: sign up · draw: 7764e2
- * hero: Stage (draw Counter swapped: the action is a link to the panel, so the screen at work leads) · nav: slab · footer: colophon block · imagery: screenshots 18 (panel recortado y app, de apps/web/docs/revision y apps/mobile/docs/ux/capturas) · signature: la foto del plato que pasa a lomo saltado con sus macros de tabla
+ * hero: Stage (draw Counter swapped: the action is a link to the panel, so the screen at work leads) · nav: slab · footer: colophon block · imagery: screenshots 15 (panel y app grabados el 2026-12-09 con la semilla demo; scripts/capturas-panel.mjs y el emulador) · signature: la foto del plato que pasa a lomo saltado con sus macros de tabla
  * axes: light/display-condensed/brand-blue · posture: restrained · modes: light+dark · contrast: pass · fold: pass · v2.0.0 */
 /* Hallmark · pre-emit critique: P4 H4 E4 S5 R4 V4 · weakest: P, a product page that argues little; leaned on the one claim a rival cannot copy: calories from the INS/CENAN tables, never from the AI */
 /* Hallmark · hero-review: fix · 5 findings · 4 resolved 1 partial (the headline stays: the gym's own brand in its clients' app is the offer) · finish-review: subagent · 8 findings · 8 resolved */
@@ -58,11 +58,9 @@ a:active {
   outline-offset: -1px;
   pointer-events: none;
 }
-.phone {
-  aspect-ratio: 540 / 1170;
-}
+.phone,
 .phone--tall {
-  aspect-ratio: 720 / 1560;
+  aspect-ratio: var(--ar, 720 / 1560);
 }
 
 .skip {
@@ -266,7 +264,6 @@ html:not(.js) .mode-toggle {
   top: var(--space-xl);
   right: var(--space-xl);
   height: calc(100% - 2 * var(--space-xl));
-  aspect-ratio: 720 / 1560;
   z-index: 3;
 }
 
@@ -431,6 +428,7 @@ html:not(.js) .tabs {
 .phones {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
+  align-items: start;
   gap: var(--space-md);
   margin: 0;
 }
