@@ -227,6 +227,7 @@ class _DayCard extends ConsumerWidget {
           NutritionRow(
             totals: day.totals,
             targets: targets,
+            memory: 'food',
             emptyText: 'Toma foto a tus platos o agrégalos a mano y lleva la cuenta del día.',
           ),
           const SizedBox(height: 18),

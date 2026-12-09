@@ -3,6 +3,7 @@ import 'package:easygym/core/push.dart';
 import 'package:easygym/core/storage/stores.dart';
 import 'package:easygym/state/services.dart';
 import 'package:easygym/ui/food/photo_screen.dart';
+import 'package:easygym/ui/fx/motion.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -26,6 +27,7 @@ Future<Services> pumpApp(
   PushService? push,
 }) async {
   await tester.binding.setSurfaceSize(const Size(400, 860));
+  Shown.forget();
   addTearDown(() => tester.binding.setSurfaceSize(null));
   final services = fakeServices(api, secure: MemoryStore({if (signedIn) 'auth.token': 'tok-123'}), local: local, push: push);
   await tester.pumpWidget(

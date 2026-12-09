@@ -217,9 +217,9 @@ class _StreakBadge extends StatelessWidget {
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            StreakFlame(days: days, size: 30),
+            StreakFlame(days: days, size: 30, memory: 'streak.flame'),
             const SizedBox(width: 4),
-            RollingNumber('$days', style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w800)),
+            RollingNumber('$days', memory: 'streak', style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w800)),
             const SizedBox(width: 4),
             Text(
               days == 1 ? 'día' : 'días',
@@ -654,7 +654,7 @@ class _NutritionCard extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 16),
-          NutritionRow(totals: totals, targets: targets),
+          NutritionRow(totals: totals, targets: targets, memory: 'today'),
           const SizedBox(height: 18),
           Semantics(
             button: true,
