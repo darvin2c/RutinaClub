@@ -107,12 +107,16 @@ jobs:
           mkdir -p "$RUTINACLUB_SECRETS_DIR"
           docker compose -f compose.prod.yaml up -d postgres migrate api
           for i in $(seq 1 60); do
-            if curl -fsS http://127.0.0.1:3301/api/health; then break; fi
+            if curl -fsS http://127.0.0.1:3301/api/health 2>/dev/null; then break; fi
             sleep 2
           done
           curl -fsS http://127.0.0.1:3301/api/health
-          docker compose -f compose.prod.yaml logs migrate api | tail -20
           docker compose -f compose.prod.yaml logs api | grep -q "base de datos: postgres"
+      - if: always()
+        name: Registros del stack
+        run: |
+          docker compose -f compose.prod.yaml ps -a
+          docker compose -f compose.prod.yaml logs --no-color postgres migrate api | tail -80
       - if: always()
         run: docker compose -f compose.prod.yaml down -v
 
