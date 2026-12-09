@@ -291,6 +291,28 @@ El dueño canceló las demostraciones 3D: la ficha no tiene reproductor ni hueco
 
 `flutter test`: 311 verdes.
 
-## Pendiente (siguientes pantallas, tras el visto bueno)
+## Recorrido final
 
-- Perfil de rendimiento documentado (`rendimiento.md`) y video de recorrido completo en claro/oscuro con dos marcas, al final.
+Video `12-recorrido.mp4` (2:03, API real, cuenta demo de Lucía) y cuadros en `capturas/recorrido/` (01–14). Recorre la app en dos marcas y los dos temas:
+
+- **Gym Titan, fondo claro:**
+  - Entrar; Hoy con su scroll.
+  - Sesión retomada: una serie con el gesto de mantener y otra deslizándola; descanso a pantalla completa y saltarlo.
+  - Ficha del ejercicio; vuelta a Hoy con "Continuar entrenamiento".
+  - Comer, Progreso, Mensajes, Avisos y Mi cuenta.
+- **Coach Karla, fondo oscuro:** cambio de organización desde el selector, con la paleta interpolada. Luego Hoy, Entreno, Comer, Progreso y Mensajes.
+
+Se recortaron tres pausas de 4–6 s, mientras se esperaba entre pasos.
+
+## Rendimiento
+
+Ver [`rendimiento.md`](rendimiento.md):
+
+- Tiempos por cuadro en profile de los momentos con más movimiento, con una línea base del emulador.
+- Arranque y tamaño del APK.
+- Lo que se arregló al medir.
+
+## Pendiente
+
+- **Push con la app cerrada:** está todo listo en la app y en la API. Falta que el dueño ponga `FCM_SERVICE_ACCOUNT_JSON` en la API; sin esa clave la API solo registra el envío en su log.
+- **Rendimiento en un teléfono real de gama media:** el emulador no permite confirmar < 16 ms al rasterizar; su piso ya es 23 ms. El comando y lo que hay que mirar están en `rendimiento.md`.
