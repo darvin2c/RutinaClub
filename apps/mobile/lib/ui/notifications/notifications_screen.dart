@@ -35,6 +35,78 @@ IconData notificationIcon(String kind) => switch (kind) {
       _ => Icons.notifications_rounded,
     };
 
+/// La cara de un aviso: la foto (o iniciales) de quien escribió o de quien trata, con el ícono del
+/// tipo en una insignia abajo a la derecha. Sin persona (recordatorios, membresía), el ícono solo.
+class NotificationFace extends StatelessWidget {
+  const NotificationFace({
+    super.key,
+    required this.notification,
+    required this.brand,
+    this.size = 44,
+    this.active = true,
+    this.ring,
+  });
+
+  final AppNotification notification;
+  final BrandColors brand;
+  final double size;
+
+  /// Sin leer (bandeja) o recién llegado (tarjeta en vivo): con el degradado de la marca.
+  final bool active;
+
+  /// Color de lo que hay detrás: separa la insignia de la cara.
+  final Color? ring;
+
+  @override
+  Widget build(BuildContext context) {
+    final b = brand;
+    final g = b.grays;
+    final n = notification;
+    final icon = notificationIcon(n.kind);
+    final p = n.person;
+    if (p == null) {
+      return AnimatedContainer(
+        duration: const Duration(milliseconds: 380),
+        width: size,
+        height: size,
+        decoration: BoxDecoration(
+          gradient: active ? b.heroGradient : null,
+          color: active ? null : g.secondary,
+          borderRadius: BorderRadius.circular(size * 0.34),
+          boxShadow: active ? [BoxShadow(color: b.glow, blurRadius: 12, offset: const Offset(0, 4))] : null,
+        ),
+        child: Icon(icon, size: size * 0.48, color: active ? b.fillForeground : g.mutedForeground),
+      );
+    }
+    final badge = size * 0.46;
+    return SizedBox(
+      width: size + badge * 0.18,
+      height: size + badge * 0.18,
+      child: Stack(
+        children: [
+          PersonAvatar(name: p.name, image: p.image, size: size),
+          Positioned(
+            right: 0,
+            bottom: 0,
+            child: AnimatedContainer(
+              duration: const Duration(milliseconds: 380),
+              width: badge,
+              height: badge,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                gradient: active ? b.heroGradient : null,
+                color: active ? null : g.secondary,
+                border: Border.all(color: ring ?? g.card, width: 2),
+              ),
+              child: Icon(icon, size: badge * 0.52, color: active ? b.fillForeground : g.mutedForeground),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
 /// Pide el permiso de avisos justo después de algo que lo justifica (mandar un mensaje, enviar el
 /// check-in), una sola vez por motivo y solo si Android aún no preguntó. [context] puede ser el del
 /// navegador raíz: la pantalla que lo pide puede haberse cerrado ya.
@@ -393,18 +465,7 @@ class NotificationTile extends StatelessWidget {
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              AnimatedContainer(
-                duration: const Duration(milliseconds: 380),
-                width: 44,
-                height: 44,
-                decoration: BoxDecoration(
-                  gradient: unread ? b.heroGradient : null,
-                  color: unread ? null : g.secondary,
-                  borderRadius: BorderRadius.circular(15),
-                  boxShadow: unread ? [BoxShadow(color: b.glow, blurRadius: 12, offset: const Offset(0, 4))] : null,
-                ),
-                child: Icon(notificationIcon(n.kind), size: 21, color: unread ? b.fillForeground : g.mutedForeground),
-              ),
+              NotificationFace(notification: n, brand: b, active: unread),
               const SizedBox(width: 13),
               Expanded(
                 child: Column(
@@ -510,7 +571,7 @@ class PushCard extends ConsumerWidget {
               final overlay = Overlay.of(context, rootOverlay: true);
               final brand = BrandColors.read(context);
               final p = await ref.read(pushProvider.notifier).enable();
-              if (p == PushPermission.granted) showToastIn(overlay, brand, 'Listo, te avisaremos');
+              if (p == PushPermission.granted) showToastIn(overlay, 'Listo, te avisaremos', brand: brand);
             },
             child: Container(
               height: 46,

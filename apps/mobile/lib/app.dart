@@ -12,6 +12,7 @@ import 'ui/boot_screen.dart';
 import 'ui/auth/auth_screens.dart';
 import 'ui/food/food_tab.dart';
 import 'ui/food/photo_screen.dart';
+import 'ui/fx/motion.dart';
 import 'ui/messages/messages_tab.dart';
 import 'ui/notifications/notification_banner.dart';
 import 'ui/notifications/notifications_screen.dart';
@@ -51,6 +52,45 @@ CustomTransitionPage<void> _authPage(GoRouterState s, Widget child) => CustomTra
           child: child,
         ),
       ),
+    );
+  },
+);
+
+/// Pestañas: la nueva pone su fondo opaco desde el primer cuadro (tapa entera a la anterior: nunca
+/// hay dos textos encimados) y solo su contenido aparece, ya armado y desde un 35 % (nunca un
+/// cuadro vacío). Vale igual desde la barra que desde un aviso. Lo que nace mientras entra no hace
+/// su cascada; la cascada queda para la primera vez que se abre la app.
+CustomTransitionPage<void> _tabPage(GoRouterState s, Widget child) => CustomTransitionPage<void>(
+  key: s.pageKey,
+  child: HomeShell.frame(s.matchedLocation, child),
+  transitionDuration: const Duration(milliseconds: 300),
+  reverseTransitionDuration: const Duration(milliseconds: 300),
+  transitionsBuilder: (context, animation, secondary, page) {
+    // Lo que nace mientras entra no hace su cascada (ver [RouteEntering]). Cuenta también el armado
+    // fuera de escena que hace el Navigator para los Hero: ahí la animación figura completa.
+    final entering = !animation.isCompleted || (ModalRoute.of(context)?.offstage ?? false);
+    final content = RouteEntering(entering: entering, child: page);
+    final reduced = MediaQuery.maybeDisableAnimationsOf(context) ?? false;
+    final fade = Tween<double>(begin: 0.35, end: 1).animate(
+      CurvedAnimation(parent: animation, curve: const Interval(0, 0.7, curve: Curves.easeOut)),
+    );
+    return Stack(
+      children: [
+        // El mismo fondo que pinta la pestaña (las que no tienen el suyo muestran el del armazón).
+        Positioned.fill(child: HomeShell.underlay(s.matchedLocation)),
+        if (reduced)
+          content
+        else
+          FadeTransition(
+            opacity: fade,
+            child: SlideTransition(
+              position: Tween(begin: const Offset(0, 0.02), end: Offset.zero).animate(
+                CurvedAnimation(parent: animation, curve: Curves.easeOutCubic),
+              ),
+              child: content,
+            ),
+          ),
+      ],
     );
   },
 );
@@ -141,23 +181,23 @@ final routerProvider = Provider<GoRouter>((ref) {
         routes: [
           GoRoute(
             path: '/hoy',
-            pageBuilder: (_, _) => const NoTransitionPage(child: TodayScreen()),
+            pageBuilder: (_, s) => _tabPage(s, const TodayScreen()),
           ),
           GoRoute(
             path: '/entreno',
-            pageBuilder: (_, _) => const NoTransitionPage(child: WorkoutTab()),
+            pageBuilder: (_, s) => _tabPage(s, const WorkoutTab()),
           ),
           GoRoute(
             path: '/comer',
-            pageBuilder: (_, _) => const NoTransitionPage(child: FoodTab()),
+            pageBuilder: (_, s) => _tabPage(s, const FoodTab()),
           ),
           GoRoute(
             path: '/progreso',
-            pageBuilder: (_, _) => const NoTransitionPage(child: ProgressTab()),
+            pageBuilder: (_, s) => _tabPage(s, const ProgressTab()),
           ),
           GoRoute(
             path: '/mensajes',
-            pageBuilder: (_, _) => const NoTransitionPage(child: MessagesTab()),
+            pageBuilder: (_, s) => _tabPage(s, const MessagesTab()),
           ),
         ],
       ),

@@ -145,15 +145,24 @@ class FormScaffold extends StatelessWidget {
                       ),
                     ),
                   Expanded(
-                    child: ListView(
-                      key: const Key('form-list'),
-                      keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
-                      padding: EdgeInsets.fromLTRB(22, back ? 14 : 44, 22, 28),
-                      // Cascada solo en Entrar (llega desde la carga). Las demás aparecen con la
-                      // transición, que cruza las dos pantallas: ocultarlas dejaba un cuadro vacío.
-                      children: mark
-                          ? [for (var i = 0; i < all.length; i++) Entrance(index: math.min(i, 8), child: all[i])]
-                          : all,
+                    // Sin barra arriba, un aviso (p. ej. "Tu cuenta se eliminó") tendría que tapar
+                    // el logo: el contenido baja lo que ocupa su franja y sube cuando se va.
+                    child: ValueListenableBuilder<double>(
+                      valueListenable: back ? const AlwaysStoppedAnimation<double>(0) : toastLane,
+                      builder: (context, lane, list) => Padding(
+                        padding: EdgeInsets.only(top: math.max(0, lane - (back ? 14 : 44))),
+                        child: list,
+                      ),
+                      child: ListView(
+                        key: const Key('form-list'),
+                        keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+                        padding: EdgeInsets.fromLTRB(22, back ? 14 : 44, 22, 28),
+                        // Cascada solo en Entrar (llega desde la carga). Las demás aparecen con la
+                        // transición, que cruza las dos pantallas: ocultarlas dejaba un cuadro vacío.
+                        children: mark
+                            ? [for (var i = 0; i < all.length; i++) Entrance(index: math.min(i, 8), child: all[i])]
+                            : all,
+                      ),
                     ),
                   ),
                 ],

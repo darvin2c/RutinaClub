@@ -38,8 +38,23 @@ class SpringCurve extends Curve {
   double transformInternal(double t) => SpringSimulation(spring, 0, 1, 0).x(t * seconds);
 }
 
-/// Entrada escalonada: sube y aparece con resorte según su posición [index].
-class Entrance extends StatelessWidget {
+/// Marca la pantalla que está entrando con su transición (las pestañas). Lo que se arma mientras
+/// tanto no hace su cascada: la transición ya es su entrada, y aparecer desde cero sobre el fondo
+/// opaco de la nueva dejaba un cuadro casi vacío.
+class RouteEntering extends InheritedWidget {
+  const RouteEntering({super.key, required this.entering, required super.child});
+  final bool entering;
+
+  static bool of(BuildContext context) => context.getInheritedWidgetOfExactType<RouteEntering>()?.entering ?? false;
+
+  @override
+  bool updateShouldNotify(RouteEntering old) => false;
+}
+
+/// Entrada escalonada: sube y aparece con resorte según su posición [index]. Si nace mientras su
+/// pantalla entra con una transición ([RouteEntering]) aparece ya en su lugar; lo que llega
+/// después (datos que tardan) sí entra en cascada.
+class Entrance extends StatefulWidget {
   const Entrance({super.key, required this.index, required this.child, this.dy = 28, this.delay = Duration.zero});
 
   final int index;
@@ -48,12 +63,22 @@ class Entrance extends StatelessWidget {
   final Duration delay;
 
   @override
+  State<Entrance> createState() => _EntranceState();
+}
+
+class _EntranceState extends State<Entrance> {
+  /// Se decide una vez, al nacer: si cambiara al terminar la transición, la cascada empezaría
+  /// recién ahí.
+  bool? _still;
+
+  @override
   Widget build(BuildContext context) {
-    if (Motion.reduced(context)) return child;
-    return child
-        .animate(delay: delay + Motion.stagger * index)
+    final still = _still ??= RouteEntering.of(context);
+    if (still || Motion.reduced(context)) return widget.child;
+    return widget.child
+        .animate(delay: widget.delay + Motion.stagger * widget.index)
         .fadeIn(duration: 320.ms, curve: Curves.easeOut)
-        .moveY(begin: dy, end: 0, duration: 820.ms, curve: Motion.bouncyCurve)
+        .moveY(begin: widget.dy, end: 0, duration: 820.ms, curve: Motion.bouncyCurve)
         .scaleXY(begin: 0.97, end: 1, duration: 820.ms, curve: Motion.bouncyCurve);
   }
 }

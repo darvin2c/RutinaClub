@@ -6,6 +6,7 @@ import 'package:easygym/models/notification.dart';
 import 'package:easygym/ui/messages/messages_tab.dart';
 import 'package:easygym/ui/progress/checkin_screen.dart';
 import 'package:easygym/ui/workout/workout_tab.dart';
+import 'package:easygym/ui/common.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -23,6 +24,7 @@ Map<String, dynamic> notif(
   String org = titan,
   Duration ago = const Duration(minutes: 5),
   bool read = false,
+  Map<String, dynamic>? person,
 }) {
   final at = DateTime.now().subtract(ago);
   return {
@@ -34,6 +36,7 @@ Map<String, dynamic> notif(
     'org': {'id': org, 'name': org == titan ? 'Gym Titan' : 'Coach Karla'},
     'createdAt': at.toUtc().toIso8601String(),
     'readAt': read ? at.toUtc().toIso8601String() : null,
+    'person': person,
   };
 }
 
@@ -41,7 +44,8 @@ Map<String, dynamic> notif(
 FakeApi inboxApi() {
   final items = [
     notif('n1', 'routine_changed', 'Tu rutina cambió', body: 'Karla ajustó Fuerza 4 días.', org: karla),
-    notif('n2', 'message', 'Nuevo mensaje de Diego', body: '¿Cómo vas con la dieta?', ago: const Duration(hours: 1)),
+    notif('n2', 'message', 'Nuevo mensaje de Diego', body: '¿Cómo vas con la dieta?', ago: const Duration(hours: 1),
+        person: {'id': 'u-diego', 'name': 'Diego Ramos', 'image': '/api/avatars/diego.webp'}),
     notif('n3', 'checkin_reviewed', 'Tu check-in fue revisado', ago: const Duration(days: 1, hours: 1), read: true),
   ];
   final api = demoApi();
@@ -108,6 +112,11 @@ void main() {
       expect(find.text('HOY'), findsOneWidget);
       expect(find.text('AYER'), findsOneWidget);
       expect(find.textContaining('Coach Karla'), findsWidgets, reason: 'con dos organizaciones dice de cuál es');
+      // Con persona, su cara (foto o iniciales) con el tipo en una insignia; sin persona, el ícono.
+      final diego = find.descendant(of: find.byKey(const Key('notification-n2')), matching: find.byType(PersonAvatar));
+      expect(tester.widget<PersonAvatar>(diego).image, '/api/avatars/diego.webp');
+      expect(find.descendant(of: find.byKey(const Key('notification-n2')), matching: find.byIcon(Icons.chat_bubble_rounded)), findsOneWidget);
+      expect(find.descendant(of: find.byKey(const Key('notification-n1')), matching: find.byType(PersonAvatar)), findsNothing);
 
       await tester.tap(find.byKey(const Key('notification-n1')));
       await settle(tester, 40);

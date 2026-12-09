@@ -355,17 +355,23 @@ class ScreenTitle extends StatelessWidget {
 
 OverlayEntry? _toastEntry;
 
+/// Alto que ocupa ahora la franja del aviso bajo la barra de estado (0 sin aviso; crece y se
+/// encoge con él). Las pantallas sin barra arriba (Entrar) corren su contenido esta medida, así
+/// el aviso nunca tapa el logo ni el título.
+final toastLane = ValueNotifier<double>(0);
+
 /// Aviso breve: una píldora de vidrio baja desde la barra de estado con resorte, se queda unos
 /// segundos y sube. Con [error] va en rojo y vibra distinto. Se descarta deslizándola hacia arriba.
 void showToast(BuildContext context, String text, {bool error = false}) {
   final overlay = Overlay.maybeOf(context, rootOverlay: true);
   if (overlay == null) return;
-  showToastIn(overlay, BrandColors.read(context), text, error: error);
+  showToastIn(overlay, text, error: error, brand: BrandColors.read(context));
 }
 
 /// Como [showToast], con la capa y la marca tomadas antes: para avisar después de que la pantalla
-/// que lo pide ya se cerró (p. ej. al eliminar la cuenta).
-void showToastIn(OverlayState overlay, BrandColors brand, String text, {bool error = false}) {
+/// que lo pide ya se cerró (p. ej. al eliminar la cuenta). Sin [brand] toma la marca de la app
+/// en cada cuadro: la de la pantalla a la que se llega, no la de la que se fue.
+void showToastIn(OverlayState overlay, String text, {bool error = false, BrandColors? brand}) {
   if (!overlay.mounted) return;
   _toastEntry?.remove();
   _toastEntry = null;
@@ -390,7 +396,7 @@ class _Toast extends StatefulWidget {
   const _Toast({required this.text, required this.error, required this.brand, required this.onDone});
   final String text;
   final bool error;
-  final BrandColors brand;
+  final BrandColors? brand;
   final VoidCallback onDone;
 
   @override
@@ -398,8 +404,15 @@ class _Toast extends StatefulWidget {
 }
 
 class _ToastState extends State<_Toast> with SingleTickerProviderStateMixin {
-  late final _c = AnimationController.unbounded(vsync: this);
+  late final _c = AnimationController.unbounded(vsync: this)..addListener(_reportLane);
+  final _pill = GlobalKey();
   bool _leaving = false;
+
+  /// La franja: margen de arriba, la píldora y el fundido de abajo, según cuánto bajó.
+  void _reportLane() {
+    final h = (_pill.currentContext?.findRenderObject() as RenderBox?)?.size.height ?? 52;
+    toastLane.value = (8 + h + 26) * _c.value.clamp(0.0, 1.0);
+  }
 
   @override
   void initState() {
@@ -422,13 +435,15 @@ class _ToastState extends State<_Toast> with SingleTickerProviderStateMixin {
 
   @override
   void dispose() {
+    // Otro aviso que la reemplaza ya informa su propia franja.
+    if (_toastEntry == null) toastLane.value = 0;
     _c.dispose();
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
-    final b = widget.brand;
+    final b = widget.brand ?? BrandColors.read(context);
     final top = MediaQuery.paddingOf(context).top;
     final fg = b.dark ? Colors.white : const Color(0xFF14151A);
     final accent = widget.error ? StatusColors.danger : b.fill;
@@ -490,6 +505,7 @@ class _ToastState extends State<_Toast> with SingleTickerProviderStateMixin {
                 label: widget.text,
                 excludeSemantics: true,
                 child: ClipRRect(
+                  key: _pill,
                   borderRadius: BorderRadius.circular(22),
                   child: BackdropFilter(
                     filter: ImageFilter.blur(sigmaX: 18, sigmaY: 18),

@@ -2,6 +2,7 @@ import 'package:easygym/core/format.dart';
 import 'package:easygym/models/account.dart';
 import 'package:easygym/models/diet.dart';
 import 'package:easygym/models/json.dart';
+import 'package:easygym/models/notification.dart';
 import 'package:easygym/models/org.dart';
 import 'package:easygym/models/tracking.dart';
 import 'package:easygym/models/training.dart';
@@ -126,5 +127,40 @@ void main() {
     expect(restLabel(90), '90 s');
     expect(restLabel(120), '2 min');
     expect(restLabel(150), '2:30 min');
+  });
+
+  test('fotos: autor, quienes leyeron, evento read y la persona del aviso', () {
+    final m = Message.fromJson({
+      'id': 'm1',
+      'author': {'id': 'k', 'name': 'Karla Mendoza', 'role': 'trainer', 'image': '/api/avatars/k.webp'},
+      'body': 'Hola',
+      'photoUrls': [],
+      'readBy': [
+        {'id': 'v', 'name': 'Valeria Torres', 'image': null},
+      ],
+      'createdAt': '2026-12-08T10:00:00.000-05:00',
+    });
+    expect(m.authorImage, '/api/avatars/k.webp');
+    expect(m.readBy.single, (id: 'v', name: 'Valeria Torres', image: null));
+    expect(m.copyWith(pending: true).authorImage, '/api/avatars/k.webp');
+    final r = ThreadRead.fromJson({
+      'person': {'id': 'k', 'name': 'Karla Mendoza', 'image': '/api/avatars/k.webp'},
+      'lastReadAt': '2026-12-08T10:00:00.000-05:00',
+    });
+    expect(r.personImage, '/api/avatars/k.webp');
+    final n = AppNotification.fromJson({
+      'id': 'n1',
+      'kind': 'message',
+      'title': 'Karla te escribió',
+      'body': '',
+      'data': {},
+      'org': null,
+      'person': {'id': 'k', 'name': 'Karla Mendoza', 'image': null},
+      'createdAt': '2026-12-08T10:00:00.000-05:00',
+      'readAt': null,
+    });
+    expect(n.person, (id: 'k', name: 'Karla Mendoza', image: null));
+    expect(n.read().person?.name, 'Karla Mendoza');
+    expect(AppNotification.fromJson({'id': 'n2', 'kind': 'membership_expiring', 'person': null}).person, isNull);
   });
 }

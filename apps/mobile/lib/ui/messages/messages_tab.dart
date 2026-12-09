@@ -33,6 +33,13 @@ import '../shell.dart';
 /// El hilo con el equipo, en vivo (SSE): los mensajes llegan solos, los míos muestran
 /// enviando / enviado / visto, se adjuntan hasta 3 fotos y el historial se carga al subir.
 /// Si el flujo en vivo se cae, pide lo nuevo cada [pollEvery] hasta que vuelva.
+/// El último hilo visto por organización y cliente: al volver a la pestaña se ve al instante.
+/// Solo en memoria, y se vacía al cambiar de cuenta.
+final threadCacheProvider = Provider<Map<String, ({List<Message> items, String? cursor})>>((ref) {
+  ref.watch(meProvider.select((m) => m?.id));
+  return {};
+});
+
 class MessagesTab extends ConsumerStatefulWidget {
   const MessagesTab({super.key, this.pollEvery = const Duration(seconds: 15)});
   final Duration pollEvery;
@@ -55,6 +62,9 @@ class _MessagesTabState extends ConsumerState<MessagesTab> with WidgetsBindingOb
   /// Hasta cuándo leyó cada persona del equipo (eventos `read`).
   final Map<String, DateTime> _readUpTo = {};
 
+  /// Quiénes leyeron según los eventos `read`, con su cara.
+  final Map<String, Reader> _readers = {};
+
   ThreadLive? _live;
   StreamSubscription<ThreadEvent>? _liveSub;
   StreamSubscription<bool>? _connSub;
@@ -66,6 +76,9 @@ class _MessagesTabState extends ConsumerState<MessagesTab> with WidgetsBindingOb
   bool _reconnecting = false;
   String? _error;
   String? _key;
+
+  /// El de [threadCacheProvider], tomado al armar (en dispose ya no se puede leer ref).
+  Map<String, ({List<Message> items, String? cursor})>? _cache;
   int _unseen = 0;
   int _localSeq = 0;
   bool _atBottom = true;
@@ -81,6 +94,7 @@ class _MessagesTabState extends ConsumerState<MessagesTab> with WidgetsBindingOb
 
   @override
   void dispose() {
+    _remember();
     WidgetsBinding.instance.removeObserver(this);
     _stopLive();
     _text.dispose();
@@ -107,34 +121,56 @@ class _MessagesTabState extends ConsumerState<MessagesTab> with WidgetsBindingOb
 
   // ── Carga ──────────────────────────────────────────────────────────────
 
-  Future<void> _load() async {
+  /// Con [quiet] ya se ve el hilo de la vez anterior: se pone al día por debajo, sin esqueleto.
+  Future<void> _load({bool quiet = false}) async {
     final clientId = _clientId;
     if (clientId == null) return;
-    setState(() {
-      _loading = true;
-      _error = null;
-    });
+    final key = _key;
+    if (!quiet) {
+      setState(() {
+        _loading = true;
+        _error = null;
+      });
+    }
     try {
       final page = await ref.read(servicesProvider).tracking.messagesPage(clientId);
-      if (!mounted) return;
+      if (!mounted || key != _key) return;
       setState(() {
+        // Lo que se está mandando o falló sigue en su lugar.
+        final local = _messages.where((m) => m.pending || m.failed).toList();
         _messages
           ..clear()
-          ..addAll(page.items);
+          ..addAll(page.items)
+          ..addAll(local);
         _sort();
         _cursor = page.next;
         _loading = false;
       });
+      _remember();
       _markRead();
       _startLive(clientId);
     } catch (e) {
-      if (mounted) {
-        setState(() {
-          _loading = false;
-          _error = ApiException.from(e).message;
-        });
+      if (!mounted || key != _key) return;
+      // Sin red con el hilo a la vista: queda lo que había (el aviso de conexión ya lo dice).
+      if (quiet) {
+        _startLive(clientId);
+        return;
       }
+      setState(() {
+        _loading = false;
+        _error = ApiException.from(e).message;
+      });
     }
+  }
+
+  /// Guarda el hilo para la próxima vez que se abra Mensajes (solo lo que ya está en la API).
+  void _remember() {
+    final key = _key;
+    if (key == null || _loading || _error != null) return;
+    _cache?[key] = (
+      items: [for (final m in _messages) if (!m.pending && !m.failed && m.localPhotos.isEmpty) m],
+      cursor: _cursor,
+    );
   }
 
   Future<void> _loadOlder() async {
@@ -208,7 +244,12 @@ class _MessagesTabState extends ConsumerState<MessagesTab> with WidgetsBindingOb
           _arrived([message]);
         case ThreadReadEvent(:final read):
           final at = DateTime.tryParse(read.lastReadAt);
-          if (at != null && read.personId != ref.read(meProvider)?.id) setState(() => _readUpTo[read.personId] = at);
+          if (at != null && read.personId != ref.read(meProvider)?.id) {
+            setState(() {
+              _readUpTo[read.personId] = at;
+              _readers[read.personId] = (id: read.personId, name: read.personName, image: read.personImage);
+            });
+          }
       }
     });
     var everConnected = false;
@@ -372,6 +413,39 @@ class _MessagesTabState extends ConsumerState<MessagesTab> with WidgetsBindingOb
     }
   });
 
+  /// Las caras que trae el hilo: autores y quienes leyeron. La cabecera y "Visto por" las usan
+  /// (el equipo del cliente llega sin foto).
+  Map<String, Reader> _faces() {
+    final out = <String, Reader>{};
+    void learn(String id, String name, String? image) {
+      if (id.isEmpty) return;
+      out[id] = (id: id, name: name.isEmpty ? (out[id]?.name ?? '') : name, image: image ?? out[id]?.image);
+    }
+
+    for (final m in _messages) {
+      learn(m.authorId, m.authorName, m.authorImage);
+      for (final r in m.readBy) {
+        learn(r.id, r.name, r.image);
+      }
+    }
+    for (final r in _readers.values) {
+      learn(r.id, r.name, r.image);
+    }
+    return out;
+  }
+
+  /// Quiénes vieron [m]: los que trae el mensaje y los que leyeron después (eventos `read`).
+  List<Reader> _seenBy(Message m, Map<String, Reader> faces) {
+    final out = <String, Reader>{for (final r in m.readBy) r.id: faces[r.id] ?? r};
+    final at = DateTime.tryParse(m.createdAt);
+    if (at != null) {
+      for (final e in _readUpTo.entries) {
+        if (!e.value.isBefore(at)) out[e.key] ??= faces[e.key] ?? (id: e.key, name: '', image: null);
+      }
+    }
+    return out.values.toList();
+  }
+
   /// "Visto": algún otro lo leyó (en el mensaje o por un evento `read` posterior).
   bool _seen(Message m) {
     if (m.readBy.isNotEmpty) return true;
@@ -385,14 +459,27 @@ class _MessagesTabState extends ConsumerState<MessagesTab> with WidgetsBindingOb
     final orgId = ref.watch(activeOrgIdProvider);
     final me = ref.watch(meProvider);
     final key = '$orgId/${me?.id}';
+    final cache = ref.watch(threadCacheProvider);
     if (key != _key && me != null) {
+      _remember(); // el hilo que se deja, en su caché (la de la cuenta anterior si cambió)
+      _cache = cache;
       _key = key;
       _messages.clear();
       _fresh.clear();
       _readUpTo.clear();
+      _readers.clear();
       _cursor = null;
       _stopLive();
-      Future.microtask(_load);
+      // Volver a Mensajes muestra al instante el hilo de la vez anterior (sin esqueleto ni cuadro
+      // vacío al cambiar de pestaña) y lo pone al día por debajo.
+      final cached = _cache?[key];
+      if (cached != null) {
+        _messages.addAll(cached.items);
+        _cursor = cached.cursor;
+        _loading = false;
+        _error = null;
+      }
+      Future.microtask(() => _load(quiet: cached != null));
     }
     final team = ref.watch(teamProvider).value;
     final top = MediaQuery.paddingOf(context).top;
@@ -401,7 +488,7 @@ class _MessagesTabState extends ConsumerState<MessagesTab> with WidgetsBindingOb
         children: [
           SizedBox(height: top),
           const TopBar(),
-          _Header(team: team, reconnecting: _reconnecting, onWhatsapp: (s) => _whatsapp(context, s)),
+          _Header(team: team, faces: _faces(), reconnecting: _reconnecting, onWhatsapp: (s) => _whatsapp(context, s)),
           Expanded(
             child: Stack(
               children: [
@@ -507,6 +594,7 @@ class _MessagesTabState extends ConsumerState<MessagesTab> with WidgetsBindingOb
   List<Widget> _buildItems(String? meId) {
     final out = <Widget>[];
     final lastMineIndex = _messages.lastIndexWhere((m) => m.authorId == meId && !m.pending && !m.failed);
+    final faces = _faces();
     String? day;
     for (var i = 0; i < _messages.length; i++) {
       final m = _messages[i];
@@ -537,6 +625,7 @@ class _MessagesTabState extends ConsumerState<MessagesTab> with WidgetsBindingOb
           last: last,
           seen: mine && _seen(m),
           showSeenLabel: mine && i == lastMineIndex && _seen(m),
+          seenBy: mine && i == lastMineIndex ? _seenBy(m, faces) : const [],
           animate: _fresh.contains(m.id),
           onFailedTap: () => _onFailedTap(m),
         ),
@@ -559,8 +648,11 @@ String dayKeyOf(DateTime d) =>
 // ── Cabecera ─────────────────────────────────────────────────────────────
 
 class _Header extends StatelessWidget {
-  const _Header({required this.team, required this.reconnecting, required this.onWhatsapp});
+  const _Header({required this.team, required this.reconnecting, required this.onWhatsapp, this.faces = const {}});
   final ClientTeam? team;
+
+  /// Las caras que trae el hilo, por id (el equipo llega sin foto).
+  final Map<String, Reader> faces;
   final bool reconnecting;
   final ValueChanged<StaffRef> onWhatsapp;
 
@@ -584,7 +676,7 @@ class _Header extends StatelessWidget {
                   for (var i = people.length - 1; i >= 0; i--)
                     Positioned(
                       left: i * 30.0,
-                      child: Avatar(name: people[i].name, size: 44, ring: g.canvas),
+                      child: PersonAvatar(name: people[i].name, image: faces[people[i].id]?.image, size: 44, ring: g.canvas),
                     ),
                 ],
               ),
@@ -652,33 +744,6 @@ class _Header extends StatelessWidget {
   }
 }
 
-/// Iniciales sobre el degradado de la marca.
-class Avatar extends StatelessWidget {
-  const Avatar({super.key, required this.name, this.size = 32, this.ring});
-  final String name;
-  final double size;
-  final Color? ring;
-
-  @override
-  Widget build(BuildContext context) {
-    final b = context.brand;
-    return Container(
-      width: size,
-      height: size,
-      alignment: Alignment.center,
-      decoration: BoxDecoration(
-        shape: BoxShape.circle,
-        gradient: b.heroGradient,
-        border: ring == null ? null : Border.all(color: ring!, width: 2.5),
-      ),
-      child: Text(
-        initials(name),
-        style: TextStyle(fontSize: size * 0.36, fontWeight: FontWeight.w800, color: b.fillForeground, letterSpacing: -0.2),
-      ),
-    );
-  }
-}
-
 // ── Burbujas ─────────────────────────────────────────────────────────────
 
 class _DayChip extends StatelessWidget {
@@ -715,6 +780,7 @@ class _Bubble extends StatelessWidget {
     required this.showSeenLabel,
     required this.animate,
     required this.onFailedTap,
+    this.seenBy = const [],
   });
 
   final Message message;
@@ -723,6 +789,9 @@ class _Bubble extends StatelessWidget {
   final bool last;
   final bool seen;
   final bool showSeenLabel;
+
+  /// Con [showSeenLabel]: las caras de quienes lo vieron.
+  final List<Reader> seenBy;
   final bool animate;
   final VoidCallback onFailedTap;
 
@@ -772,7 +841,7 @@ class _Bubble extends StatelessWidget {
       mainAxisAlignment: mine ? MainAxisAlignment.end : MainAxisAlignment.start,
       crossAxisAlignment: CrossAxisAlignment.end,
       children: [
-        if (!mine) ...[SizedBox(width: 30, child: last ? Avatar(name: m.authorName, size: 30) : null), const SizedBox(width: 8)],
+        if (!mine) ...[SizedBox(width: 30, child: last ? PersonAvatar(name: m.authorName, image: m.authorImage, size: 30) : null), const SizedBox(width: 8)],
         Flexible(
           child: Opacity(
             opacity: m.pending ? 0.75 : 1,
@@ -798,7 +867,7 @@ class _Bubble extends StatelessWidget {
           if (last || m.pending || m.failed)
             Padding(
               padding: EdgeInsets.only(top: 4, left: mine ? 0 : 50, right: 4, bottom: 4),
-              child: _Meta(message: m, mine: mine, seen: seen, showSeenLabel: showSeenLabel),
+              child: _Meta(message: m, mine: mine, seen: seen, showSeenLabel: showSeenLabel, seenBy: seenBy),
             ),
         ],
       ),
@@ -829,11 +898,12 @@ class _Bubble extends StatelessWidget {
 }
 
 class _Meta extends StatelessWidget {
-  const _Meta({required this.message, required this.mine, required this.seen, required this.showSeenLabel});
+  const _Meta({required this.message, required this.mine, required this.seen, required this.showSeenLabel, this.seenBy = const []});
   final Message message;
   final bool mine;
   final bool seen;
   final bool showSeenLabel;
+  final List<Reader> seenBy;
 
   @override
   Widget build(BuildContext context) {
@@ -873,10 +943,63 @@ class _Meta extends StatelessWidget {
           ),
           if (showSeenLabel) ...[
             const SizedBox(width: 3),
-            Text('Visto', style: style.copyWith(color: b.fill)).animate().fadeIn(duration: 300.ms),
+            _SeenBy(readers: seenBy, style: style.copyWith(color: b.fill)).animate().fadeIn(duration: 300.ms),
           ],
         ],
       ],
+    );
+  }
+}
+
+/// "Visto" con las caras de quienes lo leyeron (hasta tres, encimadas). TalkBack dice sus nombres.
+class _SeenBy extends StatelessWidget {
+  const _SeenBy({required this.readers, required this.style});
+  final List<Reader> readers;
+  final TextStyle style;
+
+  @override
+  Widget build(BuildContext context) {
+    final named = readers.where((r) => r.name.isNotEmpty).toList();
+    final shown = named.take(3).toList();
+    final first = named.map((r) => r.name.split(' ').first).toList();
+    final who = switch (first.length) {
+      0 => '',
+      1 => first[0],
+      _ => '${first.sublist(0, first.length - 1).join(', ')} y ${first.last}',
+    };
+    const size = 16.0;
+    const step = 11.0;
+    return Semantics(
+      label: who.isEmpty ? 'Visto' : 'Visto por $who',
+      excludeSemantics: true,
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Text('Visto', style: style),
+          if (shown.isNotEmpty) ...[
+            const SizedBox(width: 5),
+            SizedBox(
+              width: size + (shown.length - 1) * step,
+              height: size,
+              child: Stack(
+                children: [
+                  for (var i = shown.length - 1; i >= 0; i--)
+                    Positioned(
+                      left: i * step,
+                      child: PersonAvatar(
+                        key: ValueKey(shown[i].id),
+                        name: shown[i].name,
+                        image: shown[i].image,
+                        size: size,
+                        ring: context.grays.canvas,
+                      ),
+                    ),
+                ],
+              ),
+            ),
+          ],
+        ],
+      ),
     );
   }
 }

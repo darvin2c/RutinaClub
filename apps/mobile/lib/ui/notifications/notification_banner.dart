@@ -6,8 +6,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../core/theme/app_theme.dart';
 import '../../models/notification.dart';
-import '../fx/brand_fx.dart';
-import 'notifications_screen.dart' show notificationIcon;
+import 'notifications_screen.dart' show NotificationFace;
 
 OverlayEntry? _bannerEntry;
 
@@ -147,11 +146,11 @@ class _BannerState extends State<_Banner> with SingleTickerProviderStateMixin {
                     ),
                     child: Row(
                       children: [
-                        Container(
-                          width: 42,
-                          height: 42,
-                          decoration: BoxDecoration(gradient: b.heroGradient, borderRadius: BorderRadius.circular(14)),
-                          child: Icon(notificationIcon(n.kind), size: 20, color: b.fillForeground),
+                        NotificationFace(
+                          notification: n,
+                          brand: b,
+                          size: 42,
+                          ring: b.dark ? const Color(0xFF1E2026) : Colors.white,
                         ),
                         const SizedBox(width: 12),
                         Expanded(

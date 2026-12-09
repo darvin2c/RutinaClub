@@ -38,18 +38,32 @@ class HomeShell extends ConsumerWidget {
   /// su compositor va pegado encima).
   static const _underStatusBar = ['/mensajes'];
 
+  /// Los márgenes de cada pestaña van con ella, no con el armazón: al cambiar de pestaña la que
+  /// sale queda quieta debajo de la que entra (si los cambiara el armazón, saltaría un cuadro).
+  static Widget frame(String path, Widget child) {
+    final behind = _behindBar.contains(path);
+    return SafeArea(top: !(behind || _underStatusBar.contains(path)), bottom: !behind, child: child);
+  }
+
+  /// Pintan su fondo de marca ([BrandBackdrop]); Entreno usa el del armazón.
+  static const _ownBackdrop = ['/hoy', '/comer', '/progreso', '/mensajes'];
+
+  /// Lo que la pestaña de [path] tiene detrás, opaco: va bajo ella mientras entra, para que la que
+  /// sale no se vea a través.
+  static Widget underlay(String path) => _ownBackdrop.contains(path)
+      ? const BrandBackdrop(child: SizedBox.expand())
+      : Builder(builder: (context) => ColoredBox(color: Theme.of(context).scaffoldBackgroundColor));
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final index = tabs.indexWhere((t) => location.startsWith(t.path));
     final session = ref.watch(sessionProvider);
     final noOrg = session.memberships.isEmpty;
-    final behind = _behindBar.any(location.startsWith);
     return Scaffold(
-      extendBody: behind,
-      // Las pestañas rediseñadas pintan su fondo también detrás de la barra de estado.
-      body: noOrg
-          ? const NoOrgView()
-          : SafeArea(top: !(behind || _underStatusBar.any(location.startsWith)), bottom: false, child: child),
+      // Siempre detrás de la barra; las pestañas que terminan sobre ella se apartan en [frame]
+      // (con el teclado abierto Scaffold lo desactiva solo).
+      extendBody: true,
+      body: noOrg ? const NoOrgView() : child,
       bottomNavigationBar: noOrg ? null : GlassNavBar(index: index < 0 ? 0 : index, onSelect: (i) => context.go(tabs[i].path)),
     );
   }

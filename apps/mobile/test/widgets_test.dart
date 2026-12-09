@@ -13,6 +13,10 @@ import 'package:easygym/ui/progress/photo_viewer.dart';
 import 'package:easygym/ui/progress/checkin_screen.dart' show measureFormatter;
 import 'package:easygym/ui/progress/progress_tab.dart' show latestMeasures, earliestMeasures;
 import 'package:easygym/core/format.dart';
+import 'package:easygym/ui/today/today_screen.dart';
+import 'package:easygym/ui/fx/motion.dart';
+import 'package:flutter_animate/flutter_animate.dart';
+import 'package:easygym/ui/common.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:easygym/ui/fx/brand_fx.dart';
 import 'package:easygym/ui/fx/kit.dart';
@@ -255,7 +259,13 @@ void main() {
       expect(find.byKey(const Key('login-email')), findsOneWidget);
       expect(await s.secure.read('auth.token'), isNull);
       expect(find.textContaining('Tu cuenta se eliminó'), findsOneWidget);
+      // El aviso tiene su franja: Entrar baja el logo en vez de quedar tapado, y lo sube al irse.
+      final mark = find.byIcon(Icons.fitness_center_rounded);
+      final shifted = tester.getRect(mark).top;
+      expect(shifted, greaterThan(tester.getRect(find.textContaining('Tu cuenta se eliminó')).bottom + 8));
       await toastsGone(tester);
+      await settle(tester);
+      expect(tester.getRect(mark).top, lessThan(shifted));
     });
 
     testWidgets('cerrar sesión pide confirmar', (tester) async {
@@ -533,6 +543,53 @@ void main() {
       expect(BrandColors.read(ctx()).fill, hexColor('#db2777'));
       final orgId = (((fixture('me') as Map)['memberships'] as List)[1] as Map)['org']['id'];
       expect(api.requests.last.headers['X-Org-Id'], orgId);
+    });
+
+    testWidgets('cambiar de pestaña: la nueva entra sobre la anterior, sin cuadro vacío', (tester) async {
+      final api = demoApi();
+      await pumpApp(tester, api);
+      // Las entradas de Hoy que están en cascada (envueltas en su animación).
+      Iterable<Element> cascading() => find
+          .descendant(of: find.byType(TodayScreen), matching: find.byType(Entrance))
+          .evaluate()
+          .where((e) {
+            Widget? child;
+            e.visitChildElements((c) => child = c.widget);
+            return child is Animate;
+          });
+      expect(cascading(), isNotEmpty, reason: 'al abrir la app Hoy entra en cascada');
+      await tester.tap(find.text('Mensajes').last);
+      await settle(tester, 30);
+      expect(find.byKey(const Key('message-input')), findsOneWidget);
+
+      await tester.tap(find.text('Hoy').last);
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 60));
+      // Desde el primer cuadro: el fondo opaco de Hoy tapa a Mensajes (nunca dos textos encimados)
+      // y su contenido ya está, desde un 35 % (nunca un cuadro vacío).
+      expect(find.text('Hola, Lucía'), findsOneWidget, reason: 'Hoy ya está entrando');
+      final route = find.ancestor(of: find.byType(TodayScreen), matching: find.byType(Stack)).last;
+      expect(find.descendant(of: route, matching: find.byType(BrandBackdrop)), findsWidgets, reason: 'su fondo, opaco');
+      final fade = tester.widget<FadeTransition>(
+        find.ancestor(of: find.byType(TodayScreen), matching: find.byType(FadeTransition)).first,
+      );
+      expect(fade.opacity.value, inInclusiveRange(0.35, 0.99), reason: 'el contenido a medio aparecer');
+      expect(cascading(), isEmpty, reason: 'entra ya armado: la transición es su entrada');
+      await settle(tester, 30);
+      expect(find.byKey(const Key('message-input')), findsNothing, reason: 'al terminar solo queda Hoy');
+      expect(find.text('Hola, Lucía'), findsOneWidget);
+
+      // Volver a Mensajes: el hilo de la vez anterior se ve ya en la transición (sin esqueleto) y
+      // se pone al día por debajo.
+      final userId = ((fixture('me') as Map)['user'] as Map)['id'] as String;
+      final loads = api.calls('GET', '/api/threads/$userId/messages').length;
+      await tester.tap(find.text('Mensajes').last);
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 60));
+      expect(find.byKey(const Key('message-list')), findsOneWidget);
+      await settle(tester, 30);
+      expect(api.calls('GET', '/api/threads/$userId/messages').length, loads + 1);
+      expect(find.byKey(const Key('message-list')), findsOneWidget);
     });
 
     testWidgets('sin red abre con lo guardado', (tester) async {
@@ -952,7 +1009,8 @@ void main() {
   });
 
   group('Mensajes', () {
-    const karla = {'id': '01a256da-ffc4-7dc5-96e1-3283eb838ac9', 'name': 'Karla Mendoza', 'role': 'trainer'};
+    const karlaFace = '/api/avatars/karla.webp';
+    const karla = {'id': '01a256da-ffc4-7dc5-96e1-3283eb838ac9', 'name': 'Karla Mendoza', 'role': 'trainer', 'image': karlaFace};
     String userId() => ((fixture('me') as Map)['user'] as Map)['id'] as String;
 
     FakeApi liveApi({String extra = ''}) {
@@ -970,7 +1028,7 @@ void main() {
           'createdAt': '2026-12-08T19:17:00.000-05:00',
         });
         final read = jsonEncode({
-          'person': {'id': karla['id'], 'name': karla['name']},
+          'person': {'id': karla['id'], 'name': karla['name'], 'image': karlaFace},
           'lastReadAt': '2026-12-08T19:17:30.000-05:00',
         });
         return FakeRaw(
@@ -988,6 +1046,11 @@ void main() {
       expect(find.text('Sí, baja 5 kg y cuida la técnica. La próxima semana subimos.'), findsOneWidget);
       expect(find.text('¿Cómo te fue hoy con el jalón?'), findsOneWidget, reason: 'llegó por SSE');
       expect(find.text('Visto'), findsOneWidget, reason: 'Karla leyó después de mi mensaje');
+      // Su foto: en su burbuja, en la cabecera (el equipo llega sin foto: se toma del hilo) y en
+      // "Visto por", que TalkBack lee con su nombre.
+      final faces = tester.widgetList<PersonAvatar>(find.byType(PersonAvatar)).where((a) => a.image == karlaFace);
+      expect(faces.map((a) => a.size).toSet(), containsAll(<double>[30, 44, 16]));
+      expect(find.bySemanticsLabel(RegExp('Visto por Karla')), findsOneWidget);
       expect(api.calls('POST', '/api/threads/${userId()}/read'), isNotEmpty);
       await tester.pump(const Duration(seconds: 4));
       await settle(tester);
