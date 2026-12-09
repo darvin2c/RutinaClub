@@ -1,0 +1,30 @@
+[
+  {
+    "shape": "Split Studio",
+    "theme": "sport",
+    "axes": "light/display-condensed/brand-blue",
+    "hero": "Stage",
+    "nav": "slab",
+    "footer": "colophon block",
+    "imagery": "screenshots 18 (panel y app)",
+    "photos": [],
+    "entry": "none",
+    "fingerprint": "split-studio/stage/slab/colophon/screenshots/restrained",
+    "sections": [
+      "Hero (panel + foto del plato)",
+      "Steps (3 etapas)",
+      "Switcher (panel)",
+      "Split (app, 3 teléfonos)",
+      "Pinned (foto del plato)",
+      "Split (marca)",
+      "Band (Empieza)",
+      "Rows (preguntas)",
+      "Footer"
+    ],
+    "signature": "la foto del plato que pasa a lomo saltado con macros de tabla",
+    "waived": ["74"],
+    "prompt": "Rutina Club web de marketing para gyms y entrenadores",
+    "date": "2026-12-09",
+    "mode": "build"
+  }
+]
