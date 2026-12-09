@@ -1,12 +1,22 @@
+import 'dart:ui' show ImageFilter;
+
+import 'package:flutter/services.dart';
+import 'package:flutter_animate/flutter_animate.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../core/theme/app_theme.dart';
 import '../models/org.dart';
+import '../state/notifications.dart';
 import '../state/services.dart';
 import '../state/session.dart';
 import 'common.dart';
+import 'fx/brand_fx.dart';
+import 'food/nutrition.dart' show EmptyPlate;
+import 'fx/glass_sheet.dart';
+import 'fx/kit.dart';
+import 'fx/motion.dart';
 
 const tabs = [
   (path: '/hoy', label: 'Hoy', icon: Icons.home_outlined, selected: Icons.home_rounded),
@@ -21,22 +31,161 @@ class HomeShell extends ConsumerWidget {
   final String location;
   final Widget child;
 
+  /// Pestañas ya rediseñadas: el contenido corre por detrás de la barra flotante.
+  static const _behindBar = ['/hoy', '/comer', '/progreso'];
+
+  /// Pintan su fondo bajo la barra de estado pero terminan sobre la barra inferior (Mensajes:
+  /// su compositor va pegado encima).
+  static const _underStatusBar = ['/mensajes'];
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final index = tabs.indexWhere((t) => location.startsWith(t.path));
     final session = ref.watch(sessionProvider);
+    final noOrg = session.memberships.isEmpty;
+    final behind = _behindBar.any(location.startsWith);
     return Scaffold(
-      body: SafeArea(bottom: false, child: session.memberships.isEmpty ? const NoOrgView() : child),
-      bottomNavigationBar: session.memberships.isEmpty
-          ? null
-          : NavigationBar(
-              selectedIndex: index < 0 ? 0 : index,
-              onDestinationSelected: (i) => context.go(tabs[i].path),
-              destinations: [
-                for (final t in tabs)
-                  NavigationDestination(icon: Icon(t.icon), selectedIcon: Icon(t.selected), label: t.label),
-              ],
+      extendBody: behind,
+      // Las pestañas rediseñadas pintan su fondo también detrás de la barra de estado.
+      body: noOrg
+          ? const NoOrgView()
+          : SafeArea(top: !(behind || _underStatusBar.any(location.startsWith)), bottom: false, child: child),
+      bottomNavigationBar: noOrg ? null : GlassNavBar(index: index < 0 ? 0 : index, onSelect: (i) => context.go(tabs[i].path)),
+    );
+  }
+}
+
+/// Barra inferior flotante de vidrio: desenfoca lo que pasa por detrás y su indicador se
+/// desliza con resorte entre pestañas.
+class GlassNavBar extends StatelessWidget {
+  const GlassNavBar({super.key, required this.index, required this.onSelect});
+  final int index;
+  final ValueChanged<int> onSelect;
+
+  @override
+  Widget build(BuildContext context) {
+    final b = context.brand;
+    final g = b.grays;
+    final bottom = MediaQuery.paddingOf(context).bottom;
+    // El contenido que corre por detrás se desvanece hacia el fondo antes de llegar a la barra:
+    // nada se ve cortado en seco bajo el vidrio.
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        gradient: LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [g.canvas.withValues(alpha: 0), g.canvas.withValues(alpha: 0.9), g.canvas, g.canvas],
+          stops: const [0, 0.4, 0.6, 1],
+        ),
+      ),
+      child: Padding(
+        padding: EdgeInsets.fromLTRB(14, 28, 14, 10 + bottom),
+        child: DecoratedBox(
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(30),
+            boxShadow: [
+              BoxShadow(
+                color: Colors.black.withValues(alpha: b.dark ? 0.5 : 0.10),
+                blurRadius: 30,
+                offset: const Offset(0, 12),
+              ),
+            ],
+          ),
+          child: ClipRRect(
+            borderRadius: BorderRadius.circular(30),
+            child: BackdropFilter(
+              filter: ImageFilter.blur(sigmaX: 22, sigmaY: 22),
+              child: Container(
+                height: 70,
+                decoration: BoxDecoration(
+                  color: g.card.withValues(alpha: b.dark ? 0.62 : 0.74),
+                  borderRadius: BorderRadius.circular(30),
+                  border: Border.all(color: (b.dark ? Colors.white : Colors.black).withValues(alpha: 0.07)),
+                ),
+                child: LayoutBuilder(
+                  builder: (context, box) {
+                    final w = box.maxWidth / tabs.length;
+                    return Stack(
+                      children: [
+                        AnimatedPositioned(
+                          duration: Motion.reduced(context) ? Duration.zero : const Duration(milliseconds: 620),
+                          curve: Motion.bouncyCurve,
+                          left: index * w + 6,
+                          width: w - 12,
+                          top: 7,
+                          bottom: 7,
+                          child: DecoratedBox(
+                            decoration: BoxDecoration(
+                              gradient: b.heroGradient,
+                              borderRadius: BorderRadius.circular(23),
+                              boxShadow: [BoxShadow(color: b.glow, blurRadius: 16, offset: const Offset(0, 6))],
+                            ),
+                          ),
+                        ),
+                        Row(
+                          children: [
+                            for (var i = 0; i < tabs.length; i++)
+                              Expanded(
+                                child: _NavItem(
+                                  label: tabs[i].label,
+                                  icon: i == index ? tabs[i].selected : tabs[i].icon,
+                                  selected: i == index,
+                                  onTap: () {
+                                    if (i != index) HapticFeedback.selectionClick();
+                                    onSelect(i);
+                                  },
+                                ),
+                              ),
+                          ],
+                        ),
+                      ],
+                    );
+                  },
+                ),
+              ),
             ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _NavItem extends StatelessWidget {
+  const _NavItem({required this.label, required this.icon, required this.selected, required this.onTap});
+  final String label;
+  final IconData icon;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final b = context.brand;
+    final color = selected ? b.fillForeground : b.grays.mutedForeground;
+    return Semantics(
+      button: true,
+      selected: selected,
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: onTap,
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            AnimatedScale(
+              scale: selected ? 1.12 : 1,
+              duration: const Duration(milliseconds: 500),
+              curve: Motion.bouncyCurve,
+              child: Icon(icon, size: 23, color: color),
+            ),
+            const SizedBox(height: 3),
+            AnimatedDefaultTextStyle(
+              duration: const Duration(milliseconds: 250),
+              style: TextStyle(fontFamily: 'Manrope', fontSize: 11, fontWeight: selected ? FontWeight.w800 : FontWeight.w600, color: color),
+              child: Text(label, maxLines: 1),
+            ),
+          ],
+        ),
+      ),
     );
   }
 }
@@ -59,8 +208,8 @@ class TopBar extends ConsumerWidget {
             child: Align(
               alignment: Alignment.centerLeft,
               child: Material(
-                color: g.card,
-                shape: StadiumBorder(side: BorderSide(color: g.border)),
+                color: g.card.withValues(alpha: context.brand.dark ? 0.55 : 0.8),
+                shape: StadiumBorder(side: BorderSide(color: (context.brand.dark ? Colors.white : Colors.black).withValues(alpha: 0.07))),
                 clipBehavior: Clip.antiAlias,
                 child: InkWell(
                   key: const Key('org-chip'),
@@ -84,9 +233,7 @@ class TopBar extends ConsumerWidget {
                                 style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700),
                               ),
                               Muted(
-                                session.memberships.length == 1
-                                    ? '1 organización'
-                                    : '${session.memberships.length} organizaciones',
+                                session.memberships.length == 1 ? '1 organización' : '${session.memberships.length} organizaciones',
                                 size: 11,
                                 maxLines: 1,
                               ),
@@ -111,20 +258,24 @@ class TopBar extends ConsumerWidget {
                 child: Icon(Icons.cloud_off_rounded, color: g.mutedForeground),
               ),
             ),
+          const BellButton(),
+          const SizedBox(width: 8),
           Material(
-            color: g.card,
-            shape: CircleBorder(side: BorderSide(color: g.border)),
+            color: g.card.withValues(alpha: context.brand.dark ? 0.55 : 0.8),
+            shape: CircleBorder(side: BorderSide(color: (context.brand.dark ? Colors.white : Colors.black).withValues(alpha: 0.07))),
             child: InkWell(
               key: const Key('profile-button'),
               customBorder: const CircleBorder(),
               onTap: () => context.push('/perfil'),
-              child: SizedBox(
-                width: 48,
-                height: 48,
-                child: Center(
-                  child: Text(
-                    _initials(me?.name ?? ''),
-                    style: TextStyle(fontWeight: FontWeight.w700, color: g.mutedForeground),
+              child: Padding(
+                padding: const EdgeInsets.all(3),
+                child: Semantics(
+                  label: 'Mi cuenta',
+                  button: true,
+                  excludeSemantics: true,
+                  child: Hero(
+                    tag: 'me-avatar',
+                    child: PersonAvatar(name: me?.name ?? '', image: me?.image, size: 42),
                   ),
                 ),
               ),
@@ -133,12 +284,6 @@ class TopBar extends ConsumerWidget {
         ],
       ),
     );
-  }
-
-  static String _initials(String name) {
-    final w = name.trim().split(RegExp(r'\s+')).where((s) => s.isNotEmpty).toList();
-    if (w.isEmpty) return '?';
-    return (w.length > 1 ? w[0][0] + w[1][0] : w[0][0]).toUpperCase();
   }
 }
 
@@ -156,11 +301,7 @@ class OrgAvatar extends ConsumerWidget {
         width: size,
         height: size,
         child: logo != null
-            ? Image.network(
-                ref.read(servicesProvider).api.resolve(logo),
-                fit: BoxFit.cover,
-                errorBuilder: (_, _, _) => _initials(colors),
-              )
+            ? Image.network(ref.read(servicesProvider).api.resolve(logo), fit: BoxFit.cover, errorBuilder: (_, _, _) => _initials(colors))
             : _initials(colors),
       ),
     );
@@ -179,32 +320,54 @@ class OrgAvatar extends ConsumerWidget {
 
 Future<void> showOrgPicker(BuildContext context, WidgetRef ref) async {
   final session = ref.read(sessionProvider);
-  final picked = await showModalBottomSheet<String>(
-    context: context,
-    showDragHandle: true,
-    builder: (context) => SafeArea(
+  final unread = ref.read(unreadProvider);
+  final picked = await showGlassSheet<String>(
+    context,
+    builder: (context) => Padding(
+      padding: const EdgeInsets.fromLTRB(14, 12, 14, 10),
       child: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           const Padding(
-            padding: EdgeInsets.fromLTRB(20, 0, 20, 8),
-            child: Text('Tus organizaciones', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
+            padding: EdgeInsets.fromLTRB(6, 0, 6, 12),
+            child: Text('Tus organizaciones', style: TextStyle(fontSize: 22, fontWeight: FontWeight.w800, letterSpacing: -0.5)),
           ),
-          for (final m in session.memberships)
-            ListTile(
-              leading: OrgAvatar(org: m.org, size: 40),
-              title: Text(m.org.name, style: const TextStyle(fontWeight: FontWeight.w600)),
-              subtitle: Text([m.org.kind == 'trainer' ? 'Entrenador' : 'Gym', if (m.inactive) 'inactivo'].join(' · ')),
-              trailing: m.org.id == session.activeOrgId ? const Icon(Icons.check_rounded) : null,
-              onTap: () => Navigator.pop(context, m.org.id),
+          for (var i = 0; i < session.memberships.length; i++)
+            Entrance(
+              index: i,
+              dy: 18,
+              child: _OrgOption(
+                membership: session.memberships[i],
+                selected: session.memberships[i].org.id == session.activeOrgId,
+                unread: unread.of(session.memberships[i].org.id),
+              ),
             ),
-          ListTile(
-            leading: const Icon(Icons.add_link_rounded),
-            title: const Text('Aceptar otra invitación'),
-            onTap: () => Navigator.pop(context, '__invite__'),
+          Entrance(
+            index: session.memberships.length,
+            dy: 18,
+            child: Pressable(
+              scale: 0.97,
+              onTap: () => Navigator.pop(context, '__invite__'),
+              child: Container(
+                height: 56,
+                margin: const EdgeInsets.only(top: 4),
+                padding: const EdgeInsets.symmetric(horizontal: 16),
+                child: Row(
+                  children: [
+                    Icon(Icons.add_link_rounded, color: context.brand.primary),
+                    const SizedBox(width: 14),
+                    Flexible(
+                      child: Text(
+                        'Aceptar otra invitación',
+                        style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: context.brand.primary),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
           ),
-          const SizedBox(height: 8),
         ],
       ),
     ),
@@ -212,37 +375,349 @@ Future<void> showOrgPicker(BuildContext context, WidgetRef ref) async {
   if (picked == null || !context.mounted) return;
   if (picked == '__invite__') {
     context.push('/invitacion');
-  } else {
+  } else if (picked != session.activeOrgId) {
+    HapticFeedback.mediumImpact();
     await ref.read(sessionProvider.notifier).selectOrg(picked);
   }
 }
 
-/// La cuenta no es cliente de ninguna organización todavía.
-class NoOrgView extends ConsumerWidget {
+/// Una organización en el selector: se ve con su propia marca (degradado y fondo claro u oscuro),
+/// para anticipar cómo cambiará la app.
+class _OrgOption extends StatelessWidget {
+  const _OrgOption({required this.membership, required this.selected, this.unread = 0});
+  final Membership membership;
+  final bool selected;
+
+  /// Avisos sin leer de esta organización.
+  final int unread;
+
+  @override
+  Widget build(BuildContext context) {
+    final m = membership;
+    final own = BrandColors.of(m.org.brand);
+    final g = context.grays;
+    final kind = m.org.kind == 'trainer' ? 'Entrenador' : 'Gym';
+    return Semantics(
+      button: true,
+      selected: selected,
+      child: Pressable(
+        scale: 0.97,
+        onTap: () => Navigator.pop(context, m.org.id),
+        child: Container(
+          margin: const EdgeInsets.only(bottom: 10),
+          padding: const EdgeInsets.all(12),
+          decoration: BoxDecoration(
+            color: selected ? context.brand.soft.withValues(alpha: 0.6) : g.secondary.withValues(alpha: 0.5),
+            borderRadius: BorderRadius.circular(24),
+            border: Border.all(color: selected ? context.brand.fill.withValues(alpha: 0.5) : Colors.transparent, width: 1.5),
+          ),
+          child: Row(
+            children: [
+              // Muestra de la marca: el degradado de la organización con su avatar encima.
+              Container(
+                width: 58,
+                height: 58,
+                padding: const EdgeInsets.all(3),
+                decoration: BoxDecoration(
+                  gradient: own.heroGradient,
+                  borderRadius: BorderRadius.circular(20),
+                  boxShadow: [BoxShadow(color: own.glow, blurRadius: 14, offset: const Offset(0, 6))],
+                ),
+                child: Center(child: OrgAvatar(org: m.org, size: 44)),
+              ),
+              const SizedBox(width: 14),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(m.org.name, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800)),
+                    const SizedBox(height: 4),
+                    Wrap(
+                      spacing: 6,
+                      runSpacing: 4,
+                      children: [
+                        _Tag(text: kind),
+                        _Tag(
+                          text: own.dark ? 'Fondo oscuro' : 'Fondo claro',
+                          icon: own.dark ? Icons.dark_mode_rounded : Icons.light_mode_rounded,
+                        ),
+                        if (m.inactive) const _Tag(text: 'Inactivo'),
+                        if (unread > 0)
+                          _Tag(
+                            text: unread == 1 ? '1 aviso nuevo' : '$unread avisos nuevos',
+                            icon: Icons.notifications_rounded,
+                            color: own.fill,
+                          ),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 8),
+              AnimatedScale(
+                scale: selected ? 1 : 0,
+                duration: const Duration(milliseconds: 520),
+                curve: Motion.bouncyCurve,
+                child: Container(
+                  width: 30,
+                  height: 30,
+                  decoration: BoxDecoration(gradient: own.heroGradient, shape: BoxShape.circle),
+                  child: Icon(Icons.check_rounded, size: 20, color: own.fillForeground),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _Tag extends StatelessWidget {
+  const _Tag({required this.text, this.icon, this.color});
+  final String text;
+  final IconData? icon;
+
+  /// Resalta la etiqueta con el color de esa organización.
+  final Color? color;
+
+  @override
+  Widget build(BuildContext context) {
+    final g = context.grays;
+    final fg = color ?? g.mutedForeground;
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+      decoration: BoxDecoration(
+        color: color == null ? g.card : Color.alphaBlend(color!.withValues(alpha: 0.14), g.card),
+        borderRadius: BorderRadius.circular(8),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          if (icon != null) ...[Icon(icon, size: 12, color: fg), const SizedBox(width: 4)],
+          Text(
+            text,
+            style: TextStyle(fontSize: 11, fontWeight: color == null ? FontWeight.w700 : FontWeight.w800, color: fg),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// La cuenta no es cliente de ninguna organización todavía: qué falta y cómo seguir.
+class NoOrgView extends ConsumerStatefulWidget {
   const NoOrgView({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<NoOrgView> createState() => _NoOrgViewState();
+}
+
+class _NoOrgViewState extends ConsumerState<NoOrgView> {
+  bool _busy = false;
+
+  Future<void> _refresh() async {
+    setState(() => _busy = true);
+    try {
+      await ref.read(sessionProvider.notifier).refresh();
+      if (mounted && ref.read(sessionProvider).memberships.isEmpty) {
+        showToast(context, 'Todavía no estás en ningún gym.');
+      }
+    } catch (_) {
+      if (mounted) showToast(context, 'Sin conexión. Intenta de nuevo.', error: true);
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final b = context.brand;
+    final g = b.grays;
+    final session = ref.watch(sessionProvider);
     final me = ref.watch(meProvider);
-    final staffOnly = (ref.watch(sessionProvider).me?.memberships ?? const []).isNotEmpty;
-    return ListView(
-      padding: const EdgeInsets.all(24),
-      children: [
-        const SizedBox(height: 40),
-        Text('Hola, ${me?.firstName ?? ''}', style: const TextStyle(fontSize: 28, fontWeight: FontWeight.w800)),
-        const SizedBox(height: 8),
-        Muted(
-          staffOnly
-              ? 'Esta app es para clientes. Para tu trabajo con el equipo usa el panel web.'
-              : 'Todavía no estás en ningún gym. Pide a tu gym o a tu entrenador que te invite y pega aquí el enlace.',
-          size: 15,
+    final staffOnly = (session.me?.memberships ?? const []).isNotEmpty;
+    final email = session.me?.user.email ?? '';
+    final items = <Widget>[
+      Center(
+        child: EmptyPlate(
+          color: b.fill,
+          track: b.soft,
+          icon: staffOnly ? Icons.desktop_windows_rounded : Icons.mark_email_unread_rounded,
         ),
-        const SizedBox(height: 24),
-        FilledButton(onPressed: () => context.push('/invitacion'), child: const Text('Tengo una invitación')),
-        const SizedBox(height: 8),
-        OutlinedButton(onPressed: () => ref.read(sessionProvider.notifier).refresh(), child: const Text('Actualizar')),
-        TextButton(onPressed: () => ref.read(sessionProvider.notifier).signOut(), child: const Text('Salir')),
+      ),
+      const SizedBox(height: 22),
+      Text(
+        'Hola, ${me?.firstName ?? ''}',
+        textAlign: TextAlign.center,
+        style: const TextStyle(fontSize: 34, fontWeight: FontWeight.w800, letterSpacing: -1.2, height: 1.12),
+      ),
+      const SizedBox(height: 8),
+      Text(
+        staffOnly
+            ? 'Esta app es para clientes. Para tu trabajo con el equipo usa el panel web en la computadora.'
+            : 'Tu cuenta está lista. Falta que tu gym o tu entrenador te invite para ver tu plan.',
+        textAlign: TextAlign.center,
+        style: TextStyle(fontSize: 15.5, height: 1.4, fontWeight: FontWeight.w500, color: g.mutedForeground),
+      ),
+      const SizedBox(height: 26),
+      if (!staffOnly) ...[
+        Surface(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              _Step(n: 1, text: 'Pide que te inviten con tu correo', extra: email),
+              const SizedBox(height: 14),
+              const _Step(n: 2, text: 'Abre el enlace que te llega, o pégalo aquí'),
+              const SizedBox(height: 14),
+              const _Step(n: 3, text: 'Listo: tu rutina, tu dieta y tu equipo en la app'),
+            ],
+          ),
+        ),
+        const SizedBox(height: 22),
+        BrandButton(
+          key: const Key('noorg-invite'),
+          label: 'Tengo una invitación',
+          icon: Icons.mark_email_unread_rounded,
+          onTap: () => context.push('/invitacion'),
+        ),
+        const SizedBox(height: 10),
+        BrandButton(key: const Key('noorg-refresh'), label: 'Actualizar', secondary: true, busy: _busy, onTap: _refresh),
       ],
+      const SizedBox(height: 10),
+      Center(
+        child: TextButton(
+          onPressed: () => ref.read(sessionProvider.notifier).signOut(),
+          child: Text(
+            'Salir',
+            style: TextStyle(fontWeight: FontWeight.w800, color: g.mutedForeground),
+          ),
+        ),
+      ),
+    ];
+    return BrandBackdrop(
+      child: SafeArea(
+        child: ListView(
+          padding: const EdgeInsets.fromLTRB(22, 40, 22, 24),
+          children: [for (var i = 0; i < items.length; i++) Entrance(index: i < 8 ? i : 8, child: items[i])],
+        ),
+      ),
+    );
+  }
+}
+
+class _Step extends StatelessWidget {
+  const _Step({required this.n, required this.text, this.extra});
+  final int n;
+  final String text;
+  final String? extra;
+
+  @override
+  Widget build(BuildContext context) {
+    final b = context.brand;
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Container(
+          width: 28,
+          height: 28,
+          alignment: Alignment.center,
+          decoration: BoxDecoration(gradient: b.heroGradient, shape: BoxShape.circle),
+          child: Text(
+            '$n',
+            style: TextStyle(fontSize: 13, fontWeight: FontWeight.w800, color: b.fillForeground),
+          ),
+        ),
+        const SizedBox(width: 12),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Padding(
+                padding: const EdgeInsets.only(top: 4),
+                child: Text(text, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700, height: 1.3)),
+              ),
+              if (extra != null && extra!.isNotEmpty) ...[
+                const SizedBox(height: 6),
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                  decoration: BoxDecoration(color: b.soft, borderRadius: BorderRadius.circular(10)),
+                  child: Text(
+                    extra!,
+                    style: TextStyle(fontSize: 13, fontWeight: FontWeight.w800, color: b.softForeground),
+                  ),
+                ),
+              ],
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+/// La campana de Avisos con cuántos hay sin leer. El número salta con resorte al llegar uno.
+class BellButton extends ConsumerWidget {
+  const BellButton({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final b = context.brand;
+    final g = b.grays;
+    final unread = ref.watch(unreadProvider).total;
+    final label = unread == 0 ? 'Avisos' : (unread == 1 ? 'Avisos, 1 sin leer' : 'Avisos, $unread sin leer');
+    return Semantics(
+      button: true,
+      label: label,
+      excludeSemantics: true,
+      child: Material(
+        color: g.card.withValues(alpha: b.dark ? 0.55 : 0.8),
+        shape: CircleBorder(side: BorderSide(color: (b.dark ? Colors.white : Colors.black).withValues(alpha: 0.07))),
+        child: InkWell(
+          key: const Key('bell-button'),
+          customBorder: const CircleBorder(),
+          onTap: () => context.push('/avisos'),
+          child: SizedBox(
+            width: 48,
+            height: 48,
+            child: Stack(
+              clipBehavior: Clip.none,
+              children: [
+                Center(
+                  child: Icon(unread > 0 ? Icons.notifications_rounded : Icons.notifications_none_rounded, size: 23, color: g.foreground)
+                      .animate(key: ValueKey(unread), target: unread > 0 ? 1 : 0)
+                      .shake(hz: 4, rotation: 0.12, duration: 600.ms),
+                ),
+                Positioned(
+                  right: -2,
+                  top: -2,
+                  child: AnimatedScale(
+                    scale: unread > 0 ? 1 : 0,
+                    duration: const Duration(milliseconds: 420),
+                    curve: Motion.bouncyCurve,
+                    child: Container(
+                      key: const Key('bell-badge'),
+                      constraints: const BoxConstraints(minWidth: 20),
+                      height: 20,
+                      padding: const EdgeInsets.symmetric(horizontal: 5),
+                      alignment: Alignment.center,
+                      decoration: BoxDecoration(
+                        gradient: b.heroGradient,
+                        borderRadius: BorderRadius.circular(10),
+                        border: Border.all(color: g.canvas, width: 2),
+                      ),
+                      child: Text(
+                        unread > 99 ? '99+' : '$unread',
+                        style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w900, color: b.fillForeground, height: 1),
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
     );
   }
 }

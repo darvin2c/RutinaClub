@@ -5,6 +5,8 @@ import 'package:material_ui/material_ui.dart';
 
 import 'app.dart';
 import 'core/api/api_client.dart';
+import 'core/device.dart';
+import 'core/push.dart';
 import 'core/storage/stores.dart';
 import 'state/services.dart';
 
@@ -12,7 +14,11 @@ Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await initializeDateFormatting('es_PE');
   Intl.defaultLocale = 'es_PE';
-  final services = Services(api: ApiClient(baseUrl: apiUrl), secure: SecureStore(), local: await PrefsStore.open());
+  final api = ApiClient(baseUrl: apiUrl);
+  final agent = await appUserAgent();
+  if (agent != null) api.dio.options.headers['User-Agent'] = agent;
+  final push = await FirebasePush.start();
+  final services = Services(api: api, secure: SecureStore(), local: await PrefsStore.open(), push: push);
   runApp(
     ProviderScope(
       retry: (_, _) => null,

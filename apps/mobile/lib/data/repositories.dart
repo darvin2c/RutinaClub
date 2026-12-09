@@ -3,8 +3,10 @@ import 'dart:convert';
 import 'package:dio/dio.dart';
 
 import '../core/api/api_client.dart';
+import '../models/account.dart';
 import '../models/diet.dart';
 import '../models/json.dart';
+import '../models/notification.dart';
 import '../models/org.dart';
 import '../models/tracking.dart';
 import '../models/training.dart';
@@ -28,6 +30,35 @@ class AuthRepository {
     }
   }
 
+  /// Devuelve el token nuevo si se cerraron las demás sesiones (el anterior deja de servir).
+  Future<String?> changePassword({required String current, required String next, required bool signOutOthers}) async {
+    final res = await api.postRaw(
+      '/api/auth/change-password',
+      body: {'currentPassword': current, 'newPassword': next, 'revokeOtherSessions': signOutOthers},
+    );
+    final data = res.data;
+    final token = res.headers.value('set-auth-token') ?? (data is Map ? data['token'] as String? : null);
+    return token == null || token.isEmpty ? null : token;
+  }
+
+  Future<void> sendVerification(String email) =>
+      api.post('/api/auth/send-verification-email', body: {'email': email});
+
+  Future<List<AccountSession>> sessions() async =>
+      listOf(await api.get('/api/auth/list-sessions'), AccountSession.fromJson);
+
+  Future<String?> currentSessionId() async {
+    final data = await api.get('/api/auth/get-session');
+    return data is Map && data['session'] is Map ? (data['session'] as Map)['id'] as String? : null;
+  }
+
+  Future<void> revokeSession(String token) => api.post('/api/auth/revoke-session', body: {'token': token});
+
+  Future<void> revokeOtherSessions() => api.post('/api/auth/revoke-other-sessions');
+
+  /// 409 con `reason: OWNS_ORGANIZATIONS` si es dueño de alguna organización.
+  Future<void> deleteAccount(String password) => api.post('/api/auth/delete-user', body: {'password': password});
+
   Future<String> _token(String path, Json body) async {
     final res = await api.postRaw(path, body: body);
     final header = res.headers.value('set-auth-token');
@@ -50,6 +81,12 @@ class AccountRepository {
   Future<Person> updateMe({String? name, String? phone}) async => Person.fromJson(
         asJson(await api.patch('/api/me', body: {'name': ?name, 'phone': ?phone})),
       );
+
+  Future<Person> uploadPhoto(UploadImage image) async => Person.fromJson(
+        asJson(await api.put('/api/me/photo', body: FormData.fromMap({'file': image.toMultipart()}))),
+      );
+
+  Future<Person> removePhoto() async => Person.fromJson(asJson(await api.delete('/api/me/photo')));
 
   Future<PublicInvitation> invitation(String id) async =>
       PublicInvitation.fromJson(asJson(await api.get('/api/public/invitations/${Uri.encodeComponent(id)}')));
@@ -156,8 +193,53 @@ class TrackingRepository {
   Future<List<Message>> messages(String clientId, {String? after}) async =>
       listOf(await api.get('/api/threads/$clientId/messages', query: {'after': after}), Message.fromJson);
 
-  Future<Message> send(String clientId, String body) async =>
-      Message.fromJson(asJson(await api.post('/api/threads/$clientId/messages', body: {'body': body})));
+  /// Una página del hilo (cronológica). [cursor] pide la anterior; `next` es null al llegar al inicio.
+  Future<({List<Message> items, String? next})> messagesPage(String clientId, {String? cursor, int limit = 40}) async {
+    final res = await api.getRaw('/api/threads/$clientId/messages', query: {'cursor': cursor, 'limit': limit});
+    final next = res.headers.value('x-next-cursor');
+    return (items: listOf(res.data, Message.fromJson), next: (next == null || next.isEmpty) ? null : next);
+  }
+
+  /// Texto, hasta 3 fotos, o ambos.
+  Future<Message> send(String clientId, String body, {List<UploadImage> photos = const []}) async {
+    if (photos.isEmpty) {
+      return Message.fromJson(asJson(await api.post('/api/threads/$clientId/messages', body: {'body': body})));
+    }
+    final form = FormData()..fields.add(MapEntry('body', body));
+    for (final p in photos.take(3)) {
+      form.files.add(MapEntry('photos', p.toMultipart()));
+    }
+    return Message.fromJson(asJson(await api.postMultipart('/api/threads/$clientId/messages', form)));
+  }
+
+  /// Flujo SSE del hilo.
+  Future<Stream<SseEvent>> threadStream(String clientId, {String? lastEventId, CancelToken? cancel}) =>
+      api.openSse('/api/threads/$clientId/stream', lastEventId: lastEventId, cancel: cancel);
 
   Future<void> markRead(String clientId) => api.post('/api/threads/$clientId/read');
+}
+
+/// Avisos: bandeja, preferencias y el token del teléfono para el push.
+class NotificationsRepository {
+  NotificationsRepository(this.api);
+  final ApiClient api;
+
+  Future<NotificationPage> page({String? cursor, int limit = 30, bool unread = false}) async => NotificationPage.fromJson(
+        asJson(await api.get('/api/notifications', query: {'limit': limit, 'cursor': ?cursor, if (unread) 'unread': 'true'})),
+      );
+
+  /// Sin [ids]: todos. Devuelve cuántos quedan sin leer.
+  Future<int> markRead([List<String>? ids]) async =>
+      toInt(asJson(await api.post('/api/notifications/read', body: {'ids': ?ids}))['unreadCount']) ?? 0;
+
+  Future<NotificationPrefs> prefs() async => NotificationPrefs.fromJson(asJson(await api.get('/api/me/notification-prefs')));
+
+  Future<NotificationPrefs> savePrefs(NotificationPrefs p) async =>
+      NotificationPrefs.fromJson(asJson(await api.put('/api/me/notification-prefs', body: p.toJson())));
+
+  Future<void> registerDevice(String token) => api.post('/api/devices', body: {'token': token, 'platform': 'android'});
+
+  Future<void> removeDevice(String token) => api.delete('/api/devices/${Uri.encodeComponent(token)}');
+
+  Future<Stream<SseEvent>> stream({CancelToken? cancel}) => api.openSse('/api/notifications/stream', cancel: cancel);
 }

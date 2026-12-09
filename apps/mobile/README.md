@@ -30,6 +30,7 @@ test/
   fixtures/api/*.json             respuestas reales de la API (seed demo) para los modelos
   fixtures/brand_palette_cases.json  casos de la paleta calculados con la versión TS
 integration_test/app_test.dart    punta a punta contra la API real
+integration_test/perf_test.dart   tiempos por cuadro en profile (ver docs/ux/rendimiento.md)
 tool/gen_palette_fixture.mjs      genera los casos de la paleta (node tool/gen_palette_fixture.mjs)
 ```
 
@@ -41,7 +42,10 @@ flutter analyze
 flutter test                              # unitarias + widget tests (sin red)
 flutter build apk --debug                 # build/app/outputs/flutter-apk/app-debug.apk
 flutter run --dart-define=API_URL=http://10.0.2.2:8787
-flutter test integration_test --dart-define=API_URL=http://10.0.2.2:8787   # con la API y el seed demo
+flutter test integration_test/app_test.dart --dart-define=API_URL=http://10.0.2.2:8787   # con la API y el seed demo
+flutter build apk --release --target-platform android-arm64   # 20,8 MB
+flutter drive --profile --no-dds --driver=test_driver/perf_driver.dart --target=integration_test/perf_test.dart \
+  --dart-define=API_URL=http://10.0.2.2:8787   # tiempos por cuadro (docs/ux/rendimiento.md)
 ```
 
 `API_URL` por defecto es `http://10.0.2.2:8787` (la máquina vista desde el emulador). El tráfico `http` solo está permitido en debug/profile (`android/app/src/debug/AndroidManifest.xml`). Los archivos privados (`/api/files/…`) se piden siempre a `API_URL` con el token, aunque la API los devuelva con otro host.

@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Mismo lienzo que la app (claro y oscuro) para que el paso del splash al arranque no salte. -->
+    <color name="splash_background">#F8F8F8</color>
+    <!-- Tinte del ícono de los avisos (morado easyGym). -->
+    <color name="avisos">#7C3AED</color>
+</resources>

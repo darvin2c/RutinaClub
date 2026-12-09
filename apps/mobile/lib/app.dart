@@ -1,14 +1,21 @@
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'core/theme/app_theme.dart';
+import 'models/notification.dart';
 import 'models/org.dart';
+import 'state/notifications.dart';
 import 'state/session.dart';
+import 'ui/boot_screen.dart';
 import 'ui/auth/auth_screens.dart';
 import 'ui/food/food_tab.dart';
 import 'ui/food/photo_screen.dart';
 import 'ui/messages/messages_tab.dart';
+import 'ui/notifications/notification_banner.dart';
+import 'ui/notifications/notifications_screen.dart';
+import 'ui/profile/account_screens.dart';
 import 'ui/profile/profile_screen.dart';
 import 'ui/progress/progress_tab.dart';
 import 'ui/shell.dart';
@@ -23,7 +30,30 @@ class _SessionListenable extends ChangeNotifier {
   }
 }
 
-typedef InviteArgs = ({String id, String email});
+/// Pantallas de entrada: la nueva entra deslizándose y aparece SOBRE la anterior, que sigue a la
+/// vista y se corre un poco; nunca hay un cuadro vacío entre las dos.
+CustomTransitionPage<void> _authPage(GoRouterState s, Widget child) => CustomTransitionPage<void>(
+  key: s.pageKey,
+  child: child,
+  transitionDuration: const Duration(milliseconds: 420),
+  reverseTransitionDuration: const Duration(milliseconds: 340),
+  transitionsBuilder: (context, animation, secondary, child) {
+    final reduced = MediaQuery.maybeDisableAnimationsOf(context) ?? false;
+    if (reduced) return FadeTransition(opacity: animation, child: child);
+    final inCurve = CurvedAnimation(parent: animation, curve: Curves.easeOutCubic, reverseCurve: Curves.easeInCubic);
+    final outCurve = CurvedAnimation(parent: secondary, curve: Curves.easeOutCubic, reverseCurve: Curves.easeInCubic);
+    return SlideTransition(
+      position: Tween(begin: Offset.zero, end: const Offset(-0.08, 0)).animate(outCurve),
+      child: SlideTransition(
+        position: Tween(begin: const Offset(0.14, 0), end: Offset.zero).animate(inCurve),
+        child: FadeTransition(
+          opacity: CurvedAnimation(parent: animation, curve: const Interval(0, 0.45, curve: Curves.easeOut)),
+          child: child,
+        ),
+      ),
+    );
+  },
+);
 
 final routerProvider = Provider<GoRouter>((ref) {
   final refresh = _SessionListenable(ref);
@@ -41,35 +71,94 @@ final routerProvider = Provider<GoRouter>((ref) {
       return null;
     },
     routes: [
-      GoRoute(path: '/cargando', builder: (_, _) => const Scaffold(body: Center(child: CircularProgressIndicator()))),
-      GoRoute(path: '/entrar', builder: (_, _) => const LoginScreen()),
+      GoRoute(path: '/cargando', builder: (_, _) => const BootScreen()),
+      GoRoute(
+        path: '/entrar',
+        pageBuilder: (_, s) => _authPage(s, LoginScreen(email: s.extra is String ? s.extra as String : null)),
+      ),
       GoRoute(
         path: '/entrar-invitacion',
-        builder: (_, s) {
-          final a = s.extra as InviteArgs?;
-          return LoginScreen(invitationId: a?.id, email: a?.email);
-        },
+        pageBuilder: (_, s) => _authPage(s, LoginScreen(invitation: s.extra as PublicInvitation?)),
       ),
       GoRoute(
         path: '/crear-cuenta',
-        builder: (_, s) {
-          final a = s.extra as InviteArgs?;
-          return SignUpScreen(invitationId: a?.id, email: a?.email);
-        },
+        pageBuilder: (_, s) => _authPage(s, SignUpScreen(invitation: s.extra as PublicInvitation?)),
       ),
-      GoRoute(path: '/invitacion', builder: (_, s) => InvitationScreen(initial: s.uri.queryParameters['codigo'])),
+      GoRoute(
+        path: '/invitacion',
+        pageBuilder: (_, s) => _authPage(s, InvitationScreen(initial: s.uri.queryParameters['codigo'])),
+      ),
+      GoRoute(path: '/avisos', pageBuilder: (_, s) => _authPage(s, const NotificationsScreen())),
+      GoRoute(path: '/avisos/ajustes', pageBuilder: (_, s) => _authPage(s, const NotificationPrefsScreen())),
       GoRoute(path: '/perfil', builder: (_, _) => const ProfileScreen()),
-      GoRoute(path: '/entreno/sesion/:dayId', builder: (_, s) => SessionScreen(dayId: s.pathParameters['dayId']!)),
+      GoRoute(path: '/perfil/contrasena', pageBuilder: (_, s) => _authPage(s, const PasswordScreen())),
+      GoRoute(path: '/perfil/sesiones', pageBuilder: (_, s) => _authPage(s, const SessionsScreen())),
+      GoRoute(path: '/perfil/eliminar', pageBuilder: (_, s) => _authPage(s, const DeleteAccountScreen())),
+      GoRoute(
+        path: '/entreno/sesion/:dayId',
+        // Fundido: la malla de la tarjeta de Hoy vuela (Hero) hasta la cabecera de la sesión.
+        pageBuilder: (_, s) => CustomTransitionPage(
+          key: s.pageKey,
+          transitionDuration: const Duration(milliseconds: 650),
+          reverseTransitionDuration: const Duration(milliseconds: 450),
+          // Limpio: primero un fondo liso tapa Hoy (sin fantasmas de las dos pantallas), la malla
+          // vuela por encima y recién cuando aterriza entra el contenido de la sesión.
+          transitionsBuilder: (context, a, _, child) => Stack(
+            children: [
+              Positioned.fill(
+                child: FadeTransition(
+                  opacity: CurvedAnimation(
+                    parent: a,
+                    curve: const Interval(0, 0.3, curve: Curves.easeOut),
+                  ),
+                  child: ColoredBox(color: BrandColors.read(context).grays.canvas),
+                ),
+              ),
+              FadeTransition(
+                opacity: CurvedAnimation(
+                  parent: a,
+                  curve: const Interval(0.6, 1, curve: Curves.easeOut),
+                ),
+                child: SlideTransition(
+                  position: Tween(begin: const Offset(0, 0.03), end: Offset.zero).animate(
+                    CurvedAnimation(
+                      parent: a,
+                      curve: const Interval(0.6, 1, curve: Curves.easeOutCubic),
+                    ),
+                  ),
+                  child: child,
+                ),
+              ),
+            ],
+          ),
+          child: SessionScreen(dayId: s.pathParameters['dayId']!),
+        ),
+      ),
       GoRoute(path: '/comer/foto', builder: (_, _) => const PhotoScreen()),
       GoRoute(path: '/progreso/checkin', builder: (_, _) => const CheckinScreen()),
       ShellRoute(
         builder: (context, state, child) => HomeShell(location: state.matchedLocation, child: child),
         routes: [
-          GoRoute(path: '/hoy', pageBuilder: (_, _) => const NoTransitionPage(child: TodayScreen())),
-          GoRoute(path: '/entreno', pageBuilder: (_, _) => const NoTransitionPage(child: WorkoutTab())),
-          GoRoute(path: '/comer', pageBuilder: (_, _) => const NoTransitionPage(child: FoodTab())),
-          GoRoute(path: '/progreso', pageBuilder: (_, _) => const NoTransitionPage(child: ProgressTab())),
-          GoRoute(path: '/mensajes', pageBuilder: (_, _) => const NoTransitionPage(child: MessagesTab())),
+          GoRoute(
+            path: '/hoy',
+            pageBuilder: (_, _) => const NoTransitionPage(child: TodayScreen()),
+          ),
+          GoRoute(
+            path: '/entreno',
+            pageBuilder: (_, _) => const NoTransitionPage(child: WorkoutTab()),
+          ),
+          GoRoute(
+            path: '/comer',
+            pageBuilder: (_, _) => const NoTransitionPage(child: FoodTab()),
+          ),
+          GoRoute(
+            path: '/progreso',
+            pageBuilder: (_, _) => const NoTransitionPage(child: ProgressTab()),
+          ),
+          GoRoute(
+            path: '/mensajes',
+            pageBuilder: (_, _) => const NoTransitionPage(child: MessagesTab()),
+          ),
         ],
       ),
     ],
@@ -78,19 +167,72 @@ final routerProvider = Provider<GoRouter>((ref) {
   return router;
 });
 
-/// La marca de la organización activa (o la de fábrica sin sesión).
-final brandProvider = Provider<Brand>((ref) => ref.watch(activeMembershipProvider)?.org.brand ?? Brand.fallback);
+/// La marca de la organización activa (o la de fábrica sin sesión). Mientras se ve una invitación,
+/// la de quien invita.
+final brandProvider = Provider<Brand>(
+  (ref) => ref.watch(invitationBrandProvider) ?? ref.watch(activeMembershipProvider)?.org.brand ?? Brand.fallback,
+);
 
 class EasyGymApp extends ConsumerWidget {
   const EasyGymApp({super.key});
 
+  /// Abre el aviso tocado en el sistema en cuanto hay sesión (si abrió la app desde cero, espera
+  /// a que cargue).
+  void _openPending(WidgetRef ref) {
+    if (ref.read(sessionProvider).status != SessionStatus.ready) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final r = ref.read(pendingOpenProvider.notifier).take();
+      if (r != null) openRequest(ref, ref.read(routerProvider), r);
+    });
+  }
+
+  /// Un aviso nuevo con la app abierta: tarjeta arriba, salvo que ya se esté viendo lo que avisa.
+  void _onLive(WidgetRef ref, AppNotification n) {
+    if (n.orgId == null || n.orgId == ref.read(activeOrgIdProvider)) refreshFor(ref, n.kind);
+    if (!n.unread) return; // la API ya lo dio por visto (p. ej. con el hilo abierto)
+    final router = ref.read(routerProvider);
+    final path = router.routerDelegate.currentConfiguration.uri.path;
+    if (path == '/avisos') return;
+    final here = n.orgId == null || n.orgId == ref.read(activeOrgIdProvider);
+    if (here && routeForNotification(n.kind) == path) return;
+    final overlay = router.routerDelegate.navigatorKey.currentState?.overlay;
+    if (overlay == null) return;
+    showNotificationBanner(
+      overlay,
+      BrandColors.of(ref.read(brandProvider)),
+      n,
+      onOpen: () => openRequest(ref, router, OpenRequest(kind: n.kind, orgId: n.orgId, notificationId: n.id)),
+    );
+  }
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final brand = ref.watch(brandProvider);
+    // Avisos: push del sistema (permiso y token), los tocados y los que llegan en vivo.
+    ref.listen(pushProvider, (_, _) {});
+    ref.listen(pendingOpenProvider, (_, next) {
+      if (next != null) _openPending(ref);
+    });
+    ref.listen(sessionProvider.select((s) => s.status), (_, _) => _openPending(ref));
+    ref.listen(liveNotificationsProvider, (_, next) {
+      final n = next.value;
+      if (n != null) _onLive(ref, n);
+    });
+    // Barra de estado transparente: el halo y la malla de la marca suben hasta arriba.
+    SystemChrome.setSystemUIOverlayStyle(
+      SystemUiOverlayStyle(
+        statusBarColor: Colors.transparent,
+        statusBarIconBrightness: brand.dark ? Brightness.light : Brightness.dark,
+        statusBarBrightness: brand.dark ? Brightness.dark : Brightness.light,
+      ),
+    );
     return MaterialApp.router(
       title: 'easyGym',
       debugShowCheckedModeBanner: false,
       theme: buildTheme(brand),
+      // El cambio de organización recorre la paleta completa (claro ↔ oscuro incluido).
+      themeAnimationDuration: const Duration(milliseconds: 650),
+      themeAnimationCurve: Curves.easeInOutCubic,
       locale: const Locale('es', 'PE'),
       supportedLocales: const [Locale('es', 'PE'), Locale('es')],
       localizationsDelegates: GlobalMaterialLocalizations.delegates,

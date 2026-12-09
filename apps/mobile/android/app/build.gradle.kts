@@ -4,6 +4,12 @@ plugins {
     id("dev.flutter.flutter-gradle-plugin")
 }
 
+// Avisos push con Firebase solo si está la configuración del proyecto. Sin el archivo la app
+// compila y funciona igual: la bandeja y los avisos dentro de la app siguen, sin push del sistema.
+if (file("google-services.json").exists()) {
+    apply(plugin = "com.google.gms.google-services")
+}
+
 android {
     namespace = "com.easygym.app"
     compileSdk = flutter.compileSdkVersion
@@ -27,6 +33,13 @@ android {
         // flag during build.
         versionCode = flutter.versionCode
         versionName = flutter.versionName
+    }
+
+    // El lint "vital" de release se cae analizando el Kotlin de firebase_core cuando Gradle corre
+    // con JDK 17 (usa List.removeLast, que es de JDK 21) y tumba el build. Con JDK 21 se puede
+    // volver a activar. El código Dart lo revisa `flutter analyze`.
+    lint {
+        checkReleaseBuilds = false
     }
 
     buildTypes {

@@ -1,18 +1,20 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../core/api/api_client.dart';
+import '../core/push.dart';
 import '../core/storage/stores.dart';
 import '../data/repositories.dart';
 import '../data/workout_sync.dart';
 
 /// Todo lo que toca afuera (API y almacenamiento). En pruebas se reemplaza con `overrides`.
 class Services {
-  Services({required this.api, required this.secure, required this.local})
+  Services({required this.api, required this.secure, required this.local, this.push = const NoPush()})
       : auth = AuthRepository(api),
         account = AccountRepository(api),
         training = TrainingRepository(api),
         food = FoodRepository(api),
-        tracking = TrackingRepository(api);
+        tracking = TrackingRepository(api),
+        notifications = NotificationsRepository(api);
 
   final ApiClient api;
 
@@ -26,6 +28,10 @@ class Services {
   final TrainingRepository training;
   final FoodRepository food;
   final TrackingRepository tracking;
+  final NotificationsRepository notifications;
+
+  /// Avisos push del sistema ([NoPush] sin Firebase y en pruebas).
+  final PushService push;
 
   late final WorkoutStore workouts = WorkoutStore(training, local);
 }

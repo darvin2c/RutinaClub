@@ -1,5 +1,6 @@
 import { checkins, clients, memberships, messages, user, workouts } from "@easygym/db"
 import { and, eq } from "drizzle-orm"
+import sharp from "sharp"
 import { beforeAll, describe, expect, it } from "vitest"
 import { DELETED_NAME } from "../src/services/accounts"
 import { createTestEnv, imageForm, type TestEnv, testImage } from "./helpers"
@@ -110,6 +111,64 @@ describe("contraseña y correo", () => {
     expect((await env.request("POST", "/api/auth/revoke-sessions", { token: fresh, json: {} })).status).toBe(200)
     expect((await env.request("GET", "/api/me", { token: fresh })).status).toBe(401)
     expect((await env.request("GET", "/api/me", { token: another })).status).toBe(401)
+  })
+})
+
+describe("foto de perfil", () => {
+  it("sube cuadrada, reemplaza la anterior y solo la ve quien comparte organización", async () => {
+    const { org, trainer, client } = await setup("av")
+    const outsider = await env.signUp("av-otro@test.pe", "Otro")
+    const up = await env.request("PUT", "/api/me/photo", {
+      token: client.token,
+      form: imageForm("file", await testImage(7, 900, 600)),
+    })
+    expect(up.status, JSON.stringify(up.data)).toBe(200)
+    const url = up.data.image as string
+    expect(url).toMatch(new RegExp(`/api/avatars/${client.id}/[0-9a-z-]+\\.jpg$`))
+    const path = url.slice(url.indexOf("/api/avatars/"))
+    const key = path.slice("/api/".length)
+    const meta = await sharp(Buffer.from((await env.storage.get(key)) as Uint8Array)).metadata()
+    expect([meta.width, meta.height, meta.format]).toEqual([512, 512, "jpeg"])
+    expect((await env.request("GET", "/api/me", { token: client.token })).data.user.image).toBe(url)
+
+    // La ven ella y su equipo; alguien de afuera, no (404, sin revelar que existe).
+    expect((await env.request("GET", path, { token: client.token })).status).toBe(200)
+    const seen = await env.request("GET", path, { token: trainer.token, org: org.id })
+    expect(seen.status).toBe(200)
+    expect(seen.headers.get("content-type")).toBe("image/jpeg")
+    expect((await env.request("GET", path, { token: outsider.token })).status).toBe(404)
+    expect((await env.request("GET", path)).status).toBe(401)
+    expect((await env.request("GET", `/api/avatars/${client.id}/..%2Fx.jpg`, { token: client.token })).status).toBe(404)
+
+    // Otra foto reemplaza y borra la anterior; quitarla la borra también.
+    const again = await env.request("PUT", "/api/me/photo", {
+      token: client.token,
+      form: imageForm("file", await testImage(8)),
+    })
+    expect(again.data.image).not.toBe(url)
+    expect(await env.storage.get(key)).toBeNull()
+    const secondKey = (again.data.image as string).split("/api/")[1] as string
+    const removed = await env.request("DELETE", "/api/me/photo", { token: client.token })
+    expect(removed.status).toBe(200)
+    expect(removed.data.image).toBeNull()
+    expect(await env.storage.get(secondKey)).toBeNull()
+
+    const bad = await env.request("PUT", "/api/me/photo", { token: client.token, form: new FormData() })
+    expect(bad.status).toBe(400)
+    expect(bad.data.error.message).toBe("Adjunta una imagen.")
+  })
+
+  it("se borra con la cuenta", async () => {
+    const p = await env.signUp("av-del@test.pe", "Ada")
+    const up = await env.request("PUT", "/api/me/photo", {
+      token: p.token,
+      form: imageForm("file", await testImage(9)),
+    })
+    const key = (up.data.image as string).split("/api/")[1] as string
+    expect(await env.storage.get(key)).not.toBeNull()
+    const res = await env.request("POST", "/api/auth/delete-user", { token: p.token, json: { password: PASSWORD } })
+    expect(res.status).toBe(200)
+    expect(await env.storage.get(key)).toBeNull()
   })
 })
 

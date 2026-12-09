@@ -39,6 +39,9 @@ const _tokenKey = 'auth.token';
 const _meKey = 'cache.me';
 const _orgKey = 'session.org';
 
+/// El token de push registrado en la API con esta sesión (se borra al salir).
+const pushTokenKey = 'push.token';
+
 class SessionNotifier extends Notifier<SessionState> {
   Services get _s => ref.read(servicesProvider);
 
@@ -99,16 +102,39 @@ class SessionNotifier extends Notifier<SessionState> {
     }
   }
 
-  Future<void> signIn(String email, String password) async {
+  /// Con [invitationId] acepta la invitación antes de abrir la sesión: la app entra directo a esa
+  /// organización (sin pasar por "sin gym") y, si la invitación no sirve con esta cuenta, el error
+  /// sale en la misma pantalla y no queda la sesión a medias.
+  Future<void> signIn(String email, String password, {String? invitationId}) async {
     final token = await _s.auth.signIn(email: email, password: password);
+    if (invitationId != null) {
+      _s.api.token = token;
+      try {
+        await _accept(invitationId);
+      } catch (_) {
+        _s.api.token = null;
+        rethrow;
+      }
+    }
     await _saveToken(token);
     await _loadMe();
   }
 
-  Future<void> signUp(String name, String email, String password) async {
+  /// Igual que [signIn]; la cuenta ya quedó creada, así que si aceptar falla igual se entra.
+  Future<void> signUp(String name, String email, String password, {String? invitationId}) async {
     final token = await _s.auth.signUp(name: name, email: email, password: password);
     await _saveToken(token);
+    if (invitationId != null) {
+      try {
+        await _accept(invitationId);
+      } catch (_) {}
+    }
     await _loadMe();
+  }
+
+  Future<void> _accept(String invitationId) async {
+    final org = await _s.account.acceptInvitation(invitationId);
+    await _s.local.write(_orgKey, org.id);
   }
 
   Future<void> _saveToken(String token) async {
@@ -118,8 +144,7 @@ class SessionNotifier extends Notifier<SessionState> {
 
   /// Acepta una invitación (ya con sesión) y deja activa esa organización.
   Future<void> acceptInvitation(String id) async {
-    final org = await _s.account.acceptInvitation(id);
-    await _s.local.write(_orgKey, org.id);
+    await _accept(id);
     await _loadMe();
   }
 
@@ -131,24 +156,82 @@ class SessionNotifier extends Notifier<SessionState> {
 
   Future<void> refresh() => _loadMe();
 
-  Future<void> updateProfile({String? name, String? phone}) async {
-    final person = await _s.account.updateMe(name: name, phone: phone);
-    final me = Me(user: person, memberships: state.me?.memberships ?? const []);
+  Future<void> updateProfile({String? name, String? phone}) async =>
+      _setUser(await _s.account.updateMe(name: name, phone: phone));
+
+  Future<void> setPhoto(UploadImage image) async => _setUser(await _s.account.uploadPhoto(image));
+
+  Future<void> removePhoto() async => _setUser(await _s.account.removePhoto());
+
+  /// La API devuelve la persona sin `emailVerified`: se conserva lo que ya se sabía.
+  Future<void> _setUser(Person p) async {
+    final before = state.me?.user;
+    final user = Person(
+      id: p.id,
+      name: p.name,
+      email: p.email,
+      phone: p.phone,
+      image: p.image,
+      emailVerified: p.emailVerified ?? before?.emailVerified,
+    );
+    final me = Me(user: user, memberships: state.me?.memberships ?? const []);
     await _s.local.writeJson(_meKey, me.toJson());
     state = state.copyWith(me: me);
   }
 
+  /// Con [signOutOthers] la API cierra las demás sesiones y entrega un token nuevo para esta.
+  Future<void> changePassword(String current, String next, {required bool signOutOthers}) async {
+    final token = await _s.auth.changePassword(current: current, next: next, signOutOthers: signOutOthers);
+    if (token != null) await _saveToken(token);
+  }
+
+  /// Elimina la cuenta en la API y olvida la sesión en el teléfono (ya no hay a quién avisar).
+  Future<void> deleteAccount(String password) async {
+    await _s.auth.deleteAccount(password);
+    await _forget();
+  }
+
   Future<void> signOut() async {
+    // Primero el teléfono deja de recibir avisos de esta cuenta (hace falta la sesión).
+    final push = await _s.local.read(pushTokenKey);
+    if (push != null) {
+      try {
+        await _s.notifications.removeDevice(push);
+      } on ApiException {
+        // Sin red: la API lo reasigna a quien entre después en este teléfono.
+      }
+    }
     await _s.auth.signOut();
+    await _forget();
+  }
+
+  Future<void> _forget() async {
     _s.api.token = null;
     _s.api.orgId = null;
     await _s.secure.write(_tokenKey, null);
     await _s.local.write(_meKey, null);
+    await _s.local.write(pushTokenKey, null);
     state = const SessionState(status: SessionStatus.signedOut);
   }
 }
 
 final sessionProvider = NotifierProvider<SessionNotifier, SessionState>(SessionNotifier.new);
+
+/// La marca de la invitación que se está viendo. Mientras dura ese flujo toda la app toma sus
+/// colores, así que al unirse a la organización Hoy ya nace con su tema (sin pasar por el otro).
+class InvitationBrand extends Notifier<Brand?> {
+  @override
+  Brand? build() => null;
+
+  void show(Brand? brand) => state = brand;
+
+  /// Solo si sigue siendo la misma (otra pantalla pudo poner una nueva).
+  void clear(Brand brand) {
+    if (ref.mounted && identical(state, brand)) state = null;
+  }
+}
+
+final invitationBrandProvider = NotifierProvider<InvitationBrand, Brand?>(InvitationBrand.new);
 
 /// La organización activa (cambia la marca y todo lo que se pide con `X-Org-Id`).
 final activeMembershipProvider = Provider<Membership?>((ref) => ref.watch(sessionProvider).active);

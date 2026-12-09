@@ -2,16 +2,25 @@ import 'dart:typed_data';
 
 import 'package:dio/dio.dart';
 
+import 'sse.dart';
+export 'sse.dart';
+
 /// La URL de la API: `--dart-define=API_URL=...`; en el emulador de Android, la máquina es 10.0.2.2.
 const apiUrl = String.fromEnvironment('API_URL', defaultValue: 'http://10.0.2.2:8787');
 
 /// Un error de la API, con el mensaje para la persona (`{"error": {"code", "message"}}`).
 class ApiException implements Exception {
-  const ApiException(this.code, this.message, {this.status});
+  const ApiException(this.code, this.message, {this.status, this.reason, this.details});
 
   final String code;
   final String message;
   final int? status;
+
+  /// El código original del servicio de cuentas (`USER_ALREADY_EXISTS`…), si lo hay.
+  final String? reason;
+
+  /// Datos extra del error (p. ej. las organizaciones que impiden eliminar la cuenta).
+  final Map<String, dynamic>? details;
 
   /// Sin conexión o la API no responde: el pedido se puede reintentar.
   bool get offline => code == 'offline';
@@ -29,11 +38,18 @@ class ApiException implements Exception {
           '${err['code'] ?? 'error'}',
           '${err['message'] ?? 'Algo salió mal. Intenta de nuevo.'}',
           status: e.response?.statusCode,
+          reason: err['reason'] as String?,
+          details: err['details'] is Map ? Map<String, dynamic>.from(err['details'] as Map) : null,
         );
       }
       if (data is Map && data['message'] is String) {
         // Better Auth responde {message, code}.
-        return ApiException('${data['code'] ?? 'error'}', data['message'] as String, status: e.response?.statusCode);
+        return ApiException(
+          '${data['code'] ?? 'error'}',
+          data['message'] as String,
+          status: e.response?.statusCode,
+          reason: data['code'] as String?,
+        );
       }
       if (e.response == null) {
         return const ApiException('offline', 'Sin conexión. Revisa tu internet e intenta de nuevo.');
@@ -94,7 +110,9 @@ class ApiClient {
   String resolve(String url) {
     final uri = Uri.tryParse(url);
     if (uri != null && uri.hasScheme) {
-      if (uri.path.startsWith('/api/files/') || uri.path.startsWith('/api/public/')) {
+      if (uri.path.startsWith('/api/files/') ||
+          uri.path.startsWith('/api/public/') ||
+          uri.path.startsWith('/api/avatars/')) {
         return '$baseUrl${uri.path}${uri.hasQuery ? '?${uri.query}' : ''}';
       }
       return url;
@@ -117,6 +135,34 @@ class ApiClient {
   Future<Response<dynamic>> postRaw(String path, {Object? body}) async {
     try {
       return await dio.post<dynamic>(path, data: body ?? {});
+    } catch (e) {
+      throw ApiException.from(e);
+    }
+  }
+
+  /// GET completo, para leer cabeceras (`X-Next-Cursor` de las páginas de mensajes).
+  Future<Response<dynamic>> getRaw(String path, {Map<String, dynamic>? query}) async {
+    try {
+      return await dio.get<dynamic>(path, queryParameters: _clean(query));
+    } catch (e) {
+      throw ApiException.from(e);
+    }
+  }
+
+  /// Abre un flujo SSE. Sin tope de espera total: el servidor manda un latido cada 25 s, así que
+  /// 70 s sin nada es una conexión muerta.
+  Future<Stream<SseEvent>> openSse(String path, {String? lastEventId, CancelToken? cancel}) async {
+    try {
+      final res = await dio.get<ResponseBody>(
+        path,
+        cancelToken: cancel,
+        options: Options(
+          responseType: ResponseType.stream,
+          receiveTimeout: const Duration(seconds: 70),
+          headers: {'Accept': 'text/event-stream', 'Last-Event-ID': ?lastEventId},
+        ),
+      );
+      return parseSse(res.data!.stream);
     } catch (e) {
       throw ApiException.from(e);
     }

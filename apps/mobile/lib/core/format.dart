@@ -49,3 +49,50 @@ String factorLabel(double f) {
   if (half) return '$whole½';
   return decimal(f);
 }
+
+/// "Hoy", "Ayer", "8 dic" (este año) o "8 dic 2025".
+String friendlyDate(String day, {DateTime? now}) {
+  final d = DateTime.tryParse(day);
+  if (d == null) return day;
+  final n = now ?? DateTime.now();
+  final today = DateTime(n.year, n.month, n.day);
+  final diff = today.difference(DateTime(d.year, d.month, d.day)).inDays;
+  if (diff == 0) return 'Hoy';
+  if (diff == 1) return 'Ayer';
+  return DateFormat(d.year == n.year ? 'd MMM' : 'd MMM y', locale).format(d);
+}
+
+/// "Martes 8 dic" (con el año si no es este).
+String weekdayDate(String day, {DateTime? now}) {
+  final d = DateTime.tryParse(day);
+  if (d == null) return day;
+  final n = now ?? DateTime.now();
+  return _cap(DateFormat(d.year == n.year ? "EEEE d MMM" : "EEEE d MMM y", locale).format(d));
+}
+
+/// "Karla Mendoza" → "KM".
+String initials(String name) {
+  final parts = name.trim().split(RegExp(r'\s+')).where((p) => p.isNotEmpty).toList();
+  if (parts.isEmpty) return '';
+  return (parts.first[0] + (parts.length > 1 ? parts[1][0] : '')).toUpperCase();
+}
+
+/// Hace cuánto, en corto: "ahora", "hace 5 min", "hace 3 h", "ayer", "hace 4 días", "el 3 dic".
+String agoText(DateTime t, {DateTime? now}) {
+  final n = now ?? DateTime.now();
+  final d = n.difference(t);
+  if (d.inMinutes < 1) return 'ahora';
+  if (d.inMinutes < 60) return 'hace ${d.inMinutes} min';
+  if (d.inHours < 24 && n.day == t.day) return 'hace ${d.inHours} h';
+  final days = DateTime(n.year, n.month, n.day).difference(DateTime(t.year, t.month, t.day)).inDays;
+  if (days <= 1) return 'ayer';
+  if (days < 7) return 'hace $days días';
+  return 'el ${DateFormat("d 'de' MMM", locale).format(t).replaceAll('.', '')}';
+}
+
+/// Descanso entre series: "90 s", "2 min", "2:30 min".
+String restLabel(int seconds) {
+  if (seconds < 120) return '$seconds s';
+  final m = seconds ~/ 60, s = seconds % 60;
+  return s == 0 ? '$m min' : '$m:${s.toString().padLeft(2, '0')} min';
+}

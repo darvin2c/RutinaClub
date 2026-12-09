@@ -5,7 +5,7 @@ enum Role { owner, admin, trainer, nutritionist, client }
 Role roleOf(Object? v) => Role.values.firstWhere((r) => r.name == v, orElse: () => Role.client);
 
 class Person {
-  const Person({required this.id, required this.name, required this.email, this.phone, this.image});
+  const Person({required this.id, required this.name, required this.email, this.phone, this.image, this.emailVerified});
 
   factory Person.fromJson(Json j) => Person(
         id: str(j['id']) ?? '',
@@ -13,6 +13,7 @@ class Person {
         email: str(j['email']) ?? '',
         phone: str(j['phone']),
         image: str(j['image']),
+        emailVerified: j['emailVerified'] is bool ? j['emailVerified'] as bool : null,
       );
 
   final String id;
@@ -21,7 +22,17 @@ class Person {
   final String? phone;
   final String? image;
 
-  Json toJson() => {'id': id, 'name': name, 'email': email, 'phone': phone, 'image': image};
+  /// Solo viene en `GET /api/me`; null si no se sabe.
+  final bool? emailVerified;
+
+  Json toJson() => {
+        'id': id,
+        'name': name,
+        'email': email,
+        'phone': phone,
+        'image': image,
+        'emailVerified': ?emailVerified,
+      };
 
   String get firstName => name.trim().split(RegExp(r'\s+')).first;
 }
@@ -160,6 +171,7 @@ class PublicInvitation {
     required this.expiresAt,
     required this.orgName,
     required this.brand,
+    this.orgKind = 'gym',
   });
 
   factory PublicInvitation.fromJson(Json j) {
@@ -171,6 +183,7 @@ class PublicInvitation {
       status: str(j['status']) ?? 'pending',
       expiresAt: parseDate(j['expiresAt']),
       orgName: str(org['name']) ?? '',
+      orgKind: str(org['kind']) ?? 'gym',
       brand: Brand.fromJson(asJson(org['brand'])),
     );
   }
@@ -181,5 +194,9 @@ class PublicInvitation {
   final String status;
   final DateTime? expiresAt;
   final String orgName;
+  final String orgKind;
   final Brand brand;
+
+  /// La organización que invita, para mostrarla con su avatar y su marca.
+  Org get org => Org(id: '', name: orgName, kind: orgKind, timezone: 'America/Lima', dailyPhotoLimit: 0, brand: brand);
 }

@@ -13,6 +13,7 @@ import {
 } from "@easygym/db"
 import { and, eq, inArray, ne, sql } from "drizzle-orm"
 import { uuidv7 } from "uuidv7"
+import { removeAvatar } from "../lib/avatar"
 import type { Storage } from "../storage"
 
 export const DELETED_NAME = "Cuenta eliminada"
@@ -38,7 +39,7 @@ export const OWNS_ORGS_MESSAGE = "Antes de eliminar tu cuenta, pasa la organizac
  *
  * El historial (entrenamientos, comidas, medidas, mensajes de texto, rutinas y dietas creadas, revisiones)
  * pasa a una cuenta nueva "Cuenta eliminada" sin correo ni contraseña, así la organización lo conserva
- * anónimo. Antes se borra lo personal: fotos del cuerpo y de comidas, fotos que mandó en mensajes,
+ * anónimo. Antes se borra lo personal: foto de perfil, fotos del cuerpo y de comidas, fotos que mandó en mensajes,
  * invitaciones pendientes. Como cliente queda inactivo; como equipo sale de las organizaciones y sus
  * clientes quedan sin asignar. Después Better Auth borra el usuario original (sesiones, contraseña,
  * dispositivos, avisos y preferencias se van en cascada).
@@ -48,7 +49,7 @@ export const OWNS_ORGS_MESSAGE = "Antes de eliminar tu cuenta, pasa la organizac
 export async function anonymizeBeforeDelete(
   db: Db,
   storage: Storage,
-  u: { id: string; email: string },
+  u: { id: string; email: string; image?: string | null },
   log: (m: string) => void,
 ): Promise<{ ghostId: string }> {
   const sentPhotos = await db
@@ -105,6 +106,7 @@ export async function anonymizeBeforeDelete(
     await tx.update(files).set({ clientId: ghostId }).where(eq(files.clientId, u.id))
   })
   for (const key of keys) await storage.delete(key).catch(() => {})
+  await removeAvatar(storage, u.image).catch(() => {})
   log(`Cuenta eliminada: ${u.id} (historial anónimo en ${ghostId})`)
   return { ghostId }
 }
