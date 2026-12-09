@@ -45,8 +45,17 @@ class NotificationsLive {
   void stop() {
     _stopped = true;
     _retry?.cancel();
-    _sub?.cancel();
-    _cancel?.cancel();
+    // Se cancela el pedido y la suscripción sigue escuchando: el error de la cancelación llega a
+    // su onError (que ya no reintenta). Cortar primero la suscripción dejaba ese error suelto.
+    // Si el flujo no reacciona a la cancelación, la suscripción se cierra igual un momento después.
+    final cancel = _cancel, sub = _sub;
+    _sub = null;
+    if (cancel != null && !cancel.isCancelled) {
+      cancel.cancel();
+      if (sub != null) Timer(const Duration(seconds: 1), sub.cancel);
+    } else {
+      sub?.cancel();
+    }
   }
 
   void dispose() {
@@ -75,6 +84,7 @@ class NotificationsLive {
   }
 
   void _onEvent(SseEvent e) {
+    if (_stopped) return; // llegó tras cerrar: ya no hay a quién avisar
     if (e.retry != null) _serverRetry = e.retry;
     switch (e.event) {
       case 'ready':

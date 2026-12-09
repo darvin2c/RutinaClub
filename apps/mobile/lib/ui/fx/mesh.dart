@@ -57,8 +57,11 @@ class _BrandMeshState extends State<BrandMesh> with SingleTickerProviderStateMix
             deep: b.deepTone,
             accent: b.accentTone,
           ),
-          foregroundPainter: GrainPainter(opacity: 0.06),
-          child: widget.child,
+          // El grano y el contenido en su propia capa: la malla se mueve en cada cuadro y no
+          // tiene por qué volver a grabar textos y botones.
+          child: RepaintBoundary(
+            child: CustomPaint(foregroundPainter: GrainPainter(opacity: 0.06), child: widget.child),
+          ),
         ),
       ),
     );

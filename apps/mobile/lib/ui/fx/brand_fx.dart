@@ -1,4 +1,5 @@
 import 'dart:math' as math;
+import 'dart:ui' as ui;
 import 'dart:ui' show ImageFilter, PointMode;
 
 import 'package:material_ui/material_ui.dart';
@@ -115,30 +116,44 @@ class GrainPainter extends CustomPainter {
   GrainPainter({this.opacity = 0.07});
   final double opacity;
 
-  static final List<Offset> _unit = () {
-    final r = math.Random(7);
-    return List.generate(2200, (_) => Offset(r.nextDouble(), r.nextDouble()));
-  }();
+  /// Lado del mosaico en puntos lógicos y resolución con la que se dibuja (nítido hasta 3x).
+  static const double _tile = 128;
+  static const double _res = 3;
+  static final Map<double, ui.Image> _tiles = {};
 
-  @override
-  void paint(Canvas canvas, Size size) {
+  /// El grano se dibuja una sola vez en una imagen y se repite: miles de puntos por cuadro
+  /// costaban más que toda la malla en la GPU.
+  static ui.Image _tileFor(double opacity) => _tiles[opacity] ??= () {
+    final r = math.Random(7);
+    final rec = ui.PictureRecorder();
+    final c = Canvas(rec)..scale(_res);
     final light = Paint()
       ..color = Colors.white.withValues(alpha: opacity)
       ..strokeWidth = 1.1
       ..strokeCap = StrokeCap.round;
-    final darkP = Paint()
+    final dark = Paint()
       ..color = Colors.black.withValues(alpha: opacity)
       ..strokeWidth = 1.1
       ..strokeCap = StrokeCap.round;
-    final n = (_unit.length * (size.width * size.height / (360 * 300))).clamp(200, _unit.length).toInt();
-    final a = <Offset>[];
-    final d = <Offset>[];
+    // Misma densidad de antes: 2200 puntos por cada 360 × 300.
+    final n = (2200 * _tile * _tile / (360 * 300)).round();
+    final a = <Offset>[], d = <Offset>[];
     for (var i = 0; i < n; i++) {
-      final p = Offset(_unit[i].dx * size.width, _unit[i].dy * size.height);
-      (i.isEven ? a : d).add(p);
+      (i.isEven ? a : d).add(Offset(r.nextDouble() * _tile, r.nextDouble() * _tile));
     }
-    canvas.drawPoints(PointMode.points, a, light);
-    canvas.drawPoints(PointMode.points, d, darkP);
+    c.drawPoints(PointMode.points, a, light);
+    c.drawPoints(PointMode.points, d, dark);
+    final px = (_tile * _res).round();
+    return rec.endRecording().toImageSync(px, px);
+  }();
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final m = Matrix4.diagonal3Values(1 / _res, 1 / _res, 1).storage;
+    canvas.drawRect(
+      Offset.zero & size,
+      Paint()..shader = ImageShader(_tileFor(opacity), TileMode.repeated, TileMode.repeated, m),
+    );
   }
 
   @override

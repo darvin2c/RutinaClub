@@ -1,6 +1,6 @@
 // Punta a punta contra la API real con el seed demo (`pnpm db:seed --demo`).
 //
-//   flutter test integration_test --dart-define=API_URL=http://10.0.2.2:8787
+//   flutter test integration_test/app_test.dart --dart-define=API_URL=http://10.0.2.2:8787
 //
 // Cambia datos de la demo de Lucía: deja una sesión de entrenamiento, un registro de comida
 // por foto y un mensaje.

@@ -35,6 +35,13 @@ android {
         versionName = flutter.versionName
     }
 
+    // El lint "vital" de release se cae analizando el Kotlin de firebase_core cuando Gradle corre
+    // con JDK 17 (usa List.removeLast, que es de JDK 21) y tumba el build. Con JDK 21 se puede
+    // volver a activar. El código Dart lo revisa `flutter analyze`.
+    lint {
+        checkReleaseBuilds = false
+    }
+
     buildTypes {
         release {
             // TODO: Add your own signing config for the release build.
