@@ -5,6 +5,7 @@ import 'dart:typed_data';
 
 import 'package:dio/dio.dart';
 import 'package:easygym/core/api/api_client.dart';
+import 'package:easygym/core/push.dart';
 import 'package:easygym/core/storage/stores.dart';
 import 'package:easygym/state/services.dart';
 
@@ -95,11 +96,52 @@ class FakeApi implements HttpClientAdapter {
   void close({bool force = false}) {}
 }
 
-Services fakeServices(FakeApi api, {KeyValueStore? local, KeyValueStore? secure}) => Services(
+Services fakeServices(FakeApi api, {KeyValueStore? local, KeyValueStore? secure, PushService? push}) => Services(
       api: ApiClient(baseUrl: 'http://api.test', adapter: api),
       secure: secure ?? MemoryStore(),
       local: local ?? MemoryStore(),
+      push: push ?? const NoPush(),
     );
+
+/// Push del sistema simulado: el permiso, lo que contesta el diálogo y los avisos tocados.
+class FakePush implements PushService {
+  FakePush({this.status = PushPermission.ask, this.answer = PushPermission.granted, this.initial});
+
+  PushPermission status;
+
+  /// Lo que elige la persona en el diálogo del sistema.
+  PushPermission answer;
+  Map<String, String>? initial;
+  int requests = 0;
+  int settingsOpened = 0;
+  final openedTaps = StreamController<Map<String, String>>.broadcast();
+  final refreshes = StreamController<String>.broadcast();
+
+  @override
+  bool get available => true;
+  @override
+  Future<PushPermission> permission() async => status;
+  @override
+  Future<PushPermission> request() async {
+    requests++;
+    return status = answer;
+  }
+
+  @override
+  Future<void> openSettings() async => settingsOpened++;
+  @override
+  Future<String?> token() async => 'fcm-token-1234567890';
+  @override
+  Stream<String> get tokenRefresh => refreshes.stream;
+  @override
+  Stream<Map<String, String>> get opened => openedTaps.stream;
+  @override
+  Future<Map<String, String>?> initialOpened() async {
+    final d = initial;
+    initial = null;
+    return d;
+  }
+}
 
 /// La API de la demo: Lucía, con las respuestas reales guardadas.
 FakeApi demoApi() {
@@ -123,6 +165,8 @@ FakeApi demoApi() {
     ..on('GET', '/api/exchange-groups', (_) => fixture('exchange_groups'))
     ..on('GET', '/api/foods', (_) => fixture('foods'))
     ..on('GET', '/api/threads/$userId/messages', (_) => fixture('messages'))
-    ..on('POST', '/api/threads/$userId/read', (_) => const FakeResponse(204));
+    ..on('POST', '/api/threads/$userId/read', (_) => const FakeResponse(204))
+    ..on('GET', '/api/notifications', (_) => {'items': [], 'unreadCount': 0, 'nextCursor': null})
+    ..on('GET', '/api/notifications/stream', (_) => const FakeRaw('event: ready\ndata: {}\nretry: 3000\n\n'));
   return api;
 }

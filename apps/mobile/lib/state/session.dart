@@ -39,6 +39,9 @@ const _tokenKey = 'auth.token';
 const _meKey = 'cache.me';
 const _orgKey = 'session.org';
 
+/// El token de push registrado en la API con esta sesión (se borra al salir).
+const pushTokenKey = 'push.token';
+
 class SessionNotifier extends Notifier<SessionState> {
   Services get _s => ref.read(servicesProvider);
 
@@ -189,6 +192,15 @@ class SessionNotifier extends Notifier<SessionState> {
   }
 
   Future<void> signOut() async {
+    // Primero el teléfono deja de recibir avisos de esta cuenta (hace falta la sesión).
+    final push = await _s.local.read(pushTokenKey);
+    if (push != null) {
+      try {
+        await _s.notifications.removeDevice(push);
+      } on ApiException {
+        // Sin red: la API lo reasigna a quien entre después en este teléfono.
+      }
+    }
     await _s.auth.signOut();
     await _forget();
   }
@@ -198,6 +210,7 @@ class SessionNotifier extends Notifier<SessionState> {
     _s.api.orgId = null;
     await _s.secure.write(_tokenKey, null);
     await _s.local.write(_meKey, null);
+    await _s.local.write(pushTokenKey, null);
     state = const SessionState(status: SessionStatus.signedOut);
   }
 }

@@ -432,20 +432,48 @@ class _ToastState extends State<_Toast> with SingleTickerProviderStateMixin {
     final top = MediaQuery.paddingOf(context).top;
     final fg = b.dark ? Colors.white : const Color(0xFF14151A);
     final accent = widget.error ? StatusColors.danger : b.fill;
+    final canvas = b.grays.canvas;
+    // El aviso va en su propia franja: el fondo de la pantalla, opaco, tapa la barra de arriba
+    // (título, botón de volver, encabezados que pasan por detrás) y se funde hacia abajo. Así nunca
+    // se lee el aviso encima de otro texto.
     return Positioned(
-      left: 16,
-      right: 16,
-      top: top + 8,
+      left: 0,
+      right: 0,
+      top: 0,
       child: AnimatedBuilder(
         animation: _c,
         builder: (context, child) {
           final v = _c.value;
-          return Opacity(
-            opacity: v.clamp(0.0, 1.0),
-            child: Transform.translate(
-              offset: Offset(0, (v - 1) * 70),
-              child: Transform.scale(scale: 0.9 + 0.1 * v.clamp(0.0, 1.2), child: child),
-            ),
+          return Stack(
+            children: [
+              Positioned.fill(
+                child: IgnorePointer(
+                  child: Opacity(
+                    opacity: v.clamp(0.0, 1.0),
+                    child: DecoratedBox(
+                      decoration: BoxDecoration(
+                        gradient: LinearGradient(
+                          begin: Alignment.topCenter,
+                          end: Alignment.bottomCenter,
+                          colors: [canvas, canvas, canvas.withValues(alpha: 0)],
+                          stops: const [0, 0.78, 1],
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+              Padding(
+                padding: EdgeInsets.fromLTRB(16, top + 8, 16, 26),
+                child: Opacity(
+                  opacity: v.clamp(0.0, 1.0),
+                  child: Transform.translate(
+                    offset: Offset(0, (v - 1) * 70),
+                    child: Transform.scale(scale: 0.9 + 0.1 * v.clamp(0.0, 1.2), child: child),
+                  ),
+                ),
+              ),
+            ],
           );
         },
         // El Overlay no trae Material: sin esto el texto sale con el estilo de error de Flutter.
@@ -469,7 +497,7 @@ class _ToastState extends State<_Toast> with SingleTickerProviderStateMixin {
                       constraints: const BoxConstraints(minHeight: 52),
                       padding: const EdgeInsets.fromLTRB(8, 8, 18, 8),
                       decoration: BoxDecoration(
-                        color: (b.dark ? const Color(0xFF1E2026) : Colors.white).withValues(alpha: 0.82),
+                        color: b.dark ? const Color(0xFF1E2026) : Colors.white,
                         borderRadius: BorderRadius.circular(22),
                         border: Border.all(color: (b.dark ? Colors.white : Colors.black).withValues(alpha: 0.07)),
                         boxShadow: [

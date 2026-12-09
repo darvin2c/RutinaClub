@@ -13,10 +13,12 @@ import '../../core/theme/app_theme.dart' show StatusColors;
 import '../../models/org.dart';
 import '../../models/tracking.dart';
 import '../../state/data.dart';
+import '../../state/notifications.dart';
 import '../../state/services.dart';
 import '../../state/session.dart';
 import '../../state/thread_live.dart';
 import '../common.dart';
+import '../notifications/notifications_screen.dart' show askPushInContext;
 import '../food/nutrition.dart' show EmptyPlate;
 import '../food/photo_screen.dart' show pickImageProvider;
 import '../fx/brand_fx.dart';
@@ -270,6 +272,7 @@ class _MessagesTabState extends ConsumerState<MessagesTab> with WidgetsBindingOb
     final clientId = _clientId;
     if (clientId == null || !_visible || !_atBottom) return;
     unawaited(ref.read(servicesProvider).tracking.markRead(clientId).catchError((_) {}));
+    unawaited(ref.read(unreadProvider.notifier).readKind('message', ref.read(activeOrgIdProvider)));
   }
 
   // ── Envío ──────────────────────────────────────────────────────────────
@@ -310,6 +313,13 @@ class _MessagesTabState extends ConsumerState<MessagesTab> with WidgetsBindingOb
         _merge([m]);
         _fresh.add(m.id);
       });
+      // Recién escribió: es el momento de ofrecer avisarle cuando le respondan.
+      askPushInContext(
+        context,
+        reason: 'message',
+        title: '¿Te avisamos cuando te respondan?',
+        message: 'Te llega un aviso cuando tu entrenador te escriba, aunque la app esté cerrada.',
+      ).ignore();
     } catch (e) {
       if (!mounted) return;
       HapticFeedback.heavyImpact();

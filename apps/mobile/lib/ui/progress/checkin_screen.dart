@@ -11,6 +11,7 @@ import '../../state/data.dart';
 import '../../state/services.dart';
 import '../../state/session.dart';
 import '../common.dart';
+import '../notifications/notifications_screen.dart' show askPushInContext;
 import '../food/photo_screen.dart' show pickImageProvider;
 import '../fx/brand_fx.dart';
 import '../fx/glass_sheet.dart';
@@ -140,7 +141,18 @@ class _CheckinScreenState extends ConsumerState<CheckinScreen> {
       HapticFeedback.mediumImpact();
       if (mounted) {
         context.toast('Check-in enviado. Tu equipo lo revisará.');
+        final root = Navigator.of(context, rootNavigator: true).context;
         _exit();
+        // Al cerrar: ofrecer el aviso de cuando lo revisen (una vez, si Android aún no preguntó).
+        Future<void>.delayed(const Duration(milliseconds: 900), () async {
+          if (!root.mounted) return;
+          await askPushInContext(
+            root,
+            reason: 'checkin',
+            title: '¿Te avisamos cuando lo revisen?',
+            message: 'Te llega un aviso cuando tu entrenador revise tu check-in, aunque la app esté cerrada.',
+          );
+        }).ignore();
       }
     } catch (e) {
       if (mounted) {

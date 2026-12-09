@@ -168,7 +168,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
           _VerifyCard(email: me.email, busy: _verifyBusy, sent: _verifySent, onResend: () => _resendVerification(me.email)),
         ],
       ],
-      const _Section('Tus datos'),
+      const SectionLabel('Tus datos'),
       Surface(
         padding: const EdgeInsets.fromLTRB(14, 16, 14, 16),
         child: Column(
@@ -216,17 +216,17 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
           ],
         ),
       ),
-      const _Section('Seguridad'),
-      _Group(
+      const SectionLabel('Seguridad'),
+      SettingsGroup(
         children: [
-          _Row(
+          SettingsRow(
             key: const Key('go-password'),
             icon: Icons.lock_outline_rounded,
             title: 'Cambiar contraseña',
             subtitle: 'Te pedimos la actual por seguridad',
             onTap: () => context.push('/perfil/contrasena'),
           ),
-          _Row(
+          SettingsRow(
             key: const Key('go-sessions'),
             icon: Icons.devices_rounded,
             title: 'Sesiones abiertas',
@@ -235,10 +235,10 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
           ),
         ],
       ),
-      const _Section('Cuenta'),
-      _Group(
+      const SectionLabel('Cuenta'),
+      SettingsGroup(
         children: [
-          _Row(
+          SettingsRow(
             key: const Key('sign-out'),
             icon: Icons.logout_rounded,
             title: 'Cerrar sesión',
@@ -246,7 +246,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
             onTap: _signOut,
             chevron: false,
           ),
-          _Row(
+          SettingsRow(
             key: const Key('go-delete'),
             icon: Icons.delete_outline_rounded,
             title: 'Eliminar cuenta',
@@ -509,8 +509,9 @@ class _VerifyCard extends StatelessWidget {
   }
 }
 
-class _Section extends StatelessWidget {
-  const _Section(this.text);
+/// Encabezado chico de una sección de ajustes.
+class SectionLabel extends StatelessWidget {
+  const SectionLabel(this.text, {super.key});
   final String text;
 
   @override
@@ -524,8 +525,8 @@ class _Section extends StatelessWidget {
 }
 
 /// Filas juntas en una tarjeta, separadas por una línea fina.
-class _Group extends StatelessWidget {
-  const _Group({required this.children});
+class SettingsGroup extends StatelessWidget {
+  const SettingsGroup({super.key, required this.children});
   final List<Widget> children;
 
   @override
@@ -545,8 +546,9 @@ class _Group extends StatelessWidget {
   }
 }
 
-class _Row extends StatelessWidget {
-  const _Row({
+/// Una fila de ajustes: ícono en su cuadro, título, detalle y flecha.
+class SettingsRow extends StatelessWidget {
+  const SettingsRow({
     super.key,
     required this.icon,
     required this.title,

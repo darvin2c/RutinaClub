@@ -4,13 +4,17 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'core/theme/app_theme.dart';
+import 'models/notification.dart';
 import 'models/org.dart';
+import 'state/notifications.dart';
 import 'state/session.dart';
 import 'ui/boot_screen.dart';
 import 'ui/auth/auth_screens.dart';
 import 'ui/food/food_tab.dart';
 import 'ui/food/photo_screen.dart';
 import 'ui/messages/messages_tab.dart';
+import 'ui/notifications/notification_banner.dart';
+import 'ui/notifications/notifications_screen.dart';
 import 'ui/profile/account_screens.dart';
 import 'ui/profile/profile_screen.dart';
 import 'ui/progress/progress_tab.dart';
@@ -84,6 +88,8 @@ final routerProvider = Provider<GoRouter>((ref) {
         path: '/invitacion',
         pageBuilder: (_, s) => _authPage(s, InvitationScreen(initial: s.uri.queryParameters['codigo'])),
       ),
+      GoRoute(path: '/avisos', pageBuilder: (_, s) => _authPage(s, const NotificationsScreen())),
+      GoRoute(path: '/avisos/ajustes', pageBuilder: (_, s) => _authPage(s, const NotificationPrefsScreen())),
       GoRoute(path: '/perfil', builder: (_, _) => const ProfileScreen()),
       GoRoute(path: '/perfil/contrasena', pageBuilder: (_, s) => _authPage(s, const PasswordScreen())),
       GoRoute(path: '/perfil/sesiones', pageBuilder: (_, s) => _authPage(s, const SessionsScreen())),
@@ -170,9 +176,48 @@ final brandProvider = Provider<Brand>(
 class EasyGymApp extends ConsumerWidget {
   const EasyGymApp({super.key});
 
+  /// Abre el aviso tocado en el sistema en cuanto hay sesión (si abrió la app desde cero, espera
+  /// a que cargue).
+  void _openPending(WidgetRef ref) {
+    if (ref.read(sessionProvider).status != SessionStatus.ready) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final r = ref.read(pendingOpenProvider.notifier).take();
+      if (r != null) openRequest(ref, ref.read(routerProvider), r);
+    });
+  }
+
+  /// Un aviso nuevo con la app abierta: tarjeta arriba, salvo que ya se esté viendo lo que avisa.
+  void _onLive(WidgetRef ref, AppNotification n) {
+    if (n.orgId == null || n.orgId == ref.read(activeOrgIdProvider)) refreshFor(ref, n.kind);
+    if (!n.unread) return; // la API ya lo dio por visto (p. ej. con el hilo abierto)
+    final router = ref.read(routerProvider);
+    final path = router.routerDelegate.currentConfiguration.uri.path;
+    if (path == '/avisos') return;
+    final here = n.orgId == null || n.orgId == ref.read(activeOrgIdProvider);
+    if (here && routeForNotification(n.kind) == path) return;
+    final overlay = router.routerDelegate.navigatorKey.currentState?.overlay;
+    if (overlay == null) return;
+    showNotificationBanner(
+      overlay,
+      BrandColors.of(ref.read(brandProvider)),
+      n,
+      onOpen: () => openRequest(ref, router, OpenRequest(kind: n.kind, orgId: n.orgId, notificationId: n.id)),
+    );
+  }
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final brand = ref.watch(brandProvider);
+    // Avisos: push del sistema (permiso y token), los tocados y los que llegan en vivo.
+    ref.listen(pushProvider, (_, _) {});
+    ref.listen(pendingOpenProvider, (_, next) {
+      if (next != null) _openPending(ref);
+    });
+    ref.listen(sessionProvider.select((s) => s.status), (_, _) => _openPending(ref));
+    ref.listen(liveNotificationsProvider, (_, next) {
+      final n = next.value;
+      if (n != null) _onLive(ref, n);
+    });
     // Barra de estado transparente: el halo y la malla de la marca suben hasta arriba.
     SystemChrome.setSystemUIOverlayStyle(
       SystemUiOverlayStyle(

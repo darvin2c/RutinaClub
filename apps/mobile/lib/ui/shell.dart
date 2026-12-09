@@ -1,12 +1,14 @@
 import 'dart:ui' show ImageFilter;
 
 import 'package:flutter/services.dart';
+import 'package:flutter_animate/flutter_animate.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../core/theme/app_theme.dart';
 import '../models/org.dart';
+import '../state/notifications.dart';
 import '../state/services.dart';
 import '../state/session.dart';
 import 'common.dart';
@@ -256,6 +258,8 @@ class TopBar extends ConsumerWidget {
                 child: Icon(Icons.cloud_off_rounded, color: g.mutedForeground),
               ),
             ),
+          const BellButton(),
+          const SizedBox(width: 8),
           Material(
             color: g.card.withValues(alpha: context.brand.dark ? 0.55 : 0.8),
             shape: CircleBorder(side: BorderSide(color: (context.brand.dark ? Colors.white : Colors.black).withValues(alpha: 0.07))),
@@ -316,6 +320,7 @@ class OrgAvatar extends ConsumerWidget {
 
 Future<void> showOrgPicker(BuildContext context, WidgetRef ref) async {
   final session = ref.read(sessionProvider);
+  final unread = ref.read(unreadProvider);
   final picked = await showGlassSheet<String>(
     context,
     builder: (context) => Padding(
@@ -332,7 +337,11 @@ Future<void> showOrgPicker(BuildContext context, WidgetRef ref) async {
             Entrance(
               index: i,
               dy: 18,
-              child: _OrgOption(membership: session.memberships[i], selected: session.memberships[i].org.id == session.activeOrgId),
+              child: _OrgOption(
+                membership: session.memberships[i],
+                selected: session.memberships[i].org.id == session.activeOrgId,
+                unread: unread.of(session.memberships[i].org.id),
+              ),
             ),
           Entrance(
             index: session.memberships.length,
@@ -375,9 +384,12 @@ Future<void> showOrgPicker(BuildContext context, WidgetRef ref) async {
 /// Una organización en el selector: se ve con su propia marca (degradado y fondo claro u oscuro),
 /// para anticipar cómo cambiará la app.
 class _OrgOption extends StatelessWidget {
-  const _OrgOption({required this.membership, required this.selected});
+  const _OrgOption({required this.membership, required this.selected, this.unread = 0});
   final Membership membership;
   final bool selected;
+
+  /// Avisos sin leer de esta organización.
+  final int unread;
 
   @override
   Widget build(BuildContext context) {
@@ -430,6 +442,12 @@ class _OrgOption extends StatelessWidget {
                           icon: own.dark ? Icons.dark_mode_rounded : Icons.light_mode_rounded,
                         ),
                         if (m.inactive) const _Tag(text: 'Inactivo'),
+                        if (unread > 0)
+                          _Tag(
+                            text: unread == 1 ? '1 aviso nuevo' : '$unread avisos nuevos',
+                            icon: Icons.notifications_rounded,
+                            color: own.fill,
+                          ),
                       ],
                     ),
                   ],
@@ -456,23 +474,30 @@ class _OrgOption extends StatelessWidget {
 }
 
 class _Tag extends StatelessWidget {
-  const _Tag({required this.text, this.icon});
+  const _Tag({required this.text, this.icon, this.color});
   final String text;
   final IconData? icon;
+
+  /// Resalta la etiqueta con el color de esa organización.
+  final Color? color;
 
   @override
   Widget build(BuildContext context) {
     final g = context.grays;
+    final fg = color ?? g.mutedForeground;
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-      decoration: BoxDecoration(color: g.card, borderRadius: BorderRadius.circular(8)),
+      decoration: BoxDecoration(
+        color: color == null ? g.card : Color.alphaBlend(color!.withValues(alpha: 0.14), g.card),
+        borderRadius: BorderRadius.circular(8),
+      ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          if (icon != null) ...[Icon(icon, size: 12, color: g.mutedForeground), const SizedBox(width: 4)],
+          if (icon != null) ...[Icon(icon, size: 12, color: fg), const SizedBox(width: 4)],
           Text(
             text,
-            style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: g.mutedForeground),
+            style: TextStyle(fontSize: 11, fontWeight: color == null ? FontWeight.w700 : FontWeight.w800, color: fg),
           ),
         ],
       ),
@@ -627,6 +652,72 @@ class _Step extends StatelessWidget {
           ),
         ),
       ],
+    );
+  }
+}
+
+/// La campana de Avisos con cuántos hay sin leer. El número salta con resorte al llegar uno.
+class BellButton extends ConsumerWidget {
+  const BellButton({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final b = context.brand;
+    final g = b.grays;
+    final unread = ref.watch(unreadProvider).total;
+    final label = unread == 0 ? 'Avisos' : (unread == 1 ? 'Avisos, 1 sin leer' : 'Avisos, $unread sin leer');
+    return Semantics(
+      button: true,
+      label: label,
+      excludeSemantics: true,
+      child: Material(
+        color: g.card.withValues(alpha: b.dark ? 0.55 : 0.8),
+        shape: CircleBorder(side: BorderSide(color: (b.dark ? Colors.white : Colors.black).withValues(alpha: 0.07))),
+        child: InkWell(
+          key: const Key('bell-button'),
+          customBorder: const CircleBorder(),
+          onTap: () => context.push('/avisos'),
+          child: SizedBox(
+            width: 48,
+            height: 48,
+            child: Stack(
+              clipBehavior: Clip.none,
+              children: [
+                Center(
+                  child: Icon(unread > 0 ? Icons.notifications_rounded : Icons.notifications_none_rounded, size: 23, color: g.foreground)
+                      .animate(key: ValueKey(unread), target: unread > 0 ? 1 : 0)
+                      .shake(hz: 4, rotation: 0.12, duration: 600.ms),
+                ),
+                Positioned(
+                  right: -2,
+                  top: -2,
+                  child: AnimatedScale(
+                    scale: unread > 0 ? 1 : 0,
+                    duration: const Duration(milliseconds: 420),
+                    curve: Motion.bouncyCurve,
+                    child: Container(
+                      key: const Key('bell-badge'),
+                      constraints: const BoxConstraints(minWidth: 20),
+                      height: 20,
+                      padding: const EdgeInsets.symmetric(horizontal: 5),
+                      alignment: Alignment.center,
+                      decoration: BoxDecoration(
+                        gradient: b.heroGradient,
+                        borderRadius: BorderRadius.circular(10),
+                        border: Border.all(color: g.canvas, width: 2),
+                      ),
+                      child: Text(
+                        unread > 99 ? '99+' : '$unread',
+                        style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w900, color: b.fillForeground, height: 1),
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
     );
   }
 }

@@ -220,7 +220,58 @@ En el video, el paso de eliminar es de otra cuenta de prueba (Camila): la de Jul
 
 `flutter test`: 296 verdes (7 nuevas de Mi cuenta y 2 de reconocer dispositivos y "hace cuánto"). API: 59 verdes.
 
+## Bloque 6 — Avisos y organizaciones
+
+Video `10-avisos.mp4` (56 s, API real, Lucía: Gym Titan claro y Coach Karla oscuro) y cuadros en `capturas/avisos/`. Los avisos los generó la API de verdad: Karla le escribe a Lucía y guarda su rutina. Lo que muestra:
+1. La campana de Hoy con 2 sin leer. En Avisos, la tarjeta para activar los avisos; el diálogo de Android aparece solo al tocar "Activar avisos". Al aceptarlo, la app registra el token en la API y avisa "Listo, te avisaremos".
+2. "Tu rutina cambió" es de Coach Karla: al tocarlo, la app pasa a esa organización (la paleta se interpola a oscuro) y abre Entreno.
+3. Con la app abierta llega un mensaje de Gym Titan: la tarjeta baja desde arriba. Al tocarla vuelve a Gym Titan y abre Mensajes.
+4. Llega uno de Coach Karla y se va solo. El selector de organizaciones dice "1 aviso nuevo" en Coach Karla, con su color.
+5. "Marcar leídos" y los ajustes: interruptores por tipo de aviso y recordatorios con su hora. El selector de hora y el día del check-in están en las capturas 15–16, en Coach Karla.
+
+- **Campana**:
+  - Junto a la foto en la barra de arriba, con el número de sin leer (99+ como mucho).
+  - Al llegar uno, el número aparece con resorte y la campana se mueve.
+  - TalkBack lee "Avisos, 2 sin leer".
+- **Bandeja**:
+  - Avisos de todas las organizaciones, agrupados por Hoy, Ayer, Esta semana y Antes.
+  - Los sin leer llevan el ícono con el degradado de la marca, el fondo teñido y un punto. Con más de una organización dice de cuál es cada uno.
+  - Se jala para recargar, carga más al bajar y tiene esqueleto y estado vacío ("Nada por ahora").
+- **Tocar un aviso**:
+  - Lo marca leído, cambia a su organización si hace falta y abre su pantalla.
+  - Mensaje → Mensajes; rutina, dieta o recordatorio de entrenar o de comer → Entreno o Comer; check-in revisado → Progreso; recordatorio del check-in → el check-in, encima de Progreso.
+  - La membresía se queda en la bandeja: el aviso ya lo dice todo.
+  - Si el aviso cambió el plan o revisó un check-in, eso se recarga antes de mostrarlo.
+- **En vivo** (`/api/notifications/stream`):
+  - Con la app abierta, cada aviso sube el número y muestra la tarjeta. No sale si ya estás viendo esa pantalla de esa organización, ni si la API lo dio por visto.
+  - La conexión se rehace sola; al volver a la app se recuenta.
+  - Abrir el hilo de Mensajes da por vistos sus avisos de mensaje.
+- **Push del sistema (FCM)**:
+  - Firebase (`google-services.json` del proyecto `easygym-bbe90`), canal **"avisos"** creado por la app (importancia alta) e ícono monocromo de la pesa.
+  - El permiso de Android 13+ **nunca se pide al abrir la app**. Se pide:
+    - desde la tarjeta de Avisos;
+    - en los ajustes;
+    - una sola vez después de mandar un mensaje ("¿Te avisamos cuando te respondan?");
+    - una sola vez después de enviar el check-in ("¿Te avisamos cuando lo revisen?").
+  - Si Android ya no deja preguntar, la tarjeta lleva directo a los ajustes de notificaciones de la app.
+  - Con el permiso, la app registra el token (`POST /api/devices`) y lo renueva si cambia. Al cerrar sesión lo borra (`DELETE /api/devices/:token`), así el teléfono deja de recibir avisos de esa cuenta.
+  - Tocar el aviso del sistema abre la misma pantalla, también con la app cerrada (espera a que cargue la sesión).
+  - Sin `google-services.json` la app compila y funciona igual, sin push del sistema: el plugin de Gradle solo se aplica si está el archivo.
+- **Ajustes de avisos**:
+  - "Avisos en el teléfono", qué se avisa (Mensajes, Check-ins, Rutina y dieta, Membresía) y los recordatorios: Entrenar y Comidas con su hora, Check-in semanal con día y hora.
+  - Cada cambio se guarda al momento. Si falla, vuelve como estaba y lo dice. Sin push, el resto se ve apagado.
+- **Organizaciones**: el selector muestra cuántos avisos nuevos tiene cada una. Al abrir un aviso de otra, la app cambia sola con la transición de color.
+
+**Correcciones del bloque 5** (pedidas al revisar `09-mi-cuenta.mp4`):
+- Los avisos de vidrio ("Foto guardada", "Datos guardados", etc.) se leían encima del título de la barra. Ahora cada aviso va en su propia franja: el fondo de la pantalla, opaco, tapa la barra y se funde hacia abajo, y la píldora es opaca. Se ve en la captura 04 ("Listo, te avisaremos"). La tarjeta de los avisos en vivo sigue la misma regla.
+- En Eliminar cuenta, la ayuda dice "Escribe la contraseña de lucia@demo.pe." (captura 14).
+- En Sesiones abiertas, el nombre del dispositivo usa hasta dos líneas antes de cortar ("Emulador de Android", captura 13).
+
+**Pendiente de probar**: un push real con la app cerrada. La API no tiene `FCM_SERVICE_ACCOUNT_JSON`, así que por ahora escribe en su log `[push sin FCM] dmjSTBbjQhmi… · Karla Mendoza te escribió: …`. Ya se comprobó que el teléfono queda registrado con su token. Cuando el dueño ponga la clave en `.env`, solo falta reiniciar la API y mandar un mensaje.
+
+`flutter test`: 309 verdes (13 nuevas de avisos en `test/notifications_test.dart`).
+
 ## Pendiente (siguientes pantallas, tras el visto bueno)
 
-- Organizaciones y notificaciones con este mismo lenguaje; ficha del ejercicio con músculos, pasos, consejos y la nota del entrenador (sin video 3D: el dueño canceló las demostraciones).
+- Ficha del ejercicio con músculos, pasos, consejos y la nota del entrenador (sin video 3D: el dueño canceló las demostraciones).
 - Perfil de rendimiento documentado (`rendimiento.md`) y video de recorrido completo en claro/oscuro con dos marcas, al final.

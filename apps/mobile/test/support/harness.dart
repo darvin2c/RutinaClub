@@ -1,4 +1,5 @@
 import 'package:easygym/app.dart';
+import 'package:easygym/core/push.dart';
 import 'package:easygym/core/storage/stores.dart';
 import 'package:easygym/state/services.dart';
 import 'package:easygym/ui/food/photo_screen.dart';
@@ -22,10 +23,11 @@ Future<Services> pumpApp(
   bool signedIn = true,
   KeyValueStore? local,
   PickImage? pickImage,
+  PushService? push,
 }) async {
   await tester.binding.setSurfaceSize(const Size(400, 860));
   addTearDown(() => tester.binding.setSurfaceSize(null));
-  final services = fakeServices(api, secure: MemoryStore({if (signedIn) 'auth.token': 'tok-123'}), local: local);
+  final services = fakeServices(api, secure: MemoryStore({if (signedIn) 'auth.token': 'tok-123'}), local: local, push: push);
   await tester.pumpWidget(
     ProviderScope(
       retry: (_, _) => null,

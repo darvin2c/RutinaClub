@@ -6,6 +6,7 @@ import '../core/api/api_client.dart';
 import '../models/account.dart';
 import '../models/diet.dart';
 import '../models/json.dart';
+import '../models/notification.dart';
 import '../models/org.dart';
 import '../models/tracking.dart';
 import '../models/training.dart';
@@ -216,4 +217,29 @@ class TrackingRepository {
       api.openSse('/api/threads/$clientId/stream', lastEventId: lastEventId, cancel: cancel);
 
   Future<void> markRead(String clientId) => api.post('/api/threads/$clientId/read');
+}
+
+/// Avisos: bandeja, preferencias y el token del teléfono para el push.
+class NotificationsRepository {
+  NotificationsRepository(this.api);
+  final ApiClient api;
+
+  Future<NotificationPage> page({String? cursor, int limit = 30, bool unread = false}) async => NotificationPage.fromJson(
+        asJson(await api.get('/api/notifications', query: {'limit': limit, 'cursor': ?cursor, if (unread) 'unread': 'true'})),
+      );
+
+  /// Sin [ids]: todos. Devuelve cuántos quedan sin leer.
+  Future<int> markRead([List<String>? ids]) async =>
+      toInt(asJson(await api.post('/api/notifications/read', body: {'ids': ?ids}))['unreadCount']) ?? 0;
+
+  Future<NotificationPrefs> prefs() async => NotificationPrefs.fromJson(asJson(await api.get('/api/me/notification-prefs')));
+
+  Future<NotificationPrefs> savePrefs(NotificationPrefs p) async =>
+      NotificationPrefs.fromJson(asJson(await api.put('/api/me/notification-prefs', body: p.toJson())));
+
+  Future<void> registerDevice(String token) => api.post('/api/devices', body: {'token': token, 'platform': 'android'});
+
+  Future<void> removeDevice(String token) => api.delete('/api/devices/${Uri.encodeComponent(token)}');
+
+  Future<Stream<SseEvent>> stream({CancelToken? cancel}) => api.openSse('/api/notifications/stream', cancel: cancel);
 }

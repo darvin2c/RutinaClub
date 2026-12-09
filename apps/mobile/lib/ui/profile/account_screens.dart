@@ -382,11 +382,13 @@ class _SessionCard extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Flexible(
                       child: Text(
                         d.name,
-                        maxLines: 1,
+                        // Dos líneas antes de cortar: "Emulador de Android" o "Samsung Galaxy S24 Ultra".
+                        maxLines: 2,
                         overflow: TextOverflow.ellipsis,
                         style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800),
                       ),
@@ -394,6 +396,7 @@ class _SessionCard extends StatelessWidget {
                     if (current) ...[
                       const SizedBox(width: 8),
                       Container(
+                        margin: const EdgeInsets.only(top: 2),
                         padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
                         decoration: BoxDecoration(color: b.soft, borderRadius: BorderRadius.circular(20)),
                         child: Text(
@@ -597,7 +600,7 @@ class _DeleteAccountScreenState extends ConsumerState<DeleteAccountScreen> {
             icon: Icons.lock_outline_rounded,
             password: true,
             error: _passwordError,
-            helper: me == null ? null : 'La de ${me.email}.',
+            helper: me == null ? null : 'Escribe la contraseña de ${me.email}.',
             autofillHints: const [AutofillHints.password],
             textInputAction: TextInputAction.done,
             onSubmitted: (_) => _submit(),

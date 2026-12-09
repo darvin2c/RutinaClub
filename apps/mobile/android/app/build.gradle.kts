@@ -4,6 +4,12 @@ plugins {
     id("dev.flutter.flutter-gradle-plugin")
 }
 
+// Avisos push con Firebase solo si está la configuración del proyecto. Sin el archivo la app
+// compila y funciona igual: la bandeja y los avisos dentro de la app siguen, sin push del sistema.
+if (file("google-services.json").exists()) {
+    apply(plugin = "com.google.gms.google-services")
+}
+
 android {
     namespace = "com.easygym.app"
     compileSdk = flutter.compileSdkVersion
