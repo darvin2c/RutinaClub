@@ -19,7 +19,8 @@ void main() {
     test('la app, navegadores y lo desconocido', () {
       SessionDevice d(String ua) => SessionDevice.parse(ua);
       expect([d('easyGym/1.2.0 (Android 14; Pixel 7)').name, d('easyGym/1.2.0 (Android 14; Pixel 7)').detail], ['Pixel 7', 'App en Android 14']);
-      expect(d('Dart/3.5 (dart:io)').name, 'App easyGym');
+      expect([d('RutinaClub/1.3.0 (Android 15; Pixel 8)').name, d('RutinaClub/1.3.0 (Android 15; Pixel 8)').detail], ['Pixel 8', 'App en Android 15']);
+      expect(d('Dart/3.5 (dart:io)').name, 'App Rutina Club');
       final chrome = d('Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36');
       expect([chrome.name, chrome.detail, chrome.kind], ['Chrome', 'Panel web en Windows', DeviceKind.computer]);
       expect(d('Mozilla/5.0 (Windows NT 10.0) AppleWebKit/537.36 Chrome/131.0 Safari/537.36 Edg/131.0').name, 'Edge');

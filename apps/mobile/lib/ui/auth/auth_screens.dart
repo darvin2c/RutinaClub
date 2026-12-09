@@ -54,7 +54,7 @@ String authMessage(Object error) {
 
 // ── Estructura común ──────────────────────────────────────────────────────
 
-/// La marca de easyGym: el mismo bloque que respira en la carga, que vuela hasta aquí.
+/// La marca de Rutina Club: el mismo bloque que respira en la carga, que vuela hasta aquí.
 class _Mark extends StatelessWidget {
   const _Mark();
   static const double size = 72;
@@ -63,7 +63,7 @@ class _Mark extends StatelessWidget {
   Widget build(BuildContext context) {
     final b = context.brand;
     return Hero(
-      tag: 'easygym-mark',
+      tag: 'app-mark',
       child: Container(
         width: size,
         height: size,
@@ -574,7 +574,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
     return FormScaffold(
       title: inv != null ? 'Entra para unirte' : 'Entrar',
       subtitle: inv != null
-          ? 'Con tu cuenta de easyGym, y ${inv.orgName} queda en tu app.'
+          ? 'Con tu cuenta de Rutina Club, y ${inv.orgName} queda en tu app.'
           : 'Tu rutina, tu dieta y tu avance en un solo lugar.',
       back: inv != null,
       mark: inv == null,

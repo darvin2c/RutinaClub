@@ -38,7 +38,7 @@ class _BootScreenState extends State<BootScreen> with SingleTickerProviderStateM
       body: BrandBackdrop(
         child: Center(
           child: Semantics(
-            label: 'Cargando easyGym',
+            label: 'Cargando Rutina Club',
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
@@ -53,7 +53,7 @@ class _BootScreenState extends State<BootScreen> with SingleTickerProviderStateM
                     return Transform.scale(
                       scale: 1 + 0.06 * t,
                       child: Hero(
-                        tag: 'easygym-mark',
+                        tag: 'app-mark',
                         child: Container(
                         width: 104,
                         height: 104,
@@ -73,7 +73,7 @@ class _BootScreenState extends State<BootScreen> with SingleTickerProviderStateM
                 const Entrance(
                   index: 0,
                   delay: Duration(milliseconds: 150),
-                  child: Text('easyGym', style: TextStyle(fontSize: 24, height: 1.25, fontWeight: FontWeight.w800, letterSpacing: -0.6)),
+                  child: Text('Rutina Club', style: TextStyle(fontSize: 24, height: 1.25, fontWeight: FontWeight.w800, letterSpacing: -0.6)),
                 ),
               ],
             ),

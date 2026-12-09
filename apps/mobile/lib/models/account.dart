@@ -38,11 +38,13 @@ class SessionDevice {
   final DeviceKind kind;
 
   static SessionDevice parse(String ua) {
-    final app = RegExp(r'^easyGym/\S+ \((Android|iOS) ([^;]+); ([^)]+)\)').firstMatch(ua);
+    // La app se presenta como RutinaClub/…; las sesiones abiertas antes del cambio de nombre, como
+    // easyGym/….
+    final app = RegExp(r'^(?:RutinaClub|easyGym)/\S+ \((Android|iOS) ([^;]+); ([^)]+)\)').firstMatch(ua);
     if (app != null) return SessionDevice(app[3]!.trim(), 'App en ${app[1]} ${app[2]!.trim()}', DeviceKind.phone);
     // Versiones viejas de la app (el User-Agent de Dart).
-    if (ua.startsWith('Dart/') || ua.startsWith('easyGym/')) {
-      return const SessionDevice('App easyGym', 'Teléfono', DeviceKind.phone);
+    if (ua.startsWith('Dart/') || ua.startsWith('RutinaClub/') || ua.startsWith('easyGym/')) {
+      return const SessionDevice('App Rutina Club', 'Teléfono', DeviceKind.phone);
     }
     if (ua.isEmpty) return const SessionDevice('Dispositivo desconocido', 'Sin datos del navegador', DeviceKind.unknown);
     final browser = ua.contains('Edg/')

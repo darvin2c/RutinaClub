@@ -1,4 +1,4 @@
-# easyGym — app del cliente (Flutter, Android)
+# Rutina Club — app del cliente (Flutter, Android)
 
 App para el rol `client` contra la API de `docs/API.md`. Diseño: `docs/DESIGN.md` y los prototipos de `docs/prototipo/`.
 
