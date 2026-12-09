@@ -20,6 +20,8 @@ import 'package:easygym/ui/food/nutrition.dart';
 import 'package:easygym/models/diet.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'package:easygym/ui/workout/exercise_sheet.dart' show isMistake;
+
 import 'support/fake_api.dart';
 import 'support/harness.dart';
 
@@ -691,18 +693,47 @@ void main() {
       expect(find.text('Continuar'), findsOneWidget);
     });
 
-    testWidgets('ficha del ejercicio con instrucciones y demostración próximamente', (tester) async {
+    testWidgets('ficha del ejercicio: músculos, plan, nota del entrenador, pasos, consejos y errores; sin 3D', (tester) async {
       final api = demoApi();
+      final first = day.exercises.first;
       api.on('POST', '/api/workouts', (_) => workout('w2'));
+      api.on('GET', '/api/exercises/${first.exercise.id}/history', (_) => {
+            'record': {'weightKg': 18, 'reps': 9, 'date': '2026-12-02'},
+            'sessions': [],
+          });
       await pumpApp(tester, api);
       await tester.tap(find.byKey(const Key('start-workout')));
       await settle(tester);
       await tester.tap(find.byKey(const Key('exercise-info')));
-      await settle(tester);
+      await settle(tester, 30);
       expect(find.byKey(const Key('exercise-detail')), findsOneWidget);
-      expect(find.text('Demostración próximamente'), findsOneWidget);
+      expect(find.text('Pecho · principal'), findsOneWidget);
+      expect(find.text('Hombros'), findsOneWidget);
+      expect(find.descendant(of: find.byKey(const Key('exercise-plan')), matching: find.text('16 kg')), findsOneWidget);
+      expect(find.descendant(of: find.byKey(const Key('exercise-plan')), matching: find.text('90 s')), findsOneWidget);
+      expect(find.textContaining('18 kg × 9'), findsOneWidget, reason: 'su mejor marca');
+      expect(find.text('Nota de Karla'), findsOneWidget);
+      expect(find.text('Calienta con 2 series ligeras antes.'), findsOneWidget);
       expect(find.text('Cómo se hace'), findsWidgets);
-      expect(find.text(day.exercises.first.exercise.instructions.first), findsOneWidget);
+      expect(find.text(first.exercise.instructions.first), findsOneWidget);
+      // demo3d viene null: no hay hueco ni texto de "demostración".
+      expect(find.textContaining('emostración'), findsNothing);
+
+      await scrollTo(tester, find.byKey(const Key('exercise-mistakes')), const Key('exercise-detail'));
+      expect(find.descendant(of: find.byKey(const Key('exercise-tips')), matching: find.text('Controla la bajada.')), findsOneWidget);
+      expect(
+        find.descendant(of: find.byKey(const Key('exercise-mistakes')), matching: find.text('No arquees en exceso la espalda baja.')),
+        findsOneWidget,
+      );
+    });
+
+    test('consejo o error: se separan por cómo están escritos', () {
+      expect(isMistake('No arquees en exceso la espalda baja.'), isTrue);
+      expect(isMistake('Las rodillas siguen las puntas; no dejes que se metan.'), isTrue);
+      expect(isMistake('Evita rebotar abajo.'), isTrue);
+      expect(isMistake('Controla la bajada.'), isFalse);
+      expect(isMistake('Usa los soportes de seguridad del rack.'), isFalse);
+      expect(isMistake('Respira normal durante la plancha.'), isFalse);
     });
   });
 

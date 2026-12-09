@@ -134,7 +134,7 @@ class _DayCard extends ConsumerWidget {
           const SizedBox(height: 8),
           for (final re in day.exercises)
             InkWell(
-              onTap: () => showExerciseSheet(context, re.exercise),
+              onTap: () => showExerciseSheet(context, re),
               child: Padding(
                 padding: const EdgeInsets.symmetric(vertical: 5),
                 child: Row(

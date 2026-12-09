@@ -271,7 +271,26 @@ Video `10-avisos.mp4` (56 s, API real, Lucía: Gym Titan claro y Coach Karla osc
 
 `flutter test`: 309 verdes (13 nuevas de avisos en `test/notifications_test.dart`).
 
+## Bloque 7 — Ficha del ejercicio (sin 3D)
+
+Video `11-ficha-ejercicio.mp4` (39 s, API real) y cuadros en `capturas/ficha/`. Se abre desde Entreno en Gym Titan (claro). Luego, con el selector, se pasa a Coach Karla (oscuro), se empieza el Día A y se abre "Cómo se hace" desde la sesión.
+
+El dueño canceló las demostraciones 3D: la ficha no tiene reproductor ni hueco. Si `demo3d` llega (o llega null), simplemente no hay sección de video. El botón de la sesión ya no usa el ícono de "play".
+
+- **Cabecera** con la malla viva de la marca:
+  - "Músculos que trabajas": el principal en blanco con su rayo ("Cuádriceps · principal") y los secundarios en vidrio.
+  - El nombre grande, el equipo y el nivel con tres barritas.
+- **Tu plan**: series, reps, descanso y peso de la rutina. El descanso se escribe igual en la sesión: "90 s", "2 min", "2:30 min".
+- **Tu mejor marca** (`/api/exercises/:id/history`): "40 kg × 8 · ayer". Sin marca o sin red no se muestra nada.
+- **Nota del entrenador** (la `notes` del ejercicio en la rutina), firmada con su nombre: "Nota de Karla".
+- **Cómo se hace**: pasos numerados con el degradado de la marca y una línea que los une.
+- **Consejos** y **Errores comunes**:
+  - La API los trae juntos en `tips`; los que piden no hacer algo ("No arquees…", "…no dejes que…", "Evita…") van a Errores comunes con su ícono en rojo.
+  - Hay pruebas de cómo se separan.
+- La hoja se abre sobre la barra flotante de las pestañas, se arrastra hasta pantalla completa y entra en cascada.
+
+`flutter test`: 311 verdes.
+
 ## Pendiente (siguientes pantallas, tras el visto bueno)
 
-- Ficha del ejercicio con músculos, pasos, consejos y la nota del entrenador (sin video 3D: el dueño canceló las demostraciones).
 - Perfil de rendimiento documentado (`rendimiento.md`) y video de recorrido completo en claro/oscuro con dos marcas, al final.

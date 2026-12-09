@@ -89,3 +89,10 @@ String agoText(DateTime t, {DateTime? now}) {
   if (days < 7) return 'hace $days días';
   return 'el ${DateFormat("d 'de' MMM", locale).format(t).replaceAll('.', '')}';
 }
+
+/// Descanso entre series: "90 s", "2 min", "2:30 min".
+String restLabel(int seconds) {
+  if (seconds < 120) return '$seconds s';
+  final m = seconds ~/ 60, s = seconds % 60;
+  return s == 0 ? '$m min' : '$m:${s.toString().padLeft(2, '0')} min';
+}

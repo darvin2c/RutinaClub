@@ -121,4 +121,10 @@ void main() {
     expect(invitationIdFrom('hola mundo'), isNull);
     expect(invitationIdFrom(''), isNull);
   });
+
+  test('descanso: segundos, minutos justos o con segundos', () {
+    expect(restLabel(90), '90 s');
+    expect(restLabel(120), '2 min');
+    expect(restLabel(150), '2:30 min');
+  });
 }

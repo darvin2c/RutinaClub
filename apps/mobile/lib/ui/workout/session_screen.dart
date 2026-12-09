@@ -609,17 +609,17 @@ class _ExerciseBlock extends StatelessWidget {
           crossAxisAlignment: WrapCrossAlignment.center,
           children: [
             _Chip(icon: Icons.repeat_rounded, text: '${re.sets} × ${re.repsLabel} reps'),
-            _Chip(icon: Icons.hourglass_bottom_rounded, text: 'descanso ${re.restSeconds} s'),
+            _Chip(icon: Icons.hourglass_bottom_rounded, text: 'descanso ${restLabel(re.restSeconds)}'),
             Pressable(
               key: const Key('exercise-info'),
-              onTap: () => showExerciseSheet(context, re.exercise),
+              onTap: () => showExerciseSheet(context, re),
               child: Container(
                 padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
                 decoration: BoxDecoration(color: b.soft, borderRadius: BorderRadius.circular(12)),
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    Icon(Icons.play_circle_outline_rounded, size: 15, color: b.softForeground),
+                    Icon(Icons.menu_book_rounded, size: 15, color: b.softForeground),
                     const SizedBox(width: 4),
                     Text(
                       'Cómo se hace',
