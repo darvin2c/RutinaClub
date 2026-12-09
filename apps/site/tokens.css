@@ -101,8 +101,8 @@
   --color-accent-deep: #6b95f1;
   --color-accent-soft: #182d5b;
   --color-focus: #6b95f1;
-  --color-band: oklch(23% 0.018 258);
-  --color-band-2: oklch(28% 0.02 258);
+  --color-band: oklch(28% 0.03 258);
+  --color-band-2: oklch(33% 0.032 258);
   --color-band-ink: oklch(95% 0.008 250);
 }
 @media (prefers-color-scheme: dark) {
@@ -119,8 +119,8 @@
     --color-accent-deep: #6b95f1;
     --color-accent-soft: #182d5b;
     --color-focus: #6b95f1;
-    --color-band: oklch(23% 0.018 258);
-    --color-band-2: oklch(28% 0.02 258);
+    --color-band: oklch(28% 0.03 258);
+    --color-band-2: oklch(33% 0.032 258);
     --color-band-ink: oklch(95% 0.008 250);
   }
 }

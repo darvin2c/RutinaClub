@@ -2,6 +2,7 @@
  * hero: Stage (draw Counter swapped: the action is a link to the panel, so the screen at work leads) · nav: slab · footer: colophon block · imagery: screenshots 18 (panel recortado y app, de apps/web/docs/revision y apps/mobile/docs/ux/capturas) · signature: la foto del plato que pasa a lomo saltado con sus macros de tabla
  * axes: light/display-condensed/brand-blue · posture: restrained · modes: light+dark · contrast: pass · fold: pass · v2.0.0 */
 /* Hallmark · pre-emit critique: P4 H4 E4 S5 R4 V4 · weakest: P, a product page that argues little; leaned on the one claim a rival cannot copy: calories from the INS/CENAN tables, never from the AI */
+/* Hallmark · hero-review: fix · 5 findings · 4 resolved 1 partial (the headline stays: the gym's own brand in its clients' app is the offer) · finish-review: subagent · 8 findings · 8 resolved */
 /* Hallmark · dismissed render · the font fallback is the file:// pass only; the http://localhost pass loads both woff2 files and is the one reviewed */
 /* Hallmark · waive 74 · preflight found #2563eb as DEFAULT_BRAND_COLOR in apps/web/src/lib/brand.ts:3 · Rutina Club ships this blue as the gym app's default brand colour, so the site keeps it */
 @import url("./tokens.css");
@@ -164,8 +165,7 @@ a:active {
   font-size: var(--text-sm);
 }
 .nav__links a,
-.nav__enter,
-.mode-toggle {
+.nav__enter {
   color: var(--color-band-ink);
   text-decoration: none;
   white-space: nowrap;
@@ -175,9 +175,12 @@ a:active {
   text-decoration: underline;
   text-decoration-color: var(--color-band-ink);
 }
+.nav__links a:active,
+.nav__enter:active {
+  color: var(--color-band-ink);
+}
 .nav__links a:focus-visible,
-.nav__enter:focus-visible,
-.mode-toggle:focus-visible {
+.nav__enter:focus-visible {
   outline-color: var(--color-band-ink);
 }
 .nav__end {
@@ -189,33 +192,39 @@ a:active {
 }
 .mode-toggle {
   min-height: 44px;
-  padding: 0 var(--space-sm);
-  border: 1px solid color-mix(in oklab, var(--color-band-ink) 55%, transparent);
+  margin-top: var(--space-md);
+  padding: 0 var(--space-md);
+  border: 1px solid var(--color-rule);
   border-radius: var(--radius-card);
   background: transparent;
+  color: var(--color-ink);
   font-size: var(--text-sm);
   cursor: pointer;
   transition: background-color var(--dur-short) var(--ease-out);
 }
 .mode-toggle:hover {
-  background: var(--color-band-2);
+  background: var(--color-paper-2);
 }
 .mode-toggle:active {
   transform: translateY(1px);
+}
+.mode-toggle:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
 }
 html:not(.js) .mode-toggle {
   display: none;
 }
 /* ---------- Hero ---------- */
 .hero {
-  padding-block: var(--space-2xl) var(--space-3xl);
+  padding-block: var(--space-xl);
 }
 .hero__grid {
   display: grid;
   grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
   gap: var(--space-2xl);
   align-items: center;
-  min-height: calc(100dvh - 72px - var(--space-2xl) - var(--space-3xl));
+  min-height: calc(100dvh - 72px - 2 * var(--space-xl));
 }
 .hero h1 {
   max-width: 11ch;
@@ -238,20 +247,26 @@ html:not(.js) .mode-toggle {
 .hero__visual {
   position: relative;
   margin: 0;
-  aspect-ratio: 760 / 560;
+  aspect-ratio: 760 / 620;
+  background: var(--color-paper-2);
+  color: var(--color-ink);
+  border-top: var(--rule-bar) solid var(--color-rule-2);
+  border-radius: 0 0 var(--radius-card) var(--radius-card);
 }
 .hero__panel {
   position: absolute;
-  top: 0;
-  left: 0;
-  width: 84%;
-  aspect-ratio: 1224 / 790;
+  top: 50%;
+  left: var(--space-lg);
+  width: 74%;
+  aspect-ratio: 868 / 560;
+  transform: translateY(-50%);
 }
 .hero__phone {
   position: absolute;
-  right: 0;
-  bottom: 0;
-  width: 31%;
+  top: var(--space-xl);
+  right: var(--space-xl);
+  height: calc(100% - 2 * var(--space-xl));
+  aspect-ratio: 720 / 1560;
   z-index: 3;
 }
 
@@ -319,6 +334,7 @@ html:not(.js) .mode-toggle {
 }
 .tabs {
   display: flex;
+  flex-wrap: wrap;
   gap: var(--space-2xs);
   margin-bottom: var(--space-lg);
   overflow-x: auto;
@@ -363,6 +379,12 @@ html:not(.js) .tabs {
 }
 .js .shot + .shot {
   margin-top: 0;
+}
+.shot {
+  padding: var(--space-lg);
+  background: var(--color-paper-2);
+  color: var(--color-ink);
+  border-top: var(--rule-bar) solid var(--color-rule-2);
 }
 .shot__frame {
   aspect-ratio: 1224 / 790;
@@ -434,7 +456,7 @@ html:not(.js) .tabs {
   display: flex;
   flex-direction: column;
   justify-content: center;
-  min-height: 64dvh;
+  min-height: 58dvh;
   padding-block: var(--space-xl);
   border-top: var(--rule-hair) solid var(--color-rule);
 }
@@ -451,6 +473,13 @@ html:not(.js) .tabs {
   font: var(--display-weight) var(--text-section) / 1 var(--font-display);
   color: var(--color-accent-deep);
   margin-bottom: var(--space-md);
+}
+.pinned__steps .plate-figure {
+  margin-top: var(--space-md);
+  font: var(--display-weight) var(--text-display-s) / 1.02 var(--font-display);
+  font-variant-numeric: tabular-nums;
+  text-transform: uppercase;
+  color: var(--color-ink);
 }
 .pinned__steps p {
   margin-top: var(--space-sm);
@@ -685,7 +714,33 @@ html:not(.js) .pinned__stage [data-step]:not(:first-child) {
     gap: var(--space-sm);
   }
   .nav__cta {
+    min-height: 44px;
+    padding: 0 var(--space-sm);
+    font-size: var(--text-md);
+    flex: 0 0 auto;
+  }
+  .hero__visual {
+    aspect-ratio: 375 / 440;
+  }
+  .hero__panel,
+  .brand__phone {
     display: none;
+  }
+  .hero__phone {
+    top: var(--space-md);
+    right: 50%;
+    height: calc(100% - 2 * var(--space-md));
+    transform: translateX(50%);
+  }
+  .brand__proof {
+    aspect-ratio: auto;
+  }
+  .brand__panel {
+    position: relative;
+    width: 100%;
+  }
+  .shot {
+    padding: var(--space-xs);
   }
   .wordmark {
     font-size: var(--text-xl);
