@@ -413,23 +413,27 @@ class _MessagesTabState extends ConsumerState<MessagesTab> with WidgetsBindingOb
           ),
           // Volver al final: franja propia sobre el compositor (la lista se acorta, no tapa
           // burbujas). Un solo control: flecha sola que se vuelve píldora "N nuevos" al llegar algo.
-          AnimatedSize(
+          // La franja entra y sale entera (alto + fundido) con el control tal como estaba: al
+          // tocarlo no se vacía antes de irse; el contador vuelve a cero al llegar al final.
+          AnimatedSwitcher(
             duration: const Duration(milliseconds: 320),
-            curve: Curves.easeOutCubic,
-            alignment: Alignment.bottomCenter,
+            switchInCurve: Curves.easeOutCubic,
+            switchOutCurve: Curves.easeInCubic,
+            transitionBuilder: (child, a) => SizeTransition(
+              sizeFactor: a,
+              alignment: Alignment.bottomCenter,
+              child: FadeTransition(
+                opacity: a,
+                child: ScaleTransition(scale: Tween(begin: 0.85, end: 1.0).animate(a), child: child),
+              ),
+            ),
             child: _atBottom || _messages.isEmpty
-                ? const SizedBox(width: double.infinity)
+                ? const SizedBox(key: ValueKey('no-jump'), width: double.infinity)
                 : Padding(
+                    key: const ValueKey('jump-band'),
                     padding: const EdgeInsets.only(top: 4, bottom: 8),
                     child: Center(
-                      child: _JumpPill(
-                        key: const Key('jump-bottom'),
-                        unseen: _unseen,
-                        onTap: () {
-                          _toBottom();
-                          setState(() => _unseen = 0);
-                        },
-                      ),
+                      child: _JumpPill(key: const Key('jump-bottom'), unseen: _unseen, onTap: _toBottom),
                     ),
                   ),
           ),
@@ -950,6 +954,22 @@ class _PhotoGrid extends StatelessWidget {
   }
 }
 
+/// El texto de la píldora aparece a la par que se estira (no después ni de golpe).
+class _FadeInText extends StatelessWidget {
+  const _FadeInText(this.text, {required this.style});
+  final String text;
+  final TextStyle style;
+
+  @override
+  Widget build(BuildContext context) => TweenAnimationBuilder<double>(
+    tween: Tween(begin: 0, end: 1),
+    duration: const Duration(milliseconds: 260),
+    curve: Curves.easeOut,
+    builder: (_, t, child) => Opacity(opacity: t, child: child),
+    child: Text(text, style: style, maxLines: 1, softWrap: false),
+  );
+}
+
 class _JumpPill extends StatelessWidget {
   const _JumpPill({super.key, required this.unseen, required this.onTap});
   final int unseen;
@@ -1006,7 +1026,7 @@ class _JumpPill extends StatelessWidget {
                       child: news
                           ? Padding(
                               padding: const EdgeInsets.only(right: 6),
-                              child: Text(
+                              child: _FadeInText(
                                 unseen == 1 ? '1 nuevo' : '$unseen nuevos',
                                 style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w800, color: ink),
                               ),

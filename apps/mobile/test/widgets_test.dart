@@ -600,6 +600,13 @@ void main() {
       expect(pill.bottom, lessThanOrEqualTo(composer.top));
 
       await tester.tap(find.byKey(const Key('jump-bottom')));
+      // Mientras baja y la franja se va, la píldora conserva su texto (no queda vacía).
+      for (var i = 0; i < 6; i++) {
+        await tester.pump(const Duration(milliseconds: 60));
+        if (find.byKey(const Key('jump-bottom')).evaluate().isNotEmpty) {
+          expect(find.text('1 nuevo'), findsOneWidget, reason: 'cuadro ${i + 1} tras tocar');
+        }
+      }
       await settle(tester, 30);
       expect(find.byKey(const Key('jump-bottom')), findsNothing);
       expect(find.text('Te dejé la rutina nueva'), findsOneWidget);
