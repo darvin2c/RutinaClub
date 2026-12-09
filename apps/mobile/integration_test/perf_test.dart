@@ -120,7 +120,7 @@ void main() {
       await idle(tester, 800);
     }, reportKey: 'ficha_ejercicio');
 
-    // Sesión: Hero de la tarjeta, completar una serie con el gesto y el descanso que respira.
+    // Sesión: Hero de la tarjeta, completar una serie deslizándola y el descanso que respira.
     await tester.tap(find.text('Hoy').last);
     await idle(tester, 1500);
     debugPrint('perf: sesion_serie_descanso');
@@ -128,12 +128,18 @@ void main() {
       await tester.tap(find.byKey(const Key('start-workout')));
       await waitFor(tester, find.byKey(const Key('session-list')));
       await idle(tester, 1200);
-      final done = find.byWidgetPredicate((w) => w.key is ValueKey<String> && (w.key! as ValueKey<String>).value.startsWith('done-'));
+      // La primera serie pendiente: la sesión puede venir retomada con alguna ya hecha.
+      final done = find.byWidgetPredicate(
+        (w) =>
+            w.key is ValueKey<String> &&
+            (w.key! as ValueKey<String>).value.startsWith('done-') &&
+            '${(w as dynamic).label}'.startsWith('Marcar'),
+      );
       await waitFor(tester, done);
       await idle(tester, 800);
-      final g = await tester.startGesture(tester.getCenter(done.hitTestable().first));
-      await idle(tester, 1100);
-      await g.up();
+      // Desliza la serie a la derecha (el otro gesto para completarla): se mide también el resorte.
+      final check = tester.getCenter(done.hitTestable().first);
+      await tester.timedDragFrom(Offset(60, check.dy), const Offset(260, 0), const Duration(milliseconds: 380));
       await waitFor(tester, find.byKey(const Key('rest-bar')));
       await idle(tester, 3000);
       await tester.tap(find.byKey(const Key('skip-rest')));

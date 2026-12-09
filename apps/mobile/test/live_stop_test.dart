@@ -3,7 +3,6 @@ import 'dart:io';
 
 import 'package:dio/dio.dart';
 import 'package:easygym/core/api/api_client.dart';
-import 'package:easygym/core/api/sse.dart';
 import 'package:easygym/data/repositories.dart';
 import 'package:easygym/state/notifications.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -35,18 +34,6 @@ void main() {
     }, (e, _) => errors.add(e));
     await server.close(force: true);
     expect(errors, isEmpty);
-  });
-
-  test('cerrar un flujo que no reacciona a la cancelación: se suelta igual', () async {
-    var cancelled = false;
-    final source = StreamController<SseEvent>(onCancel: () => cancelled = true);
-    final live = NotificationsLive((_) async => source.stream);
-    live.start();
-    await Future<void>.delayed(Duration.zero);
-    live.stop();
-    expect(cancelled, isFalse);
-    await Future<void>.delayed(const Duration(milliseconds: 1100));
-    expect(cancelled, isTrue);
   });
 
   test('la cancelación que llega antes de conectar no reintenta', () async {

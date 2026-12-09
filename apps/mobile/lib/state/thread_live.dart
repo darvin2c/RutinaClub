@@ -55,18 +55,21 @@ class ThreadLive {
   void stop() {
     _stopped = true;
     _retry?.cancel();
-    // Se cancela el pedido y la suscripción sigue escuchando: el error de la cancelación llega a
-    // su onError (que ya no reintenta). Cortar primero la suscripción dejaba ese error suelto.
-    // Si el flujo no reacciona a la cancelación, la suscripción se cierra igual un momento después.
+    // Se cancela el pedido con la suscripción todavía escuchando, ya sin efectos: Dio cierra el
+    // flujo con el error de la cancelación, la suscripción lo recibe y se cierra sola
+    // (cancelOnError). Soltarla antes dejaba ese error suelto.
     final cancel = _cancel, sub = _sub;
     _sub = null;
-    if (cancel != null && !cancel.isCancelled) {
+    if (cancel != null && !cancel.isCancelled && sub != null) {
+      sub
+        ..onData((_) {})
+        ..onError((_) {})
+        ..onDone(() {});
       cancel.cancel();
-      if (sub != null) Timer(const Duration(seconds: 1), sub.cancel);
     } else {
       sub?.cancel();
+      cancel?.cancel();
     }
-    _setConnected(false);
   }
 
   void dispose() {

@@ -38,7 +38,12 @@ Tiempos por cuadro en milisegundos. El presupuesto a 60 fps es 16,7 ms.
 | Pestañas (indicador con resorte y entradas) | 166 | 1,8 | 3,4 | 11,3 | 37,7 | 34,7 | 65,4 | 87,9 |
 | Avisos (entrada, cascada y vuelta) | 71 | 1,2 | 1,3 | 12,5 | 30,1 | 27,9 | 43,8 | 63,7 |
 | Ficha del ejercicio (hoja, malla viva, scroll) | 139 | 0,6 | 1,0 | 4,8 | 28,4 | 28,6 | 42,6 | 66,8 |
-| Sesión: Hero, serie con el gesto, descanso | 203 | 1,4 | 2,2 | 14,5 | 31,9 | 32,2 | 47,2 | 68,7 |
+| Sesión: Hero, completar una serie deslizándola, descanso | 203 | 1,4 | 2,2 | 14,5 | 31,9 | 32,2 | 47,2 | 68,7 |
+
+La tabla es una corrida. Entre corridas los promedios de rasterizar se mueven hasta ±5 ms y los p99, más; el orden entre escenas se mantiene.
+
+- En la corrida siguiente la línea base dio 25,2 ms.
+- El cambio de organización dio 42,0 ms, y las pestañas 41,2 ms.
 
 ### Qué dicen los números
 
