@@ -3,6 +3,7 @@ import { CheckCheckIcon, ImagePlusIcon, SendIcon, XIcon } from "lucide-react"
 import { type FormEvent, useEffect, useLayoutEffect, useRef, useState } from "react"
 import { FormError } from "@/components/form"
 import { ErrorState, LoadingRows } from "@/components/page"
+import { PersonAvatar } from "@/components/person-avatar"
 import { Button } from "@/components/ui/button"
 import { Textarea } from "@/components/ui/textarea"
 import { errorMessage, fileUrl } from "@/lib/api"
@@ -153,7 +154,7 @@ export function MessageThread({
     // Se ve al instante; si falla, vuelve a la caja para reintentar.
     appendMessage(qc, clientId, {
       id: tempId,
-      author: { id: me.user.id, name: me.user.name, role },
+      author: { id: me.user.id, name: me.user.name, role, image: me.user.image },
       body: text,
       photoUrls: sending.map(objectUrl).filter((u): u is string => !!u),
       readBy: [],
@@ -219,9 +220,12 @@ export function MessageThread({
                 const pending = m.id.startsWith("tmp-")
                 const pics = m.photoUrls ?? []
                 const who = mine ? "Tú" : team ? `${shortName(m.author.name)} · ${ROLE_LABEL[m.author.role]}` : null
+                // Sangría de lo que va arriba y abajo del globo, para alinearlo con él y no con la cara.
+                const inset = team ? "pr-9" : "pl-9"
                 return (
                   <li
                     key={m.id}
+                    data-testid="chat-message"
                     className={cn(
                       "flex max-w-[85%] flex-col gap-1 sm:max-w-[70%]",
                       team ? "items-end self-end" : "items-start self-start",
@@ -230,51 +234,61 @@ export function MessageThread({
                     )}
                   >
                     {first && who ? (
-                      <span className="px-1 font-medium text-muted-foreground text-xs">{who}</span>
+                      <span className={cn("px-1 font-medium text-muted-foreground text-xs", inset)}>{who}</span>
                     ) : null}
-                    {pics.length ? (
-                      <div className={cn("grid gap-1", pics.length > 1 ? "grid-cols-2" : "grid-cols-1")}>
-                        {pics.map((src, i) => {
-                          const url = fileUrl(src) ?? src
-                          return (
-                            <a
-                              key={src}
-                              href={url}
-                              target="_blank"
-                              rel="noreferrer"
-                              className="block overflow-hidden rounded-xl border bg-muted"
-                            >
-                              <img
-                                src={url}
-                                alt={`Foto ${i + 1} de ${mine ? "tu mensaje" : m.author.name}`}
-                                loading="lazy"
-                                onLoad={stickToBottom}
-                                className="aspect-square w-40 max-w-full object-cover sm:w-48"
-                              />
-                            </a>
-                          )
-                        })}
+                    <div className={cn("flex min-w-0 items-end gap-2", team && "flex-row-reverse")}>
+                      {/* La cara va junto al último globo de cada tanda; los demás dejan su espacio. */}
+                      {last ? (
+                        <PersonAvatar name={m.author.name} image={m.author.image} className="size-7 text-[10px]" />
+                      ) : (
+                        <span className="w-7 shrink-0" aria-hidden />
+                      )}
+                      <div className={cn("flex min-w-0 flex-col gap-1", team ? "items-end" : "items-start")}>
+                        {pics.length ? (
+                          <div className={cn("grid gap-1", pics.length > 1 ? "grid-cols-2" : "grid-cols-1")}>
+                            {pics.map((src, i) => {
+                              const url = fileUrl(src) ?? src
+                              return (
+                                <a
+                                  key={src}
+                                  href={url}
+                                  target="_blank"
+                                  rel="noreferrer"
+                                  className="block overflow-hidden rounded-xl border bg-muted"
+                                >
+                                  <img
+                                    src={url}
+                                    alt={`Foto ${i + 1} de ${mine ? "tu mensaje" : m.author.name}`}
+                                    loading="lazy"
+                                    onLoad={stickToBottom}
+                                    className="aspect-square w-40 max-w-full object-cover sm:w-48"
+                                  />
+                                </a>
+                              )
+                            })}
+                          </div>
+                        ) : null}
+                        {m.body ? (
+                          <p
+                            className={cn(
+                              "whitespace-pre-wrap break-words rounded-2xl px-3 py-2 text-sm",
+                              team
+                                ? cn("bg-primary-fill text-primary-fill-foreground", last && "rounded-br-md")
+                                : cn("bg-muted text-foreground", last && "rounded-bl-md"),
+                            )}
+                          >
+                            {m.body}
+                          </p>
+                        ) : null}
                       </div>
-                    ) : null}
-                    {m.body ? (
-                      <p
-                        className={cn(
-                          "whitespace-pre-wrap break-words rounded-2xl px-3 py-2 text-sm",
-                          team
-                            ? cn("bg-primary-fill text-primary-fill-foreground", last && "rounded-br-md")
-                            : cn("bg-muted text-foreground", last && "rounded-bl-md"),
-                        )}
-                      >
-                        {m.body}
-                      </p>
-                    ) : null}
+                    </div>
                     {last || pending ? (
-                      <span className="px-1 text-muted-foreground text-xs tabular-nums">
+                      <span className={cn("px-1 text-muted-foreground text-xs tabular-nums", inset)}>
                         {pending ? "Enviando…" : formatTime(m.createdAt)}
                       </span>
                     ) : null}
                     {m.id === lastTeam?.id && seen ? (
-                      <span className="-mt-0.5 flex items-center gap-1 px-1 text-muted-foreground text-xs">
+                      <span className={cn("-mt-0.5 flex items-center gap-1 px-1 text-muted-foreground text-xs", inset)}>
                         <CheckCheckIcon className="size-3.5 text-primary" aria-hidden />
                         Visto por {shortName(clientName)}
                       </span>

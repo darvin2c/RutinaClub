@@ -17,7 +17,14 @@ export async function renderWithOrg(ui: ReactElement, { role = "owner" as Role, 
   mock.ref.session.userId = userId
   setActiveOrgId(org.id)
   const me: Me = {
-    user: { id: user.id, name: user.name, email: user.email, phone: user.phone, image: null, emailVerified: true },
+    user: {
+      id: user.id,
+      name: user.name,
+      email: user.email,
+      phone: user.phone,
+      image: user.image,
+      emailVerified: true,
+    },
     memberships: [{ org, role, clientStatus: null }],
   }
   const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } })

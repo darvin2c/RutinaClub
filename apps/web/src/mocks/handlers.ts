@@ -43,10 +43,16 @@ export function createHandlers(db: Db, session: MockSession, base = "http://loca
     if (!org) return { error: err(404, "not_found", "No se encontró la organización.") }
     return { me, member, org }
   }
+  /** Persona con su foto, como la manda la API en mensajes, hilos y avisos. */
+  const faceOf = (uid: string) => {
+    const x = userById(uid)
+    return { id: uid, name: x?.name ?? "", image: x?.image ?? null }
+  }
   const messageOut = ({ orgId: _o, clientId: _c, readBy, photoUrls, ...m }: MessageRow) => ({
     ...m,
+    author: { ...m.author, image: userById(m.author.id)?.image ?? null },
     photoUrls: photoUrls ?? [],
-    readBy: readBy.filter((uid) => uid !== m.author.id).map((uid) => ({ id: uid, name: userById(uid)?.name ?? "" })),
+    readBy: readBy.filter((uid) => uid !== m.author.id).map(faceOf),
   })
   /** Paginación como la API: `limit` y `cursor` (aquí, el índice), con `X-Next-Cursor` si hay más. */
   function paged<T>(request: Request, rows: T[]) {
@@ -243,6 +249,24 @@ export function createHandlers(db: Db, session: MockSession, base = "http://loca
       const body = (await request.json()) as { name?: string; phone?: string | null }
       if (body.name !== undefined) x.name = body.name
       if (body.phone !== undefined) x.phone = body.phone
+      return HttpResponse.json(personOf(x))
+    }),
+    http.put(u("/api/me/photo"), async ({ request }) => {
+      const x = user()
+      if (!x) return err(401, "unauthenticated", "Tu sesión terminó. Vuelve a entrar.")
+      const file = (await request.formData()).get("file")
+      if (!(file instanceof Blob)) return err(400, "invalid", "Falta la imagen.")
+      if (file.size > 10 * 1024 * 1024) return err(400, "invalid", "La foto pesa más de 10 MB.")
+      x.image =
+        typeof URL.createObjectURL === "function"
+          ? URL.createObjectURL(file)
+          : `http://localhost:8787/api/avatars/${x.id}/${id("f")}.jpg`
+      return HttpResponse.json(personOf(x))
+    }),
+    http.delete(u("/api/me/photo"), () => {
+      const x = user()
+      if (!x) return err(401, "unauthenticated", "Tu sesión terminó. Vuelve a entrar.")
+      x.image = null
       return HttpResponse.json(personOf(x))
     }),
     http.get(u("/api/me"), () => {
@@ -527,23 +551,22 @@ export function createHandlers(db: Db, session: MockSession, base = "http://loca
         if (m.clientStatus !== "active") continue
         if (!row.lastWorkoutAt && row.routine)
           attention.push({
-            client: { id: m.userId, name: row.person.name },
+            client: faceOf(m.userId),
             kind: "no_workout",
             detail: "No entrena hace 9 días",
             staffName,
           })
         if (m.membershipEndsAt && new Date(m.membershipEndsAt).getTime() - Date.now() < 8 * 864e5)
           attention.push({
-            client: { id: m.userId, name: row.person.name },
+            client: faceOf(m.userId),
             kind: "membership_expiring",
             detail: "Su membresía vence pronto",
             staffName,
           })
       }
       for (const k of pending) {
-        const name = userById(k.clientId)?.name ?? ""
         attention.push({
-          client: { id: k.clientId, name },
+          client: faceOf(k.clientId),
           kind: "checkin_pending",
           detail: "Envió su check-in",
           staffName: null,
@@ -860,7 +883,7 @@ export function createHandlers(db: Db, session: MockSession, base = "http://loca
           const msgs = db.messages.filter((x) => x.orgId === c.org.id && x.clientId === m.userId)
           const last = msgs.at(-1)
           return {
-            client: { id: m.userId, name: userById(m.userId)?.name ?? "" },
+            client: faceOf(m.userId),
             lastMessage: last ? messageOut(last) : null,
             unread: msgs.filter((x) => !x.readBy.includes(c.me.id)).length,
           }
@@ -917,7 +940,10 @@ export function createHandlers(db: Db, session: MockSession, base = "http://loca
         .filter((n) => n.userId === x.id && (!orgId || n.org?.id === orgId))
         .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
       return HttpResponse.json({
-        items: mine.map(({ userId: _u, ...n }) => n),
+        items: mine.map(({ userId: _u, ...n }) => ({
+          ...n,
+          person: n.data.clientId && n.data.clientId !== x.id ? faceOf(n.data.clientId) : null,
+        })),
         unreadCount: mine.filter((n) => !n.readAt).length,
         nextCursor: null,
       })

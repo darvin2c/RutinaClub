@@ -21,6 +21,7 @@ import {
   UsersRoundIcon,
 } from "lucide-react"
 import type * as React from "react"
+import { PersonAvatar } from "@/components/person-avatar"
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -216,6 +217,7 @@ export function AppSidebar() {
         <SidebarSeparator className="mx-1 my-1.5" />
         <UserMenu
           name={me.user.name}
+          image={me.user.image}
           email={me.user.email}
           roleLabel={ROLE_LABEL[role]}
           onSignOut={signOut}
@@ -234,12 +236,14 @@ const THEME_ICON: Record<ThemeChoice, React.ComponentType<{ className?: string }
 
 function UserMenu({
   name,
+  image,
   email,
   roleLabel,
   onSignOut,
   onNavigate,
 }: {
   name: string
+  image: string | null
   email: string
   roleLabel: string
   onSignOut: () => void
@@ -252,9 +256,7 @@ function UserMenu({
         aria-label={`Tu cuenta: ${name}`}
         className="flex h-12 w-full items-center gap-2.5 rounded-xl px-2 text-left outline-none hover:bg-sidebar-accent focus-visible:ring-2 focus-visible:ring-sidebar-ring data-popup-open:bg-sidebar-accent"
       >
-        <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-secondary font-bold text-muted-foreground text-xs">
-          {initials(name)}
-        </span>
+        <PersonAvatar name={name} image={image} />
         <span className="flex min-w-0 flex-1 flex-col leading-tight">
           <span className="truncate font-bold text-[13px]">{name}</span>
           <span className="truncate text-muted-foreground text-xs">{roleLabel}</span>

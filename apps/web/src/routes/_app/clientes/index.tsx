@@ -4,17 +4,8 @@ import { useEffect, useRef, useState } from "react"
 import { z } from "zod"
 import { ClientStatePill } from "@/components/client-state"
 import { InviteDialog } from "@/components/invite-dialog"
-import {
-  DataBar,
-  EmptyState,
-  ErrorState,
-  Initials,
-  Kbd,
-  LoadingRows,
-  LoadMore,
-  PageHeader,
-  PageShell,
-} from "@/components/page"
+import { DataBar, EmptyState, ErrorState, Kbd, LoadingRows, LoadMore, PageHeader, PageShell } from "@/components/page"
+import { PersonAvatar } from "@/components/person-avatar"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import type { ClientFilter } from "@/lib/api-types"
@@ -150,7 +141,7 @@ function ClientsPage() {
                   className="flex flex-col gap-2 rounded-xl border bg-card p-3 outline-none focus-visible:ring-2 focus-visible:ring-ring"
                 >
                   <span className="flex items-center gap-2.5">
-                    <Initials name={c.person.name} />
+                    <PersonAvatar name={c.person.name} image={c.person.image} />
                     <span className="min-w-0 flex-1 font-bold text-sm leading-snug">{c.person.name}</span>
                     <ClientStatePill client={c} />
                   </span>
@@ -193,7 +184,7 @@ function ClientsPage() {
                   >
                     <td className="px-3 py-2.5">
                       <span className="flex items-center gap-2.5">
-                        <Initials name={c.person.name} />
+                        <PersonAvatar name={c.person.name} image={c.person.image} />
                         <Link
                           to="/clientes/$clientId"
                           params={{ clientId: c.person.id }}

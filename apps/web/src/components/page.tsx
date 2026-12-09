@@ -147,23 +147,6 @@ export function EmptyState({
   )
 }
 
-/** Cuadro de iniciales en gris (los nombres van en tinta, nunca con color de marca). */
-export function Initials({ name, className }: { name: string; className?: string }) {
-  const words = name.trim().split(/\s+/).filter(Boolean)
-  const text = words.length > 1 ? `${words[0]?.[0]}${words[1]?.[0]}` : (words[0] ?? "?").slice(0, 2)
-  return (
-    <span
-      aria-hidden
-      className={cn(
-        "flex size-8 shrink-0 items-center justify-center rounded-full bg-secondary font-bold text-muted-foreground text-xs uppercase",
-        className,
-      )}
-    >
-      {text}
-    </span>
-  )
-}
-
 const PILL = {
   success: "bg-success-soft text-success",
   warning: "bg-warning-soft text-warning",
