@@ -13,7 +13,7 @@ export function AuthLayout({
   subtitle?: React.ReactNode
   children: React.ReactNode
   footer?: React.ReactNode
-  /** Marca de la organización (invitación); sin ella, la de easyGym. */
+  /** Marca de la organización (invitación); sin ella, la de Rutina Club. */
   brand?: React.ReactNode
 }) {
   return (
@@ -22,7 +22,7 @@ export function AuthLayout({
         {brand ?? (
           <div className="flex items-center justify-center gap-2 font-extrabold text-lg tracking-tight">
             <DumbbellIcon className="size-5" aria-hidden />
-            easyGym
+            Rutina Club
           </div>
         )}
         <section className="flex flex-col gap-5 rounded-2xl border bg-card p-6">

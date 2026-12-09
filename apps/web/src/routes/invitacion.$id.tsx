@@ -126,8 +126,8 @@ function InvitationPage() {
       <AuthLayout title="¡Listo!" brand={brand}>
         <p className="flex items-start gap-2 text-sm">
           <CheckCircle2Icon className="mt-0.5 size-4 shrink-0 text-success" aria-hidden />
-          Ya eres parte de {accepted.org.name}. Descarga la app de easyGym y entra con tu correo para ver tu rutina y tu
-          dieta.
+          Ya eres parte de {accepted.org.name}. Descarga la app de Rutina Club y entra con tu correo para ver tu rutina
+          y tu dieta.
         </p>
       </AuthLayout>
     )
