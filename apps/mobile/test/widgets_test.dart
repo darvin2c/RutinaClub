@@ -13,6 +13,9 @@ import 'package:easygym/ui/progress/photo_viewer.dart';
 import 'package:easygym/ui/progress/checkin_screen.dart' show measureFormatter;
 import 'package:easygym/ui/progress/progress_tab.dart' show latestMeasures, earliestMeasures;
 import 'package:easygym/core/format.dart';
+import 'package:easygym/ui/today/today_screen.dart';
+import 'package:easygym/ui/fx/motion.dart';
+import 'package:flutter_animate/flutter_animate.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:easygym/ui/fx/brand_fx.dart';
 import 'package:easygym/ui/fx/kit.dart';
@@ -255,7 +258,13 @@ void main() {
       expect(find.byKey(const Key('login-email')), findsOneWidget);
       expect(await s.secure.read('auth.token'), isNull);
       expect(find.textContaining('Tu cuenta se eliminó'), findsOneWidget);
+      // El aviso tiene su franja: Entrar baja el logo en vez de quedar tapado, y lo sube al irse.
+      final mark = find.byIcon(Icons.fitness_center_rounded);
+      final shifted = tester.getRect(mark).top;
+      expect(shifted, greaterThan(tester.getRect(find.textContaining('Tu cuenta se eliminó')).bottom + 8));
       await toastsGone(tester);
+      await settle(tester);
+      expect(tester.getRect(mark).top, lessThan(shifted));
     });
 
     testWidgets('cerrar sesión pide confirmar', (tester) async {
@@ -533,6 +542,48 @@ void main() {
       expect(BrandColors.read(ctx()).fill, hexColor('#db2777'));
       final orgId = (((fixture('me') as Map)['memberships'] as List)[1] as Map)['org']['id'];
       expect(api.requests.last.headers['X-Org-Id'], orgId);
+    });
+
+    testWidgets('cambiar de pestaña: la nueva entra sobre la anterior, sin cuadro vacío', (tester) async {
+      final api = demoApi();
+      await pumpApp(tester, api);
+      // Las entradas de Hoy que están en cascada (envueltas en su animación).
+      Iterable<Element> cascading() => find
+          .descendant(of: find.byType(TodayScreen), matching: find.byType(Entrance))
+          .evaluate()
+          .where((e) {
+            Widget? child;
+            e.visitChildElements((c) => child = c.widget);
+            return child is Animate;
+          });
+      expect(cascading(), isNotEmpty, reason: 'al abrir la app Hoy entra en cascada');
+      await tester.tap(find.text('Mensajes').last);
+      await settle(tester, 30);
+      expect(find.byKey(const Key('message-input')), findsOneWidget);
+
+      await tester.tap(find.text('Hoy').last);
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 60));
+      // A mitad del cambio la que sale sigue debajo (antes desaparecía en el acto y Hoy entraba
+      // desde cero: un cuadro con solo la cabecera y la barra).
+      expect(find.byKey(const Key('message-input')), findsOneWidget, reason: 'Mensajes sigue debajo');
+      expect(find.text('Hola, Lucía'), findsOneWidget, reason: 'Hoy ya está entrando');
+      expect(cascading(), isEmpty, reason: 'entra ya armado: la transición es su entrada');
+      await settle(tester, 30);
+      expect(find.byKey(const Key('message-input')), findsNothing, reason: 'al terminar solo queda Hoy');
+      expect(find.text('Hola, Lucía'), findsOneWidget);
+
+      // Volver a Mensajes: el hilo de la vez anterior se ve ya en la transición (sin esqueleto) y
+      // se pone al día por debajo.
+      final userId = ((fixture('me') as Map)['user'] as Map)['id'] as String;
+      final loads = api.calls('GET', '/api/threads/$userId/messages').length;
+      await tester.tap(find.text('Mensajes').last);
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 60));
+      expect(find.byKey(const Key('message-list')), findsOneWidget);
+      await settle(tester, 30);
+      expect(api.calls('GET', '/api/threads/$userId/messages').length, loads + 1);
+      expect(find.byKey(const Key('message-list')), findsOneWidget);
     });
 
     testWidgets('sin red abre con lo guardado', (tester) async {

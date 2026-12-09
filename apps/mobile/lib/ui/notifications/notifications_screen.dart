@@ -510,7 +510,7 @@ class PushCard extends ConsumerWidget {
               final overlay = Overlay.of(context, rootOverlay: true);
               final brand = BrandColors.read(context);
               final p = await ref.read(pushProvider.notifier).enable();
-              if (p == PushPermission.granted) showToastIn(overlay, brand, 'Listo, te avisaremos');
+              if (p == PushPermission.granted) showToastIn(overlay, 'Listo, te avisaremos', brand: brand);
             },
             child: Container(
               height: 46,

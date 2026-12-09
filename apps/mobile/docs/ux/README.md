@@ -304,6 +304,22 @@ Video `12-recorrido.mp4` (2:03, API real, cuenta demo de Lucía) y cuadros en `c
 
 Se recortaron tres pausas de 4–6 s, mientras se esperaba entre pasos.
 
+## Pulido tras la revisión del recorrido
+
+Video `13-pulido.mp4` (40 s, API real, Lucía en Gym Titan; al final, Sofía elimina su cuenta):
+
+- **Cambiar de pestaña sin cuadros vacíos** (desde la barra o al tocar un aviso). Antes la pestaña que se dejaba desaparecía en el acto y la nueva entraba desde cero, con su cascada. Por eso quedaba un cuadro con solo la cabecera y la barra (en `10-avisos.mp4`, de Mensajes a Hoy). Ahora va como Entrar:
+  - La nueva pestaña aparece encima de la anterior, que se queda quieta debajo hasta quedar tapada.
+  - Lo que se arma mientras entra ya está en su lugar: la transición es su entrada. La cascada queda para cuando se abre la app.
+  - Los márgenes de cada pestaña van con ella, así la que sale no salta.
+  - En el video: Mensajes → Hoy → Mensajes → Hoy → Progreso → Mensajes. Después llega "Tu rutina cambió" con Mensajes abierto y, al tocarlo, se abre Entreno.
+- **Sin esqueleto al volver**:
+  - Mensajes muestra al instante el hilo de la vez anterior y lo pone al día por debajo. Se guarda en memoria y se borra al cambiar de cuenta.
+  - Cuando un esqueleto sí da paso al contenido, lo hace con un fundido cruzado hacia el contenido ya armado, nunca pasando por vacío.
+- **"Tu cuenta se eliminó" con su franja propia**:
+  - En Entrar el contenido baja lo que ocupa el aviso y sube cuando se va. Antes el aviso tapaba la mitad del logo.
+  - El aviso toma los colores de Entrar, no los de la organización que se deja.
+
 ## Rendimiento
 
 Ver [`rendimiento.md`](rendimiento.md):

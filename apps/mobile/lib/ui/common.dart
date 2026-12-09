@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -9,6 +10,7 @@ import '../core/theme/app_theme.dart';
 import '../state/services.dart';
 import 'fx/brand_fx.dart';
 import 'fx/kit.dart';
+import 'fx/motion.dart';
 
 extension BrandContext on BuildContext {
   BrandColors get brand => BrandColors.read(this);
@@ -75,7 +77,11 @@ class Muted extends StatelessWidget {
 }
 
 /// Carga, error con "Reintentar", o el contenido.
-class AsyncBody<T> extends StatelessWidget {
+/// Esqueleto mientras carga; al llegar los datos, fundido cruzado hacia el contenido ya armado
+/// (sin su cascada): antes el esqueleto se iba en seco y el contenido entraba desde cero, y en
+/// medio quedaba un cuadro vacío. Si los datos ya estaban, no hay fundido y la cascada es la de
+/// siempre.
+class AsyncBody<T> extends StatefulWidget {
   const AsyncBody({super.key, required this.value, required this.builder, this.onRetry, this.loading});
 
   final AsyncValue<T> value;
@@ -86,11 +92,63 @@ class AsyncBody<T> extends StatelessWidget {
   final Widget? loading;
 
   @override
+  State<AsyncBody<T>> createState() => _AsyncBodyState<T>();
+}
+
+class _AsyncBodyState<T> extends State<AsyncBody<T>> {
+  static const _fade = Duration(milliseconds: 260);
+
+  bool _wasLoading = false;
+
+  /// Mientras dura el fundido, lo que nace no hace cascada (ver [RouteEntering]).
+  bool _crossing = false;
+  Timer? _crossEnd;
+
+  @override
+  void dispose() {
+    _crossEnd?.cancel();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
-    final v = value;
-    if (v.hasValue) return builder(v.requireValue);
-    if (v.hasError) return ErrorBox(error: v.error!, onRetry: onRetry);
-    return loading ?? const Padding(padding: EdgeInsets.all(32), child: Center(child: CircularProgressIndicator()));
+    final v = widget.value;
+    final Widget child;
+    if (v.hasValue) {
+      if (_wasLoading) {
+        _wasLoading = false;
+        _crossing = true;
+        _crossEnd?.cancel();
+        _crossEnd = Timer(_fade, () {
+          if (mounted) setState(() => _crossing = false);
+        });
+      }
+      final content = widget.builder(v.requireValue);
+      child = KeyedSubtree(
+        key: const ValueKey('data'),
+        // Solo durante el fundido: fuera de él manda la pantalla (si está entrando, tampoco hay
+        // cascada). El árbol no cambia de forma al terminar: [RouteEntering] no avisa a nadie.
+        child: RouteEntering(entering: _crossing || RouteEntering.of(context), child: content),
+      );
+    } else if (v.hasError) {
+      child = KeyedSubtree(key: const ValueKey('error'), child: ErrorBox(error: v.error!, onRetry: widget.onRetry));
+    } else {
+      _wasLoading = true;
+      child = KeyedSubtree(
+        key: const ValueKey('loading'),
+        child: widget.loading ?? const Padding(padding: EdgeInsets.all(32), child: Center(child: CircularProgressIndicator())),
+      );
+    }
+    return AnimatedSwitcher(
+      duration: _fade,
+      switchInCurve: Curves.easeOut,
+      switchOutCurve: Curves.easeIn,
+      layoutBuilder: (current, previous) => Stack(
+        alignment: Alignment.topCenter,
+        children: [...previous, ?current],
+      ),
+      child: child,
+    );
   }
 }
 

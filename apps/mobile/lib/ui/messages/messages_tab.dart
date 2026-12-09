@@ -33,6 +33,13 @@ import '../shell.dart';
 /// El hilo con el equipo, en vivo (SSE): los mensajes llegan solos, los míos muestran
 /// enviando / enviado / visto, se adjuntan hasta 3 fotos y el historial se carga al subir.
 /// Si el flujo en vivo se cae, pide lo nuevo cada [pollEvery] hasta que vuelva.
+/// El último hilo visto por organización y cliente: al volver a la pestaña se ve al instante.
+/// Solo en memoria, y se vacía al cambiar de cuenta.
+final threadCacheProvider = Provider<Map<String, ({List<Message> items, String? cursor})>>((ref) {
+  ref.watch(meProvider.select((m) => m?.id));
+  return {};
+});
+
 class MessagesTab extends ConsumerStatefulWidget {
   const MessagesTab({super.key, this.pollEvery = const Duration(seconds: 15)});
   final Duration pollEvery;
@@ -66,6 +73,9 @@ class _MessagesTabState extends ConsumerState<MessagesTab> with WidgetsBindingOb
   bool _reconnecting = false;
   String? _error;
   String? _key;
+
+  /// El de [threadCacheProvider], tomado al armar (en dispose ya no se puede leer ref).
+  Map<String, ({List<Message> items, String? cursor})>? _cache;
   int _unseen = 0;
   int _localSeq = 0;
   bool _atBottom = true;
@@ -81,6 +91,7 @@ class _MessagesTabState extends ConsumerState<MessagesTab> with WidgetsBindingOb
 
   @override
   void dispose() {
+    _remember();
     WidgetsBinding.instance.removeObserver(this);
     _stopLive();
     _text.dispose();
@@ -107,34 +118,56 @@ class _MessagesTabState extends ConsumerState<MessagesTab> with WidgetsBindingOb
 
   // ── Carga ──────────────────────────────────────────────────────────────
 
-  Future<void> _load() async {
+  /// Con [quiet] ya se ve el hilo de la vez anterior: se pone al día por debajo, sin esqueleto.
+  Future<void> _load({bool quiet = false}) async {
     final clientId = _clientId;
     if (clientId == null) return;
-    setState(() {
-      _loading = true;
-      _error = null;
-    });
+    final key = _key;
+    if (!quiet) {
+      setState(() {
+        _loading = true;
+        _error = null;
+      });
+    }
     try {
       final page = await ref.read(servicesProvider).tracking.messagesPage(clientId);
-      if (!mounted) return;
+      if (!mounted || key != _key) return;
       setState(() {
+        // Lo que se está mandando o falló sigue en su lugar.
+        final local = _messages.where((m) => m.pending || m.failed).toList();
         _messages
           ..clear()
-          ..addAll(page.items);
+          ..addAll(page.items)
+          ..addAll(local);
         _sort();
         _cursor = page.next;
         _loading = false;
       });
+      _remember();
       _markRead();
       _startLive(clientId);
     } catch (e) {
-      if (mounted) {
-        setState(() {
-          _loading = false;
-          _error = ApiException.from(e).message;
-        });
+      if (!mounted || key != _key) return;
+      // Sin red con el hilo a la vista: queda lo que había (el aviso de conexión ya lo dice).
+      if (quiet) {
+        _startLive(clientId);
+        return;
       }
+      setState(() {
+        _loading = false;
+        _error = ApiException.from(e).message;
+      });
     }
+  }
+
+  /// Guarda el hilo para la próxima vez que se abra Mensajes (solo lo que ya está en la API).
+  void _remember() {
+    final key = _key;
+    if (key == null || _loading || _error != null) return;
+    _cache?[key] = (
+      items: [for (final m in _messages) if (!m.pending && !m.failed && m.localPhotos.isEmpty) m],
+      cursor: _cursor,
+    );
   }
 
   Future<void> _loadOlder() async {
@@ -385,14 +418,26 @@ class _MessagesTabState extends ConsumerState<MessagesTab> with WidgetsBindingOb
     final orgId = ref.watch(activeOrgIdProvider);
     final me = ref.watch(meProvider);
     final key = '$orgId/${me?.id}';
+    final cache = ref.watch(threadCacheProvider);
     if (key != _key && me != null) {
+      _remember(); // el hilo que se deja, en su caché (la de la cuenta anterior si cambió)
+      _cache = cache;
       _key = key;
       _messages.clear();
       _fresh.clear();
       _readUpTo.clear();
       _cursor = null;
       _stopLive();
-      Future.microtask(_load);
+      // Volver a Mensajes muestra al instante el hilo de la vez anterior (sin esqueleto ni cuadro
+      // vacío al cambiar de pestaña) y lo pone al día por debajo.
+      final cached = _cache?[key];
+      if (cached != null) {
+        _messages.addAll(cached.items);
+        _cursor = cached.cursor;
+        _loading = false;
+        _error = null;
+      }
+      Future.microtask(() => _load(quiet: cached != null));
     }
     final team = ref.watch(teamProvider).value;
     final top = MediaQuery.paddingOf(context).top;

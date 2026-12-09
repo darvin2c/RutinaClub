@@ -529,12 +529,12 @@ class _DeleteAccountScreenState extends ConsumerState<DeleteAccountScreen> {
     );
     if (!ok || !mounted) return;
     setState(() => _busy = true);
-    // El aviso va en la capa de arriba: esta pantalla se cierra al salir la sesión.
+    // El aviso va en la capa de arriba: esta pantalla se cierra al salir la sesión. Sin marca
+    // propia: toma la de Entrar, adonde se llega (no la de la organización que se deja).
     final overlay = Overlay.of(context, rootOverlay: true);
-    final brand = BrandColors.read(context);
     try {
       await ref.read(sessionProvider.notifier).deleteAccount(_password.text);
-      showToastIn(overlay, brand, 'Tu cuenta se eliminó. Gracias por entrenar con nosotros.');
+      showToastIn(overlay, 'Tu cuenta se eliminó. Gracias por entrenar con nosotros.');
     } catch (e) {
       if (!mounted) return;
       final err = ApiException.from(e);
