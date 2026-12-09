@@ -263,13 +263,15 @@ class TopBar extends ConsumerWidget {
               key: const Key('profile-button'),
               customBorder: const CircleBorder(),
               onTap: () => context.push('/perfil'),
-              child: SizedBox(
-                width: 48,
-                height: 48,
-                child: Center(
-                  child: Text(
-                    _initials(me?.name ?? ''),
-                    style: TextStyle(fontWeight: FontWeight.w700, color: g.mutedForeground),
+              child: Padding(
+                padding: const EdgeInsets.all(3),
+                child: Semantics(
+                  label: 'Mi cuenta',
+                  button: true,
+                  excludeSemantics: true,
+                  child: Hero(
+                    tag: 'me-avatar',
+                    child: PersonAvatar(name: me?.name ?? '', image: me?.image, size: 42),
                   ),
                 ),
               ),
@@ -278,12 +280,6 @@ class TopBar extends ConsumerWidget {
         ],
       ),
     );
-  }
-
-  static String _initials(String name) {
-    final w = name.trim().split(RegExp(r'\s+')).where((s) => s.isNotEmpty).toList();
-    if (w.isEmpty) return '?';
-    return (w.length > 1 ? w[0][0] + w[1][0] : w[0][0]).toUpperCase();
   }
 }
 

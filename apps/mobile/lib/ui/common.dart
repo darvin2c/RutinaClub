@@ -4,8 +4,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../core/api/api_client.dart';
+import '../core/format.dart';
 import '../core/theme/app_theme.dart';
 import '../state/services.dart';
+import 'fx/brand_fx.dart';
 import 'fx/kit.dart';
 
 extension BrandContext on BuildContext {
@@ -262,6 +264,61 @@ class ApiImage extends ConsumerWidget {
       errorBuilder: (_, _, _) => ColoredBox(
         color: context.grays.muted,
         child: Center(child: Icon(Icons.broken_image_outlined, color: context.grays.mutedForeground)),
+      ),
+    );
+  }
+}
+
+/// La foto de la persona en un círculo; sin foto (o si no carga), sus iniciales sobre el degradado
+/// de la marca. La foto aparece con un fundido cuando termina de cargar.
+class PersonAvatar extends ConsumerWidget {
+  const PersonAvatar({super.key, required this.name, this.image, this.size = 40});
+  final String name;
+  final String? image;
+  final double size;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final b = context.brand;
+    final fallback = Container(
+      width: size,
+      height: size,
+      alignment: Alignment.center,
+      decoration: BoxDecoration(shape: BoxShape.circle, gradient: b.heroGradient),
+      child: Text(
+        initials(name),
+        style: TextStyle(fontSize: size * 0.36, fontWeight: FontWeight.w800, color: b.fillForeground, letterSpacing: -0.2),
+      ),
+    );
+    final url = image;
+    if (url == null || url.isEmpty) return fallback;
+    final api = ref.watch(servicesProvider).api;
+    return ClipOval(
+      child: SizedBox(
+        width: size,
+        height: size,
+        child: Image.network(
+          api.resolve(url),
+          key: ValueKey(url),
+          headers: api.authHeaders,
+          fit: BoxFit.cover,
+          // Decodificar al tamaño en pantalla: una foto de 512 px no ocupa memoria de más.
+          cacheWidth: (size * MediaQuery.devicePixelRatioOf(context)).round(),
+          frameBuilder: (_, child, frame, sync) => sync
+              ? child
+              : Stack(
+                  fit: StackFit.expand,
+                  children: [
+                    fallback,
+                    AnimatedOpacity(
+                      opacity: frame == null ? 0 : 1,
+                      duration: const Duration(milliseconds: 260),
+                      child: child,
+                    ),
+                  ],
+                ),
+          errorBuilder: (_, _, _) => fallback,
+        ),
       ),
     );
   }

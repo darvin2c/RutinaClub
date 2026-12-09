@@ -99,17 +99,29 @@ Future<bool> showConfirmSheet(
   required String confirm,
   required String cancel,
   IconData icon = Icons.flag_rounded,
+  bool danger = false,
 }) async {
   final ok = await showGlassSheet<bool>(
     context,
     barrierLabel: cancel,
-    builder: (_) => _ConfirmSheet(title: title, message: message, confirm: confirm, cancel: cancel, icon: icon),
+    builder: (_) =>
+        _ConfirmSheet(title: title, message: message, confirm: confirm, cancel: cancel, icon: icon, danger: danger),
   );
   return ok ?? false;
 }
 
 class _ConfirmSheet extends StatelessWidget {
-  const _ConfirmSheet({required this.title, required this.message, required this.confirm, required this.cancel, required this.icon});
+  const _ConfirmSheet({
+    required this.title,
+    required this.message,
+    required this.confirm,
+    required this.cancel,
+    required this.icon,
+    this.danger = false,
+  });
+
+  /// Algo que no se deshace: el ícono y el botón van en rojo.
+  final bool danger;
   final String title;
   final String message;
   final String confirm;
@@ -120,6 +132,9 @@ class _ConfirmSheet extends StatelessWidget {
   Widget build(BuildContext context) {
     final b = context.brand;
     final g = b.grays;
+    const red = LinearGradient(colors: [Color(0xffef4444), Color(0xffb91c1c)]);
+    final accent = danger ? red : b.heroGradient;
+    final glow = danger ? const Color(0x55ef4444) : b.glow;
     return Padding(
       padding: const EdgeInsets.fromLTRB(22, 14, 22, 18),
       child: Column(
@@ -131,11 +146,11 @@ class _ConfirmSheet extends StatelessWidget {
               width: 60,
               height: 60,
               decoration: BoxDecoration(
-                gradient: b.heroGradient,
+                gradient: accent,
                 shape: BoxShape.circle,
-                boxShadow: [BoxShadow(color: b.glow, blurRadius: 20, offset: const Offset(0, 8))],
+                boxShadow: [BoxShadow(color: glow, blurRadius: 20, offset: const Offset(0, 8))],
               ),
-              child: Icon(icon, color: b.fillForeground, size: 28),
+              child: Icon(icon, color: danger ? Colors.white : b.fillForeground, size: 28),
             ),
           ),
           const SizedBox(height: 16),
@@ -180,13 +195,17 @@ class _ConfirmSheet extends StatelessWidget {
                       height: 56,
                       alignment: Alignment.center,
                       decoration: BoxDecoration(
-                        gradient: b.heroGradient,
+                        gradient: accent,
                         borderRadius: BorderRadius.circular(18),
-                        boxShadow: [BoxShadow(color: b.glow, blurRadius: 16, offset: const Offset(0, 6))],
+                        boxShadow: [BoxShadow(color: glow, blurRadius: 16, offset: const Offset(0, 6))],
                       ),
                       child: Text(
                         confirm,
-                        style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: b.fillForeground),
+                        style: TextStyle(
+                          fontSize: 16,
+                          fontWeight: FontWeight.w800,
+                          color: danger ? Colors.white : b.fillForeground,
+                        ),
                       ),
                     ),
                   ),

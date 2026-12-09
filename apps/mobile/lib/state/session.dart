@@ -153,15 +153,47 @@ class SessionNotifier extends Notifier<SessionState> {
 
   Future<void> refresh() => _loadMe();
 
-  Future<void> updateProfile({String? name, String? phone}) async {
-    final person = await _s.account.updateMe(name: name, phone: phone);
-    final me = Me(user: person, memberships: state.me?.memberships ?? const []);
+  Future<void> updateProfile({String? name, String? phone}) async =>
+      _setUser(await _s.account.updateMe(name: name, phone: phone));
+
+  Future<void> setPhoto(UploadImage image) async => _setUser(await _s.account.uploadPhoto(image));
+
+  Future<void> removePhoto() async => _setUser(await _s.account.removePhoto());
+
+  /// La API devuelve la persona sin `emailVerified`: se conserva lo que ya se sabía.
+  Future<void> _setUser(Person p) async {
+    final before = state.me?.user;
+    final user = Person(
+      id: p.id,
+      name: p.name,
+      email: p.email,
+      phone: p.phone,
+      image: p.image,
+      emailVerified: p.emailVerified ?? before?.emailVerified,
+    );
+    final me = Me(user: user, memberships: state.me?.memberships ?? const []);
     await _s.local.writeJson(_meKey, me.toJson());
     state = state.copyWith(me: me);
   }
 
+  /// Con [signOutOthers] la API cierra las demás sesiones y entrega un token nuevo para esta.
+  Future<void> changePassword(String current, String next, {required bool signOutOthers}) async {
+    final token = await _s.auth.changePassword(current: current, next: next, signOutOthers: signOutOthers);
+    if (token != null) await _saveToken(token);
+  }
+
+  /// Elimina la cuenta en la API y olvida la sesión en el teléfono (ya no hay a quién avisar).
+  Future<void> deleteAccount(String password) async {
+    await _s.auth.deleteAccount(password);
+    await _forget();
+  }
+
   Future<void> signOut() async {
     await _s.auth.signOut();
+    await _forget();
+  }
+
+  Future<void> _forget() async {
     _s.api.token = null;
     _s.api.orgId = null;
     await _s.secure.write(_tokenKey, null);

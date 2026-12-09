@@ -34,8 +34,9 @@ El panel y la app usan los endpoints de Better Auth tal cual (el cliente oficial
 - Verificar correo: llega al crear la cuenta. `POST /api/auth/send-verification-email` `{ email, callbackURL? }` lo reenvía. El enlace es `GET /api/auth/verify-email?token=…&callbackURL=WEB_ORIGIN/correo-verificado` (vence en 24 h). `GET /api/me` trae `user.emailVerified`.
 - `POST /api/auth/change-password` `{ currentPassword, newPassword, revokeOtherSessions?: boolean }` → `{ token, user }` (con `revokeOtherSessions` el token anterior deja de servir: usar el nuevo). Contraseña actual mala → 400 `"La contraseña no es correcta."`.
 - `POST /api/auth/revoke-sessions` `{}` → 200: cierra sesión en todos los dispositivos (incluido este).
+- `GET /api/auth/list-sessions` → `[{ id, token, userAgent, ipAddress, createdAt, updatedAt, expiresAt }]`: sesiones abiertas. La actual es la de `GET /api/auth/get-session` (`session.id`). `POST /api/auth/revoke-session` `{ token }` cierra una; `POST /api/auth/revoke-other-sessions` `{}` cierra todas menos la actual. La app manda `User-Agent: easyGym/<versión> (Android <versión>; <modelo>)` para que la sesión se reconozca.
 - `POST /api/auth/delete-user` `{ password }` → `{ success: true, message: "User deleted" }`. Sin `password` exige una sesión de menos de 1 día. Efecto:
-  - Se borran nombre, correo, teléfono, contraseña, sesiones, dispositivos, avisos, preferencias, fotos del cuerpo y de comidas, y fotos enviadas en mensajes. El correo queda libre para una cuenta nueva.
+  - Se borran nombre, correo, teléfono, foto de perfil, contraseña, sesiones, dispositivos, avisos, preferencias, fotos del cuerpo y de comidas, y fotos enviadas en mensajes. El correo queda libre para una cuenta nueva.
   - El historial (entrenamientos, comidas, medidas, mensajes de texto, rutinas y dietas que creó, revisiones) queda en cada organización a nombre de una cuenta anónima **"Cuenta eliminada"** (otro `id`, correo `@easygym.invalid`). Como cliente queda `inactive`; como equipo sale de la organización y sus clientes quedan sin asignar.
   - Si es dueño de alguna organización → 409 `{ error: { code: "conflict", reason: "OWNS_ORGANIZATIONS", message: "Antes de eliminar tu cuenta, pasa la organización a otra persona o elimínala.", details: { orgs: [{ id, name }] } } }`. Primero `POST /api/orgs/current/transfer` o `DELETE /api/orgs/current`.
 - `POST /api/auth/change-email` y `/api/auth/delete-user/*` (borrado por enlace de correo) no se usan → 404.
@@ -61,6 +62,8 @@ type ClientStatus = "active" | "inactive"
 
 - `GET /api/me` → `{ user: Person & { emailVerified: boolean }, memberships: [{ org: Org, role: Role, clientStatus: ClientStatus | null }] }`
 - `PATCH /api/me` `{ name?, phone? }` → `Person`
+- `PUT /api/me/photo` (multipart `file`, JPG/PNG/WebP/HEIC ≤ 10 MB) → `Person`. Se recorta cuadrada (512 px, JPEG) y reemplaza la anterior. `DELETE /api/me/photo` → `Person` con `image: null`.
+- `GET /api/avatars/:userId/:file` → la foto (`image/jpeg`, `Cache-Control: private, max-age=31536000, immutable`: cada foto nueva tiene otra URL). La ve la persona y quien comparte alguna organización con ella; si no, 404. `Person.image` trae esta URL. Se borra al eliminar la cuenta.
 - `POST /api/orgs` `{ name, kind }` → `Org` (quien la crea queda `owner`)
 - 🏢 `GET /api/orgs/current` → `Org`
 - 🏢 `PATCH /api/orgs/current` `{ name?, timezone?, staffSeesAllClients?, dailyPhotoLimit?, brandColor?, appTheme? }` → `Org` (owner/admin). `brandColor` inválido → 400.

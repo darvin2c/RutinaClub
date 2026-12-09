@@ -11,6 +11,7 @@ import 'ui/auth/auth_screens.dart';
 import 'ui/food/food_tab.dart';
 import 'ui/food/photo_screen.dart';
 import 'ui/messages/messages_tab.dart';
+import 'ui/profile/account_screens.dart';
 import 'ui/profile/profile_screen.dart';
 import 'ui/progress/progress_tab.dart';
 import 'ui/shell.dart';
@@ -84,6 +85,9 @@ final routerProvider = Provider<GoRouter>((ref) {
         pageBuilder: (_, s) => _authPage(s, InvitationScreen(initial: s.uri.queryParameters['codigo'])),
       ),
       GoRoute(path: '/perfil', builder: (_, _) => const ProfileScreen()),
+      GoRoute(path: '/perfil/contrasena', pageBuilder: (_, s) => _authPage(s, const PasswordScreen())),
+      GoRoute(path: '/perfil/sesiones', pageBuilder: (_, s) => _authPage(s, const SessionsScreen())),
+      GoRoute(path: '/perfil/eliminar', pageBuilder: (_, s) => _authPage(s, const DeleteAccountScreen())),
       GoRoute(
         path: '/entreno/sesion/:dayId',
         // Fundido: la malla de la tarjeta de Hoy vuela (Hero) hasta la cabecera de la sesión.

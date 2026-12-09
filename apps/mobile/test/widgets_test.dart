@@ -45,6 +45,235 @@ void main() {
     });
   });
 
+  group('Mi cuenta', () {
+    Map<String, dynamic> me({bool verified = true, String? image}) {
+      final m = fixture('me') as Map<String, dynamic>;
+      final user = Map<String, dynamic>.from(m['user'] as Map)
+        ..['emailVerified'] = verified
+        ..['image'] = image;
+      return {...m, 'user': user};
+    }
+
+    /// Los avisos se quedan unos segundos: se espera a que se vayan antes de terminar.
+    Future<void> toastsGone(WidgetTester tester) => tester.pump(const Duration(seconds: 5));
+
+    Future<void> openProfile(WidgetTester tester) async {
+      await tester.tap(find.byKey(const Key('profile-button')));
+      await settle(tester, 30);
+      expect(find.text('Mi cuenta'), findsOneWidget);
+    }
+
+    testWidgets('datos: valida el celular, guarda solo si cambió y muestra el correo verificado', (tester) async {
+      final api = demoApi()..on('GET', '/api/me', (_) => me());
+      api.on('PATCH', '/api/me', (r) => {...(me()['user'] as Map), 'name': r.json['name'], 'phone': r.json['phone']});
+      await pumpApp(tester, api);
+      await openProfile(tester);
+      expect(find.byKey(const Key('email-verified')), findsOneWidget);
+      expect(find.byKey(const Key('verify-card')), findsNothing);
+      expect(find.byKey(const Key('profile-save')), findsNothing, reason: 'sin cambios no hay botón');
+
+      await tester.enterText(find.byKey(const Key('profile-phone')), '999-abc');
+      await settle(tester);
+      await tester.tap(find.byKey(const Key('profile-save')));
+      await settle(tester);
+      expect(find.text('Solo números, espacios y un + al inicio.'), findsOneWidget);
+      expect(api.calls('PATCH', '/api/me'), isEmpty);
+
+      await tester.enterText(find.byKey(const Key('profile-phone')), '+51 987 654 321');
+      await settle(tester);
+      await tester.tap(find.byKey(const Key('profile-save')));
+      await settle(tester, 30);
+      expect(api.calls('PATCH', '/api/me').single.json, {'name': 'Lucía Fernández', 'phone': '+51 987 654 321'});
+      expect(find.text('Datos guardados'), findsOneWidget);
+      expect(find.byKey(const Key('profile-save')), findsNothing, reason: 'guardado: ya no hay cambios');
+      expect(find.byKey(const Key('email-verified')), findsOneWidget, reason: 'guardar no pierde el estado del correo');
+      await toastsGone(tester);
+    });
+
+    testWidgets('foto: se elige de la galería, se sube y aparece', (tester) async {
+      final api = demoApi()..on('GET', '/api/me', (_) => me());
+      api.on('PUT', '/api/me/photo', (_) => {...(me()['user'] as Map), 'image': 'http://10.0.2.2:8787/api/avatars/u/a1.jpg'});
+      await pumpApp(tester, api, pickImage: (_) async => UploadImage(bytes: Uint8List.fromList([1, 2, 3]), filename: 'yo.jpg'));
+      final semantics = tester.ensureSemantics();
+      await openProfile(tester);
+      expect(tester.getSemantics(find.byKey(const Key('profile-photo'))).label, 'Agregar foto de perfil');
+      await tester.tap(find.byKey(const Key('profile-photo')));
+      await settle(tester);
+      expect(find.byKey(const Key('photo-remove')), findsNothing, reason: 'sin foto no hay nada que quitar');
+      await tester.tap(find.byKey(const Key('photo-gallery')));
+      await settle(tester, 30);
+      expect(api.calls('PUT', '/api/me/photo').single.body, isA<FormData>());
+      expect(find.text('Foto guardada'), findsOneWidget);
+      final img = tester.widgetList<Image>(find.byType(Image)).map((i) => i.image).whereType<ResizeImage>().map((r) => r.imageProvider);
+      expect(img.whereType<NetworkImage>().map((n) => n.url), contains('http://api.test/api/avatars/u/a1.jpg'));
+      expect(tester.getSemantics(find.byKey(const Key('profile-photo'))).label, 'Cambiar foto de perfil');
+      semantics.dispose();
+      await toastsGone(tester);
+    });
+
+    testWidgets('correo sin confirmar: explica y reenvía el enlace', (tester) async {
+      final api = demoApi()..on('GET', '/api/me', (_) => me(verified: false));
+      api.on('POST', '/api/auth/send-verification-email', (_) => {'status': true});
+      await pumpApp(tester, api);
+      await openProfile(tester);
+      expect(find.byKey(const Key('email-unverified')), findsOneWidget);
+      await tester.tap(find.byKey(const Key('verify-resend')));
+      await settle(tester, 20);
+      expect(api.calls('POST', '/api/auth/send-verification-email').single.json, {'email': 'lucia@demo.pe'});
+      expect(find.textContaining('Enviado.'), findsOneWidget);
+    });
+
+    testWidgets('cambiar contraseña: la actual mala va en su campo; bien, guarda el token nuevo', (tester) async {
+      final api = demoApi()..on('GET', '/api/me', (_) => me());
+      api.on('POST', '/api/auth/change-password', (r) {
+        if (r.json['currentPassword'] != 'demo1234') {
+          return const FakeResponse(400, {
+            'error': {'code': 'invalid', 'message': 'La contraseña no es correcta.', 'reason': 'INVALID_PASSWORD'},
+          });
+        }
+        return const FakeResponse(200, {'token': 'tok-nuevo'});
+      });
+      final s = await pumpApp(tester, api);
+      await openProfile(tester);
+      await scrollTo(tester, find.byKey(const Key('go-password')), const Key('profile-list'));
+      await tester.tap(find.byKey(const Key('go-password')));
+      await settle(tester, 30);
+      await tester.enterText(find.byKey(const Key('password-current')), 'mala');
+      await tester.enterText(find.byKey(const Key('password-new')), 'corta');
+      await tester.tap(find.byKey(const Key('password-submit')));
+      await settle(tester);
+      expect(find.text('Usa al menos 8 caracteres.'), findsOneWidget);
+      expect(api.calls('POST', '/api/auth/change-password'), isEmpty);
+
+      await tester.enterText(find.byKey(const Key('password-new')), 'Pesas2026!');
+      await tester.tap(find.byKey(const Key('password-submit')));
+      await settle(tester);
+      expect(find.text('No es tu contraseña actual.'), findsOneWidget);
+
+      await tester.enterText(find.byKey(const Key('password-current')), 'demo1234');
+      await tester.tap(find.byKey(const Key('password-submit')));
+      await settle(tester, 30);
+      expect(api.calls('POST', '/api/auth/change-password').last.json['revokeOtherSessions'], isTrue);
+      expect(await s.secure.read('auth.token'), 'tok-nuevo');
+      expect(find.text('Mi cuenta'), findsOneWidget, reason: 'vuelve a Mi cuenta');
+      await toastsGone(tester);
+    });
+
+    testWidgets('sesiones: reconoce cada dispositivo, cierra una y luego las demás', (tester) async {
+      Map<String, Object> session(String id, String ua, Duration ago) => {
+        'id': id,
+        'token': 'tk-$id',
+        'userAgent': ua,
+        'createdAt': DateTime.now().subtract(ago).toUtc().toIso8601String(),
+        'updatedAt': DateTime.now().subtract(ago).toUtc().toIso8601String(),
+      };
+      final api = demoApi()..on('GET', '/api/me', (_) => me());
+      api
+        ..on('GET', '/api/auth/list-sessions', (_) => [
+          session('s1', 'easyGym/1.0.0 (Android 14; Pixel 7)', const Duration(minutes: 2)),
+          session('s2', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36', const Duration(hours: 3)),
+          session('s3', 'easyGym/1.0.0 (Android 13; Samsung SM-A546E)', const Duration(days: 4)),
+        ])
+        ..on('GET', '/api/auth/get-session', (_) => {'session': {'id': 's1'}, 'user': {}})
+        ..on('POST', '/api/auth/revoke-session', (_) => {'status': true})
+        ..on('POST', '/api/auth/revoke-other-sessions', (_) => {'status': true});
+      await pumpApp(tester, api);
+      await openProfile(tester);
+      await scrollTo(tester, find.byKey(const Key('go-sessions')), const Key('profile-list'));
+      await tester.tap(find.byKey(const Key('go-sessions')));
+      await settle(tester, 30);
+      expect(find.descendant(of: find.byKey(const Key('session-current')), matching: find.text('Pixel 7')), findsOneWidget);
+      expect(find.text('Este teléfono'), findsOneWidget);
+      expect(find.text('Chrome'), findsOneWidget);
+      expect(find.textContaining('Panel web en Windows · Activa hace 3 h'), findsOneWidget);
+      expect(find.text('Samsung SM-A546E'), findsOneWidget);
+
+      await tester.tap(find.byKey(const Key('session-close-s2')));
+      await settle(tester, 20);
+      expect(api.calls('POST', '/api/auth/revoke-session').single.json, {'token': 'tk-s2'});
+      expect(find.text('Chrome'), findsNothing);
+
+      await tester.tap(find.byKey(const Key('sessions-close-others')));
+      await settle(tester);
+      await tester.tap(find.text('Cerrar').last);
+      await settle(tester, 20);
+      expect(api.calls('POST', '/api/auth/revoke-other-sessions'), hasLength(1));
+      expect(find.byKey(const Key('sessions-only-here')), findsOneWidget);
+      await toastsGone(tester);
+    });
+
+    testWidgets('eliminar: dueño de una organización lo dice; contraseña mala en su campo; bien, sale', (tester) async {
+      var owner = true;
+      final api = demoApi()..on('GET', '/api/me', (_) => me());
+      api.on('POST', '/api/auth/delete-user', (r) {
+        if (r.json['password'] != 'demo1234') {
+          return const FakeResponse(400, {
+            'error': {'code': 'invalid', 'message': 'La contraseña no es correcta.', 'reason': 'INVALID_PASSWORD'},
+          });
+        }
+        if (owner) {
+          return const FakeResponse(409, {
+            'error': {
+              'code': 'conflict',
+              'message': 'Antes de eliminar tu cuenta, pasa la organización a otra persona o elimínala.',
+              'reason': 'OWNS_ORGANIZATIONS',
+              'details': {
+                'orgs': [{'id': 'o1', 'name': 'Gym Titan'}],
+              },
+            },
+          });
+        }
+        return {'success': true};
+      });
+      final s = await pumpApp(tester, api);
+      await openProfile(tester);
+      await scrollTo(tester, find.byKey(const Key('go-delete')), const Key('profile-list'));
+      await tester.tap(find.byKey(const Key('go-delete')));
+      await settle(tester, 30);
+      expect(find.text('Se borra'), findsOneWidget);
+
+      Future<void> attempt(String password) async {
+        await tester.enterText(find.byKey(const Key('delete-password')), password);
+        await scrollTo(tester, find.byKey(const Key('delete-submit')), const Key('form-list'));
+        await tester.tap(find.byKey(const Key('delete-submit')));
+        await settle(tester);
+        await tester.tap(find.text('Eliminar'));
+        await settle(tester, 30);
+      }
+
+      await attempt('mala');
+      expect(find.text('No es tu contraseña.'), findsOneWidget);
+      await attempt('demo1234');
+      expect(find.textContaining('Eres dueño de Gym Titan'), findsOneWidget);
+      expect(await s.secure.read('auth.token'), 'tok-123', reason: 'sigue con sesión');
+
+      owner = false;
+      await attempt('demo1234');
+      expect(find.byKey(const Key('login-email')), findsOneWidget);
+      expect(await s.secure.read('auth.token'), isNull);
+      expect(find.textContaining('Tu cuenta se eliminó'), findsOneWidget);
+      await toastsGone(tester);
+    });
+
+    testWidgets('cerrar sesión pide confirmar', (tester) async {
+      final api = demoApi();
+      final s = await pumpApp(tester, api);
+      await openProfile(tester);
+      await scrollTo(tester, find.byKey(const Key('sign-out')), const Key('profile-list'));
+      await tester.tap(find.byKey(const Key('sign-out')));
+      await settle(tester);
+      await tester.tap(find.text('Quedarme'));
+      await settle(tester);
+      expect(await s.secure.read('auth.token'), 'tok-123');
+      await tester.tap(find.byKey(const Key('sign-out')));
+      await settle(tester);
+      await tester.tap(find.text('Cerrar sesión').last);
+      await settle(tester, 30);
+      expect(find.byKey(const Key('login-email')), findsOneWidget);
+      expect(await s.secure.read('auth.token'), isNull);
+    });
+  });
+
   group('Entrar, crear cuenta e invitación', () {
     Map<String, dynamic> meJson() => fixture('me') as Map<String, dynamic>;
     Map<String, dynamic> karlaOrg() =>
@@ -54,7 +283,11 @@ void main() {
       'email': email,
       'role': role,
       'status': status,
-      'expiresAt': DateTime.now().add(const Duration(days: 6, hours: 2)).toIso8601String(),
+      // Al mediodía de dentro de 6 días: "now + 6 días 2 h" cruzaba la medianoche después de las 22:00.
+      'expiresAt': () {
+        final n = DateTime.now();
+        return DateTime(n.year, n.month, n.day + 6, 12).toUtc().toIso8601String();
+      }(),
       'org': {'name': 'Coach Karla', 'kind': 'trainer', 'brand': karlaOrg()['brand']},
     };
 

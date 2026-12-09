@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:dio/dio.dart';
 
 import '../core/api/api_client.dart';
+import '../models/account.dart';
 import '../models/diet.dart';
 import '../models/json.dart';
 import '../models/org.dart';
@@ -28,6 +29,35 @@ class AuthRepository {
     }
   }
 
+  /// Devuelve el token nuevo si se cerraron las demás sesiones (el anterior deja de servir).
+  Future<String?> changePassword({required String current, required String next, required bool signOutOthers}) async {
+    final res = await api.postRaw(
+      '/api/auth/change-password',
+      body: {'currentPassword': current, 'newPassword': next, 'revokeOtherSessions': signOutOthers},
+    );
+    final data = res.data;
+    final token = res.headers.value('set-auth-token') ?? (data is Map ? data['token'] as String? : null);
+    return token == null || token.isEmpty ? null : token;
+  }
+
+  Future<void> sendVerification(String email) =>
+      api.post('/api/auth/send-verification-email', body: {'email': email});
+
+  Future<List<AccountSession>> sessions() async =>
+      listOf(await api.get('/api/auth/list-sessions'), AccountSession.fromJson);
+
+  Future<String?> currentSessionId() async {
+    final data = await api.get('/api/auth/get-session');
+    return data is Map && data['session'] is Map ? (data['session'] as Map)['id'] as String? : null;
+  }
+
+  Future<void> revokeSession(String token) => api.post('/api/auth/revoke-session', body: {'token': token});
+
+  Future<void> revokeOtherSessions() => api.post('/api/auth/revoke-other-sessions');
+
+  /// 409 con `reason: OWNS_ORGANIZATIONS` si es dueño de alguna organización.
+  Future<void> deleteAccount(String password) => api.post('/api/auth/delete-user', body: {'password': password});
+
   Future<String> _token(String path, Json body) async {
     final res = await api.postRaw(path, body: body);
     final header = res.headers.value('set-auth-token');
@@ -50,6 +80,12 @@ class AccountRepository {
   Future<Person> updateMe({String? name, String? phone}) async => Person.fromJson(
         asJson(await api.patch('/api/me', body: {'name': ?name, 'phone': ?phone})),
       );
+
+  Future<Person> uploadPhoto(UploadImage image) async => Person.fromJson(
+        asJson(await api.put('/api/me/photo', body: FormData.fromMap({'file': image.toMultipart()}))),
+      );
+
+  Future<Person> removePhoto() async => Person.fromJson(asJson(await api.delete('/api/me/photo')));
 
   Future<PublicInvitation> invitation(String id) async =>
       PublicInvitation.fromJson(asJson(await api.get('/api/public/invitations/${Uri.encodeComponent(id)}')));

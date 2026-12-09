@@ -44,6 +44,20 @@ export async function normalizeUpload(data: Uint8Array, maxSide = 1568) {
   }
 }
 
+/** Foto de perfil: cuadrada (recorta al centro), 512 px, JPEG. */
+export async function normalizeAvatar(data: Uint8Array) {
+  try {
+    const out = await sharp(data, { failOn: "error" })
+      .rotate()
+      .resize({ width: 512, height: 512, fit: "cover", position: "attention" })
+      .jpeg({ quality: 85, mozjpeg: true })
+      .toBuffer()
+    return new Uint8Array(out)
+  } catch {
+    throw invalid("No pudimos leer la imagen. Usa un JPG, PNG, WebP o HEIC.")
+  }
+}
+
 /** Logo: PNG para conservar la transparencia. */
 export async function normalizeLogo(data: Uint8Array) {
   try {

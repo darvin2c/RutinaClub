@@ -1,13 +1,14 @@
 import { clients, files, memberships, normalizeTimezone, orgs, todayInZone, user } from "@easygym/db"
 import { normalizeBrandColor } from "@easygym/shared"
 import type { MeResponse } from "@easygym/shared/api-types"
-import { and, eq, ne } from "drizzle-orm"
+import { and, eq, inArray, ne } from "drizzle-orm"
 import { Hono } from "hono"
 import { uuidv7 } from "uuidv7"
 import { z } from "zod"
-import { normalizeLogo } from "../ai/image"
+import { normalizeAvatar, normalizeLogo } from "../ai/image"
 import type { Deps } from "../deps"
 import { isClientActive } from "../lib/access"
+import { avatarKey, avatarUrl, isAvatarFile, removeAvatar } from "../lib/avatar"
 import { type AppEnv, requireAuth, requireOrg, requireRole } from "../lib/context"
 import { body, invalid, notFound } from "../lib/http"
 import { orgOut, personOut } from "../lib/serialize"
@@ -66,6 +67,54 @@ export function orgRoutes(deps: Deps) {
       ? await deps.db.update(user).set(patch).where(eq(user.id, u.id)).returning()
       : await deps.db.select().from(user).where(eq(user.id, u.id))
     return c.json(personOut(row ?? u))
+  })
+
+  // Foto de perfil (multipart `file`): cuadrada de 512 px. Reemplaza la anterior.
+  r.put("/me/photo", auth, async (c) => {
+    const u = c.get("user")
+    const form = await c.req.formData().catch(() => null)
+    const jpeg = await normalizeAvatar(await readImageFile(form?.get("file"), deps.config.maxUploadBytes))
+    const key = avatarKey(u.id, `${uuidv7()}.jpg`)
+    await deps.storage.put(key, jpeg, "image/jpeg")
+    const [before] = await deps.db.select({ image: user.image }).from(user).where(eq(user.id, u.id))
+    const [row] = await deps.db
+      .update(user)
+      .set({ image: avatarUrl(deps.config, key) })
+      .where(eq(user.id, u.id))
+      .returning()
+    await removeAvatar(deps.storage, before?.image)
+    return c.json(personOut(row ?? u))
+  })
+
+  r.delete("/me/photo", auth, async (c) => {
+    const u = c.get("user")
+    const [before] = await deps.db.select({ image: user.image }).from(user).where(eq(user.id, u.id))
+    const [row] = await deps.db.update(user).set({ image: null }).where(eq(user.id, u.id)).returning()
+    await removeAvatar(deps.storage, before?.image)
+    return c.json(personOut(row ?? u))
+  })
+
+  // La foto la ve la persona y quien comparte alguna organización con ella.
+  r.get("/avatars/:userId/:file", auth, async (c) => {
+    const { userId, file } = c.req.param()
+    if (!isAvatarFile(file)) throw notFound("No encontramos la foto.")
+    const me = c.get("user")
+    if (userId !== me.id) {
+      const mine = deps.db.select({ orgId: memberships.orgId }).from(memberships).where(eq(memberships.userId, me.id))
+      const [shared] = await deps.db
+        .select({ orgId: memberships.orgId })
+        .from(memberships)
+        .where(and(eq(memberships.userId, userId), inArray(memberships.orgId, mine)))
+        .limit(1)
+      if (!shared) throw notFound("No encontramos la foto.")
+    }
+    const data = await deps.storage.get(avatarKey(userId, file))
+    if (!data) throw notFound("No encontramos la foto.")
+    return c.body(data as Uint8Array<ArrayBuffer>, 200, {
+      "content-type": "image/jpeg",
+      // Cada foto nueva tiene otra URL: la misma nunca cambia.
+      "cache-control": "private, max-age=31536000, immutable",
+    })
   })
 
   r.post("/orgs", auth, async (c) => {

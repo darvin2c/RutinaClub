@@ -76,3 +76,16 @@ String initials(String name) {
   if (parts.isEmpty) return '';
   return (parts.first[0] + (parts.length > 1 ? parts[1][0] : '')).toUpperCase();
 }
+
+/// Hace cuánto, en corto: "ahora", "hace 5 min", "hace 3 h", "ayer", "hace 4 días", "el 3 dic".
+String agoText(DateTime t, {DateTime? now}) {
+  final n = now ?? DateTime.now();
+  final d = n.difference(t);
+  if (d.inMinutes < 1) return 'ahora';
+  if (d.inMinutes < 60) return 'hace ${d.inMinutes} min';
+  if (d.inHours < 24 && n.day == t.day) return 'hace ${d.inHours} h';
+  final days = DateTime(n.year, n.month, n.day).difference(DateTime(t.year, t.month, t.day)).inDays;
+  if (days <= 1) return 'ayer';
+  if (days < 7) return 'hace $days días';
+  return 'el ${DateFormat("d 'de' MMM", locale).format(t).replaceAll('.', '')}';
+}

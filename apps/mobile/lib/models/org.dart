@@ -5,7 +5,7 @@ enum Role { owner, admin, trainer, nutritionist, client }
 Role roleOf(Object? v) => Role.values.firstWhere((r) => r.name == v, orElse: () => Role.client);
 
 class Person {
-  const Person({required this.id, required this.name, required this.email, this.phone, this.image});
+  const Person({required this.id, required this.name, required this.email, this.phone, this.image, this.emailVerified});
 
   factory Person.fromJson(Json j) => Person(
         id: str(j['id']) ?? '',
@@ -13,6 +13,7 @@ class Person {
         email: str(j['email']) ?? '',
         phone: str(j['phone']),
         image: str(j['image']),
+        emailVerified: j['emailVerified'] is bool ? j['emailVerified'] as bool : null,
       );
 
   final String id;
@@ -21,7 +22,17 @@ class Person {
   final String? phone;
   final String? image;
 
-  Json toJson() => {'id': id, 'name': name, 'email': email, 'phone': phone, 'image': image};
+  /// Solo viene en `GET /api/me`; null si no se sabe.
+  final bool? emailVerified;
+
+  Json toJson() => {
+        'id': id,
+        'name': name,
+        'email': email,
+        'phone': phone,
+        'image': image,
+        'emailVerified': ?emailVerified,
+      };
 
   String get firstName => name.trim().split(RegExp(r'\s+')).first;
 }

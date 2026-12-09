@@ -80,8 +80,9 @@ class _Mark extends StatelessWidget {
 
 /// Fondo de la marca, título grande y el contenido entrando en cascada. Tocar fuera cierra el
 /// teclado. Con [brand] toda la pantalla toma la marca de la organización que invita.
-class _AuthScaffold extends StatelessWidget {
-  const _AuthScaffold({
+class FormScaffold extends StatelessWidget {
+  const FormScaffold({
+    super.key,
     required this.title,
     required this.subtitle,
     required this.children,
@@ -145,6 +146,7 @@ class _AuthScaffold extends StatelessWidget {
                     ),
                   Expanded(
                     child: ListView(
+                      key: const Key('form-list'),
                       keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
                       padding: EdgeInsets.fromLTRB(22, back ? 14 : 44, 22, 28),
                       // Cascada solo en Entrar (llega desde la carga). Las demás aparecen con la
@@ -401,8 +403,8 @@ class _ShakeState extends State<Shake> with SingleTickerProviderStateMixin {
 }
 
 /// Aviso de error del formulario (lo que respondió el servidor), con acción opcional.
-class _FormError extends StatelessWidget {
-  const _FormError({required this.text, this.action, this.onAction});
+class FormError extends StatelessWidget {
+  const FormError({super.key, required this.text, this.action, this.onAction});
   final String text;
   final String? action;
   final VoidCallback? onAction;
@@ -560,7 +562,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
   Widget build(BuildContext context) {
     final inv = widget.invitation;
     final b = context.brand;
-    return _AuthScaffold(
+    return FormScaffold(
       title: inv != null ? 'Entra para unirte' : 'Entrar',
       subtitle: inv != null
           ? 'Con tu cuenta de easyGym, y ${inv.orgName} queda en tu app.'
@@ -601,7 +603,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                 AnimatedSize(
                   duration: const Duration(milliseconds: 260),
                   curve: Curves.easeOutCubic,
-                  child: _error != null ? _FormError(text: _error!) : const SizedBox(width: double.infinity),
+                  child: _error != null ? FormError(text: _error!) : const SizedBox(width: double.infinity),
                 ),
               ],
             ),
@@ -721,8 +723,8 @@ int passwordScore(String p) {
   return 1;
 }
 
-class _Strength extends StatelessWidget {
-  const _Strength({required this.password});
+class PasswordStrength extends StatelessWidget {
+  const PasswordStrength({super.key, required this.password});
   final String password;
 
   @override
@@ -856,7 +858,7 @@ class _SignUpScreenState extends ConsumerState<SignUpScreen> {
   @override
   Widget build(BuildContext context) {
     final inv = widget.invitation;
-    return _AuthScaffold(
+    return FormScaffold(
       title: 'Crear cuenta',
       subtitle: inv != null
           ? 'Con el correo de la invitación. Al terminar entras directo a ${inv.orgName}.'
@@ -903,7 +905,7 @@ class _SignUpScreenState extends ConsumerState<SignUpScreen> {
                   textInputAction: TextInputAction.done,
                   autofillHints: const [AutofillHints.newPassword],
                   error: _passwordError,
-                  below: _Strength(password: _password.text),
+                  below: PasswordStrength(password: _password.text),
                   onChanged: (_) => setState(() => _passwordError = null),
                   onSubmitted: (_) => _submit(),
                 ),
@@ -911,7 +913,7 @@ class _SignUpScreenState extends ConsumerState<SignUpScreen> {
                   duration: const Duration(milliseconds: 260),
                   curve: Curves.easeOutCubic,
                   child: _error != null
-                      ? _FormError(text: _error!, action: _taken ? 'Entrar' : null, onAction: _toLogin)
+                      ? FormError(text: _error!, action: _taken ? 'Entrar' : null, onAction: _toLogin)
                       : const SizedBox(width: double.infinity),
                 ),
               ],
@@ -1069,7 +1071,7 @@ class _InvitationScreenState extends ConsumerState<InvitationScreen> {
       builder: (context) => Confetti(
         controller: _confetti,
         colors: context.brand.ringColors,
-        child: _AuthScaffold(
+        child: FormScaffold(
           title: 'Aceptar invitación',
           subtitle: 'Pega el enlace que te envió tu gym o tu entrenador, o escribe el código.',
           back: true,
@@ -1104,7 +1106,7 @@ class _InvitationScreenState extends ConsumerState<InvitationScreen> {
             AnimatedSize(
               duration: const Duration(milliseconds: 260),
               curve: Curves.easeOutCubic,
-              child: _error != null && inv == null ? _FormError(text: _error!) : const SizedBox(width: double.infinity),
+              child: _error != null && inv == null ? FormError(text: _error!) : const SizedBox(width: double.infinity),
             ),
             AnimatedSwitcher(
               duration: const Duration(milliseconds: 420),
@@ -1387,7 +1389,7 @@ class _InvitationCard extends StatelessWidget {
                       AnimatedSize(
                         duration: const Duration(milliseconds: 260),
                         curve: Curves.easeOutCubic,
-                        child: error != null ? _FormError(text: error!) : const SizedBox(width: double.infinity),
+                        child: error != null ? FormError(text: error!) : const SizedBox(width: double.infinity),
                       ),
                     ],
                   ),

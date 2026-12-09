@@ -10,7 +10,7 @@ const apiUrl = String.fromEnvironment('API_URL', defaultValue: 'http://10.0.2.2:
 
 /// Un error de la API, con el mensaje para la persona (`{"error": {"code", "message"}}`).
 class ApiException implements Exception {
-  const ApiException(this.code, this.message, {this.status, this.reason});
+  const ApiException(this.code, this.message, {this.status, this.reason, this.details});
 
   final String code;
   final String message;
@@ -18,6 +18,9 @@ class ApiException implements Exception {
 
   /// El código original del servicio de cuentas (`USER_ALREADY_EXISTS`…), si lo hay.
   final String? reason;
+
+  /// Datos extra del error (p. ej. las organizaciones que impiden eliminar la cuenta).
+  final Map<String, dynamic>? details;
 
   /// Sin conexión o la API no responde: el pedido se puede reintentar.
   bool get offline => code == 'offline';
@@ -36,6 +39,7 @@ class ApiException implements Exception {
           '${err['message'] ?? 'Algo salió mal. Intenta de nuevo.'}',
           status: e.response?.statusCode,
           reason: err['reason'] as String?,
+          details: err['details'] is Map ? Map<String, dynamic>.from(err['details'] as Map) : null,
         );
       }
       if (data is Map && data['message'] is String) {
@@ -106,7 +110,9 @@ class ApiClient {
   String resolve(String url) {
     final uri = Uri.tryParse(url);
     if (uri != null && uri.hasScheme) {
-      if (uri.path.startsWith('/api/files/') || uri.path.startsWith('/api/public/')) {
+      if (uri.path.startsWith('/api/files/') ||
+          uri.path.startsWith('/api/public/') ||
+          uri.path.startsWith('/api/avatars/')) {
         return '$baseUrl${uri.path}${uri.hasQuery ? '?${uri.query}' : ''}';
       }
       return url;

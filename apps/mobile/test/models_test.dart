@@ -1,3 +1,5 @@
+import 'package:easygym/core/format.dart';
+import 'package:easygym/models/account.dart';
 import 'package:easygym/models/diet.dart';
 import 'package:easygym/models/json.dart';
 import 'package:easygym/models/org.dart';
@@ -7,9 +9,36 @@ import 'package:easygym/ui/auth/auth_screens.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'support/fake_api.dart';
+import 'support/harness.dart' show initFormats;
 
 /// Los modelos leen las respuestas reales de la API (docs/API.md), guardadas en test/fixtures/api.
 void main() {
+  group('sesiones: qué dispositivo es', () {
+    setUpAll(initFormats);
+    test('la app, navegadores y lo desconocido', () {
+      SessionDevice d(String ua) => SessionDevice.parse(ua);
+      expect([d('easyGym/1.2.0 (Android 14; Pixel 7)').name, d('easyGym/1.2.0 (Android 14; Pixel 7)').detail], ['Pixel 7', 'App en Android 14']);
+      expect(d('Dart/3.5 (dart:io)').name, 'App easyGym');
+      final chrome = d('Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36');
+      expect([chrome.name, chrome.detail, chrome.kind], ['Chrome', 'Panel web en Windows', DeviceKind.computer]);
+      expect(d('Mozilla/5.0 (Windows NT 10.0) AppleWebKit/537.36 Chrome/131.0 Safari/537.36 Edg/131.0').name, 'Edge');
+      final iphone = d('Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 Version/17.0 Mobile/15E148 Safari/604.1');
+      expect([iphone.name, iphone.detail, iphone.kind], ['Safari', 'Panel web en iPhone', DeviceKind.phone]);
+      expect(d('Mozilla/5.0 (Macintosh; Intel Mac OS X 14_0; rv:131.0) Gecko/20100101 Firefox/131.0').detail, 'Panel web en Mac');
+      expect(d('').kind, DeviceKind.unknown);
+    });
+
+    test('hace cuánto', () {
+      final now = DateTime(2026, 12, 8, 18, 0);
+      expect(agoText(now.subtract(const Duration(seconds: 20)), now: now), 'ahora');
+      expect(agoText(now.subtract(const Duration(minutes: 5)), now: now), 'hace 5 min');
+      expect(agoText(now.subtract(const Duration(hours: 3)), now: now), 'hace 3 h');
+      expect(agoText(DateTime(2026, 12, 7, 23), now: now), 'ayer');
+      expect(agoText(DateTime(2026, 12, 4, 9), now: now), 'hace 4 días');
+      expect(agoText(DateTime(2026, 11, 20), now: now), 'el 20 de nov');
+    });
+  });
+
   test('Me: usuario y organizaciones con marca', () {
     final me = Me.fromJson(asJson(fixture('me')));
     expect(me.user.email, 'lucia@demo.pe');

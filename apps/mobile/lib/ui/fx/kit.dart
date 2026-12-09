@@ -360,10 +360,16 @@ OverlayEntry? _toastEntry;
 void showToast(BuildContext context, String text, {bool error = false}) {
   final overlay = Overlay.maybeOf(context, rootOverlay: true);
   if (overlay == null) return;
+  showToastIn(overlay, BrandColors.read(context), text, error: error);
+}
+
+/// Como [showToast], con la capa y la marca tomadas antes: para avisar después de que la pantalla
+/// que lo pide ya se cerró (p. ej. al eliminar la cuenta).
+void showToastIn(OverlayState overlay, BrandColors brand, String text, {bool error = false}) {
+  if (!overlay.mounted) return;
   _toastEntry?.remove();
   _toastEntry = null;
   error ? HapticFeedback.heavyImpact() : HapticFeedback.lightImpact();
-  final brand = BrandColors.read(context);
   late final OverlayEntry entry;
   entry = OverlayEntry(
     builder: (_) => _Toast(

@@ -164,7 +164,63 @@ Video `08b-entrar-correcciones.mp4` y capturas `entrar/13–14`:
 - **Sin "🔥 0 días"**: la píldora de racha aparece desde el primer día entrenado.
 - **Primer paso para quien recién llega**: si aún no hay check-ins, Hoy abre con una tarjeta destacada "Registra tu punto de partida" → "Hacer mi primer check-in", que reemplaza al aviso pequeño del check-in semanal.
 
+## Bloque 5 — Mi cuenta
+
+Video `09-mi-cuenta.mp4` (API real, marca oscura de Coach Karla) y cuadros en `capturas/cuenta/`; las capturas 14–16 son la marca clara de Gym Titan. Lo que muestra:
+1. Desde Hoy, el avatar vuela (Hero) a Mi cuenta.
+2. Foto nueva desde la galería, con su aviso.
+3. "Confirma tu correo" con reenvío del enlace.
+4. Celular guardado con el ✓ del teclado.
+5. Sesiones abiertas: se cierra una (Chrome) y después las demás.
+6. Cambiar contraseña: la actual mala sale en su campo; bien escrita, cierra las otras sesiones.
+7. Eliminar cuenta: contraseña mala, confirmación en rojo, la cuenta se elimina y vuelve a Entrar con el aviso.
+
+En el video, el paso de eliminar es de otra cuenta de prueba (Camila): la de Julia ya tenía la contraseña cambiada y se eliminó fuera de cámara en un ensayo. En la galería del emulador había otras fotos (platos), así que se cortaron del video los segundos del selector de Android.
+
+- **Encabezado**:
+  - Foto grande con anillo de la marca, nombre, correo e insignia "Verificado" o "Sin confirmar".
+  - Tocar la foto abre una hoja con Tomar foto, Galería y, si ya hay foto, Quitar.
+  - Mientras sube, la foto se oscurece con un anillo de carga.
+  - Sin foto, se ven las iniciales sobre el degradado de la marca.
+  - La misma foto aparece en el botón de Hoy.
+- **Correo sin confirmar**: una tarjeta explica para qué sirve confirmarlo y reenvía el enlace. Pasa a "Enviado. Revisa tu bandeja…". Los límites de la API (3 por hora) salen como aviso.
+- **Tus datos**:
+  - Nombre y celular con los campos de Entrar.
+  - El celular se valida igual que en la API (números, espacios, + al inicio; 6 a 15 dígitos) y explica para qué es (WhatsApp con el entrenador).
+  - "Guardar cambios" aparece solo cuando algo cambió. El ✓ del teclado también guarda.
+- **Cambiar contraseña**:
+  - Pide la actual y la nueva, con el medidor de Crear cuenta.
+  - "Cerrar las demás sesiones" viene activado; la app guarda el token nuevo y este teléfono sigue abierto.
+  - Si la actual está mal, el error sale en su campo y el formulario se sacude.
+- **Sesiones abiertas**:
+  - Cada sesión con su dispositivo reconocido: "Pixel 7 · App en Android 14", "Chrome · Panel web en Windows", "Safari · Panel web en iPhone".
+  - La de este teléfono va destacada con "Este teléfono".
+  - "Activa hace 5 min" o "ayer".
+  - "Cerrar" en cada una se pliega con animación; "Cerrar las N demás" pide confirmar; al final queda "Tu cuenta solo está abierta en este teléfono".
+  - Para reconocerla, la app manda `User-Agent: easyGym/<versión> (Android <versión>; <modelo>)`.
+- **Cerrar sesión** pide confirmar.
+- **Eliminar cuenta**:
+  - Dice qué se borra (nombre, correo, celular, foto, fotos del cuerpo, comidas y mensajes, el acceso) y qué queda con el equipo sin tu nombre ("Cuenta eliminada"; el correo queda libre).
+  - Pide la contraseña y confirma con una hoja roja.
+  - Avisos de la API: contraseña mala en su campo. Si la persona es dueña de una organización, dice cuál ("Eres dueño de Gym Titan…") y que la pase o la elimine desde el panel.
+  - Al terminar vuelve a Entrar con "Tu cuenta se eliminó".
+
+**API** (con pruebas en `apps/api/test/accounts.test.ts` y en `docs/API.md`). Para la foto no había nada:
+- `PUT /api/me/photo` la recorta cuadrada a 512 px JPEG y reemplaza la anterior. `DELETE /api/me/photo` la quita.
+- `GET /api/avatars/:userId/:file` la sirve solo a la persona y a quien comparte organización con ella.
+- La foto se borra al eliminar la cuenta.
+- No hizo falta migración: la foto no va en `files`, que es por organización.
+- También se documentan `list-sessions`, `revoke-session` y `revoke-other-sessions`.
+
+**Detalles encontrados al probarlo**:
+- El modelo del emulador salía como "Google sdk_gphone64…"; ahora dice "Emulador de Android".
+- La hoja de la foto prometía que el equipo la ve "en sus listas y mensajes", pero el panel y los mensajes aún no muestran fotos. Ahora dice quién puede verla.
+- "Queda en tu gym" no servía para entrenadores; ahora dice "Queda con tu equipo".
+- Una prueba de invitación dependía de la hora: fallaba después de las 22:00.
+
+`flutter test`: 296 verdes (7 nuevas de Mi cuenta y 2 de reconocer dispositivos y "hace cuánto"). API: 59 verdes.
+
 ## Pendiente (siguientes pantallas, tras el visto bueno)
 
-- Perfil y Mi cuenta, organizaciones y notificaciones con este mismo lenguaje; ficha del ejercicio con músculos, pasos, consejos y la nota del entrenador (sin video 3D: el dueño canceló las demostraciones).
+- Organizaciones y notificaciones con este mismo lenguaje; ficha del ejercicio con músculos, pasos, consejos y la nota del entrenador (sin video 3D: el dueño canceló las demostraciones).
 - Perfil de rendimiento documentado (`rendimiento.md`) y video de recorrido completo en claro/oscuro con dos marcas, al final.
