@@ -90,35 +90,43 @@ jobs:
     # La imagen de producción (Dockerfile) y el stack de compose.prod.yaml sin el túnel:
     # Postgres, migrate (catálogo) y la API respondiendo /api/health. Ver docs/DESPLIEGUE.md.
     runs-on: ubuntu-latest
-    env:
-      POSTGRES_DB: rutinaclub
-      POSTGRES_USER: rutinaclub
-      POSTGRES_PASSWORD: ci
-      DATABASE_URL: postgres://rutinaclub:ci@postgres:5432/rutinaclub
-      BETTER_AUTH_SECRET: solo-para-ci-0123456789abcdef0123456789
-      CLOUDFLARE_TUNNEL_TOKEN: solo-para-validar
-      RUTINACLUB_SECRETS_DIR: ${{ github.workspace }}/.ci-secrets
     steps:
       - uses: actions/checkout@v4
-      - run: docker compose -f compose.prod.yaml config --quiet
-      - run: docker compose -f compose.prod.yaml build
+      # Como en el VPS: las variables llegan por infra/prod/.env (aquí, valores de prueba).
+      - name: Entorno de prueba
+        run: |
+          mkdir -p .ci-secrets
+          cat > infra/prod/.env <<EOF
+          POSTGRES_DB=rutinaclub
+          POSTGRES_USER=rutinaclub
+          POSTGRES_PASSWORD=ci
+          DATABASE_URL=postgres://rutinaclub:ci@postgres:5432/rutinaclub
+          BETTER_AUTH_SECRET=solo-para-ci-0123456789abcdef0123456789
+          BETTER_AUTH_URL=http://127.0.0.1:3301
+          WEB_ORIGIN=http://localhost:3000
+          CLIENT_IP_HEADER=cf-connecting-ip
+          CLOUDFLARE_TUNNEL_TOKEN=solo-para-validar
+          RUTINACLUB_SECRETS_DIR=$GITHUB_WORKSPACE/.ci-secrets
+          EOF
+          sed -i 's/^ *//' infra/prod/.env
+      - run: docker compose --env-file infra/prod/.env -f compose.prod.yaml config --quiet
+      - run: docker compose --env-file infra/prod/.env -f compose.prod.yaml build
       - name: Postgres, catálogo y API
         run: |
-          mkdir -p "$RUTINACLUB_SECRETS_DIR"
-          docker compose -f compose.prod.yaml up -d postgres migrate api
+          docker compose --env-file infra/prod/.env -f compose.prod.yaml up -d postgres migrate api
           for i in $(seq 1 60); do
             if curl -fsS http://127.0.0.1:3301/api/health 2>/dev/null; then break; fi
             sleep 2
           done
           curl -fsS http://127.0.0.1:3301/api/health
-          docker compose -f compose.prod.yaml logs api | grep -q "base de datos: postgres"
+          docker compose --env-file infra/prod/.env -f compose.prod.yaml logs api | grep -q "base de datos: postgres"
       - if: always()
         name: Registros del stack
         run: |
-          docker compose -f compose.prod.yaml ps -a
-          docker compose -f compose.prod.yaml logs --no-color postgres migrate api | tail -80
+          docker compose --env-file infra/prod/.env -f compose.prod.yaml ps -a
+          docker compose --env-file infra/prod/.env -f compose.prod.yaml logs --no-color postgres migrate api | tail -80
       - if: always()
-        run: docker compose -f compose.prod.yaml down -v
+        run: docker compose --env-file infra/prod/.env -f compose.prod.yaml down -v
 
   # Despliegue a producción: solo un push a main con todo en verde. Cada paso se salta solo si
   # falta su configuración en GitHub (docs/DESPLIEGUE.md), así que sin ella no se publica nada.
