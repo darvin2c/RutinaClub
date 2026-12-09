@@ -258,7 +258,7 @@ html:not(.js) .mode-toggle {
   top: 50%;
   left: var(--space-lg);
   width: 74%;
-  aspect-ratio: 868 / 560;
+  aspect-ratio: 1650 / 900;
   transform: translateY(-50%);
 }
 .hero__phone {
@@ -387,7 +387,7 @@ html:not(.js) .tabs {
   border-top: var(--rule-bar) solid var(--color-rule-2);
 }
 .shot__frame {
-  aspect-ratio: 1224 / 790;
+  aspect-ratio: 16 / 10;
 }
 .shot figcaption,
 .caption {
@@ -532,7 +532,7 @@ html:not(.js) .pinned__stage [data-step]:not(:first-child) {
   top: 0;
   left: 0;
   width: 82%;
-  aspect-ratio: 1224 / 900;
+  aspect-ratio: 16 / 10;
 }
 .brand__phone {
   position: absolute;
