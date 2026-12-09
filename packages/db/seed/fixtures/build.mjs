@@ -1,4 +1,4 @@
-// Genera los JSON mínimos de prueba (mientras la tarea 02 no deje seed/data/). Textos propios de easyGym.
+// Genera los JSON mínimos de prueba (mientras la tarea 02 no deje seed/data/). Textos propios de Rutina Club.
 import { writeFileSync } from "node:fs"
 
 const ex = (key, name, primaryMuscle, equipment, level, secondaryMuscles, instructions, tips) => ({
@@ -11,7 +11,7 @@ const ex = (key, name, primaryMuscle, equipment, level, secondaryMuscles, instru
   instructions,
   tips,
   mediaUrl: null,
-  source: "easyGym",
+  source: "Rutina Club",
   license: "propio",
 })
 const exercises = [
@@ -338,7 +338,7 @@ const food = (
   portions,
   source,
 })
-const DISH = "easyGym (receta estándar, ingredientes INS)"
+const DISH = "Rutina Club (receta estándar, ingredientes INS)"
 const foods = [
   food("arroz-blanco-cocido", "Arroz blanco cocido", "cereales", false, 130, 2.5, 28.6, 0.3, 0.4, [
     p("1 taza", 160),

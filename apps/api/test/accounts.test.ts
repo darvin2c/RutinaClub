@@ -223,7 +223,7 @@ describe("eliminar cuenta", () => {
     )
     expect(anon).toBeTruthy()
     expect(anon.status).toBe("inactive")
-    expect(anon.person.email).toMatch(/@easygym\.invalid$/)
+    expect(anon.person.email).toMatch(/@rutinaclub\.invalid$/)
     const [row] = await env.db.select().from(clients).where(eq(clients.userId, anon.person.id))
     expect(row?.trainerId).toBe(trainer.id)
     expect(await env.db.select().from(workouts).where(eq(workouts.clientId, anon.person.id))).toHaveLength(1)
@@ -362,11 +362,11 @@ describe("pasar y eliminar la organización", () => {
       [client, "bo-c@test.pe"],
     ] as const) {
       const mail = lastMail(email)
-      expect(mail?.subject).toBe("Gym bo ya no está en easyGym")
+      expect(mail?.subject).toBe("Gym bo ya no está en Rutina Club")
       expect((await env.request("GET", "/api/me", { token: p.token })).data.memberships).toEqual([])
       expect((await env.request("GET", "/api/clients", { token: p.token, org: org.id })).status).toBe(403)
     }
-    expect(lastMail(owner.email)?.subject).not.toBe("Gym bo ya no está en easyGym")
+    expect(lastMail(owner.email)?.subject).not.toBe("Gym bo ya no está en Rutina Club")
     expect(await env.storage.get(decodeURIComponent(logoKey))).toBeNull()
     expect(await env.db.select().from(clients).where(eq(clients.orgId, org.id))).toHaveLength(0)
   })

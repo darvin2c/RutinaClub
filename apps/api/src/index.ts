@@ -18,7 +18,7 @@ const stopJob = scheduleActiveClientsJob(deps)
 const stopReminders = scheduleReminders(deps)
 
 const server = serve({ fetch: app.fetch, port: deps.config.port }, (info) => {
-  console.log(`API de easyGym en http://localhost:${info.port} (base de datos: ${handle.driver})`)
+  console.log(`API de Rutina Club en http://localhost:${info.port} (base de datos: ${handle.driver})`)
 })
 
 const shutdown = async () => {

@@ -31,6 +31,6 @@ export class SmtpMailer implements Mailer {
 
 export function mailerFromEnv(log: (message: string) => void): Mailer {
   const url = process.env.SMTP_URL
-  if (url) return new SmtpMailer(url, process.env.MAIL_FROM || "easyGym <no-reply@easygym.local>")
+  if (url) return new SmtpMailer(url, process.env.MAIL_FROM || "Rutina Club <no-reply@rutinaclub.com>")
   return new LogMailer(log)
 }
