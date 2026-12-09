@@ -16,7 +16,18 @@ typedef TrendPoint = ({String label, double value});
 /// línea lo alcanza y el último late. Al deslizar el dedo se marca el punto más cercano (con
 /// vibración suave) y se avisa con [onSelect] para que la cifra grande lo muestre.
 class TrendChart extends StatefulWidget {
-  const TrendChart({super.key, required this.points, this.height = 190, this.format, this.onSelect, this.semanticLabel});
+  const TrendChart({
+    super.key,
+    required this.points,
+    this.height = 190,
+    this.format,
+    this.onSelect,
+    this.semanticLabel,
+    this.memory,
+  });
+
+  /// Recuerda los puntos en la sesión ([Shown]): si ya se trazaron, al volver la curva está.
+  final String? memory;
 
   final List<TrendPoint> points;
   final double height;
@@ -39,6 +50,15 @@ class _TrendChartState extends State<TrendChart> with TickerProviderStateMixin {
   int? _selected;
   int? _shown;
 
+  /// Los valores, para compararlos con lo que ya se trazó.
+  String get _key => widget.points.map((p) => p.value).join(',');
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.memory != null && Shown.swap(widget.memory!, _key) == _key) _draw.value = 1;
+  }
+
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
@@ -47,7 +67,10 @@ class _TrendChartState extends State<TrendChart> with TickerProviderStateMixin {
       _pulse.value = 0;
       _pulse.stop();
     } else {
-      if (_draw.value == 0 && !_draw.isAnimating) _draw.forward();
+      if (_draw.value == 0 && !_draw.isAnimating) {
+        Shown.started();
+        _draw.forward();
+      }
       if (!_pulse.isAnimating) _pulse.repeat();
     }
   }
@@ -55,9 +78,11 @@ class _TrendChartState extends State<TrendChart> with TickerProviderStateMixin {
   @override
   void didUpdateWidget(TrendChart old) {
     super.didUpdateWidget(old);
+    if (widget.memory != null) Shown.swap(widget.memory!, _key);
     // Llegó un punto nuevo (un check-in): se vuelve a trazar.
     if (!listEquals(old.points.map((p) => p.value).toList(), widget.points.map((p) => p.value).toList()) &&
         !Motion.reduced(context)) {
+      Shown.started();
       _draw.forward(from: 0);
     }
   }

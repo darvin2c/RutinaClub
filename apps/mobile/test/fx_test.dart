@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:easygym/ui/fx/motion.dart';
 import 'package:easygym/ui/fx/rolling_number.dart';
 
 Widget _clock(String text, {bool descending = true}) => MaterialApp(
@@ -9,6 +10,45 @@ Widget _clock(String text, {bool descending = true}) => MaterialApp(
 );
 
 void main() {
+  testWidgets('cifras con memoria: ruedan la primera vez y al cambiar; lo ya visto aparece quieto', (tester) async {
+    Shown.forget();
+    Widget n(String text) => MaterialApp(
+      home: Center(child: RollingNumber(text, memory: 'kcal', style: const TextStyle(fontSize: 40))),
+    );
+    Shown.starts = 0;
+    await tester.pumpWidget(n('863'));
+    expect(Shown.starts, 3, reason: 'primera vez en la sesión: las tres cifras ruedan');
+    await tester.pumpAndSettle();
+
+    // Se va (otra pestaña) y vuelve con el mismo valor: quieto.
+    await tester.pumpWidget(const SizedBox());
+    Shown.starts = 0;
+    await tester.pumpWidget(n('863'));
+    await tester.pump(const Duration(milliseconds: 100));
+    expect(Shown.starts, 0, reason: 'ya visto: no rueda de nuevo');
+    expect(tester.hasRunningAnimations, isFalse);
+
+    // Vuelve con otro valor: rueda solo lo que cambió, desde la cifra que se vio.
+    await tester.pumpWidget(const SizedBox());
+    await tester.pumpWidget(n('873'));
+    expect(Shown.starts, 1, reason: 'solo el 6 → 7');
+    await tester.pumpAndSettle();
+
+    // Mientras está a la vista, un cambio también rueda.
+    Shown.starts = 0;
+    await tester.pumpWidget(n('874'));
+    expect(Shown.starts, 1);
+    await tester.pumpAndSettle();
+
+    // Otra cuenta: se olvida y vuelve a rodar entera.
+    await tester.pumpWidget(const SizedBox());
+    Shown.forget();
+    Shown.starts = 0;
+    await tester.pumpWidget(n('874'));
+    expect(Shown.starts, 3);
+    await tester.pumpAndSettle();
+  });
+
   testWidgets('el reloj del descanso mueve solo la cifra que cambia, un paso', (tester) async {
     await tester.pumpWidget(_clock('1:30'));
     await tester.pumpWidget(_clock('1:29'));

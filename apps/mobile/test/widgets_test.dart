@@ -592,6 +592,32 @@ void main() {
       expect(find.byKey(const Key('message-list')), findsOneWidget);
     });
 
+    testWidgets('volver a una pestaña ya vista: cifras, anillos y barras quietos', (tester) async {
+      await pumpApp(tester, demoApi());
+      const tabs = ['Hoy', 'Entreno', 'Comer', 'Progreso', 'Mensajes'];
+      // Primera vuelta: cada pestaña muestra sus valores por primera vez (ruedan).
+      Shown.starts = 0;
+      for (final t in tabs.skip(1)) {
+        await tester.tap(find.text(t).last);
+        await settle(tester, 30);
+      }
+      expect(Shown.starts, greaterThan(0), reason: 'lo nuevo sí rueda');
+      expect(find.byType(RollingNumber), findsNothing, reason: 'Mensajes no tiene cifras');
+
+      // Segunda vuelta, en los dos sentidos: todo ya se vio y nada cambió.
+      Shown.starts = 0;
+      for (final t in [...tabs, ...tabs.reversed]) {
+        await tester.tap(find.text(t).last);
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 150));
+        if (t == 'Hoy') {
+          expect(find.byKey(const Key('streak')), findsOneWidget);
+        }
+        await settle(tester, 30);
+      }
+      expect(Shown.starts, 0, reason: 'al volver, la racha, las kcal, el peso y las barras aparecen quietos');
+    });
+
     testWidgets('sin red abre con lo guardado', (tester) async {
       final api = demoApi();
       final s = await pumpApp(tester, api);

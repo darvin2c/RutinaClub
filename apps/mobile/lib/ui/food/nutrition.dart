@@ -14,7 +14,17 @@ import '../fx/rolling_number.dart';
 /// Anillo de kcal del día con las tres barras de macros al lado. Sin meta y sin nada registrado
 /// muestra el plato vacío (un anillo con ceros no dice nada).
 class NutritionRow extends StatelessWidget {
-  const NutritionRow({super.key, required this.totals, required this.targets, this.ringSize = 148, this.emptyText});
+  const NutritionRow({
+    super.key,
+    required this.totals,
+    required this.targets,
+    this.ringSize = 148,
+    this.emptyText,
+    this.memory,
+  });
+
+  /// Prefijo para recordar lo mostrado ([Shown]); sin él, todo se anima al aparecer.
+  final String? memory;
   final Macros totals;
   final Macros? targets;
   final double ringSize;
@@ -54,11 +64,13 @@ class NutritionRow extends StatelessWidget {
             track: g.track,
             size: ringSize,
             stroke: ringSize * 0.108,
+            memory: memory == null ? null : '$memory.ring',
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
                 RollingNumber(
                   number(totals.kcal),
+                  memory: memory == null ? null : '$memory.kcal',
                   style: TextStyle(fontSize: ringSize * 0.216, fontWeight: FontWeight.w800, letterSpacing: -1),
                 ),
                 const SizedBox(height: 2),
@@ -74,11 +86,11 @@ class NutritionRow extends StatelessWidget {
         Expanded(
           child: Column(
             children: [
-              MacroLine(label: 'Proteína', value: totals.proteinG, target: targets?.proteinG, color: b.fill, index: 0),
+              MacroLine(memory: memory == null ? null : '$memory.protein', label: 'Proteína', value: totals.proteinG, target: targets?.proteinG, color: b.fill, index: 0),
               const SizedBox(height: 12),
-              MacroLine(label: 'Carbos', value: totals.carbsG, target: targets?.carbsG, color: b.accentTone, index: 1),
+              MacroLine(memory: memory == null ? null : '$memory.carbs', label: 'Carbos', value: totals.carbsG, target: targets?.carbsG, color: b.accentTone, index: 1),
               const SizedBox(height: 12),
-              MacroLine(label: 'Grasas', value: totals.fatG, target: targets?.fatG, color: b.deepTone, index: 2),
+              MacroLine(memory: memory == null ? null : '$memory.fat', label: 'Grasas', value: totals.fatG, target: targets?.fatG, color: b.deepTone, index: 2),
             ],
           ),
         ),
@@ -107,7 +119,16 @@ class KcalLeftChip extends StatelessWidget {
 }
 
 class MacroLine extends StatelessWidget {
-  const MacroLine({super.key, required this.label, required this.value, required this.target, required this.color, required this.index});
+  const MacroLine({
+    super.key,
+    required this.label,
+    required this.value,
+    required this.target,
+    required this.color,
+    required this.index,
+    this.memory,
+  });
+  final String? memory;
   final String label;
   final double value;
   final double? target;
@@ -140,6 +161,7 @@ class MacroLine extends StatelessWidget {
               ),
               RollingNumber(
                 '${value.round()}',
+                memory: memory,
                 style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: over ? RingPainter.overColor : null),
               ),
               Text(
@@ -149,7 +171,13 @@ class MacroLine extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 6),
-          GrowBar(value: progress, color: over ? RingPainter.overColor : color, track: g.track, delay: index * 90),
+          GrowBar(
+            value: progress,
+            color: over ? RingPainter.overColor : color,
+            track: g.track,
+            delay: index * 90,
+            memory: memory == null ? null : '$memory.bar',
+          ),
         ],
       ),
     );
@@ -245,12 +273,23 @@ class _DashedRing extends CustomPainter {
 
 /// Barra que crece con resorte.
 class GrowBar extends StatelessWidget {
-  const GrowBar({super.key, required this.value, required this.color, required this.track, this.height = 8, this.delay = 0});
+  const GrowBar({
+    super.key,
+    required this.value,
+    required this.color,
+    required this.track,
+    this.height = 8,
+    this.delay = 0,
+    this.memory,
+  });
   final double value;
   final Color color;
   final Color track;
   final double height;
   final int delay;
+
+  /// Recuerda el valor en la sesión ([Shown]): al volver a armarse no crece de nuevo.
+  final String? memory;
 
   @override
   Widget build(BuildContext context) {
@@ -274,11 +313,13 @@ class GrowBar extends StatelessWidget {
       ),
     );
     if (Motion.reduced(context)) return bar(value);
-    return TweenAnimationBuilder<double>(
-      tween: Tween(begin: 0, end: value),
+    return ShownTween(
+      memory: memory,
+      value: value,
+      from: 0,
       duration: Duration(milliseconds: 1300 + delay),
       curve: Motion.gentleCurve,
-      builder: (context, v, _) => bar(v),
+      builder: (context, v) => bar(v),
     );
   }
 }

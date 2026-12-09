@@ -263,6 +263,7 @@ class _WeightCardState extends State<_WeightCard> {
                       RollingNumber(
                         decimal(shown.kg),
                         key: const Key('weight-now'),
+                        memory: 'progress.weight',
                         fromZero: true,
                         style: const TextStyle(fontSize: 56, fontWeight: FontWeight.w800, letterSpacing: -2.5),
                       ),
@@ -291,6 +292,7 @@ class _WeightCardState extends State<_WeightCard> {
           const SizedBox(height: 6),
           TrendChart(
             key: const Key('weight-chart'),
+            memory: 'progress.chart',
             points: [for (final p in pts) (label: shortDate(p.date), value: p.kg)],
             format: (v) => decimal(v),
             onSelect: (i) => setState(() => _sel = i),
@@ -376,7 +378,7 @@ class _StatsRow extends StatelessWidget {
           children: [
             Icon(icon, size: 20, color: context.brand.fill),
             const SizedBox(height: 10),
-            RollingNumber(value, style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w800, letterSpacing: -0.8)),
+            RollingNumber(value, memory: 'progress.tile.${icon.codePoint}', style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w800, letterSpacing: -0.8)),
             const SizedBox(height: 2),
             Text(
               label,
@@ -474,6 +476,7 @@ class _MeasurementsCard extends StatelessWidget {
                             ),
                           RollingNumber(
                             now == null ? '–' : decimal(now),
+                            memory: 'progress.measure.$key',
                             style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800),
                           ),
                           Text(
@@ -490,9 +493,17 @@ class _MeasurementsCard extends StatelessWidget {
                         track: g.track,
                         height: 5,
                         delay: k * 80,
+                        memory: 'progress.measure.$key.before',
                       ),
                       const SizedBox(height: 4),
-                      GrowBar(value: (now ?? 0) / top, color: b.fill, track: g.track, height: 7, delay: k * 80 + 120),
+                      GrowBar(
+                        value: (now ?? 0) / top,
+                        color: b.fill,
+                        track: g.track,
+                        height: 7,
+                        delay: k * 80 + 120,
+                        memory: 'progress.measure.$key.now',
+                      ),
                     ],
                   );
                 },
@@ -722,7 +733,7 @@ class _RecordsCardState extends State<_RecordsCard> {
                         Row(
                           crossAxisAlignment: CrossAxisAlignment.end,
                           children: [
-                            RollingNumber(decimal(r.weightKg), style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800)),
+                            RollingNumber(decimal(r.weightKg), memory: 'progress.record.${r.exerciseName}', style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800)),
                             Text(
                               ' kg',
                               style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: g.mutedForeground),

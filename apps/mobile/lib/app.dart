@@ -27,7 +27,11 @@ import 'ui/workout/workout_tab.dart';
 /// Avisa al router cuando cambia la sesión (entrar, salir).
 class _SessionListenable extends ChangeNotifier {
   _SessionListenable(Ref ref) {
-    ref.listen(sessionProvider.select((s) => s.status), (_, _) => notifyListeners());
+    ref.listen(sessionProvider.select((s) => s.status), (_, _) {
+      // Otra cuenta (o ninguna): sus cifras se muestran por primera vez.
+      Shown.forget();
+      notifyListeners();
+    });
   }
 }
 

@@ -6,7 +6,10 @@ import 'motion.dart';
 
 /// Llama de la racha: parpadea viva y crece con los días. Sin racha queda como brasa gris.
 class StreakFlame extends StatefulWidget {
-  const StreakFlame({super.key, required this.days, this.size = 36});
+  const StreakFlame({super.key, required this.days, this.size = 36, this.memory});
+
+  /// Recuerda el tamaño en la sesión ([Shown]): al volver a armarse no crece de nuevo.
+  final String? memory;
 
   final int days;
   final double size;
@@ -43,11 +46,13 @@ class _StreakFlameState extends State<StreakFlame> with SingleTickerProviderStat
   @override
   Widget build(BuildContext context) {
     final grow = widget.days == 0 ? 0.7 : 0.78 + 0.22 * (math.min(widget.days, 14) / 14);
-    return TweenAnimationBuilder<double>(
-      tween: Tween(begin: 0.3, end: grow),
+    return ShownTween(
+      memory: widget.memory,
+      value: grow,
+      from: 0.3,
       duration: const Duration(milliseconds: 1100),
       curve: Motion.bouncyCurve,
-      builder: (context, s, _) => SizedBox.square(
+      builder: (context, s) => SizedBox.square(
         dimension: widget.size,
         child: CustomPaint(painter: _FlamePainter(_t, scale: s, lit: widget.days > 0)),
       ),
