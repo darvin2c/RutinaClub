@@ -271,7 +271,7 @@ class EasyGymApp extends ConsumerWidget {
       ),
     );
     return MaterialApp.router(
-      title: 'easyGym',
+      title: 'Rutina Club',
       debugShowCheckedModeBanner: false,
       theme: buildTheme(brand),
       // El cambio de organización recorre la paleta completa (claro ↔ oscuro incluido).

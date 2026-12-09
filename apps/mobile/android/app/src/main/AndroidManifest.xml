@@ -4,7 +4,7 @@
     <!-- Android 13+: se pide en contexto (al activar los avisos), no al abrir la app. -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>
     <application
-        android:label="easyGym"
+        android:label="Rutina Club"
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher">
         <activity

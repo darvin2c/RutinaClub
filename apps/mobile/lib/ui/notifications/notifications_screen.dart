@@ -558,7 +558,7 @@ class PushCard extends ConsumerWidget {
           const SizedBox(height: 8),
           Text(
             blocked
-                ? 'Los avisos de easyGym están apagados en Android. Actívalos en sus ajustes para enterarte cuando tu entrenador te escriba o cambie tu plan.'
+                ? 'Los avisos de Rutina Club están apagados en Android. Actívalos en sus ajustes para enterarte cuando tu entrenador te escriba o cambie tu plan.'
                 : 'Te avisamos cuando tu entrenador te escriba, revise tu check-in o cambie tu plan, aunque la app esté cerrada.',
             style: TextStyle(fontSize: 13.5, height: 1.4, fontWeight: FontWeight.w600, color: Colors.white.withValues(alpha: 0.9)),
           ),

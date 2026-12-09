@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:package_info_plus/package_info_plus.dart';
 import 'package:clock/clock.dart' show Clock, withClock;
 import 'package:easygym/core/api/api_client.dart';
 import 'package:easygym/core/theme/app_theme.dart';
@@ -177,7 +178,7 @@ void main() {
       final api = demoApi()..on('GET', '/api/me', (_) => me());
       api
         ..on('GET', '/api/auth/list-sessions', (_) => [
-          session('s1', 'easyGym/1.0.0 (Android 14; Pixel 7)', const Duration(minutes: 2)),
+          session('s1', 'RutinaClub/1.0.0 (Android 14; Pixel 7)', const Duration(minutes: 2)),
           session('s2', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36', const Duration(hours: 3)),
           session('s3', 'easyGym/1.0.0 (Android 13; Samsung SM-A546E)', const Duration(days: 4)),
         ])
@@ -232,8 +233,19 @@ void main() {
         }
         return {'success': true};
       });
+      PackageInfo.setMockInitialValues(
+        appName: 'Rutina Club',
+        packageName: 'com.easygym.app',
+        version: '1.0.0',
+        buildNumber: '1',
+        buildSignature: '',
+      );
       final s = await pumpApp(tester, api);
       await openProfile(tester);
+      await scrollTo(tester, find.byKey(const Key('go-delete')), const Key('profile-list'));
+      // Al pie, el nombre de la app con su versión.
+      await scrollTo(tester, find.text('Rutina Club 1.0.0'), const Key('profile-list'));
+      expect(find.text('Rutina Club 1.0.0'), findsOneWidget);
       await scrollTo(tester, find.byKey(const Key('go-delete')), const Key('profile-list'));
       await tester.tap(find.byKey(const Key('go-delete')));
       await settle(tester, 30);
