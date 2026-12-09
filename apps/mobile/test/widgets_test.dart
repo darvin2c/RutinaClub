@@ -235,7 +235,7 @@ void main() {
       });
       PackageInfo.setMockInitialValues(
         appName: 'Rutina Club',
-        packageName: 'com.easygym.app',
+        packageName: 'com.rutinaclub.app',
         version: '1.0.0',
         buildNumber: '1',
         buildSignature: '',

@@ -91,7 +91,11 @@ export class FcmPusher implements Pusher {
           signal: AbortSignal.timeout(10_000),
         },
       )
-      if (res.ok) return "sent"
+      if (res.ok) {
+        const { name } = (await res.json().catch(() => ({}))) as { name?: string }
+        this.log(`FCM envió ${token.slice(0, 12)}… · ${message.title}${name ? ` (${name.split("/").pop()})` : ""}`)
+        return "sent"
+      }
       const text = await res.text()
       // Token que ya no existe (app desinstalada o token rotado): se borra el dispositivo.
       if (res.status === 404 || /UNREGISTERED|registration token is not a valid/i.test(text)) return "invalid_token"

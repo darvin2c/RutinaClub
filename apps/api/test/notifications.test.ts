@@ -244,7 +244,8 @@ describe("FCM HTTP v1", () => {
       if (url.includes("oauth2")) return Response.json({ access_token: "ya29.token", expires_in: 3600 })
       return Response.json({ name: "projects/easygym-prueba/messages/1" })
     }) as unknown as typeof fetch
-    const fcm = new FcmPusher(account, () => {}, fetchFn)
+    const logs: string[] = []
+    const fcm = new FcmPusher(account, (m) => logs.push(m), fetchFn)
     expect(await fcm.send("tok-1", { title: "Hola", body: "Cuerpo", data: { clientId: "c1" } })).toBe("sent")
     expect(await fcm.send("tok-2", { title: "Otra", body: "Más", data: {} })).toBe("sent")
     expect(calls.map((c) => c.url)).toEqual([
@@ -267,6 +268,8 @@ describe("FCM HTTP v1", () => {
     expect(JSON.parse(String(calls[1]?.init.body))).toMatchObject({
       message: { token: "tok-1", notification: { title: "Hola", body: "Cuerpo" }, data: { clientId: "c1" } },
     })
+    // El log deja constancia de cada envío real, con el id que devuelve FCM.
+    expect(logs).toEqual(["FCM envió tok-1… · Hola (1)", "FCM envió tok-2… · Otra (1)"])
   })
 
   it("un token dado de baja se borra del dispositivo; otros errores no", async () => {
