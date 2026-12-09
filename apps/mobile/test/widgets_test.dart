@@ -16,6 +16,7 @@ import 'package:easygym/core/format.dart';
 import 'package:easygym/ui/today/today_screen.dart';
 import 'package:easygym/ui/fx/motion.dart';
 import 'package:flutter_animate/flutter_animate.dart';
+import 'package:easygym/ui/common.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:easygym/ui/fx/brand_fx.dart';
 import 'package:easygym/ui/fx/kit.dart';
@@ -1003,7 +1004,8 @@ void main() {
   });
 
   group('Mensajes', () {
-    const karla = {'id': '01a256da-ffc4-7dc5-96e1-3283eb838ac9', 'name': 'Karla Mendoza', 'role': 'trainer'};
+    const karlaFace = '/api/avatars/karla.webp';
+    const karla = {'id': '01a256da-ffc4-7dc5-96e1-3283eb838ac9', 'name': 'Karla Mendoza', 'role': 'trainer', 'image': karlaFace};
     String userId() => ((fixture('me') as Map)['user'] as Map)['id'] as String;
 
     FakeApi liveApi({String extra = ''}) {
@@ -1021,7 +1023,7 @@ void main() {
           'createdAt': '2026-12-08T19:17:00.000-05:00',
         });
         final read = jsonEncode({
-          'person': {'id': karla['id'], 'name': karla['name']},
+          'person': {'id': karla['id'], 'name': karla['name'], 'image': karlaFace},
           'lastReadAt': '2026-12-08T19:17:30.000-05:00',
         });
         return FakeRaw(
@@ -1039,6 +1041,11 @@ void main() {
       expect(find.text('Sí, baja 5 kg y cuida la técnica. La próxima semana subimos.'), findsOneWidget);
       expect(find.text('¿Cómo te fue hoy con el jalón?'), findsOneWidget, reason: 'llegó por SSE');
       expect(find.text('Visto'), findsOneWidget, reason: 'Karla leyó después de mi mensaje');
+      // Su foto: en su burbuja, en la cabecera (el equipo llega sin foto: se toma del hilo) y en
+      // "Visto por", que TalkBack lee con su nombre.
+      final faces = tester.widgetList<PersonAvatar>(find.byType(PersonAvatar)).where((a) => a.image == karlaFace);
+      expect(faces.map((a) => a.size).toSet(), containsAll(<double>[30, 44, 16]));
+      expect(find.bySemanticsLabel(RegExp('Visto por Karla')), findsOneWidget);
       expect(api.calls('POST', '/api/threads/${userId()}/read'), isNotEmpty);
       await tester.pump(const Duration(seconds: 4));
       await settle(tester);

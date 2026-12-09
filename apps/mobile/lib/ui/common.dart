@@ -330,13 +330,28 @@ class ApiImage extends ConsumerWidget {
 /// La foto de la persona en un círculo; sin foto (o si no carga), sus iniciales sobre el degradado
 /// de la marca. La foto aparece con un fundido cuando termina de cargar.
 class PersonAvatar extends ConsumerWidget {
-  const PersonAvatar({super.key, required this.name, this.image, this.size = 40});
+  const PersonAvatar({super.key, required this.name, this.image, this.size = 40, this.ring});
   final String name;
   final String? image;
   final double size;
 
+  /// Aro del color del fondo: separa caras que se enciman (la cabecera de Mensajes).
+  final Color? ring;
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final face = _face(context, ref);
+    final r = ring;
+    if (r == null) return face;
+    return Container(
+      width: size,
+      height: size,
+      foregroundDecoration: BoxDecoration(shape: BoxShape.circle, border: Border.all(color: r, width: size >= 32 ? 2.5 : 1.5)),
+      child: face,
+    );
+  }
+
+  Widget _face(BuildContext context, WidgetRef ref) {
     final b = context.brand;
     final fallback = Container(
       width: size,

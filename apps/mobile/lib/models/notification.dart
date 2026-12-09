@@ -12,10 +12,12 @@ class AppNotification {
     this.orgId,
     this.orgName,
     this.readAt,
+    this.person,
   });
 
   factory AppNotification.fromJson(Json j) {
     final org = j['org'] is Map ? asJson(j['org']) : null;
+    final p = j['person'] is Map ? asJson(j['person']) : null;
     return AppNotification(
       id: str(j['id']) ?? '',
       kind: str(j['kind']) ?? '',
@@ -26,6 +28,7 @@ class AppNotification {
       orgName: str(org?['name']),
       createdAt: (parseDate(j['createdAt']) ?? DateTime.now()).toLocal(),
       readAt: parseDate(j['readAt'])?.toLocal(),
+      person: p == null ? null : (id: str(p['id']) ?? '', name: str(p['name']) ?? '', image: str(p['image'])),
     );
   }
 
@@ -39,6 +42,9 @@ class AppNotification {
   final DateTime createdAt;
   final DateTime? readAt;
 
+  /// De quién trata (quien escribió, el cliente del check-in…): su cara en el aviso.
+  final ({String id, String name, String? image})? person;
+
   bool get unread => readAt == null;
 
   AppNotification read([DateTime? at]) => AppNotification(
@@ -51,6 +57,7 @@ class AppNotification {
         orgName: orgName,
         createdAt: createdAt,
         readAt: readAt ?? at ?? DateTime.now(),
+        person: person,
       );
 
   /// Adónde lleva al tocarlo (null: se queda en la bandeja).

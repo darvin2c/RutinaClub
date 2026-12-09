@@ -306,7 +306,7 @@ Se recortaron tres pausas de 4–6 s, mientras se esperaba entre pasos.
 
 ## Pulido tras la revisión del recorrido
 
-Video `13-pulido.mp4` (40 s, API real, Lucía en Gym Titan; al final, Sofía elimina su cuenta):
+Video `13-pulido.mp4` (76 s, API real). Primero Lucía en Gym Titan cambia de pestaña. Luego Sofía elimina su cuenta. Al final Karla, con foto de perfil, lee y escribe a Lucía.
 
 - **Cambiar de pestaña sin cuadros vacíos** (desde la barra o al tocar un aviso). Antes la pestaña que se dejaba desaparecía en el acto y la nueva entraba desde cero, con su cascada. Por eso quedaba un cuadro con solo la cabecera y la barra (en `10-avisos.mp4`, de Mensajes a Hoy). Ahora va como Entrar:
   - La nueva pestaña aparece encima de la anterior, que se queda quieta debajo hasta quedar tapada.
@@ -319,6 +319,11 @@ Video `13-pulido.mp4` (40 s, API real, Lucía en Gym Titan; al final, Sofía eli
 - **"Tu cuenta se eliminó" con su franja propia**:
   - En Entrar el contenido baja lo que ocupa el aviso y sube cuando se va. Antes el aviso tapaba la mitad del logo.
   - El aviso toma los colores de Entrar, no los de la organización que se deja.
+- **Fotos de perfil en Mensajes y Avisos** (la API ya las trae en autores, quienes leyeron, el evento `read` y la persona del aviso). Quien no tiene foto sale con sus iniciales.
+  - Mensajes: la cara de quien escribe junto a sus burbujas y en la cabecera. El equipo llega sin foto, así que se toma de lo que trae el hilo.
+  - "Visto" lleva las caras de quienes leyeron, hasta tres encimadas. TalkBack lee "Visto por Karla".
+  - Avisos, en la bandeja y en la tarjeta en vivo: la cara de quien escribió o de quien trata el aviso, con el tipo en una insignia. Sin persona (recordatorios, rutina, membresía) queda el ícono.
+  - En el video, la foto de Karla es un degradado de demo subido con `PUT /api/me/photo`.
 
 ## Rendimiento
 

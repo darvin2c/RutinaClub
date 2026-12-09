@@ -137,6 +137,9 @@ class Progress {
   final List<ProgressPhoto> photos;
 }
 
+/// Quien leyó un mensaje (aparte del autor), con su foto si tiene.
+typedef Reader = ({String id, String name, String? image});
+
 class Message {
   const Message({
     required this.id,
@@ -145,6 +148,7 @@ class Message {
     required this.authorRole,
     required this.body,
     required this.createdAt,
+    this.authorImage,
     this.photoUrls = const [],
     this.readBy = const [],
     this.pending = false,
@@ -159,12 +163,13 @@ class Message {
       authorId: str(a['id']) ?? '',
       authorName: str(a['name']) ?? '',
       authorRole: roleOf(a['role']),
+      authorImage: str(a['image']),
       body: str(j['body']) ?? '',
       createdAt: str(j['createdAt']) ?? '',
       photoUrls: [for (final u in (j['photoUrls'] as List? ?? const [])) '$u'],
       readBy: [
         for (final r in (j['readBy'] as List? ?? const []))
-          (id: str(asJson(r)['id']) ?? '', name: str(asJson(r)['name']) ?? ''),
+          (id: str(asJson(r)['id']) ?? '', name: str(asJson(r)['name']) ?? '', image: str(asJson(r)['image'])),
       ],
     );
   }
@@ -174,13 +179,16 @@ class Message {
   final String authorName;
   final Role authorRole;
 
+  /// Foto de perfil de quien escribió (`/api/avatars/…`); sin ella, sus iniciales.
+  final String? authorImage;
+
   /// Puede venir vacío si solo hay fotos.
   final String body;
   final String createdAt;
   final List<String> photoUrls;
 
   /// Quienes, aparte del autor, ya lo leyeron.
-  final List<({String id, String name})> readBy;
+  final List<Reader> readBy;
 
   /// Solo en el teléfono: enviándose o con error (con sus fotos aún sin subir).
   final bool pending;
@@ -189,11 +197,12 @@ class Message {
 
   DateTime? get at => DateTime.tryParse(createdAt)?.toLocal();
 
-  Message copyWith({bool? pending, bool? failed, List<({String id, String name})>? readBy}) => Message(
+  Message copyWith({bool? pending, bool? failed, List<Reader>? readBy}) => Message(
     id: id,
     authorId: authorId,
     authorName: authorName,
     authorRole: authorRole,
+    authorImage: authorImage,
     body: body,
     createdAt: createdAt,
     photoUrls: photoUrls,
@@ -206,14 +215,20 @@ class Message {
 
 /// Alguien leyó el hilo hasta [lastReadAt].
 class ThreadRead {
-  const ThreadRead({required this.personId, required this.personName, required this.lastReadAt});
+  const ThreadRead({required this.personId, required this.personName, required this.lastReadAt, this.personImage});
 
   factory ThreadRead.fromJson(Json j) {
     final p = asJson(j['person']);
-    return ThreadRead(personId: str(p['id']) ?? '', personName: str(p['name']) ?? '', lastReadAt: str(j['lastReadAt']) ?? '');
+    return ThreadRead(
+      personId: str(p['id']) ?? '',
+      personName: str(p['name']) ?? '',
+      personImage: str(p['image']),
+      lastReadAt: str(j['lastReadAt']) ?? '',
+    );
   }
 
   final String personId;
   final String personName;
+  final String? personImage;
   final String lastReadAt;
 }
