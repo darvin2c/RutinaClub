@@ -9,6 +9,7 @@ import {
   SaladIcon,
 } from "lucide-react"
 import { useState } from "react"
+import { PersonAvatar } from "@/components/person-avatar"
 import { Button } from "@/components/ui/button"
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover"
 import { Skeleton } from "@/components/ui/skeleton"
@@ -114,9 +115,19 @@ export function NotificationsBell({ className }: { className?: string }) {
                       onClick={() => openItem(n)}
                       className="flex w-full items-start gap-3 px-4 py-3 text-left outline-none hover:bg-muted focus-visible:bg-muted"
                     >
-                      <span className="mt-0.5 flex size-8 shrink-0 items-center justify-center rounded-full bg-secondary">
-                        <Icon className="size-4 text-muted-foreground" aria-hidden />
-                      </span>
+                      {n.person ? (
+                        // La cara de quien trata el aviso, con el tipo de aviso en un círculo pequeño.
+                        <span className="relative mt-0.5 shrink-0">
+                          <PersonAvatar name={n.person.name} image={n.person.image} />
+                          <span className="-right-1 -bottom-1 absolute flex size-4 items-center justify-center rounded-full bg-popover ring-2 ring-popover">
+                            <Icon className="size-3 text-muted-foreground" aria-hidden />
+                          </span>
+                        </span>
+                      ) : (
+                        <span className="mt-0.5 flex size-8 shrink-0 items-center justify-center rounded-full bg-secondary">
+                          <Icon className="size-4 text-muted-foreground" aria-hidden />
+                        </span>
+                      )}
                       <span className="flex min-w-0 flex-1 flex-col gap-0.5">
                         <span className={cn("text-sm", n.readAt ? "font-medium" : "font-bold")}>{n.title}</span>
                         {n.body ? <span className="line-clamp-2 text-muted-foreground text-sm">{n.body}</span> : null}

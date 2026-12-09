@@ -1,12 +1,22 @@
 import { useForm } from "@tanstack/react-form"
 import { useQuery, useQueryClient } from "@tanstack/react-query"
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router"
-import { CheckCircle2Icon, LaptopIcon, MailWarningIcon, SmartphoneIcon } from "lucide-react"
-import { useId, useState } from "react"
+import {
+  CameraIcon,
+  CheckCircle2Icon,
+  LaptopIcon,
+  Loader2Icon,
+  MailWarningIcon,
+  SmartphoneIcon,
+  Trash2Icon,
+} from "lucide-react"
+import { useEffect, useId, useRef, useState } from "react"
 import { toast } from "sonner"
 import { z } from "zod"
+import { ConfirmButton } from "@/components/confirm-button"
 import { FormError, TextField } from "@/components/form"
 import { ErrorState, LoadingRows, PageHeader, PageShell, Panel } from "@/components/page"
+import { PersonAvatar } from "@/components/person-avatar"
 import { Button } from "@/components/ui/button"
 import { Checkbox } from "@/components/ui/checkbox"
 import {
@@ -18,13 +28,13 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog"
 import { UnsavedGuard } from "@/components/unsaved-guard"
-import { errorMessage } from "@/lib/api"
+import { errorMessage, fileUrl } from "@/lib/api"
 import type { Person } from "@/lib/api-types"
 import { authClient } from "@/lib/auth-client"
 import { type AuthErrorLike, authErrorReason, authErrorText } from "@/lib/auth-errors"
 import { deviceLabel } from "@/lib/device"
 import { formatDateTime } from "@/lib/format"
-import { useUpdateMe } from "@/lib/queries"
+import { useDeleteMyPhoto, useUpdateMe, useUploadMyPhoto } from "@/lib/queries"
 import { useOrg } from "@/lib/session"
 
 export const Route = createFileRoute("/_app/cuenta")({ component: AccountPage })
@@ -41,6 +51,18 @@ export const profileSchema = z.object({
     .trim()
     .refine((v) => v === "" || /^\+?[\d\s-]{7,20}$/.test(v), "Escribe un número válido, por ejemplo +51 987 654 321."),
 })
+
+const PHOTO_TYPES = ["image/jpeg", "image/png", "image/webp", "image/heic", "image/heif"]
+const PHOTO_EXT = /\.(jpe?g|png|webp|heic|heif)$/i
+const MAX_PHOTO = 10 * 1024 * 1024
+
+/** Por qué no sirve esa foto (o `null`). Windows suele mandar las HEIC sin tipo: entonces vale la extensión. */
+export function photoProblem(file: File): string | null {
+  const okType = file.type ? PHOTO_TYPES.includes(file.type) : PHOTO_EXT.test(file.name)
+  if (!okType) return "Usa una foto JPG, PNG, WebP o HEIC."
+  if (file.size > MAX_PHOTO) return "La foto pesa más de 10 MB."
+  return null
+}
 
 export const passwordSchema = z
   .object({
@@ -61,6 +83,7 @@ function AccountPage() {
     <PageShell>
       <PageHeader title="Mi cuenta" subtitle={me.user.email} />
       <div className="flex max-w-[560px] flex-col gap-3">
+        <PhotoPanel user={me.user} />
         <ProfilePanel user={me.user} />
         <EmailPanel email={me.user.email} verified={me.user.emailVerified} />
         <PasswordPanel />
@@ -68,6 +91,116 @@ function AccountPage() {
         <DeletePanel />
       </div>
     </PageShell>
+  )
+}
+
+/** Espera a que la foto nueva cargue (hasta 5 s), para cambiar la vista previa por ella sin parpadeo. */
+function preload(url: string | null): Promise<void> {
+  const src = fileUrl(url)
+  if (!src || typeof Image === "undefined") return Promise.resolve()
+  return new Promise((resolve) => {
+    const img = new Image()
+    const timer = setTimeout(resolve, 5000)
+    img.onload = img.onerror = () => {
+      clearTimeout(timer)
+      resolve()
+    }
+    img.src = src
+  })
+}
+
+export function PhotoPanel({ user }: { user: Person }) {
+  const upload = useUploadMyPhoto()
+  const remove = useDeleteMyPhoto()
+  const inputRef = useRef<HTMLInputElement>(null)
+  const [image, setImage] = useState(user.image)
+  /** La foto elegida, mientras sube (y hasta que carga la que guardó la API). */
+  const [preview, setPreview] = useState<string | null>(null)
+  const [problem, setProblem] = useState<string | null>(null)
+  useEffect(() => setImage(user.image), [user.image])
+  useEffect(() => () => void (preview && URL.revokeObjectURL(preview)), [preview])
+
+  const busy = upload.isPending || remove.isPending
+  function choose(file: File | undefined) {
+    if (!file || busy) return
+    remove.reset()
+    const p = photoProblem(file)
+    setProblem(p)
+    if (p) return
+    setPreview(typeof URL.createObjectURL === "function" ? URL.createObjectURL(file) : null)
+    upload.mutate(file, {
+      onSuccess: async (person) => {
+        await preload(person.image)
+        setImage(person.image)
+        setPreview(null)
+        toast.success("Foto guardada")
+      },
+      onError: () => setPreview(null),
+    })
+  }
+  function clear() {
+    upload.reset()
+    setProblem(null)
+    remove.mutate(undefined, {
+      onSuccess: () => {
+        setImage(null)
+        toast.success("Foto quitada")
+      },
+    })
+  }
+  const error =
+    problem ?? (upload.isError ? errorMessage(upload.error) : remove.isError ? errorMessage(remove.error) : null)
+  const has = !!(preview ?? image)
+  return (
+    <Panel title="Foto de perfil">
+      <div className="flex flex-wrap items-center gap-4">
+        <div className="relative" data-testid="photo-preview" data-state={upload.isPending ? "uploading" : "idle"}>
+          <PersonAvatar name={user.name} image={preview ?? image} className="size-20 text-xl" />
+          {upload.isPending ? (
+            <span className="absolute inset-0 flex items-center justify-center rounded-full bg-black/45 text-white">
+              <Loader2Icon className="size-6 animate-spin" aria-hidden />
+            </span>
+          ) : null}
+        </div>
+        <div className="flex min-w-0 flex-1 flex-col gap-2">
+          <p className="text-muted-foreground text-sm">
+            Tus clientes y tu equipo la ven en mensajes y en el panel. JPG, PNG, WebP o HEIC, hasta 10 MB.
+          </p>
+          <div className="flex flex-wrap gap-2">
+            <Button variant="outline" size="sm" disabled={busy} onClick={() => inputRef.current?.click()}>
+              <CameraIcon aria-hidden />
+              {upload.isPending ? "Subiendo…" : has ? "Cambiar foto" : "Subir foto"}
+            </Button>
+            {image && !upload.isPending ? (
+              <ConfirmButton
+                label={remove.isPending ? "Quitando…" : "Quitar"}
+                icon={<Trash2Icon aria-hidden />}
+                variant="ghost"
+                size="sm"
+                title="¿Quitar tu foto?"
+                description="Volverán a verse tus iniciales."
+                confirmLabel="Quitar foto"
+                pending={remove.isPending}
+                onConfirm={clear}
+              />
+            ) : null}
+          </div>
+          <FormError message={error} />
+        </div>
+      </div>
+      <input
+        ref={inputRef}
+        type="file"
+        accept={`${PHOTO_TYPES.join(",")},.heic,.heif`}
+        className="sr-only"
+        tabIndex={-1}
+        aria-label="Elegir foto de perfil"
+        onChange={(e) => {
+          choose(e.target.files?.[0])
+          e.target.value = ""
+        }}
+      />
+    </Panel>
   )
 }
 

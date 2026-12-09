@@ -126,6 +126,31 @@ export function useUpdateMe() {
   })
 }
 
+/**
+ * Foto de perfil (`PUT`/`DELETE /api/me/photo`). Tu cara también va en el equipo, los hilos, los mensajes y los
+ * avisos que ya están en caché: al cambiarla se vuelve a pedir todo.
+ */
+function usePhotoMutation<V>(mutationFn: (v: V) => Promise<Person>) {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn,
+    onSuccess: (person) => {
+      qc.setQueryData<Me>(meQueryKey, (old) => (old ? { ...old, user: { ...old.user, image: person.image } } : old))
+      qc.invalidateQueries()
+    },
+  })
+}
+
+export const useUploadMyPhoto = () =>
+  usePhotoMutation((file: File) => {
+    const form = new FormData()
+    form.append("file", file)
+    return api<Person>("/api/me/photo", { method: "PUT", body: form, org: false })
+  })
+
+export const useDeleteMyPhoto = () =>
+  usePhotoMutation(() => api<Person>("/api/me/photo", { method: "DELETE", org: false }))
+
 // ---------- Inicio ----------
 
 export const useDashboard = () => useQuery({ queryKey: qk.dashboard, queryFn: () => api<Dashboard>("/api/dashboard") })

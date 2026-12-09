@@ -46,13 +46,14 @@ export type InvitationRow = {
   expiresAt: string
   invitedBy: string
 }
-export type MessageRow = Omit<Message, "readBy" | "photoUrls"> & {
+export type MessageRow = Omit<Message, "readBy" | "photoUrls" | "author"> & {
+  author: Omit<Message["author"], "image">
   orgId: string
   clientId: string
   readBy: string[]
   photoUrls?: string[]
 }
-export type NotificationRow = AppNotification & { userId: string }
+export type NotificationRow = Omit<AppNotification, "person"> & { userId: string }
 
 export type Db = {
   users: UserRow[]

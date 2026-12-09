@@ -103,7 +103,7 @@ type ClientDetail = ClientRow & { goal: string | null; heightCm: number | null; 
 
 ## Panel 🏢
 
-- `GET /api/dashboard` → `{ activeClientsThisMonth, activeClientsPrevMonth, pendingCheckins, checkinsToday, workoutCompliance: number|null, dietCompliance: number|null, attention: [{ client: { id, name }, kind: "no_workout"|"no_food_log"|"membership_expiring"|"checkin_pending", detail: string, staffName: string|null }], team: { trainers, nutritionists, pendingInvitations } }`
+- `GET /api/dashboard` → `{ activeClientsThisMonth, activeClientsPrevMonth, pendingCheckins, checkinsToday, workoutCompliance: number|null, dietCompliance: number|null, attention: [{ client: { id, name, image }, kind: "no_workout"|"no_food_log"|"membership_expiring"|"checkin_pending", detail: string, staffName: string|null }], team: { trainers, nutritionists, pendingInvitations } }`
 - `GET /api/billing/usage?months=6` → `[{ month: "2026-12", activeClients: number }]` (owner/admin)
 
 ## Ejercicios 🏢
@@ -190,7 +190,7 @@ type Checkin = { id: string; clientId: string; date: string; weightKg: number|nu
 
 ## Mensajes 🏢
 
-- `GET /api/threads` (equipo) → `[{ client: { id, name }, lastMessage: Message | null, unread: number }]` (`unread`: mensajes de otros que **quien pide** no leyó)
+- `GET /api/threads` (equipo) → `[{ client: { id, name, image }, lastMessage: Message | null, unread: number }]` (`unread`: mensajes de otros que **quien pide** no leyó)
 - `GET /api/threads/:clientId/messages?limit=50&cursor=` → `Message[]` en orden cronológico, la página más reciente primero; `X-Next-Cursor` trae la página anterior (más antigua). `?after=<iso>` → los posteriores a ese instante (sin cursor). `limit` 1–200. Cliente: su propio `clientId`.
 - `POST /api/threads/:clientId/messages` JSON `{ body }` o multipart `body` + hasta 3 `photos` (≤ 10 MB c/u) → 201 `Message`. Texto ≤ 4000 caracteres; sin texto ni fotos → 400. Avisa (bandeja + push) a la otra parte: al cliente si escribe el equipo, y al equipo asignado si escribe el cliente.
 - `POST /api/threads/:clientId/read` → 204. Marca leído hasta ahora para quien pide (y sus avisos de mensaje de ese hilo).
@@ -202,9 +202,9 @@ type Checkin = { id: string; clientId: string; date: string; weightKg: number|nu
   - Latido (`: latido`) cada 25 s. Reconexión: `Last-Event-ID` (o `?lastEventId=`) reenvía los mensajes posteriores a ese id (hasta 200).
 
 ```ts
-type Message = { id: string; author: { id: string; name: string; role: Role }; body: string /* puede venir vacío si solo hay fotos */
-  photoUrls: string[]; readBy: { id: string; name: string }[] /* quienes, aparte del autor, ya lo leyeron */; createdAt: string }
-type ThreadRead = { person: { id: string; name: string }; lastReadAt: string }
+type Message = { id: string; author: { id: string; name: string; role: Role; image: string | null }; body: string /* puede venir vacío si solo hay fotos */
+  photoUrls: string[]; readBy: { id: string; name: string; image: string | null }[] /* quienes, aparte del autor, ya lo leyeron */; createdAt: string }
+type ThreadRead = { person: { id: string; name: string; image: string | null }; lastReadAt: string }
 ```
 
 ## Notificaciones
@@ -238,7 +238,9 @@ Los recordatorios los revisa la API al iniciar y cada 5 minutos, en la zona hora
 type NotificationKind = "message" | "checkin_reviewed" | "checkin_submitted" | "routine_assigned" | "routine_changed" | "diet_assigned" | "diet_changed" | "workout_reminder" | "meal_reminder" | "checkin_reminder" | "membership_expiring"
 type AppNotification = { id: string; kind: NotificationKind; title: string; body: string
   data: Record<string, string>   // para abrir la pantalla: clientId, checkinId, routineId, dietId…
-  org: { id: string; name: string } | null; createdAt: string; readAt: string | null }
+  org: { id: string; name: string } | null; createdAt: string; readAt: string | null
+  person: { id: string; name: string; image: string | null } | null   // de quién trata: quien escribió el mensaje, o el cliente (`data.clientId`) si no es quien lo recibe; si no, null
+}
 type NotificationPrefs = { push: boolean; messages: boolean; checkins: boolean; plan: boolean; membership: boolean
   workoutReminder: { enabled: boolean; time: string }; mealReminder: { enabled: boolean; time: string }
   weeklyCheckin: { enabled: boolean; weekday: number; time: string } }

@@ -2,7 +2,8 @@ import { createFileRoute, Link } from "@tanstack/react-router"
 import { PartyPopperIcon, UserPlusIcon } from "lucide-react"
 import { type ReactNode, useState } from "react"
 import { InviteDialog } from "@/components/invite-dialog"
-import { EmptyState, ErrorState, Initials, LoadingRows, PageHeader, PageShell, Panel } from "@/components/page"
+import { EmptyState, ErrorState, LoadingRows, PageHeader, PageShell, Panel } from "@/components/page"
+import { PersonAvatar } from "@/components/person-avatar"
 import { Button, buttonVariants } from "@/components/ui/button"
 import { Skeleton } from "@/components/ui/skeleton"
 import type { AttentionKind, Dashboard, UsageMonth } from "@/lib/api-types"
@@ -103,7 +104,7 @@ function Attention({ data }: { data: Dashboard }) {
             const action = ATTENTION_ACTION[a.kind]
             return (
               <li key={`${a.client.id}-${a.kind}`} className="flex items-center gap-3 border-t py-2.5">
-                <Initials name={a.client.name} className="size-9" />
+                <PersonAvatar name={a.client.name} image={a.client.image} className="size-9" />
                 <div className="flex min-w-0 flex-1 flex-col gap-0.5">
                   <Link
                     to="/clientes/$clientId"

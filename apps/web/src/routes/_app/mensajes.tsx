@@ -2,7 +2,8 @@ import { createFileRoute, Link, useNavigate } from "@tanstack/react-router"
 import { ArrowLeftIcon, MessageSquareIcon } from "lucide-react"
 import { z } from "zod"
 import { MessageThread } from "@/components/message-thread"
-import { EmptyState, ErrorState, Initials, LoadingRows, PageHeader, PageShell } from "@/components/page"
+import { EmptyState, ErrorState, LoadingRows, PageHeader, PageShell } from "@/components/page"
+import { PersonAvatar } from "@/components/person-avatar"
 import type { ChatMessage } from "@/lib/api-types"
 import { formatDateTime } from "@/lib/format"
 import { useThreads } from "@/lib/queries"
@@ -63,7 +64,7 @@ function InboxPage() {
                     t.client.id === cliente && "bg-secondary",
                   )}
                 >
-                  <Initials name={t.client.name} />
+                  <PersonAvatar name={t.client.name} image={t.client.image} />
                   <span className="flex min-w-0 flex-1 flex-col">
                     <span className={cn("truncate text-sm", t.unread ? "font-extrabold" : "font-semibold")}>
                       {t.client.name}
@@ -101,7 +102,14 @@ function InboxPage() {
                     <ArrowLeftIcon className="size-4" aria-hidden />
                     Conversaciones
                   </button>
-                  <span className="flex-1" />
+                  <span className="flex min-w-0 flex-1 items-center gap-2">
+                    {selected ? (
+                      <>
+                        <PersonAvatar name={selected.client.name} image={selected.client.image} className="size-7" />
+                        <span className="truncate font-bold text-sm">{selected.client.name}</span>
+                      </>
+                    ) : null}
+                  </span>
                   <Link
                     to="/clientes/$clientId"
                     params={{ clientId: cliente }}

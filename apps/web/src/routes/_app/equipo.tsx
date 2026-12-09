@@ -5,16 +5,8 @@ import { toast } from "sonner"
 import { ConfirmButton } from "@/components/confirm-button"
 import { CopyLink, InviteDialog } from "@/components/invite-dialog"
 import { NativeSelect } from "@/components/native-select"
-import {
-  EmptyState,
-  ErrorState,
-  Forbidden,
-  Initials,
-  LoadingRows,
-  PageHeader,
-  PageShell,
-  Panel,
-} from "@/components/page"
+import { EmptyState, ErrorState, Forbidden, LoadingRows, PageHeader, PageShell, Panel } from "@/components/page"
+import { PersonAvatar } from "@/components/person-avatar"
 import { Button } from "@/components/ui/button"
 import { errorMessage } from "@/lib/api"
 import type { Role } from "@/lib/api-types"
@@ -70,7 +62,7 @@ function TeamContent() {
               const editable = !isOwner && !isMe && (role === "owner" || m.role !== "admin" || role === "admin")
               return (
                 <li key={m.person.id} className="flex flex-wrap items-center gap-3 border-t py-2.5 first:border-t-0">
-                  <Initials name={m.person.name} className="size-9" />
+                  <PersonAvatar name={m.person.name} image={m.person.image} className="size-9" />
                   <div className="flex min-w-0 flex-[1_1_180px] flex-col">
                     <span className="truncate font-bold text-sm">
                       {m.person.name}
