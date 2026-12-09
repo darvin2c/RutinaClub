@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:math' as math;
 import 'dart:ui' as ui;
 
+import 'package:clock/clock.dart' as time;
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -190,7 +191,7 @@ class _PhotoScreenState extends ConsumerState<PhotoScreen> {
   @override
   Widget build(BuildContext context) {
     final diet = ref.watch(planProvider).value?.diet;
-    _meal ??= mealForNow(diet, DateTime.now());
+    _meal ??= mealForNow(diet, time.clock.now());
     final inactive = ref.watch(activeMembershipProvider)?.inactive ?? false;
     final b = context.brand;
     return AnnotatedRegion<SystemUiOverlayStyle>(

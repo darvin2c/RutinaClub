@@ -1,4 +1,5 @@
 import 'package:animations/animations.dart';
+import 'package:clock/clock.dart' as time;
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -87,7 +88,7 @@ class _FoodTabState extends ConsumerState<FoodTab> {
     final day = ref.watch(foodDayProvider(today));
     final groups = ref.watch(exchangeGroupsProvider).value ?? const {};
     final diet = plan.value?.diet;
-    final now = widget.now ?? DateTime.now();
+    final now = widget.now ?? time.clock.now();
     final current = mealForNow(diet, now);
     final b = context.brand;
     final names = mealNames(diet);
@@ -372,15 +373,18 @@ class _MealCard extends ConsumerWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(name, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800, letterSpacing: -0.2)),
+                      // Con sus kcal a la derecha el espacio se acorta: AHORA baja de línea antes que desbordarse.
                       if (time.isNotEmpty || current)
-                        Row(
+                        Wrap(
+                          spacing: 6,
+                          runSpacing: 3,
+                          crossAxisAlignment: WrapCrossAlignment.center,
                           children: [
                             if (time.isNotEmpty)
                               Text(
                                 time,
                                 style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: g.mutedForeground),
                               ),
-                            if (time.isNotEmpty && current) const SizedBox(width: 6),
                             if (current)
                               Container(
                                 padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),

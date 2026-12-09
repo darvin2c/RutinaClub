@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import 'package:clock/clock.dart' show Clock, withClock;
 import 'package:easygym/core/push.dart';
 import 'package:easygym/models/notification.dart';
 import 'package:easygym/ui/messages/messages_tab.dart';
@@ -223,7 +224,8 @@ void main() {
       expect(api.calls('POST', '/api/devices'), hasLength(1), reason: 'con permiso dado, registra al entrar');
     });
 
-    testWidgets('tocado en el sistema con la app abierta: lleva a Comer', (tester) async {
+    // A las 8:00 Comer abre con el desayuno destacado y con sus registros.
+    testWidgets('tocado en el sistema con la app abierta: lleva a Comer', (tester) => withClock(Clock.fixed(DateTime(2026, 12, 8, 8)), () async {
       final api = demoApi()..on('POST', '/api/notifications/read', (_) => {'unreadCount': 0});
       final push = FakePush(status: PushPermission.granted);
       api.on('POST', '/api/devices', (_) => const FakeResponse(201, {}));
@@ -232,7 +234,7 @@ void main() {
       await settle(tester, 30);
       expect(find.text('Comer'), findsWidgets);
       expect(api.calls('POST', '/api/notifications/read').single.json, {'ids': ['n8']});
-    });
+    }));
 
     testWidgets('ajustes: cada cambio se guarda; sin push los demás se apagan a la vista', (tester) async {
       final api = demoApi();

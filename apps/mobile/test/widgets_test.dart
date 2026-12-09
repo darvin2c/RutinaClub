@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:clock/clock.dart' show Clock, withClock;
 import 'package:easygym/core/api/api_client.dart';
 import 'package:easygym/core/theme/app_theme.dart';
 import 'package:easygym/models/json.dart';
@@ -738,7 +739,8 @@ void main() {
   });
 
   group('Comer', () {
-    testWidgets('intercambios con su cantidad, buscar con sugerencia, porción y registrar con aviso', (tester) async {
+    // A las 8:00 toca el desayuno, que ya tiene registros: la tarjeta lleva AHORA y sus kcal a la vez.
+    testWidgets('intercambios con su cantidad, buscar con sugerencia, porción y registrar con aviso', (tester) => withClock(Clock.fixed(DateTime(2026, 12, 8, 8)), () async {
       final api = demoApi();
       api.on(
         'POST',
@@ -781,7 +783,7 @@ void main() {
       await tester.pump(const Duration(seconds: 5));
       await settle(tester);
       expect(find.textContaining('Registrado en'), findsNothing, reason: 'el aviso se va solo');
-    });
+    }));
 
     test('subtítulo: nombre de la dieta y la meta, sin repetir kcal', () {
       Diet d(String name) => Diet(id: 'd', name: name, kcalTarget: 1600, proteinG: 0, carbsG: 0, fatG: 0, meals: const []);
