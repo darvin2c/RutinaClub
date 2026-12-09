@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources xmlns:tools="http://schemas.android.com/tools">
-    <!-- Splash de Android 12+: el logo de easyGym sobre el lienzo de la app (sin el logo de Flutter). -->
+    <!-- Splash de Android 12+: el logo de Rutina Club sobre el lienzo de la app (sin el logo de Flutter). -->
     <style name="LaunchTheme" parent="@android:style/Theme.Black.NoTitleBar">
         <item name="android:windowSplashScreenBackground">@color/splash_background</item>
         <item name="android:windowSplashScreenAnimatedIcon">@drawable/splash_logo</item>

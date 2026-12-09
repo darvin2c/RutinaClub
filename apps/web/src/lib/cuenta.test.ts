@@ -17,7 +17,7 @@ describe("Mi cuenta", () => {
     expect(deviceLabel("Mozilla/5.0 (Windows NT 10.0) AppleWebKit/537.36 Chrome/140.0 Safari/537.36 Edg/140.0")).toBe(
       "Edge en Windows",
     )
-    expect(deviceLabel("Dart/3.9 (dart:io)")).toBe("App easyGym en Android")
+    expect(deviceLabel("Dart/3.9 (dart:io)")).toBe("App Rutina Club en Android")
     expect(deviceLabel(null)).toBe("Dispositivo desconocido")
   })
 

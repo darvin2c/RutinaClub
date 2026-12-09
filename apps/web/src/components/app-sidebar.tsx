@@ -199,7 +199,7 @@ export function AppSidebar() {
       <SidebarHeader className="gap-3 px-2 pt-3">
         <div className="flex h-9 items-center gap-2 px-2.5 font-extrabold text-[15px] tracking-tight">
           <DumbbellIcon className="size-[18px]" aria-hidden />
-          easyGym
+          Rutina Club
         </div>
         <OrgSwitcher />
       </SidebarHeader>

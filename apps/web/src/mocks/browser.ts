@@ -31,5 +31,5 @@ export async function startMockWorker() {
   }
   const worker = setupWorker(...createHandlers(createDb(), session, API_URL))
   await worker.start({ onUnhandledFrame: "bypass", quiet: true })
-  console.info("[easyGym] API simulada activa (VITE_MOCK=1). Entra con dueno@demo.pe / demo1234.")
+  console.info("[Rutina Club] API simulada activa (VITE_MOCK=1). Entra con dueno@demo.pe / demo1234.")
 }

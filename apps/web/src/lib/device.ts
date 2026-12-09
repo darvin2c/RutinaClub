@@ -2,7 +2,8 @@
 export function deviceLabel(userAgent: string | null | undefined): string {
   const ua = userAgent ?? ""
   if (!ua) return "Dispositivo desconocido"
-  if (/^Dart\/|easyGym/i.test(ua)) return /iPhone|iOS/i.test(ua) ? "App easyGym en iPhone" : "App easyGym en Android"
+  if (/^Dart\/|easyGym|Rutina ?Club/i.test(ua))
+    return /iPhone|iOS/i.test(ua) ? "App Rutina Club en iPhone" : "App Rutina Club en Android"
   const browser = /Edg\//.test(ua)
     ? "Edge"
     : /OPR\/|Opera/.test(ua)

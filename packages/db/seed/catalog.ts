@@ -95,7 +95,7 @@ export async function seedCatalog(db: Db, options: { fixturesOnly?: boolean; log
           tips: e.tips ?? [],
           mediaUrl: e.mediaUrl ?? null,
           demo3d: e.demo3d ?? null,
-          source: e.source ?? "easyGym",
+          source: e.source ?? "Rutina Club",
           license: e.license ?? "propio",
         })),
       )

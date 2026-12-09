@@ -8,8 +8,11 @@ import 'motion.dart';
 ///
 /// Los caracteres que no son dígitos (comas, unidades, "/") quedan fijos. Para lectores de
 /// pantalla y pruebas se expone el texto completo como etiqueta semántica.
-class RollingNumber extends StatelessWidget {
-  const RollingNumber(this.text, {super.key, required this.style, this.fromZero = true, this.duration});
+///
+/// Con [memory] recuerda lo mostrado en la sesión ([Shown]): al volver a una pestaña ya vista, el
+/// número aparece quieto; si cambió desde entonces, cada cifra rueda desde la que se vio.
+class RollingNumber extends StatefulWidget {
+  const RollingNumber(this.text, {super.key, required this.style, this.fromZero = true, this.duration, this.memory});
 
   final String text;
   final TextStyle style;
@@ -18,8 +21,40 @@ class RollingNumber extends StatelessWidget {
   final bool fromZero;
   final Duration? duration;
 
+  /// Nombre estable de lo que muestra, para no rodar de nuevo lo ya visto.
+  final String? memory;
+
+  @override
+  State<RollingNumber> createState() => _RollingNumberState();
+}
+
+class _RollingNumberState extends State<RollingNumber> {
+  /// Lo que se mostraba antes de lo actual (de la sesión, o del cambio anterior); null si nada.
+  String? _before;
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.memory != null) _before = Shown.swap(widget.memory!, widget.text) as String?;
+  }
+
+  @override
+  void didUpdateWidget(RollingNumber old) {
+    super.didUpdateWidget(old);
+    if (widget.memory != null) Shown.swap(widget.memory!, widget.text);
+    if (old.text != widget.text) _before = old.text;
+  }
+
+  /// Cifras de [text] contadas desde la derecha.
+  static List<int> _digits(String text) => [
+    for (final ch in text.characters.toList().reversed) ?int.tryParse(ch),
+  ];
+
   @override
   Widget build(BuildContext context) {
+    final text = widget.text;
+    final style = widget.style;
+    final before = _before == null ? null : _digits(_before!);
     final s = DefaultTextStyle.of(context).style
         .merge(style)
         .copyWith(fontFeatures: const [ui.FontFeature.tabularFigures()], height: 1.0);
@@ -46,9 +81,14 @@ class RollingNumber extends StatelessWidget {
             digit: d,
             style: s,
             size: digitSize,
-            fromZero: fromZero && !reduced,
+            // Ya visto: rueda solo lo que cambió, desde la cifra que se vio (sin rueda, quieta).
+            start: before == null
+                ? (widget.fromZero ? 10 : 0)
+                : digitsFromRight < before.length
+                    ? (d - before[digitsFromRight]) % 10
+                    : 1,
             animate: !reduced,
-            duration: duration ?? const Duration(milliseconds: 900),
+            duration: widget.duration ?? const Duration(milliseconds: 900),
           ),
         );
         digitsFromRight++;
@@ -78,7 +118,7 @@ class _Digit extends StatefulWidget {
     required this.digit,
     required this.style,
     required this.size,
-    required this.fromZero,
+    required this.start,
     required this.animate,
     required this.duration,
   });
@@ -86,7 +126,9 @@ class _Digit extends StatefulWidget {
   final int digit;
   final TextStyle style;
   final Size size;
-  final bool fromZero;
+
+  /// Cuántas cifras rueda al aparecer (10: una vuelta entera desde 0; 0: aparece quieta).
+  final int start;
   final bool animate;
   final Duration duration;
 
@@ -96,12 +138,15 @@ class _Digit extends StatefulWidget {
 
 class _DigitState extends State<_Digit> with SingleTickerProviderStateMixin {
   late final _c = AnimationController(vsync: this, duration: widget.duration);
-  late double _span = widget.fromZero && widget.animate ? 10 : 0;
+  late double _span = widget.animate ? widget.start.toDouble() : 0;
 
   @override
   void initState() {
     super.initState();
-    if (_span > 0) _c.forward(from: 0);
+    if (_span > 0) {
+      Shown.started();
+      _c.forward(from: 0);
+    }
   }
 
   @override
@@ -110,6 +155,7 @@ class _DigitState extends State<_Digit> with SingleTickerProviderStateMixin {
     _c.duration = widget.duration;
     if (old.digit != widget.digit && widget.animate) {
       _span = 1;
+      Shown.started();
       _c.forward(from: 0);
     } else if (!widget.animate) {
       _c.value = 1;

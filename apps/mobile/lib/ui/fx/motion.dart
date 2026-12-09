@@ -180,3 +180,81 @@ class PopIn extends StatelessWidget {
     return child.animate(delay: delay + const Duration(milliseconds: 35) * index).scaleXY(begin: 0, end: 1, duration: 620.ms, curve: Motion.bouncyCurve);
   }
 }
+
+/// Lo que ya se mostró en esta sesión, por un nombre estable ("streak", "today.kcal"…).
+///
+/// Las cifras que ruedan, los anillos y las barras se animan la primera vez que muestran un valor
+/// en la sesión o cuando el valor cambia. Al volver a una pestaña ya vista, el valor aparece
+/// quieto: la pestaña se arma de nuevo, pero lo que muestra no es nuevo. Se olvida al entrar o
+/// salir de una cuenta.
+abstract final class Shown {
+  static final _values = <String, Object>{};
+
+  /// Animaciones de cifras, anillos y barras empezadas (para las pruebas).
+  @visibleForTesting
+  static int starts = 0;
+
+  /// Una cifra, anillo o barra empezó a animarse.
+  static void started() => starts++;
+
+  /// Anota [value] como lo mostrado en [id] y devuelve lo que se había mostrado antes (null si
+  /// nunca se mostró).
+  static Object? swap(String id, Object value) {
+    final before = _values[id];
+    _values[id] = value;
+    return before;
+  }
+
+  static void forget() => _values.clear();
+}
+
+/// Como [TweenAnimationBuilder] desde [from], pero recuerda el valor en [memory]: al volver a
+/// armarse parte de lo último que se mostró, así que si no cambió no se mueve.
+class ShownTween extends StatefulWidget {
+  const ShownTween({
+    super.key,
+    required this.memory,
+    required this.value,
+    required this.from,
+    required this.duration,
+    required this.curve,
+    required this.builder,
+  });
+
+  final String? memory;
+  final double value;
+  final double from;
+  final Duration duration;
+  final Curve curve;
+  final Widget Function(BuildContext context, double value) builder;
+
+  @override
+  State<ShownTween> createState() => _ShownTweenState();
+}
+
+class _ShownTweenState extends State<ShownTween> {
+  late double _begin;
+
+  @override
+  void initState() {
+    super.initState();
+    final before = widget.memory == null ? null : Shown.swap(widget.memory!, widget.value);
+    _begin = before is double ? before : widget.from;
+    if (_begin != widget.value) Shown.started();
+  }
+
+  @override
+  void didUpdateWidget(ShownTween old) {
+    super.didUpdateWidget(old);
+    if (widget.memory != null) Shown.swap(widget.memory!, widget.value);
+    if (old.value != widget.value) Shown.started();
+  }
+
+  @override
+  Widget build(BuildContext context) => TweenAnimationBuilder<double>(
+    tween: Tween(begin: _begin, end: widget.value),
+    duration: widget.duration,
+    curve: widget.curve,
+    builder: (context, v, _) => widget.builder(context, v),
+  );
+}

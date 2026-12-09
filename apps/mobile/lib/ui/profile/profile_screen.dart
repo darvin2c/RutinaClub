@@ -257,7 +257,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
         ],
       ),
       const SizedBox(height: 26),
-      if (version != null) Center(child: Muted('easyGym $version', size: 12.5)),
+      if (version != null) Center(child: Muted('Rutina Club $version', size: 12.5)),
     ];
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: b.dark ? SystemUiOverlayStyle.light : SystemUiOverlayStyle.dark,

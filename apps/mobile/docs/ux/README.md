@@ -339,3 +339,35 @@ Ver [`rendimiento.md`](rendimiento.md):
 
 - **Push con la app cerrada:** está todo listo en la app y en la API. Falta que el dueño ponga `FCM_SERVICE_ACCOUNT_JSON` en la API; sin esa clave la API solo registra el envío en su log.
 - **Rendimiento en un teléfono real de gama media:** el emulador no permite confirmar < 16 ms al rasterizar; su piso ya es 23 ms. El comando y lo que hay que mirar están en `rendimiento.md`.
+
+## Cifras que no ruedan de nuevo
+
+Antes, cada vez que se volvía a una pestaña, las cifras rodaban otra vez y la racha pasaba por "39 días" o "06 días". Las kcal y el peso también giraban, y el anillo, las barras y la curva volvían a llenarse desde cero.
+
+Ahora la app recuerda lo que ya mostró en la sesión (`Shown`, en `fx/motion.dart`):
+- Una cifra, un anillo, una barra o una curva se animan la primera vez que muestran un valor en la sesión o cuando el valor cambia.
+- Si cambió desde la última vez, cada cifra rueda desde la que se vio, no desde cero.
+- Al volver a una pestaña ya vista, el valor aparece quieto.
+- Se olvida al entrar o salir de una cuenta.
+- Cubre la racha y su llama (Hoy), el anillo de kcal y las barras de macros (Hoy y Comer), y en Progreso el peso, la curva, los totales, las medidas y los récords.
+
+Video `14-cifras.mp4` (30 s, API real): primero se recorren Hoy, Comer y Progreso por primera vez y todo rueda. En la segunda vuelta, "17 días", "863" y "66.5", con su anillo y su curva, aparecen quietos.
+
+Prueba de widgets: recorre las cinco pestañas y luego vuelve por todas en los dos sentidos. En la segunda vuelta no debe empezar ninguna animación de cifras, anillos, barras ni curvas. Sin la memoria, esa vuelta arrancaba 128.
+
+## Rutina Club
+
+El producto se llama Rutina Club (rutinaclub.com). En la app cambió todo lo que la persona ve, y lo interno quedó igual. `15-marca-antes-despues.png` compara la pantalla de carga, el permiso de avisos, Sesiones abiertas, el lanzador y Mi cuenta: arriba antes, abajo después.
+
+- **Nombre visible**:
+  - `android:label` del lanzador y del diálogo del sistema ("Allow Rutina Club to send you notifications?").
+  - El título de la app, la pantalla de carga y su etiqueta de TalkBack.
+  - Entrar con invitación ("Con tu cuenta de Rutina Club…"), el aviso de avisos apagados y la versión al pie de Mi cuenta ("Rutina Club 1.0.0").
+- **User-Agent**: `RutinaClub/<versión> (Android …; modelo)`, como dice `docs/API.md`. Sesiones abiertas reconoce también `easyGym/…`, el de las sesiones abiertas antes del cambio.
+- **Ícono y splash**: siguen con la pesa sobre el degradado de la marca, sin texto. Es limpia, se lee en 48 dp y el nombre la acompaña en el lanzador y en la pantalla de carga.
+- **El canal de avisos** se sigue llamando "Avisos" (no nombraba la marca). Su id interno `avisos` es el que usa la API para mandar los push.
+- **Sin cambio**, a propósito:
+  - El `applicationId` y el paquete `com.easygym.app`, que están registrados en Firebase.
+  - El paquete Dart `easygym` y la clase `EasyGymApp`.
+  - El canal nativo `easygym/avisos`, las claves de almacenamiento y los datos de prueba que trae la API.
+

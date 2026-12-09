@@ -142,7 +142,7 @@ export function routineRoutes(deps: Deps) {
         ),
       )
     if (!row) throw notFound("No encontramos el ejercicio.")
-    if (row.orgId !== ctx.org.id) throw forbidden("Los ejercicios de la biblioteca de easyGym no se editan.")
+    if (row.orgId !== ctx.org.id) throw forbidden("Los ejercicios de la biblioteca de Rutina Club no se editan.")
     return row
   }
 

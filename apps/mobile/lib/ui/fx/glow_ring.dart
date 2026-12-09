@@ -19,7 +19,11 @@ class GlowRing extends StatelessWidget {
     this.child,
     this.glow = true,
     this.duration = const Duration(milliseconds: 1500),
+    this.memory,
   });
+
+  /// Recuerda el valor en la sesión ([Shown]): al volver a armarse no se llena de nuevo.
+  final String? memory;
 
   /// 0 a 1 (puede pasar de 1: se dibuja la vuelta extra).
   final double value;
@@ -40,11 +44,13 @@ class GlowRing extends StatelessWidget {
           child: SizedBox.square(dimension: size, child: Center(child: child)),
         );
     if (Motion.reduced(context)) return ring(target);
-    return TweenAnimationBuilder<double>(
-      tween: Tween(begin: 0, end: target),
+    return ShownTween(
+      memory: memory,
+      value: target.toDouble(),
+      from: 0,
       duration: duration,
       curve: Motion.gentleCurve,
-      builder: (context, v, _) => ring(math.max(0, v)),
+      builder: (context, v) => ring(math.max(0, v)),
     );
   }
 }

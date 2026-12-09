@@ -1,10 +1,10 @@
 import { brandPalette } from "@easygym/shared"
 import type { Mail } from "../mailer"
 
-/** Marca con la que sale un correo: la de la organización cuando aplica, si no la de easyGym. */
+/** Marca con la que sale un correo: la de la organización cuando aplica, si no la de Rutina Club. */
 export type MailBrand = { name: string; color: string; logoUrl: string | null }
 
-export const EASYGYM_BRAND: MailBrand = { name: "easyGym", color: "#2563eb", logoUrl: null }
+export const RUTINA_CLUB_BRAND: MailBrand = { name: "Rutina Club", color: "#2563eb", logoUrl: null }
 
 const escapeHtml = (s: string) =>
   s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;")
@@ -48,7 +48,7 @@ ${p.paragraphs.map((x) => `<p style="margin:0 0 16px">${escapeHtml(x)}</p>`).joi
 <p style="margin:0 0 8px;font-size:13px;line-height:20px;color:#52525b">Si el botón no funciona, copia este enlace en tu navegador:<br><a href="${escapeHtml(p.button.url)}" style="color:${palette.primary};word-break:break-all">${escapeHtml(p.button.url)}</a></p>
 <p style="margin:16px 0 0;font-size:13px;line-height:20px;color:#52525b">${escapeHtml(p.footer)}</p>
 </td></tr></table>
-<p style="font-size:12px;color:#71717a;margin:16px 0 0">${escapeHtml(p.brand.name)}${p.brand.name === "easyGym" ? "" : " · con easyGym"}</p>
+<p style="font-size:12px;color:#71717a;margin:16px 0 0">${escapeHtml(p.brand.name)}${p.brand.name === RUTINA_CLUB_BRAND.name ? "" : " · con Rutina Club"}</p>
 </td></tr></table></body></html>`
   return { to: p.to, subject: p.subject, text, html }
 }
@@ -97,18 +97,18 @@ export function verifyEmailMail(o: { to: string; name: string; brand: MailBrand;
   })
 }
 
-/** Aviso a clientes y equipo cuando el dueño elimina la organización. Sale con la marca de easyGym. */
+/** Aviso a clientes y equipo cuando el dueño elimina la organización. Sale con la marca de Rutina Club. */
 export function orgDeletedMail(o: { to: string; name: string; orgName: string; link: string }): Mail {
   return brandedMail({
     to: o.to,
-    subject: `${o.orgName} ya no está en easyGym`,
-    brand: EASYGYM_BRAND,
+    subject: `${o.orgName} ya no está en Rutina Club`,
+    brand: RUTINA_CLUB_BRAND,
     greeting: `Hola, ${o.name}:`,
     paragraphs: [
       `El dueño de ${o.orgName} eliminó la organización. Ya no tienes acceso a sus rutinas, dietas, mensajes ni historial.`,
       "Tu cuenta sigue activa: si estás en otras organizaciones, puedes seguir usándolas.",
     ],
-    button: { label: "Abrir easyGym", url: o.link },
+    button: { label: "Abrir Rutina Club", url: o.link },
     footer: "Si tienes dudas, escríbele directamente a la organización.",
   })
 }

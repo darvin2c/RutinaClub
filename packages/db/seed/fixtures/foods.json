@@ -509,7 +509,7 @@
         "grams": 350
       }
     ],
-    "source": "easyGym (receta estándar, ingredientes INS)"
+    "source": "Rutina Club (receta estándar, ingredientes INS)"
   },
   {
     "key": "aji-de-gallina",
@@ -529,7 +529,7 @@
         "grams": 330
       }
     ],
-    "source": "easyGym (receta estándar, ingredientes INS)"
+    "source": "Rutina Club (receta estándar, ingredientes INS)"
   },
   {
     "key": "arroz-con-pollo",
@@ -549,7 +549,7 @@
         "grams": 380
       }
     ],
-    "source": "easyGym (receta estándar, ingredientes INS)"
+    "source": "Rutina Club (receta estándar, ingredientes INS)"
   },
   {
     "key": "ceviche-de-pescado",
@@ -569,7 +569,7 @@
         "grams": 300
       }
     ],
-    "source": "easyGym (receta estándar, ingredientes INS)"
+    "source": "Rutina Club (receta estándar, ingredientes INS)"
   },
   {
     "key": "causa-limena",
@@ -589,7 +589,7 @@
         "grams": 220
       }
     ],
-    "source": "easyGym (receta estándar, ingredientes INS)"
+    "source": "Rutina Club (receta estándar, ingredientes INS)"
   },
   {
     "key": "tallarin-saltado",
@@ -609,7 +609,7 @@
         "grams": 350
       }
     ],
-    "source": "easyGym (receta estándar, ingredientes INS)"
+    "source": "Rutina Club (receta estándar, ingredientes INS)"
   },
   {
     "key": "seco-de-res-con-frejoles",
@@ -629,7 +629,7 @@
         "grams": 400
       }
     ],
-    "source": "easyGym (receta estándar, ingredientes INS)"
+    "source": "Rutina Club (receta estándar, ingredientes INS)"
   },
   {
     "key": "papa-a-la-huancaina",
@@ -649,7 +649,7 @@
         "grams": 250
       }
     ],
-    "source": "easyGym (receta estándar, ingredientes INS)"
+    "source": "Rutina Club (receta estándar, ingredientes INS)"
   },
   {
     "key": "arroz-chaufa",
@@ -669,7 +669,7 @@
         "grams": 350
       }
     ],
-    "source": "easyGym (receta estándar, ingredientes INS)"
+    "source": "Rutina Club (receta estándar, ingredientes INS)"
   },
   {
     "key": "pollo-a-la-brasa-cuarto",
@@ -689,6 +689,6 @@
         "grams": 450
       }
     ],
-    "source": "easyGym (receta estándar, ingredientes INS)"
+    "source": "Rutina Club (receta estándar, ingredientes INS)"
   }
 ]

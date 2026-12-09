@@ -307,7 +307,7 @@ function ExercisesPage() {
     <PageShell>
       <PageHeader
         title="Ejercicios"
-        subtitle="Biblioteca de easyGym y los ejercicios propios de tu organización."
+        subtitle="Biblioteca de Rutina Club y los ejercicios propios de tu organización."
         actions={
           canEdit ? (
             <Button onClick={() => setEditing("new")}>

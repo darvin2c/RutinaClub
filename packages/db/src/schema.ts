@@ -232,7 +232,7 @@ export const exercises = pgTable(
     mediaUrl: text("media_url"),
     /** Demostración 3D en video (archivos en `seed/data/3d/<key>/`), solo en la biblioteca global. */
     demo3d: jsonb("demo3d").$type<Demo3dSeed>(),
-    source: text("source").notNull().default("easyGym"),
+    source: text("source").notNull().default("Rutina Club"),
     license: text("license").notNull().default("propio"),
     archivedAt: timestamp("archived_at", { withTimezone: true }),
     createdAt: createdAt(),

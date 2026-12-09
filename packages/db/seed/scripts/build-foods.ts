@@ -15,7 +15,7 @@ import { dishPortions, portionsFor } from "./portions.ts"
 import type { DishCatalogEntry, FoodGroup, FoodSeed, Per100g, Portion } from "./types.ts"
 
 export const INS_SOURCE = "INS/CENAN TPCA 2023"
-export const RECIPE_SOURCE = "easyGym (receta estándar, ingredientes INS)"
+export const RECIPE_SOURCE = "Rutina Club (receta estándar, ingredientes INS)"
 
 export type Recipe = {
   key: string

@@ -1,6 +1,6 @@
 /**
  * Cómo se ve cada plato del catálogo, para que Jev separe los que se parecen.
- * Texto propio de easyGym. Solo lo visible en la foto (no recetas ni nutrición).
+ * Texto propio de Rutina Club. Solo lo visible en la foto (no recetas ni nutrición).
  * Clave: `foods.key` de la tabla global.
  */
 export const DISH_LOOKS: Record<string, string> = {

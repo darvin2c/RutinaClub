@@ -1,4 +1,4 @@
-# easyGym — guía de diseño
+# Rutina Club — guía de diseño
 
 ## Panel web (`apps/web`) = estándar visual de sallca
 

@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:package_info_plus/package_info_plus.dart';
 import 'package:clock/clock.dart' show Clock, withClock;
 import 'package:easygym/core/api/api_client.dart';
 import 'package:easygym/core/theme/app_theme.dart';
@@ -177,7 +178,7 @@ void main() {
       final api = demoApi()..on('GET', '/api/me', (_) => me());
       api
         ..on('GET', '/api/auth/list-sessions', (_) => [
-          session('s1', 'easyGym/1.0.0 (Android 14; Pixel 7)', const Duration(minutes: 2)),
+          session('s1', 'RutinaClub/1.0.0 (Android 14; Pixel 7)', const Duration(minutes: 2)),
           session('s2', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36', const Duration(hours: 3)),
           session('s3', 'easyGym/1.0.0 (Android 13; Samsung SM-A546E)', const Duration(days: 4)),
         ])
@@ -232,8 +233,19 @@ void main() {
         }
         return {'success': true};
       });
+      PackageInfo.setMockInitialValues(
+        appName: 'Rutina Club',
+        packageName: 'com.easygym.app',
+        version: '1.0.0',
+        buildNumber: '1',
+        buildSignature: '',
+      );
       final s = await pumpApp(tester, api);
       await openProfile(tester);
+      await scrollTo(tester, find.byKey(const Key('go-delete')), const Key('profile-list'));
+      // Al pie, el nombre de la app con su versión.
+      await scrollTo(tester, find.text('Rutina Club 1.0.0'), const Key('profile-list'));
+      expect(find.text('Rutina Club 1.0.0'), findsOneWidget);
       await scrollTo(tester, find.byKey(const Key('go-delete')), const Key('profile-list'));
       await tester.tap(find.byKey(const Key('go-delete')));
       await settle(tester, 30);
@@ -590,6 +602,32 @@ void main() {
       await settle(tester, 30);
       expect(api.calls('GET', '/api/threads/$userId/messages').length, loads + 1);
       expect(find.byKey(const Key('message-list')), findsOneWidget);
+    });
+
+    testWidgets('volver a una pestaña ya vista: cifras, anillos y barras quietos', (tester) async {
+      await pumpApp(tester, demoApi());
+      const tabs = ['Hoy', 'Entreno', 'Comer', 'Progreso', 'Mensajes'];
+      // Primera vuelta: cada pestaña muestra sus valores por primera vez (ruedan).
+      Shown.starts = 0;
+      for (final t in tabs.skip(1)) {
+        await tester.tap(find.text(t).last);
+        await settle(tester, 30);
+      }
+      expect(Shown.starts, greaterThan(0), reason: 'lo nuevo sí rueda');
+      expect(find.byType(RollingNumber), findsNothing, reason: 'Mensajes no tiene cifras');
+
+      // Segunda vuelta, en los dos sentidos: todo ya se vio y nada cambió.
+      Shown.starts = 0;
+      for (final t in [...tabs, ...tabs.reversed]) {
+        await tester.tap(find.text(t).last);
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 150));
+        if (t == 'Hoy') {
+          expect(find.byKey(const Key('streak')), findsOneWidget);
+        }
+        await settle(tester, 30);
+      }
+      expect(Shown.starts, 0, reason: 'al volver, la racha, las kcal, el peso y las barras aparecen quietos');
     });
 
     testWidgets('sin red abre con lo guardado', (tester) async {
