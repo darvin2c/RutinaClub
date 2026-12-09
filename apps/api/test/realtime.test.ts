@@ -1,7 +1,7 @@
 import { messages, notifications } from "@easygym/db"
 import { and, eq } from "drizzle-orm"
 import { beforeAll, describe, expect, it } from "vitest"
-import { createTestEnv, openStream, type TestEnv, testImage } from "./helpers"
+import { createTestEnv, imageForm, openStream, type TestEnv, testImage } from "./helpers"
 
 let env: TestEnv
 beforeAll(async () => {
@@ -77,7 +77,7 @@ describe("mensajes con fotos, leído y paginación", () => {
     expect((await env.request("POST", `/api/threads/${client.id}/read`, T)).status).toBe(204)
     const list = await env.request("GET", `/api/threads/${client.id}/messages`, C)
     const mine = list.data.find((m: { id: string }) => m.id === sent.data.id)
-    expect(mine.readBy).toEqual([{ id: trainer.id, name: "mf-t" }])
+    expect(mine.readBy).toEqual([{ id: trainer.id, name: "mf-t", image: null }])
     const theirs = list.data.find((m: { id: string }) => m.id === onlyPhoto.data.id)
     expect(theirs.readBy).toEqual([])
     expect((await env.request("GET", "/api/threads", T)).data[0].unread).toBe(0)
@@ -117,6 +117,47 @@ describe("mensajes con fotos, leído y paginación", () => {
     expect(new Set(seen).size).toBe(125)
     expect((await env.request("GET", `/api/threads/${client.id}/messages?limit=500`, T)).status).toBe(400)
     expect((await env.request("GET", `/api/threads/${client.id}/messages?cursor=basura`, T)).status).toBe(400)
+  })
+})
+
+describe("fotos de perfil en mensajes y avisos", () => {
+  it("autor, hilos, visto, SSE, avisos y panel traen image", async () => {
+    const { org, trainer, client, C, T } = await setup("mi")
+    const putPhoto = async (token: string, seed: number) =>
+      (await env.request("PUT", "/api/me/photo", { token, form: imageForm("file", await testImage(seed)) })).data
+        .image as string
+    const clientImg = await putPhoto(client.token, 11)
+    const trainerImg = await putPhoto(trainer.token, 12)
+
+    const stream = await openStream(env.app, `/api/threads/${client.id}/stream`, C)
+    await stream.next((e) => e.event === "ready")
+    const sent = await env.request("POST", `/api/threads/${client.id}/messages`, { ...T, json: { body: "Hola" } })
+    expect(sent.data.author).toEqual({ id: trainer.id, name: "mi-t", role: "trainer", image: trainerImg })
+    const ev = await stream.next((e) => e.event === "message")
+    expect(JSON.parse(ev.data).author.image).toBe(trainerImg)
+
+    await env.request("POST", `/api/threads/${client.id}/read`, C)
+    const read = await stream.next((e) => e.event === "read")
+    expect(JSON.parse(read.data).person).toEqual({ id: client.id, name: "mi-c", image: clientImg })
+    stream.close()
+
+    const list = await env.request("GET", `/api/threads/${client.id}/messages`, T)
+    expect(list.data.at(-1).readBy).toEqual([{ id: client.id, name: "mi-c", image: clientImg }])
+    const threads = await env.request("GET", "/api/threads", T)
+    expect(threads.data[0].client).toEqual({ id: client.id, name: "mi-c", image: clientImg })
+
+    // Aviso del mensaje: al cliente le muestra quién escribió; al equipo, el cliente que escribió.
+    await env.request("POST", `/api/threads/${client.id}/messages`, { ...C, json: { body: "Gracias" } })
+    await env.deps.notifier.idle()
+    const mine = await env.request("GET", "/api/notifications", { token: client.token })
+    expect(mine.data.items[0].person).toEqual({ id: trainer.id, name: "mi-t", image: trainerImg })
+    const staff = await env.request("GET", `/api/notifications?orgId=${org.id}`, { token: trainer.token })
+    expect(staff.data.items[0].person).toEqual({ id: client.id, name: "mi-c", image: clientImg })
+
+    // Sin foto: image null.
+    await env.request("DELETE", "/api/me/photo", { token: client.token })
+    const after = await env.request("GET", "/api/threads", T)
+    expect(after.data[0].client.image).toBeNull()
   })
 })
 

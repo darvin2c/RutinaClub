@@ -235,7 +235,7 @@ export function trackingRoutes(deps: Deps) {
     if (rows.length === 0) return []
     const authorIds = [...new Set(rows.map((m) => m.authorId))]
     const authors = await deps.db
-      .select({ id: user.id, name: user.name, role: memberships.role })
+      .select({ id: user.id, name: user.name, image: user.image, role: memberships.role })
       .from(user)
       .leftJoin(memberships, and(eq(memberships.userId, user.id), eq(memberships.orgId, orgId)))
       .where(inArray(user.id, authorIds))
@@ -247,6 +247,7 @@ export function trackingRoutes(deps: Deps) {
         userId: threadReads.userId,
         at: threadReads.lastReadAt,
         name: user.name,
+        image: user.image,
       })
       .from(threadReads)
       .innerJoin(user, eq(user.id, threadReads.userId))
@@ -260,12 +261,13 @@ export function trackingRoutes(deps: Deps) {
           id: m.authorId,
           name: a?.name ?? "",
           role: a?.role ?? (m.authorId === m.clientId ? "client" : "trainer"),
+          image: a?.image ?? null,
         },
         body: m.body,
         photoUrls: (m.photoKeys ?? []).map((k) => fileUrl(deps.config, k)),
         readBy: reads
           .filter((r) => r.clientId === m.clientId && r.userId !== m.authorId && r.at >= m.createdAt)
-          .map((r) => ({ id: r.userId, name: r.name })),
+          .map((r) => ({ id: r.userId, name: r.name, image: r.image ?? null })),
         createdAt: iso(m.createdAt, tz) as string,
       }
     })
@@ -299,7 +301,7 @@ export function trackingRoutes(deps: Deps) {
   r.get("/threads", auth, org, async (c) => {
     const ctx = c.get("ctx")
     const visible = await deps.db
-      .select({ id: clients.userId, name: user.name })
+      .select({ id: clients.userId, name: user.name, image: user.image })
       .from(clients)
       .innerJoin(user, eq(user.id, clients.userId))
       .where(visibleClientsWhere(ctx))
@@ -315,7 +317,7 @@ export function trackingRoutes(deps: Deps) {
     const lastBy = new Map(lastOut.map((m, i) => [last[i]?.clientId as string, m]))
     const out: Thread[] = visible
       .map((v) => ({
-        client: { id: v.id, name: v.name },
+        client: { id: v.id, name: v.name, image: v.image ?? null },
         lastMessage: lastBy.get(v.id) ?? null,
         unread: unreadBy.get(v.id) ?? 0,
       }))
@@ -470,7 +472,10 @@ export function trackingRoutes(deps: Deps) {
     const at = await markRead(ctx.org.id, clientId, ctx.user.id)
     deps.realtime.publishThread(ctx.org.id, clientId, {
       type: "read",
-      read: { person: { id: ctx.user.id, name: ctx.user.name }, lastReadAt: iso(at, ctx.org.timezone) as string },
+      read: {
+        person: { id: ctx.user.id, name: ctx.user.name, image: ctx.user.image ?? null },
+        lastReadAt: iso(at, ctx.org.timezone) as string,
+      },
     })
     // Los avisos de mensajes de ese hilo quedan leídos. Antes se espera a los avisos en curso, para que el de un
     // mensaje que acaba de llegar (se crea en segundo plano) no quede como no leído.

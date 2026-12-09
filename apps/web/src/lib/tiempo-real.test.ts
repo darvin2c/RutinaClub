@@ -32,6 +32,7 @@ describe("avisos", () => {
     body: "",
     data,
     org: null,
+    person: null,
     createdAt: new Date().toISOString(),
     readAt: null,
   })
@@ -60,7 +61,7 @@ describe("hilo de mensajes", () => {
   const now = new Date("2026-12-08T15:00:00").getTime()
   const msg = (id: string, at: string, author: string, role: "client" | "trainer" = "client") => ({
     id,
-    author: { id: author, name: author, role },
+    author: { id: author, name: author, role, image: null },
     body: id,
     photoUrls: [],
     readBy: [],

@@ -214,7 +214,7 @@ export function clientRoutes(deps: Deps) {
 
     const people = visibleIds.length
       ? await deps.db
-          .select({ id: user.id, name: user.name })
+          .select({ id: user.id, name: user.name, image: user.image })
           .from(user)
           .where(
             inArray(user.id, [
@@ -226,6 +226,7 @@ export function clientRoutes(deps: Deps) {
           )
       : []
     const nameOf = new Map(people.map((p) => [p.id, p.name]))
+    const imageOf = new Map(people.map((p) => [p.id, p.image ?? null]))
 
     const attention: Dashboard["attention"] = []
     const daysSince = (d: Date | null) => (d ? Math.floor((Date.now() - d.getTime()) / 86400000) : null)
@@ -233,7 +234,7 @@ export function clientRoutes(deps: Deps) {
     for (const p of pending) pendingByClient.set(p.clientId, (pendingByClient.get(p.clientId) ?? 0) + 1)
     for (const cl of activeRows) {
       const s = stats.get(cl.userId)
-      const ref = { id: cl.userId, name: nameOf.get(cl.userId) ?? "" }
+      const ref = { id: cl.userId, name: nameOf.get(cl.userId) ?? "", image: imageOf.get(cl.userId) ?? null }
       const trainerName = cl.trainerId ? (nameOf.get(cl.trainerId) ?? null) : null
       const nutriName = cl.nutritionistId ? (nameOf.get(cl.nutritionistId) ?? null) : trainerName
       if (s?.routine) {

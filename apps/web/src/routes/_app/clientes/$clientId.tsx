@@ -11,7 +11,8 @@ import { WorkoutsTab } from "@/components/client/workouts-tab"
 import { ClientStatePill } from "@/components/client-state"
 import { MessageThread } from "@/components/message-thread"
 import { NotificationsBell } from "@/components/notifications-bell"
-import { ErrorState, Initials, LoadingRows, PageShell } from "@/components/page"
+import { ErrorState, LoadingRows, PageShell } from "@/components/page"
+import { PersonAvatar } from "@/components/person-avatar"
 import { buttonVariants } from "@/components/ui/button"
 import { SidebarTrigger } from "@/components/ui/sidebar"
 import { isManager } from "@/lib/permissions"
@@ -85,7 +86,7 @@ function ClientPage() {
       ) : (
         <>
           <header className="flex flex-wrap items-center gap-3">
-            <Initials name={client.data.person.name} className="size-12 text-sm" />
+            <PersonAvatar name={client.data.person.name} image={client.data.person.image} className="size-12 text-sm" />
             <div className="flex min-w-0 flex-1 flex-col gap-0.5">
               <h1 className="line-clamp-2 break-words font-bold text-[17px] tracking-tight md:text-2xl">
                 {client.data.person.name}

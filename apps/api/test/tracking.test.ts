@@ -68,6 +68,9 @@ describe("check-in y revisión", () => {
     expect((await env.request("GET", "/api/dashboard", { token: owner.token, org: org.id })).data.pendingCheckins).toBe(
       1,
     )
+    // "Requiere atención" trae la foto del cliente (aquí no tiene: null).
+    const attention = (await env.request("GET", "/api/dashboard", { token: owner.token, org: org.id })).data.attention
+    expect(attention.find((x: { kind: string }) => x.kind === "checkin_pending").client).toMatchObject({ image: null })
 
     expect(
       (
