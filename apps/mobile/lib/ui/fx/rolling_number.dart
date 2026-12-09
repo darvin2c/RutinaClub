@@ -20,7 +20,9 @@ class RollingNumber extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final s = DefaultTextStyle.of(context).style.merge(style).copyWith(fontFeatures: const [ui.FontFeature.tabularFigures()], height: 1.0);
+    final s = DefaultTextStyle.of(context).style
+        .merge(style)
+        .copyWith(fontFeatures: const [ui.FontFeature.tabularFigures()], height: 1.0);
     final reduced = Motion.reduced(context);
     final chars = text.characters.toList();
     final painter = TextPainter(
@@ -46,7 +48,7 @@ class RollingNumber extends StatelessWidget {
             size: digitSize,
             fromZero: fromZero && !reduced,
             animate: !reduced,
-            duration: duration ?? Duration(milliseconds: 900 + digitsFromRight * 120),
+            duration: duration ?? const Duration(milliseconds: 900),
           ),
         );
         digitsFromRight++;
@@ -57,13 +59,20 @@ class RollingNumber extends StatelessWidget {
       excludeSemantics: true,
       child: FittedBox(
         fit: BoxFit.scaleDown,
-        child: Row(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.end, children: children.reversed.toList()),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.end,
+          children: children.reversed.toList(),
+        ),
       ),
     );
   }
 }
 
-class _Digit extends StatelessWidget {
+/// Una cifra en su ventana. Al aparecer gira una vuelta entera hasta su valor; al cambiar avanza
+/// un paso. Todas las cifras recorren la misma distancia con la misma curva y sin rebote: en cada
+/// cuadro están a la misma altura, sobre la misma línea base, y el punto no se desfasa.
+class _Digit extends StatefulWidget {
   const _Digit({
     super.key,
     required this.digit,
@@ -82,13 +91,45 @@ class _Digit extends StatelessWidget {
   final Duration duration;
 
   @override
+  State<_Digit> createState() => _DigitState();
+}
+
+class _DigitState extends State<_Digit> with SingleTickerProviderStateMixin {
+  late final _c = AnimationController(vsync: this, duration: widget.duration);
+  late double _span = widget.fromZero && widget.animate ? 10 : 0;
+
+  @override
+  void initState() {
+    super.initState();
+    if (_span > 0) _c.forward(from: 0);
+  }
+
+  @override
+  void didUpdateWidget(_Digit old) {
+    super.didUpdateWidget(old);
+    _c.duration = widget.duration;
+    if (old.digit != widget.digit && widget.animate) {
+      _span = 1;
+      _c.forward(from: 0);
+    } else if (!widget.animate) {
+      _c.value = 1;
+    }
+  }
+
+  @override
+  void dispose() {
+    _c.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
-    final h = size.height;
-    // Cada cifra ocupa una celda más alta que la ventana: al rodar se ve la cifra que sale, un
-    // hueco y la que entra, nunca dos cifras pegadas. Los bordes de la ventana se difuminan.
+    final h = widget.size.height;
+    // Cada cifra ocupa una celda más alta que la ventana: al rodar se ve la que sale, un hueco y
+    // la que entra, nunca dos pegadas. Los bordes de la ventana se difuminan.
     final cell = h * 1.6;
-    Widget column(double v) => SizedBox(
-      width: size.width,
+    return SizedBox(
+      width: widget.size.width,
       height: h,
       child: ShaderMask(
         blendMode: BlendMode.dstIn,
@@ -99,32 +140,34 @@ class _Digit extends StatelessWidget {
           stops: [0, 0.1, 0.9, 1],
         ).createShader(r),
         child: ClipRect(
-          child: OverflowBox(
-            alignment: Alignment.topCenter,
-            minHeight: cell * 10,
-            maxHeight: cell * 10,
-            child: Transform.translate(
-              offset: Offset(0, -v * cell - (cell - h) / 2),
-              child: Column(
-                children: [
-                  for (var n = 0; n < 10; n++)
-                    SizedBox(
-                      height: cell,
-                      child: Center(child: Text('$n', style: style)),
-                    ),
-                ],
-              ),
-            ),
+          child: AnimatedBuilder(
+            animation: _c,
+            builder: (context, _) {
+              final t = Curves.easeInOutCubic.transform(_c.isAnimating || _span > 0 ? _c.value : 1);
+              // Posición en la rueda 0..10 (el 10 es otro 0, para pasar de 9 a 0 sin saltar).
+              var v = (widget.digit - _span * (1 - t)) % 10;
+              if (v < 0) v += 10;
+              return OverflowBox(
+                alignment: Alignment.topCenter,
+                minHeight: cell * 11,
+                maxHeight: cell * 11,
+                child: Transform.translate(
+                  offset: Offset(0, -v * cell - (cell - h) / 2),
+                  child: Column(
+                    children: [
+                      for (var n = 0; n <= 10; n++)
+                        SizedBox(
+                          height: cell,
+                          child: Center(child: Text('${n % 10}', style: widget.style)),
+                        ),
+                    ],
+                  ),
+                ),
+              );
+            },
           ),
         ),
       ),
-    );
-    if (!animate) return column(digit.toDouble());
-    return TweenAnimationBuilder<double>(
-      tween: Tween(begin: fromZero ? 0 : digit.toDouble(), end: digit.toDouble()),
-      duration: duration,
-      curve: const SpringCurve(Motion.gentle, 1.4),
-      builder: (context, v, _) => column(v.clamp(-0.4, 9.4)),
     );
   }
 }
@@ -145,7 +188,9 @@ class TickingNumber extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final s = DefaultTextStyle.of(context).style.merge(style).copyWith(fontFeatures: const [ui.FontFeature.tabularFigures()], height: 1.0);
+    final s = DefaultTextStyle.of(context).style
+        .merge(style)
+        .copyWith(fontFeatures: const [ui.FontFeature.tabularFigures()], height: 1.0);
     final painter = TextPainter(
       text: TextSpan(text: '0', style: s),
       textDirection: TextDirection.ltr,

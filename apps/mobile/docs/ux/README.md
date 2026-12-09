@@ -107,6 +107,13 @@ Video `06-progreso-checkin.mp4` (Gym Titan claro → check-in real contra la API
 
 `flutter test`: 274 verdes (Progreso con recorrido de la curva, récords y check-ins; comparador y visor de fotos; check-in vacío y con peso que envía solo lo tocado; descartar; medidas; fechas).
 
+### Correcciones del bloque 2 tras la revisión del supervisor
+
+| # | Fallo | Corrección |
+| --- | --- | --- |
+| 1 | Mientras las cifras ruedan, cada dígito a distinta altura ("27.9", "73.8") y el punto desfasado | Todas las cifras giran **la misma distancia** (una vuelta al aparecer, un paso al cambiar), con la misma duración y curva sin rebote: en cada cuadro comparten altura y línea base; el punto queda fijo. |
+| 2 | Bajo el primer punto de la curva se veía una columna rellena antes de la línea | El relleno se aclara hacia la punta (sin borde vertical) y gana opacidad a medida que se traza; al terminar queda completo. |
+
 ## Pendiente (siguientes pantallas, tras el visto bueno)
 
 - Mensajes, Entrar/crear cuenta/invitación, Perfil y Mi cuenta, organizaciones y notificaciones con este mismo lenguaje; ficha "Cómo se hace" con el video 3D (nuevo contrato `demo3d`).

@@ -309,15 +309,30 @@ class _TrendPainter extends CustomPainter {
         ..lineTo(head.dx, _Geometry.top + geo.plotH)
         ..lineTo(geo.x(0), _Geometry.top + geo.plotH)
         ..close();
+      // El relleno crece con la línea: se aclara hacia la punta (sin borde vertical) y gana
+      // opacidad a medida que se traza, así nunca se ve como una columna.
+      final areaBounds = Rect.fromLTRB(geo.x(0), _Geometry.top, head.dx + 1, _Geometry.top + geo.plotH);
+      canvas.saveLayer(areaBounds.inflate(2), Paint());
       canvas.drawPath(
         area,
         Paint()
           ..shader = LinearGradient(
             begin: Alignment.topCenter,
             end: Alignment.bottomCenter,
-            colors: [fill.withValues(alpha: 0.26), fill.withValues(alpha: 0.0)],
+            colors: [fill.withValues(alpha: 0.26 * Curves.easeIn.transform(t)), fill.withValues(alpha: 0.0)],
           ).createShader(Rect.fromLTWH(0, _Geometry.top, size.width, geo.plotH)),
       );
+      final feather = (geo.plotW * 0.35 * (1 - t)).clamp(1.0, double.infinity);
+      canvas.drawRect(
+        areaBounds.inflate(2),
+        Paint()
+          ..blendMode = BlendMode.dstIn
+          ..shader = LinearGradient(
+            colors: const [Color(0xff000000), Color(0xff000000), Color(0x00000000)],
+            stops: [0, ((areaBounds.width - feather) / areaBounds.width).clamp(0.0, 1.0), 1],
+          ).createShader(areaBounds),
+      );
+      canvas.restore();
       // Brillo bajo la línea y la línea.
       canvas.drawPath(
         drawn,
