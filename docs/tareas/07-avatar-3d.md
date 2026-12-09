@@ -1,5 +1,7 @@
 # Tarea 07 — Demostraciones 3D de ejercicios, nivel MoveKit, hechas por nosotros
 
+> **CANCELADA por el dueño (2026-12-08).** No se hacen demostraciones 3D. `demo3d` queda `null` y la ficha del ejercicio muestra los pasos sin video. No retomar sin pedido explícito del dueño.
+
 **Rechazado** el primer intento (maniquí liso gris con short negro y músculos pintados como manchas). El dueño lo calificó de pésimo. **La vara es la biblioteca de MoveKit** (https://movekit.com/library), pero con **activos propios**: no se compra, no se copia, no se usa ni un archivo suyo. Mira sus imágenes de muestra solo como referencia de nivel.
 
 ## Cómo se ve (obligatorio)
