@@ -147,7 +147,11 @@ class _AuthScaffold extends StatelessWidget {
                     child: ListView(
                       keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
                       padding: EdgeInsets.fromLTRB(22, back ? 14 : 44, 22, 28),
-                      children: [for (var i = 0; i < all.length; i++) Entrance(index: math.min(i, 8), child: all[i])],
+                      // Cascada solo en Entrar (llega desde la carga). Las demás aparecen con la
+                      // transición, que cruza las dos pantallas: ocultarlas dejaba un cuadro vacío.
+                      children: mark
+                          ? [for (var i = 0; i < all.length; i++) Entrance(index: math.min(i, 8), child: all[i])]
+                          : all,
                     ),
                   ),
                 ],
@@ -487,10 +491,6 @@ class _InviteBanner extends StatelessWidget {
   }
 }
 
-/// La pantalla entera con la marca de la organización que invita.
-Widget _inBrand(Brand? brand, Widget child) =>
-    brand == null ? child : AnimatedTheme(data: buildTheme(brand), duration: const Duration(milliseconds: 650), child: child);
-
 // ── Entrar ────────────────────────────────────────────────────────────────
 
 class LoginScreen extends ConsumerStatefulWidget {
@@ -560,107 +560,104 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
   Widget build(BuildContext context) {
     final inv = widget.invitation;
     final b = context.brand;
-    return _inBrand(
-      inv?.brand,
-      _AuthScaffold(
-        title: inv != null ? 'Entra para unirte' : 'Entrar',
-        subtitle: inv != null
-            ? 'Con tu cuenta de easyGym, y ${inv.orgName} queda en tu app.'
-            : 'Tu rutina, tu dieta y tu avance en un solo lugar.',
-        back: inv != null,
-        mark: inv == null,
-        header: inv != null ? _InviteBanner(invitation: inv) : null,
-        children: [
-          Shake(
-            trigger: _shake,
-            child: AutofillGroup(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  AuthField(
-                    fieldKey: const Key('login-email'),
-                    controller: _email,
-                    label: 'Correo',
-                    icon: Icons.alternate_email_rounded,
-                    keyboardType: TextInputType.emailAddress,
-                    autofillHints: const [AutofillHints.email],
-                    error: _emailError,
-                    onChanged: (_) => setState(() => _emailError = null),
-                  ),
-                  const SizedBox(height: 12),
-                  AuthField(
-                    fieldKey: const Key('login-password'),
-                    controller: _password,
-                    label: 'Contraseña',
-                    icon: Icons.lock_outline_rounded,
-                    password: true,
-                    textInputAction: TextInputAction.done,
-                    autofillHints: const [AutofillHints.password],
-                    error: _passwordError,
-                    onChanged: (_) => setState(() => _passwordError = null),
-                    onSubmitted: (_) => _submit(),
-                  ),
-                  AnimatedSize(
-                    duration: const Duration(milliseconds: 260),
-                    curve: Curves.easeOutCubic,
-                    child: _error != null ? _FormError(text: _error!) : const SizedBox(width: double.infinity),
-                  ),
-                ],
-              ),
-            ),
-          ),
-          const SizedBox(height: 22),
-          BrandButton(
-            key: const Key('login-submit'),
-            label: inv != null ? 'Entrar y unirme' : 'Entrar',
-            busy: _busy,
-            onTap: _submit,
-          ),
-          if (inv == null) ...[
-            const SizedBox(height: 34),
-            Row(
+    return _AuthScaffold(
+      title: inv != null ? 'Entra para unirte' : 'Entrar',
+      subtitle: inv != null
+          ? 'Con tu cuenta de easyGym, y ${inv.orgName} queda en tu app.'
+          : 'Tu rutina, tu dieta y tu avance en un solo lugar.',
+      back: inv != null,
+      mark: inv == null,
+      header: inv != null ? _InviteBanner(invitation: inv) : null,
+      children: [
+        Shake(
+          trigger: _shake,
+          child: AutofillGroup(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Expanded(child: Divider(color: b.grays.border)),
-                Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 12),
-                  child: Text(
-                    '¿Primera vez?',
-                    style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: b.grays.mutedForeground),
-                  ),
+                AuthField(
+                  fieldKey: const Key('login-email'),
+                  controller: _email,
+                  label: 'Correo',
+                  icon: Icons.alternate_email_rounded,
+                  keyboardType: TextInputType.emailAddress,
+                  autofillHints: const [AutofillHints.email],
+                  error: _emailError,
+                  onChanged: (_) => setState(() => _emailError = null),
                 ),
-                Expanded(child: Divider(color: b.grays.border)),
+                const SizedBox(height: 12),
+                AuthField(
+                  fieldKey: const Key('login-password'),
+                  controller: _password,
+                  label: 'Contraseña',
+                  icon: Icons.lock_outline_rounded,
+                  password: true,
+                  textInputAction: TextInputAction.done,
+                  autofillHints: const [AutofillHints.password],
+                  error: _passwordError,
+                  onChanged: (_) => setState(() => _passwordError = null),
+                  onSubmitted: (_) => _submit(),
+                ),
+                AnimatedSize(
+                  duration: const Duration(milliseconds: 260),
+                  curve: Curves.easeOutCubic,
+                  child: _error != null ? _FormError(text: _error!) : const SizedBox(width: double.infinity),
+                ),
               ],
             ),
-            const SizedBox(height: 16),
-            IntrinsicHeight(
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Expanded(
-                    child: _Choice(
-                      key: const Key('go-invitation'),
-                      icon: Icons.mark_email_unread_rounded,
-                      title: 'Tengo una invitación',
-                      text: 'De mi gym o mi entrenador',
-                      onTap: () => context.push('/invitacion'),
-                    ),
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: _Choice(
-                      key: const Key('go-signup'),
-                      icon: Icons.person_add_alt_1_rounded,
-                      title: 'Crear cuenta',
-                      text: 'Y luego te invitan',
-                      onTap: () => context.push('/crear-cuenta'),
-                    ),
-                  ),
-                ],
+          ),
+        ),
+        const SizedBox(height: 22),
+        BrandButton(
+          key: const Key('login-submit'),
+          label: inv != null ? 'Entrar y unirme' : 'Entrar',
+          busy: _busy,
+          onTap: _submit,
+        ),
+        if (inv == null) ...[
+          const SizedBox(height: 34),
+          Row(
+            children: [
+              Expanded(child: Divider(color: b.grays.border)),
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 12),
+                child: Text(
+                  '¿Primera vez?',
+                  style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: b.grays.mutedForeground),
+                ),
               ),
+              Expanded(child: Divider(color: b.grays.border)),
+            ],
+          ),
+          const SizedBox(height: 16),
+          IntrinsicHeight(
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Expanded(
+                  child: _Choice(
+                    key: const Key('go-invitation'),
+                    icon: Icons.mark_email_unread_rounded,
+                    title: 'Tengo una invitación',
+                    text: 'De mi gym o mi entrenador',
+                    onTap: () => context.push('/invitacion'),
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: _Choice(
+                    key: const Key('go-signup'),
+                    icon: Icons.person_add_alt_1_rounded,
+                    title: 'Crear cuenta',
+                    text: 'Y luego te invitan',
+                    onTap: () => context.push('/crear-cuenta'),
+                  ),
+                ),
+              ],
             ),
-          ],
+          ),
         ],
-      ),
+      ],
     );
   }
 }
@@ -859,88 +856,85 @@ class _SignUpScreenState extends ConsumerState<SignUpScreen> {
   @override
   Widget build(BuildContext context) {
     final inv = widget.invitation;
-    return _inBrand(
-      inv?.brand,
-      _AuthScaffold(
-        title: 'Crear cuenta',
-        subtitle: inv != null
-            ? 'Con el correo de la invitación. Al terminar entras directo a ${inv.orgName}.'
-            : 'Después tu gym o tu entrenador te invita y ves tu plan.',
-        back: true,
-        header: inv != null ? _InviteBanner(invitation: inv) : null,
-        children: [
-          Shake(
-            trigger: _shake,
-            child: AutofillGroup(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  AuthField(
-                    fieldKey: const Key('signup-name'),
-                    controller: _name,
-                    label: 'Nombre y apellido',
-                    icon: Icons.person_outline_rounded,
-                    textCapitalization: TextCapitalization.words,
-                    autofillHints: const [AutofillHints.name],
-                    error: _nameError,
-                    onChanged: (_) => setState(() => _nameError = null),
-                  ),
-                  const SizedBox(height: 12),
-                  AuthField(
-                    fieldKey: const Key('signup-email'),
-                    controller: _email,
-                    label: 'Correo',
-                    icon: Icons.alternate_email_rounded,
-                    readOnly: inv != null,
-                    keyboardType: TextInputType.emailAddress,
-                    autofillHints: const [AutofillHints.email],
-                    error: _emailError,
-                    helper: inv != null ? 'Es el correo al que llegó la invitación.' : null,
-                    onChanged: (_) => setState(() => _emailError = null),
-                  ),
-                  const SizedBox(height: 12),
-                  AuthField(
-                    fieldKey: const Key('signup-password'),
-                    controller: _password,
-                    label: 'Contraseña',
-                    icon: Icons.lock_outline_rounded,
-                    password: true,
-                    textInputAction: TextInputAction.done,
-                    autofillHints: const [AutofillHints.newPassword],
-                    error: _passwordError,
-                    below: _Strength(password: _password.text),
-                    onChanged: (_) => setState(() => _passwordError = null),
-                    onSubmitted: (_) => _submit(),
-                  ),
-                  AnimatedSize(
-                    duration: const Duration(milliseconds: 260),
-                    curve: Curves.easeOutCubic,
-                    child: _error != null
-                        ? _FormError(text: _error!, action: _taken ? 'Entrar' : null, onAction: _toLogin)
-                        : const SizedBox(width: double.infinity),
-                  ),
-                ],
-              ),
+    return _AuthScaffold(
+      title: 'Crear cuenta',
+      subtitle: inv != null
+          ? 'Con el correo de la invitación. Al terminar entras directo a ${inv.orgName}.'
+          : 'Después tu gym o tu entrenador te invita y ves tu plan.',
+      back: true,
+      header: inv != null ? _InviteBanner(invitation: inv) : null,
+      children: [
+        Shake(
+          trigger: _shake,
+          child: AutofillGroup(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                AuthField(
+                  fieldKey: const Key('signup-name'),
+                  controller: _name,
+                  label: 'Nombre y apellido',
+                  icon: Icons.person_outline_rounded,
+                  textCapitalization: TextCapitalization.words,
+                  autofillHints: const [AutofillHints.name],
+                  error: _nameError,
+                  onChanged: (_) => setState(() => _nameError = null),
+                ),
+                const SizedBox(height: 12),
+                AuthField(
+                  fieldKey: const Key('signup-email'),
+                  controller: _email,
+                  label: 'Correo',
+                  icon: Icons.alternate_email_rounded,
+                  readOnly: inv != null,
+                  keyboardType: TextInputType.emailAddress,
+                  autofillHints: const [AutofillHints.email],
+                  error: _emailError,
+                  helper: inv != null ? 'Es el correo al que llegó la invitación.' : null,
+                  onChanged: (_) => setState(() => _emailError = null),
+                ),
+                const SizedBox(height: 12),
+                AuthField(
+                  fieldKey: const Key('signup-password'),
+                  controller: _password,
+                  label: 'Contraseña',
+                  icon: Icons.lock_outline_rounded,
+                  password: true,
+                  textInputAction: TextInputAction.done,
+                  autofillHints: const [AutofillHints.newPassword],
+                  error: _passwordError,
+                  below: _Strength(password: _password.text),
+                  onChanged: (_) => setState(() => _passwordError = null),
+                  onSubmitted: (_) => _submit(),
+                ),
+                AnimatedSize(
+                  duration: const Duration(milliseconds: 260),
+                  curve: Curves.easeOutCubic,
+                  child: _error != null
+                      ? _FormError(text: _error!, action: _taken ? 'Entrar' : null, onAction: _toLogin)
+                      : const SizedBox(width: double.infinity),
+                ),
+              ],
             ),
           ),
-          const SizedBox(height: 22),
-          BrandButton(
-            key: const Key('signup-submit'),
-            label: inv != null ? 'Crear cuenta y unirme' : 'Crear cuenta',
-            busy: _busy,
-            onTap: _submit,
-          ),
-          if (inv == null) ...[
-            const SizedBox(height: 14),
-            Center(
-              child: TextButton(
-                onPressed: () => context.canPop() ? context.pop() : context.go('/entrar'),
-                child: const Text('Ya tengo cuenta', style: TextStyle(fontWeight: FontWeight.w800)),
-              ),
+        ),
+        const SizedBox(height: 22),
+        BrandButton(
+          key: const Key('signup-submit'),
+          label: inv != null ? 'Crear cuenta y unirme' : 'Crear cuenta',
+          busy: _busy,
+          onTap: _submit,
+        ),
+        if (inv == null) ...[
+          const SizedBox(height: 14),
+          Center(
+            child: TextButton(
+              onPressed: () => context.canPop() ? context.pop() : context.go('/entrar'),
+              child: const Text('Ya tengo cuenta', style: TextStyle(fontWeight: FontWeight.w800)),
             ),
-          ],
+          ),
         ],
-      ),
+      ],
     );
   }
 }
@@ -972,10 +966,17 @@ class _InvitationScreenState extends ConsumerState<InvitationScreen> {
     if ((widget.initial ?? '').isNotEmpty) WidgetsBinding.instance.addPostFrameCallback((_) => _look());
   }
 
+  InvitationBrand? _brand;
+
   @override
   void dispose() {
     _code.dispose();
     _confetti.dispose();
+    // Al salir, la app vuelve a su marca (si nadie puso otra). Después del cuadro: no se puede
+    // cambiar el estado mientras se desmonta el árbol.
+    final brand = _inv?.brand;
+    final notifier = _brand;
+    if (brand != null && notifier != null) Future.microtask(() => notifier.clear(brand));
     super.dispose();
   }
 
@@ -1017,6 +1018,10 @@ class _InvitationScreenState extends ConsumerState<InvitationScreen> {
       if (!mounted) return;
       HapticFeedback.mediumImpact();
       setState(() => _inv = inv);
+      // Toda la app pasa a la marca de quien invita (y se queda así al unirse).
+      final brand = ref.read(invitationBrandProvider.notifier);
+      brand.show(inv.brand);
+      _brand = brand;
     } catch (e) {
       if (!mounted) return;
       final err = ApiException.from(e);
@@ -1060,72 +1065,68 @@ class _InvitationScreenState extends ConsumerState<InvitationScreen> {
     final signedIn = session.status == SessionStatus.ready;
     final myEmail = session.me?.user.email.toLowerCase();
     final inv = _inv;
-    // Al aparecer la invitación, toda la pantalla pasa a la marca de quien invita.
-    return _inBrand(
-      inv?.brand ?? ref.watch(_baseBrand),
-      Builder(
-        builder: (context) => Confetti(
-          controller: _confetti,
-          colors: context.brand.ringColors,
-          child: _AuthScaffold(
-            title: 'Aceptar invitación',
-            subtitle: 'Pega el enlace que te envió tu gym o tu entrenador, o escribe el código.',
-            back: true,
-            children: [
-              Shake(
-                trigger: _shake,
-                child: AuthField(
-                  fieldKey: const Key('invitation-code'),
-                  controller: _code,
-                  label: 'Enlace o código',
-                  icon: Icons.link_rounded,
-                  textInputAction: TextInputAction.search,
-                  error: _codeError,
-                  onChanged: (_) => setState(() => _codeError = null),
-                  onSubmitted: (_) => _look(),
-                  trailing: _PasteButton(onTap: _busy ? null : _paste),
-                ),
+    return Builder(
+      builder: (context) => Confetti(
+        controller: _confetti,
+        colors: context.brand.ringColors,
+        child: _AuthScaffold(
+          title: 'Aceptar invitación',
+          subtitle: 'Pega el enlace que te envió tu gym o tu entrenador, o escribe el código.',
+          back: true,
+          children: [
+            Shake(
+              trigger: _shake,
+              child: AuthField(
+                fieldKey: const Key('invitation-code'),
+                controller: _code,
+                label: 'Enlace o código',
+                icon: Icons.link_rounded,
+                textInputAction: TextInputAction.search,
+                error: _codeError,
+                onChanged: (_) => setState(() => _codeError = null),
+                onSubmitted: (_) => _look(),
+                trailing: _PasteButton(onTap: _busy ? null : _paste),
               ),
-              const SizedBox(height: 14),
-              AnimatedSwitcher(
-                duration: const Duration(milliseconds: 260),
-                child: inv == null
-                    ? BrandButton(
-                        key: const Key('invitation-search'),
-                        label: 'Buscar invitación',
-                        icon: Icons.search_rounded,
-                        busy: _busy,
-                        onTap: _look,
-                      )
-                    : const SizedBox(width: double.infinity),
+            ),
+            const SizedBox(height: 14),
+            AnimatedSwitcher(
+              duration: const Duration(milliseconds: 260),
+              child: inv == null
+                  ? BrandButton(
+                      key: const Key('invitation-search'),
+                      label: 'Buscar invitación',
+                      icon: Icons.search_rounded,
+                      busy: _busy,
+                      onTap: _look,
+                    )
+                  : const SizedBox(width: double.infinity),
+            ),
+            AnimatedSize(
+              duration: const Duration(milliseconds: 260),
+              curve: Curves.easeOutCubic,
+              child: _error != null && inv == null ? _FormError(text: _error!) : const SizedBox(width: double.infinity),
+            ),
+            AnimatedSwitcher(
+              duration: const Duration(milliseconds: 420),
+              switchInCurve: Motion.bouncyCurve,
+              transitionBuilder: (c, a) => FadeTransition(
+                opacity: a,
+                child: ScaleTransition(scale: Tween(begin: 0.92, end: 1.0).animate(a), child: c),
               ),
-              AnimatedSize(
-                duration: const Duration(milliseconds: 260),
-                curve: Curves.easeOutCubic,
-                child: _error != null && inv == null ? _FormError(text: _error!) : const SizedBox(width: double.infinity),
-              ),
-              AnimatedSwitcher(
-                duration: const Duration(milliseconds: 420),
-                switchInCurve: Motion.bouncyCurve,
-                transitionBuilder: (c, a) => FadeTransition(
-                  opacity: a,
-                  child: ScaleTransition(scale: Tween(begin: 0.92, end: 1.0).animate(a), child: c),
-                ),
-                child: inv == null
-                    ? const SizedBox(width: double.infinity)
-                    : Padding(
-                        key: ValueKey(inv.id),
-                        padding: const EdgeInsets.only(top: 6),
-                        child: _InvitationCard(
-                          invitation: inv,
-                          joined: _joined,
-                          action: _actionFor(inv, signedIn: signedIn, myEmail: myEmail),
-                          error: _error,
-                        ),
+              child: inv == null
+                  ? const SizedBox(width: double.infinity)
+                  : Padding(
+                      key: ValueKey(inv.id),
+                      padding: const EdgeInsets.only(top: 6),
+                      child: _InvitationCard(
+                        invitation: inv,
+                        joined: _joined,
+                        action: _actionFor(inv, signedIn: signedIn, myEmail: myEmail),
+                        error: _error,
                       ),
-              ),
-            ],
-          ),
+                    ),
+            ),
+          ],
         ),
       ),
     );
@@ -1187,9 +1188,6 @@ class _InvitationScreenState extends ConsumerState<InvitationScreen> {
     );
   }
 }
-
-/// La marca base de la pantalla antes de encontrar la invitación (la de la sesión, si hay).
-final _baseBrand = Provider<Brand>((ref) => ref.watch(sessionProvider.select((s) => s.active?.org.brand)) ?? Brand.fallback);
 
 class _PasteButton extends StatelessWidget {
   const _PasteButton({this.onTap});

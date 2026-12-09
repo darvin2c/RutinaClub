@@ -154,7 +154,15 @@ Video `08-entrar-invitacion.mp4` (API real, sin sesión) y cuadros en `capturas/
 - Las dos opciones de Entrar tenían alturas distintas.
 - Un aviso de éxito (✓) salía para "no hay nada copiado".
 
-`flutter test`: 286 verdes (validación en el campo; medidor y correo ya usado con atajo; invitación → crear cuenta → aceptar antes de la sesión, sin pasar por "sin gym"; invitación ajena sin sesión a medias; aceptar con sesión con celebración y el botón como nodo propio para TalkBack; invitación vencida).
+`flutter test`: 287 verdes (validación en el campo; medidor y correo ya usado con atajo; invitación → crear cuenta → aceptar antes de la sesión, sin pasar por "sin gym"; invitación ajena sin sesión a medias; aceptar con sesión con celebración y el botón como nodo propio para TalkBack; invitación vencida).
+
+### Bloque 4 — correcciones tras la revisión
+
+Video `08b-entrar-correcciones.mp4` y capturas `entrar/13–14`:
+- **Sin cuadros vacíos entre pantallas**: Entrar, Crear cuenta e Invitación usan una transición propia. La nueva pantalla entra deslizándose sobre la anterior, que sigue a la vista y se corre un poco; antes se apagaba y quedaba solo la flecha atrás. La cascada de entrada queda solo para Entrar, que llega desde la carga.
+- **Hoy nace con la marca de quien invita**: mientras se ve una invitación, toda la app toma su marca, no solo esa pantalla. Por eso, al crear cuenta y unirse a Coach Karla, el primer cuadro de Hoy (y sus esqueletos) ya sale oscuro, sin pasar por el tema claro. Una prueba lo comprueba en el primer cuadro.
+- **Sin "🔥 0 días"**: la píldora de racha aparece desde el primer día entrenado.
+- **Primer paso para quien recién llega**: si aún no hay check-ins, Hoy abre con una tarjeta destacada "Registra tu punto de partida" → "Hacer mi primer check-in", que reemplaza al aviso pequeño del check-in semanal.
 
 ## Pendiente (siguientes pantallas, tras el visto bueno)
 

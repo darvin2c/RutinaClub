@@ -168,6 +168,11 @@ void main() {
       await tester.enterText(find.byKey(const Key('signup-name')), 'Ana Torres');
       await tester.enterText(find.byKey(const Key('signup-password')), 'pesas2026');
       await tester.tap(find.byKey(const Key('signup-submit')));
+      // El primer cuadro de Hoy ya tiene la marca (oscura) de Coach Karla: sin pasar por el tema claro.
+      for (var i = 0; i < 40 && find.text('Hola, Ana').evaluate().isEmpty; i++) {
+        await tester.pump(const Duration(milliseconds: 16));
+      }
+      expect(BrandColors.read(tester.element(find.text('Hola, Ana'))).dark, isTrue);
       await settle(tester, 40);
 
       final order = [for (final r in api.requests) '${r.method} ${r.path}'];
@@ -217,6 +222,21 @@ void main() {
       await settle(tester, 50);
       expect(find.byKey(const Key('invitation-card')), findsNothing);
       expect(find.text('Coach Karla'), findsWidgets);
+    });
+
+    testWidgets('Hoy de alguien que recién llega: sin racha en cero y con su primer paso', (tester) async {
+      final api = demoApi();
+      final plan = Map<String, dynamic>.from(fixture('plan') as Map)..['streakDays'] = 0;
+      api
+        ..on('GET', '/api/me/plan', (_) => plan)
+        ..on('GET', '/api/checkins', (_) => []);
+      await pumpApp(tester, api);
+      expect(find.byKey(const Key('streak')), findsNothing, reason: 'sin "0 días" que desanime');
+      expect(find.byKey(const Key('first-step')), findsOneWidget);
+      expect(find.byKey(const Key('checkin-reminder')), findsNothing, reason: 'sin repetir el aviso pequeño');
+      await tester.tap(find.text('Hacer mi primer check-in'));
+      await settle(tester);
+      expect(find.byKey(const Key('checkin-list')), findsOneWidget);
     });
 
     testWidgets('invitación vencida: lo dice y no ofrece unirse', (tester) async {

@@ -25,6 +25,31 @@ class _SessionListenable extends ChangeNotifier {
   }
 }
 
+/// Pantallas de entrada: la nueva entra deslizándose y aparece SOBRE la anterior, que sigue a la
+/// vista y se corre un poco; nunca hay un cuadro vacío entre las dos.
+CustomTransitionPage<void> _authPage(GoRouterState s, Widget child) => CustomTransitionPage<void>(
+  key: s.pageKey,
+  child: child,
+  transitionDuration: const Duration(milliseconds: 420),
+  reverseTransitionDuration: const Duration(milliseconds: 340),
+  transitionsBuilder: (context, animation, secondary, child) {
+    final reduced = MediaQuery.maybeDisableAnimationsOf(context) ?? false;
+    if (reduced) return FadeTransition(opacity: animation, child: child);
+    final inCurve = CurvedAnimation(parent: animation, curve: Curves.easeOutCubic, reverseCurve: Curves.easeInCubic);
+    final outCurve = CurvedAnimation(parent: secondary, curve: Curves.easeOutCubic, reverseCurve: Curves.easeInCubic);
+    return SlideTransition(
+      position: Tween(begin: Offset.zero, end: const Offset(-0.08, 0)).animate(outCurve),
+      child: SlideTransition(
+        position: Tween(begin: const Offset(0.14, 0), end: Offset.zero).animate(inCurve),
+        child: FadeTransition(
+          opacity: CurvedAnimation(parent: animation, curve: const Interval(0, 0.45, curve: Curves.easeOut)),
+          child: child,
+        ),
+      ),
+    );
+  },
+);
+
 final routerProvider = Provider<GoRouter>((ref) {
   final refresh = _SessionListenable(ref);
   const publicPaths = ['/entrar', '/crear-cuenta', '/invitacion', '/entrar-invitacion'];
@@ -42,18 +67,21 @@ final routerProvider = Provider<GoRouter>((ref) {
     },
     routes: [
       GoRoute(path: '/cargando', builder: (_, _) => const BootScreen()),
-      GoRoute(path: '/entrar', builder: (_, s) => LoginScreen(email: s.extra is String ? s.extra as String : null)),
+      GoRoute(
+        path: '/entrar',
+        pageBuilder: (_, s) => _authPage(s, LoginScreen(email: s.extra is String ? s.extra as String : null)),
+      ),
       GoRoute(
         path: '/entrar-invitacion',
-        builder: (_, s) => LoginScreen(invitation: s.extra as PublicInvitation?),
+        pageBuilder: (_, s) => _authPage(s, LoginScreen(invitation: s.extra as PublicInvitation?)),
       ),
       GoRoute(
         path: '/crear-cuenta',
-        builder: (_, s) => SignUpScreen(invitation: s.extra as PublicInvitation?),
+        pageBuilder: (_, s) => _authPage(s, SignUpScreen(invitation: s.extra as PublicInvitation?)),
       ),
       GoRoute(
         path: '/invitacion',
-        builder: (_, s) => InvitationScreen(initial: s.uri.queryParameters['codigo']),
+        pageBuilder: (_, s) => _authPage(s, InvitationScreen(initial: s.uri.queryParameters['codigo'])),
       ),
       GoRoute(path: '/perfil', builder: (_, _) => const ProfileScreen()),
       GoRoute(
@@ -129,8 +157,11 @@ final routerProvider = Provider<GoRouter>((ref) {
   return router;
 });
 
-/// La marca de la organización activa (o la de fábrica sin sesión).
-final brandProvider = Provider<Brand>((ref) => ref.watch(activeMembershipProvider)?.org.brand ?? Brand.fallback);
+/// La marca de la organización activa (o la de fábrica sin sesión). Mientras se ve una invitación,
+/// la de quien invita.
+final brandProvider = Provider<Brand>(
+  (ref) => ref.watch(invitationBrandProvider) ?? ref.watch(activeMembershipProvider)?.org.brand ?? Brand.fallback,
+);
 
 class EasyGymApp extends ConsumerWidget {
   const EasyGymApp({super.key});

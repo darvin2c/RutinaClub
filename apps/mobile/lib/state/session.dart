@@ -172,6 +172,22 @@ class SessionNotifier extends Notifier<SessionState> {
 
 final sessionProvider = NotifierProvider<SessionNotifier, SessionState>(SessionNotifier.new);
 
+/// La marca de la invitación que se está viendo. Mientras dura ese flujo toda la app toma sus
+/// colores, así que al unirse a la organización Hoy ya nace con su tema (sin pasar por el otro).
+class InvitationBrand extends Notifier<Brand?> {
+  @override
+  Brand? build() => null;
+
+  void show(Brand? brand) => state = brand;
+
+  /// Solo si sigue siendo la misma (otra pantalla pudo poner una nueva).
+  void clear(Brand brand) {
+    if (ref.mounted && identical(state, brand)) state = null;
+  }
+}
+
+final invitationBrandProvider = NotifierProvider<InvitationBrand, Brand?>(InvitationBrand.new);
+
 /// La organización activa (cambia la marca y todo lo que se pide con `X-Org-Id`).
 final activeMembershipProvider = Provider<Membership?>((ref) => ref.watch(sessionProvider).active);
 

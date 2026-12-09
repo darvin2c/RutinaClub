@@ -1,4 +1,3 @@
-
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -82,6 +81,7 @@ class _TodayScreenState extends ConsumerState<TodayScreen> {
     DateTime today,
   ) {
     final b = context.brand;
+    final firstTime = checkins.value?.isEmpty ?? false;
     return RefreshIndicator(
       color: b.fill,
       onRefresh: () async {
@@ -108,6 +108,11 @@ class _TodayScreenState extends ConsumerState<TodayScreen> {
                   const SizedBox(height: 12),
                   const Notice(text: 'Tu membresía está inactiva: puedes ver tu historial, pero no registrar.'),
                 ],
+                // Primera vez: un primer paso claro arriba, en vez de un Hoy que se siente vacío.
+                if (firstTime && !(membership?.inactive ?? false)) ...[
+                  const SizedBox(height: 20),
+                  const Entrance(index: 1, child: _FirstStep()),
+                ],
                 const SizedBox(height: 20),
                 AsyncBody<Plan>(
                   value: plan,
@@ -133,11 +138,13 @@ class _TodayScreenState extends ConsumerState<TodayScreen> {
                     ],
                   ),
                 ),
-                const SizedBox(height: 18),
-                Entrance(
-                  index: 4,
-                  child: _CheckinCard(checkins: checkins.value, today: today),
-                ),
+                if (!firstTime) ...[
+                  const SizedBox(height: 18),
+                  Entrance(
+                    index: 4,
+                    child: _CheckinCard(checkins: checkins.value, today: today),
+                  ),
+                ],
               ],
             ),
           ),
@@ -168,11 +175,15 @@ class _Greeting extends StatelessWidget {
                 style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, letterSpacing: 1.4, color: g.mutedForeground),
               ),
               const SizedBox(height: 4),
-              Text('Hola, $name', style: const TextStyle(fontSize: 36, fontWeight: FontWeight.w800, letterSpacing: -1.2, height: 1.05)),
+              Text(
+                'Hola, $name',
+                style: const TextStyle(fontSize: 36, fontWeight: FontWeight.w800, letterSpacing: -1.2, height: 1.05),
+              ),
             ],
           ),
         ),
-        if (streak != null) _StreakBadge(days: streak!),
+        // Sin racha todavía no hay píldora: un "0 días" desanima, y el primer paso ya invita a empezar.
+        if (streak != null && streak! > 0) _StreakBadge(days: streak!),
       ],
     );
   }
@@ -199,7 +210,8 @@ class _StreakBadge extends StatelessWidget {
           borderRadius: BorderRadius.circular(22),
           border: Border.all(color: (b.dark ? Colors.white : Colors.black).withValues(alpha: 0.06)),
           boxShadow: [
-            if (days > 0) BoxShadow(color: const Color(0xffff7a00).withValues(alpha: 0.18), blurRadius: 18, offset: const Offset(0, 6)),
+            if (days > 0)
+              BoxShadow(color: const Color(0xffff7a00).withValues(alpha: 0.18), blurRadius: 18, offset: const Offset(0, 6)),
           ],
         ),
         child: Row(
@@ -269,7 +281,11 @@ class _DayPill extends StatelessWidget {
         children: [
           Text(
             weekdayLetter(date),
-            style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: isToday ? fg.withValues(alpha: 0.85) : g.mutedForeground),
+            style: TextStyle(
+              fontSize: 11,
+              fontWeight: FontWeight.w700,
+              color: isToday ? fg.withValues(alpha: 0.85) : g.mutedForeground,
+            ),
           ),
           const SizedBox(height: 4),
           Text(
@@ -429,7 +445,9 @@ class _WorkoutHero extends ConsumerWidget {
                         decoration: BoxDecoration(
                           color: fg,
                           borderRadius: BorderRadius.circular(22),
-                          boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.18), blurRadius: 18, offset: const Offset(0, 8))],
+                          boxShadow: [
+                            BoxShadow(color: Colors.black.withValues(alpha: 0.18), blurRadius: 18, offset: const Offset(0, 8)),
+                          ],
                         ),
                         child: Row(
                           children: [
@@ -491,6 +509,93 @@ class _GlassPill extends StatelessWidget {
   );
 }
 
+/// Para quien recién llega: registrar su punto de partida, con la marca y un botón claro.
+class _FirstStep extends StatelessWidget {
+  const _FirstStep();
+
+  @override
+  Widget build(BuildContext context) {
+    final b = context.brand;
+    return Pressable(
+      key: const Key('first-step'),
+      scale: 0.97,
+      onTap: () => context.push('/progreso/checkin'),
+      child: Container(
+        padding: const EdgeInsets.fromLTRB(20, 18, 20, 20),
+        decoration: BoxDecoration(
+          gradient: b.heroGradient,
+          borderRadius: BorderRadius.circular(28),
+          boxShadow: [BoxShadow(color: b.glow, blurRadius: 26, offset: const Offset(0, 12))],
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                  decoration: BoxDecoration(
+                    color: b.fillForeground.withValues(alpha: 0.18),
+                    borderRadius: BorderRadius.circular(20),
+                  ),
+                  child: Text(
+                    'TU PRIMER PASO',
+                    style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w800, letterSpacing: 1.2, color: b.fillForeground),
+                  ),
+                ),
+                const Spacer(),
+                Icon(Icons.flag_rounded, color: b.fillForeground.withValues(alpha: 0.85)),
+              ],
+            ),
+            const SizedBox(height: 14),
+            Text(
+              'Registra tu punto de partida',
+              style: TextStyle(
+                fontSize: 24,
+                height: 1.15,
+                fontWeight: FontWeight.w800,
+                letterSpacing: -0.6,
+                color: b.fillForeground,
+              ),
+            ),
+            const SizedBox(height: 6),
+            Text(
+              'Peso, medidas y una foto. Así verás cuánto avanzas desde hoy, y tu equipo también.',
+              style: TextStyle(
+                fontSize: 14.5,
+                height: 1.4,
+                fontWeight: FontWeight.w600,
+                color: b.fillForeground.withValues(alpha: 0.85),
+              ),
+            ),
+            const SizedBox(height: 16),
+            Container(
+              height: 50,
+              padding: const EdgeInsets.symmetric(horizontal: 18),
+              decoration: BoxDecoration(color: b.fillForeground, borderRadius: BorderRadius.circular(17)),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(Icons.insights_rounded, color: b.fill, size: 21),
+                  const SizedBox(width: 9),
+                  Flexible(
+                    child: Text(
+                      'Hacer mi primer check-in',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(fontSize: 15.5, fontWeight: FontWeight.w800, color: b.fill),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
 class _NoRoutine extends StatelessWidget {
   const _NoRoutine();
 
@@ -508,7 +613,10 @@ class _NoRoutine extends StatelessWidget {
           ),
           const SizedBox(width: 14),
           const Expanded(
-            child: Text('Aún no tienes rutina. Tu entrenador te la asignará pronto.', style: TextStyle(fontWeight: FontWeight.w600)),
+            child: Text(
+              'Aún no tienes rutina. Tu entrenador te la asignará pronto.',
+              style: TextStyle(fontWeight: FontWeight.w600),
+            ),
           ),
         ],
       ),
