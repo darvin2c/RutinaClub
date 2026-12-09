@@ -63,7 +63,7 @@ class NoPush implements PushService {
 class FirebasePush implements PushService {
   FirebasePush._();
 
-  static const _settings = MethodChannel('easygym/avisos');
+  static const _settings = MethodChannel('rutinaclub/avisos');
 
   /// Inicia Firebase; si falta la configuración del proyecto devuelve [NoPush].
   static Future<PushService> start() async {

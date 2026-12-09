@@ -337,7 +337,6 @@ Ver [`rendimiento.md`](rendimiento.md):
 
 ## Pendiente
 
-- **Push con la app cerrada:** está todo listo en la app y en la API. Falta que el dueño ponga `FCM_SERVICE_ACCOUNT_JSON` en la API; sin esa clave la API solo registra el envío en su log.
 - **Rendimiento en un teléfono real de gama media:** el emulador no permite confirmar < 16 ms al rasterizar; su piso ya es 23 ms. El comando y lo que hay que mirar están en `rendimiento.md`.
 
 ## Cifras que no ruedan de nuevo
@@ -366,8 +365,34 @@ El producto se llama Rutina Club (rutinaclub.com). En la app cambió todo lo que
 - **User-Agent**: `RutinaClub/<versión> (Android …; modelo)`, como dice `docs/API.md`. Sesiones abiertas reconoce también `easyGym/…`, el de las sesiones abiertas antes del cambio.
 - **Ícono y splash**: siguen con la pesa sobre el degradado de la marca, sin texto. Es limpia, se lee en 48 dp y el nombre la acompaña en el lanzador y en la pantalla de carga.
 - **El canal de avisos** se sigue llamando "Avisos" (no nombraba la marca). Su id interno `avisos` es el que usa la API para mandar los push.
+- **Identificador**: el `applicationId`, el `namespace` y el paquete Kotlin son `com.rutinaclub.app` (la app no estaba publicada). El `google-services.json` es el del proyecto Firebase "Rutina Club" (id interno `easygym-bbe90`), que trae los dos clientes, `com.rutinaclub.app` y el viejo `com.easygym.app`. El canal nativo de Flutter pasó a `rutinaclub/avisos`; vive solo dentro de la app, así que no rompe nada.
 - **Sin cambio**, a propósito:
-  - El `applicationId` y el paquete `com.easygym.app`, que están registrados en Firebase.
   - El paquete Dart `easygym` y la clase `EasyGymApp`.
-  - El canal nativo `easygym/avisos`, las claves de almacenamiento y los datos de prueba que trae la API.
+  - Las claves de almacenamiento y los datos de prueba que trae la API.
 
+
+## Avisos push reales
+
+`16-push-real.mp4` (1:37) muestra un push real de FCM, sin simular nada: la API firmó con la cuenta de servicio del proyecto `easygym-bbe90` y Google entregó el aviso al emulador (`com.rutinaclub.app`, Android 15 con Google Play). Lucía entró y activó los avisos desde la bandeja ("Allow Rutina Club to send you notifications?"). Antes de cada evento, la app se cerró deslizándola fuera de recientes.
+
+| Momento | Qué pasa |
+|---|---|
+| 0:06 | Se cierra la app desde recientes. |
+| 0:12 | Karla le escribe desde la API. El aviso llega con la app cerrada. |
+| 0:20–0:25 | Tocar "Karla Mendoza te escribió" en la bandeja abre la app en frío, directo en el hilo con Karla, y el mensaje nuevo está abajo. |
+| 0:29–0:36 | Se cierra la app y Karla guarda la rutina de Lucía. |
+| 0:44–0:48 | Tocar "Tu rutina cambió" abre Entreno con la rutina "Torso / Pierna 4 días". |
+| 1:00–1:11 | Se cierra la app (el proceso ya no existe: `pidof` vacío) y se bloquea el teléfono. Karla escribe con la pantalla apagada. |
+| 1:18 | Al encender, el aviso está en la pantalla bloqueada. |
+| 1:26–1:31 | Tocar el aviso desbloquea y abre el hilo con Karla. |
+
+En el log de la API queda cada envío real con el id de mensaje que devuelve FCM, en lugar de `[push sin FCM]`:
+
+```
+Push: FCM del proyecto easygym-bbe90.
+FCM envió fsLr8m2vTXC1… · Karla Mendoza te escribió (0:1796848688843152%c360ada1c360ada1)
+FCM envió fsLr8m2vTXC1… · Tu rutina cambió (0:1796848712097290%c360ada1c360ada1)
+FCM envió fsLr8m2vTXC1… · Karla Mendoza te escribió (0:1796849080471079%c360ada1c360ada1)
+```
+
+El cuadro blanco de un instante al tocar el aviso es la ventana de arranque que dibuja Android antes del splash; es igual en cualquier app que se abre en frío.

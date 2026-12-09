@@ -1,4 +1,4 @@
-package com.easygym.app
+package com.rutinaclub.app
 
 import android.app.NotificationChannel
 import android.app.NotificationManager
@@ -34,7 +34,7 @@ class MainActivity : FlutterActivity() {
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
         // Si la persona negó los avisos, la app la lleva directo a sus ajustes de notificaciones.
-        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "easygym/avisos").setMethodCallHandler { call, result ->
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "rutinaclub/avisos").setMethodCallHandler { call, result ->
             when (call.method) {
                 "openSettings" -> {
                     val intent = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
