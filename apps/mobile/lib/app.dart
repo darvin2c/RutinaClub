@@ -56,31 +56,41 @@ CustomTransitionPage<void> _authPage(GoRouterState s, Widget child) => CustomTra
   },
 );
 
-/// Pestañas: la nueva aparece SOBRE la anterior, que se queda quieta debajo hasta quedar tapada.
-/// Antes la anterior se iba en el acto y la nueva entraba desde cero (su cascada): quedaba un
-/// cuadro con solo la cabecera y la barra. Vale igual desde la barra que desde un aviso. La
-/// cascada de cada pestaña queda para la primera vez que se abre la app.
+/// Pestañas: la nueva pone su fondo opaco desde el primer cuadro (tapa entera a la anterior: nunca
+/// hay dos textos encimados) y solo su contenido aparece, ya armado y desde un 35 % (nunca un
+/// cuadro vacío). Vale igual desde la barra que desde un aviso. Lo que nace mientras entra no hace
+/// su cascada; la cascada queda para la primera vez que se abre la app.
 CustomTransitionPage<void> _tabPage(GoRouterState s, Widget child) => CustomTransitionPage<void>(
   key: s.pageKey,
   child: HomeShell.frame(s.matchedLocation, child),
-  transitionDuration: const Duration(milliseconds: 380),
-  reverseTransitionDuration: const Duration(milliseconds: 380),
+  transitionDuration: const Duration(milliseconds: 300),
+  reverseTransitionDuration: const Duration(milliseconds: 300),
   transitionsBuilder: (context, animation, secondary, page) {
     // Lo que nace mientras entra no hace su cascada (ver [RouteEntering]). Cuenta también el armado
     // fuera de escena que hace el Navigator para los Hero: ahí la animación figura completa.
     final entering = !animation.isCompleted || (ModalRoute.of(context)?.offstage ?? false);
-    final child = RouteEntering(entering: entering, child: page);
+    final content = RouteEntering(entering: entering, child: page);
     final reduced = MediaQuery.maybeDisableAnimationsOf(context) ?? false;
-    final fade = CurvedAnimation(parent: animation, curve: const Interval(0, 0.6, curve: Curves.easeOut));
-    if (reduced) return FadeTransition(opacity: fade, child: child);
-    return FadeTransition(
-      opacity: fade,
-      child: SlideTransition(
-        position: Tween(begin: const Offset(0, 0.025), end: Offset.zero).animate(
-          CurvedAnimation(parent: animation, curve: Curves.easeOutCubic),
-        ),
-        child: child,
-      ),
+    final fade = Tween<double>(begin: 0.35, end: 1).animate(
+      CurvedAnimation(parent: animation, curve: const Interval(0, 0.7, curve: Curves.easeOut)),
+    );
+    return Stack(
+      children: [
+        // El mismo fondo que pinta la pestaña (las que no tienen el suyo muestran el del armazón).
+        Positioned.fill(child: HomeShell.underlay(s.matchedLocation)),
+        if (reduced)
+          content
+        else
+          FadeTransition(
+            opacity: fade,
+            child: SlideTransition(
+              position: Tween(begin: const Offset(0, 0.02), end: Offset.zero).animate(
+                CurvedAnimation(parent: animation, curve: Curves.easeOutCubic),
+              ),
+              child: content,
+            ),
+          ),
+      ],
     );
   },
 );

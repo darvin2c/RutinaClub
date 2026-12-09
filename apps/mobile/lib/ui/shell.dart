@@ -45,6 +45,15 @@ class HomeShell extends ConsumerWidget {
     return SafeArea(top: !(behind || _underStatusBar.contains(path)), bottom: !behind, child: child);
   }
 
+  /// Pintan su fondo de marca ([BrandBackdrop]); Entreno usa el del armazón.
+  static const _ownBackdrop = ['/hoy', '/comer', '/progreso', '/mensajes'];
+
+  /// Lo que la pestaña de [path] tiene detrás, opaco: va bajo ella mientras entra, para que la que
+  /// sale no se vea a través.
+  static Widget underlay(String path) => _ownBackdrop.contains(path)
+      ? const BrandBackdrop(child: SizedBox.expand())
+      : Builder(builder: (context) => ColoredBox(color: Theme.of(context).scaffoldBackgroundColor));
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final index = tabs.indexWhere((t) => location.startsWith(t.path));

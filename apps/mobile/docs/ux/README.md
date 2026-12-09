@@ -309,10 +309,12 @@ Se recortaron tres pausas de 4–6 s, mientras se esperaba entre pasos.
 Video `13-pulido.mp4` (76 s, API real). Primero Lucía en Gym Titan cambia de pestaña. Luego Sofía elimina su cuenta. Al final Karla, con foto de perfil, lee y escribe a Lucía.
 
 - **Cambiar de pestaña sin cuadros vacíos** (desde la barra o al tocar un aviso). Antes la pestaña que se dejaba desaparecía en el acto y la nueva entraba desde cero, con su cascada. Por eso quedaba un cuadro con solo la cabecera y la barra (en `10-avisos.mp4`, de Mensajes a Hoy). Ahora va como Entrar:
-  - La nueva pestaña aparece encima de la anterior, que se queda quieta debajo hasta quedar tapada.
+  - La nueva pestaña pone su fondo opaco desde el primer cuadro, así que tapa entera a la anterior: nunca se ven dos textos encimados. Solo su contenido aparece, ya armado, de 35 % a 100 % y con un leve ascenso (300 ms). La primera versión dejaba ver la anterior a través de la nueva, y la revisión encontró fantasmas de Entreno → Hoy en `13-pulido.mp4`.
+  - Video `13b-pestanas.mp4` (53 s, 30 fps): los 20 cambios entre las cinco pestañas, en los dos sentidos, y tres entradas desde avisos. Momentos: 2.0 Hoy→Entreno · 3.5 Entreno→Hoy · 5.0 Hoy→Comer · 6.5 Comer→Hoy · 8.0 Hoy→Progreso · 9.5 Progreso→Hoy · 11.0 Hoy→Mensajes · 12.5 Mensajes→Entreno · 13.9 Entreno→Comer · 15.4 Comer→Entreno · 17.0 Entreno→Progreso · 18.4 Progreso→Entreno · 20.0 Entreno→Mensajes · 21.4 Mensajes→Comer · 22.9 Comer→Progreso · 24.4 Progreso→Comer · 25.9 Comer→Mensajes · 27.4 Mensajes→Progreso · 28.9 Progreso→Mensajes · 30.4 Mensajes→Hoy · 36.0 aviso en Mensajes→Entreno · 42.4 aviso en Comer→Mensajes · 48.9 aviso en Progreso→Entreno.
+  - Revisado cuadro a cuadro, con una medida automática sobre todos los cuadros: los píxeles donde la pestaña que sale tenía texto oscuro y la que entra es clara no quedan oscuros en ningún cuadro de la transición. Lo único que la medida marcó en los avisos es la propia tarjeta del aviso al irse.
   - Lo que se arma mientras entra ya está en su lugar: la transición es su entrada. La cascada queda para cuando se abre la app.
   - Los márgenes de cada pestaña van con ella, así la que sale no salta.
-  - En el video: Mensajes → Hoy → Mensajes → Hoy → Progreso → Mensajes. Después llega "Tu rutina cambió" con Mensajes abierto y, al tocarlo, se abre Entreno.
+  - En `13-pulido.mp4` (grabado antes del fondo opaco): Mensajes → Hoy → Mensajes → Hoy → Progreso → Mensajes. Después llega "Tu rutina cambió" con Mensajes abierto y, al tocarlo, se abre Entreno.
 - **Sin esqueleto al volver**:
   - Mensajes muestra al instante el hilo de la vez anterior y lo pone al día por debajo. Se guarda en memoria y se borra al cambiar de cuenta.
   - Cuando un esqueleto sí da paso al contenido, lo hace con un fundido cruzado hacia el contenido ya armado, nunca pasando por vacío.

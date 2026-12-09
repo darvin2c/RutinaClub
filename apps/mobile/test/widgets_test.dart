@@ -565,10 +565,15 @@ void main() {
       await tester.tap(find.text('Hoy').last);
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 60));
-      // A mitad del cambio la que sale sigue debajo (antes desaparecía en el acto y Hoy entraba
-      // desde cero: un cuadro con solo la cabecera y la barra).
-      expect(find.byKey(const Key('message-input')), findsOneWidget, reason: 'Mensajes sigue debajo');
+      // Desde el primer cuadro: el fondo opaco de Hoy tapa a Mensajes (nunca dos textos encimados)
+      // y su contenido ya está, desde un 35 % (nunca un cuadro vacío).
       expect(find.text('Hola, Lucía'), findsOneWidget, reason: 'Hoy ya está entrando');
+      final route = find.ancestor(of: find.byType(TodayScreen), matching: find.byType(Stack)).last;
+      expect(find.descendant(of: route, matching: find.byType(BrandBackdrop)), findsWidgets, reason: 'su fondo, opaco');
+      final fade = tester.widget<FadeTransition>(
+        find.ancestor(of: find.byType(TodayScreen), matching: find.byType(FadeTransition)).first,
+      );
+      expect(fade.opacity.value, inInclusiveRange(0.35, 0.99), reason: 'el contenido a medio aparecer');
       expect(cascading(), isEmpty, reason: 'entra ya armado: la transición es su entrada');
       await settle(tester, 30);
       expect(find.byKey(const Key('message-input')), findsNothing, reason: 'al terminar solo queda Hoy');
