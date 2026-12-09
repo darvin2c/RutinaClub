@@ -99,16 +99,39 @@ class SessionNotifier extends Notifier<SessionState> {
     }
   }
 
-  Future<void> signIn(String email, String password) async {
+  /// Con [invitationId] acepta la invitación antes de abrir la sesión: la app entra directo a esa
+  /// organización (sin pasar por "sin gym") y, si la invitación no sirve con esta cuenta, el error
+  /// sale en la misma pantalla y no queda la sesión a medias.
+  Future<void> signIn(String email, String password, {String? invitationId}) async {
     final token = await _s.auth.signIn(email: email, password: password);
+    if (invitationId != null) {
+      _s.api.token = token;
+      try {
+        await _accept(invitationId);
+      } catch (_) {
+        _s.api.token = null;
+        rethrow;
+      }
+    }
     await _saveToken(token);
     await _loadMe();
   }
 
-  Future<void> signUp(String name, String email, String password) async {
+  /// Igual que [signIn]; la cuenta ya quedó creada, así que si aceptar falla igual se entra.
+  Future<void> signUp(String name, String email, String password, {String? invitationId}) async {
     final token = await _s.auth.signUp(name: name, email: email, password: password);
     await _saveToken(token);
+    if (invitationId != null) {
+      try {
+        await _accept(invitationId);
+      } catch (_) {}
+    }
     await _loadMe();
+  }
+
+  Future<void> _accept(String invitationId) async {
+    final org = await _s.account.acceptInvitation(invitationId);
+    await _s.local.write(_orgKey, org.id);
   }
 
   Future<void> _saveToken(String token) async {
@@ -118,8 +141,7 @@ class SessionNotifier extends Notifier<SessionState> {
 
   /// Acepta una invitación (ya con sesión) y deja activa esa organización.
   Future<void> acceptInvitation(String id) async {
-    final org = await _s.account.acceptInvitation(id);
-    await _s.local.write(_orgKey, org.id);
+    await _accept(id);
     await _loadMe();
   }
 

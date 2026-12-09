@@ -45,6 +45,193 @@ void main() {
     });
   });
 
+  group('Entrar, crear cuenta e invitación', () {
+    Map<String, dynamic> meJson() => fixture('me') as Map<String, dynamic>;
+    Map<String, dynamic> karlaOrg() =>
+        (meJson()['memberships'] as List).cast<Map<String, dynamic>>()[1]['org'] as Map<String, dynamic>;
+    Map<String, dynamic> invitation({String status = 'pending', String email = 'ana@correo.pe', String role = 'client'}) => {
+      'id': 'inv-1',
+      'email': email,
+      'role': role,
+      'status': status,
+      'expiresAt': DateTime.now().add(const Duration(days: 6, hours: 2)).toIso8601String(),
+      'org': {'name': 'Coach Karla', 'kind': 'trainer', 'brand': karlaOrg()['brand']},
+    };
+
+    /// Una persona nueva: sin organizaciones hasta aceptar la invitación.
+    FakeApi newcomerApi({String status = 'pending', String email = 'ana@correo.pe'}) {
+      final api = demoApi();
+      var joined = false;
+      final ana = {'id': 'u-ana', 'name': 'Ana Torres', 'email': 'ana@correo.pe', 'phone': null, 'image': null};
+      api
+        ..on(
+          'GET',
+          '/api/me',
+          (_) => {
+            'user': ana,
+            'memberships': joined ? [(meJson()['memberships'] as List)[1]] : [],
+          },
+        )
+        ..on('POST', '/api/auth/sign-up/email', (r) {
+          if (r.json['email'] == 'lucia@demo.pe') {
+            // Como responde la API: error traducido y el código original en `reason`.
+            return const FakeResponse(409, {
+              'error': {
+                'code': 'conflict',
+                'message': 'Ya existe una cuenta con ese correo. Usa otro o inicia sesión.',
+                'reason': 'USER_ALREADY_EXISTS_USE_ANOTHER_EMAIL',
+              },
+            });
+          }
+          return const FakeResponse(200, {'token': 'tok-ana'}, {'set-auth-token': 'tok-ana'});
+        })
+        ..on('GET', '/api/public/invitations/inv-1', (_) => invitation(status: status, email: email))
+        ..on('POST', '/api/invitations/inv-1/accept', (r) {
+          if (r.headers['authorization'] != null && email != 'ana@correo.pe') {
+            return const FakeResponse(403, {
+              'error': {'code': 'forbidden', 'message': 'Esta invitación es para otra@correo.pe. Entra con ese correo.'},
+            });
+          }
+          joined = true;
+          return {'org': karlaOrg()};
+        });
+      return api;
+    }
+
+    testWidgets('entrar valida en el campo antes de llamar al servidor', (tester) async {
+      final api = demoApi();
+      await pumpApp(tester, api, signedIn: false);
+      await tester.tap(find.byKey(const Key('login-submit')));
+      await settle(tester);
+      expect(find.text('Escribe tu correo.'), findsOneWidget);
+      expect(find.text('Escribe tu contraseña.'), findsOneWidget);
+      await tester.enterText(find.byKey(const Key('login-email')), 'lucia@demo');
+      await tester.enterText(find.byKey(const Key('login-password')), 'x');
+      await tester.tap(find.byKey(const Key('login-submit')));
+      await settle(tester);
+      expect(find.text('Ese correo no parece válido.'), findsOneWidget);
+      expect(api.requests.where((r) => r.path.startsWith('/api/auth')), isEmpty);
+    });
+
+    testWidgets('crear cuenta: medidor de la clave y correo ya usado con atajo a Entrar', (tester) async {
+      final api = newcomerApi();
+      await pumpApp(tester, api, signedIn: false);
+      await tester.tap(find.byKey(const Key('go-signup')));
+      await settle(tester);
+      expect(find.text('Al menos 8 caracteres'), findsOneWidget);
+      await tester.enterText(find.byKey(const Key('signup-password')), 'abc');
+      await settle(tester, 4);
+      expect(find.text('Muy corta: faltan 5'), findsOneWidget);
+      await tester.enterText(find.byKey(const Key('signup-password')), 'Pesas2026!x!');
+      await settle(tester, 4);
+      expect(find.text('Fuerte'), findsOneWidget);
+
+      await tester.enterText(find.byKey(const Key('signup-name')), 'Lucía Fernández');
+      await tester.enterText(find.byKey(const Key('signup-email')), 'lucia@demo.pe');
+      await tester.tap(find.byKey(const Key('signup-submit')));
+      await settle(tester);
+      expect(find.text('Ya hay una cuenta con ese correo.'), findsOneWidget);
+      await tester.tap(find.text('Entrar').last);
+      await settle(tester);
+      expect(find.byKey(const Key('login-email')), findsOneWidget);
+      expect(tester.widget<TextField>(find.byKey(const Key('login-email'))).controller!.text, 'lucia@demo.pe');
+    });
+
+    testWidgets('invitación: se ve con la marca de quien invita, crea la cuenta y entra directo', (tester) async {
+      final api = newcomerApi();
+      final s = await pumpApp(tester, api, signedIn: false);
+      await tester.tap(find.byKey(const Key('go-invitation')));
+      await settle(tester);
+      await tester.enterText(find.byKey(const Key('invitation-code')), 'basura con espacios');
+      await tester.tap(find.byKey(const Key('invitation-search')));
+      await settle(tester);
+      expect(find.text('Eso no parece un enlace de invitación.'), findsOneWidget);
+
+      await tester.enterText(find.byKey(const Key('invitation-code')), 'https://app.easygym.pe/invitacion/inv-1');
+      await tester.tap(find.byKey(const Key('invitation-search')));
+      await settle(tester, 30);
+      expect(find.byKey(const Key('invitation-card')), findsOneWidget);
+      expect(find.text('Coach Karla'), findsOneWidget);
+      expect(find.text('Entrenador'), findsOneWidget);
+      expect(find.text('Vence en 6 días'), findsOneWidget);
+      expect(
+        BrandColors.read(tester.element(find.byKey(const Key('invitation-card')))).dark,
+        isTrue,
+        reason: 'la pantalla toma la marca (oscura) de Coach Karla',
+      );
+
+      await tester.tap(find.byKey(const Key('invitation-signup')));
+      await settle(tester);
+      final email = tester.widget<TextField>(find.byKey(const Key('signup-email')));
+      expect(email.controller!.text, 'ana@correo.pe');
+      expect(email.readOnly, isTrue);
+      await tester.enterText(find.byKey(const Key('signup-name')), 'Ana Torres');
+      await tester.enterText(find.byKey(const Key('signup-password')), 'pesas2026');
+      await tester.tap(find.byKey(const Key('signup-submit')));
+      await settle(tester, 40);
+
+      final order = [for (final r in api.requests) '${r.method} ${r.path}'];
+      expect(order.indexOf('POST /api/invitations/inv-1/accept'), lessThan(order.lastIndexOf('GET /api/me')));
+      expect(find.text('Hola, Ana'), findsOneWidget);
+      expect(find.byKey(const Key('noorg-invite')), findsNothing, reason: 'no pasa por "sin gym"');
+      expect(await s.secure.read('auth.token'), 'tok-ana');
+    });
+
+    testWidgets('entrar con otra cuenta a una invitación ajena no deja la sesión a medias', (tester) async {
+      final api = newcomerApi(email: 'otra@correo.pe');
+      final s = await pumpApp(tester, api, signedIn: false);
+      await tester.tap(find.byKey(const Key('go-invitation')));
+      await settle(tester);
+      await tester.enterText(find.byKey(const Key('invitation-code')), 'inv-1');
+      await tester.tap(find.byKey(const Key('invitation-search')));
+      await settle(tester, 30);
+      await tester.tap(find.byKey(const Key('invitation-login')));
+      await settle(tester);
+      expect(tester.widget<TextField>(find.byKey(const Key('login-email'))).controller!.text, 'otra@correo.pe');
+      await tester.enterText(find.byKey(const Key('login-email')), 'lucia@demo.pe');
+      await tester.enterText(find.byKey(const Key('login-password')), 'demo1234');
+      await tester.tap(find.byKey(const Key('login-submit')));
+      await settle(tester);
+      expect(find.text('Esta invitación es para otra@correo.pe. Entra con ese correo.'), findsOneWidget);
+      expect(find.byKey(const Key('login-submit')), findsOneWidget);
+      expect(await s.secure.read('auth.token'), isNull);
+    });
+
+    testWidgets('con sesión, sin gym: aceptar celebra y abre Hoy en la nueva organización', (tester) async {
+      final api = newcomerApi();
+      await pumpApp(tester, api);
+      expect(find.text('Hola, Ana'), findsOneWidget);
+      expect(find.text('ana@correo.pe'), findsOneWidget, reason: 'el correo con el que deben invitarte');
+      await tester.tap(find.byKey(const Key('noorg-invite')));
+      await settle(tester);
+      await tester.enterText(find.byKey(const Key('invitation-code')), 'inv-1');
+      await tester.tap(find.byKey(const Key('invitation-search')));
+      await settle(tester, 30);
+      // TalkBack: el botón es un nodo propio, no toda la tarjeta leída como un botón.
+      final semantics = tester.ensureSemantics();
+      expect(tester.getSemantics(find.byKey(const Key('invitation-accept'))).label, 'Unirme a Coach Karla');
+      semantics.dispose();
+      await tester.tap(find.byKey(const Key('invitation-accept')));
+      await settle(tester, 10);
+      expect(find.text('¡Ya eres parte de Coach Karla!'), findsOneWidget);
+      await settle(tester, 50);
+      expect(find.byKey(const Key('invitation-card')), findsNothing);
+      expect(find.text('Coach Karla'), findsWidgets);
+    });
+
+    testWidgets('invitación vencida: lo dice y no ofrece unirse', (tester) async {
+      final api = newcomerApi(status: 'expired');
+      await pumpApp(tester, api, signedIn: false);
+      await tester.tap(find.byKey(const Key('go-invitation')));
+      await settle(tester);
+      await tester.enterText(find.byKey(const Key('invitation-code')), 'inv-1');
+      await tester.tap(find.byKey(const Key('invitation-search')));
+      await settle(tester, 30);
+      expect(find.text('Esta invitación venció. Pide una nueva a Coach Karla.'), findsOneWidget);
+      expect(find.byKey(const Key('invitation-signup')), findsNothing);
+    });
+  });
+
   group('Hoy', () {
     testWidgets('saludo, racha, entrenamiento del día, calorías y check-in', (tester) async {
       final api = demoApi();

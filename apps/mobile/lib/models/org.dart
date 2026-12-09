@@ -160,6 +160,7 @@ class PublicInvitation {
     required this.expiresAt,
     required this.orgName,
     required this.brand,
+    this.orgKind = 'gym',
   });
 
   factory PublicInvitation.fromJson(Json j) {
@@ -171,6 +172,7 @@ class PublicInvitation {
       status: str(j['status']) ?? 'pending',
       expiresAt: parseDate(j['expiresAt']),
       orgName: str(org['name']) ?? '',
+      orgKind: str(org['kind']) ?? 'gym',
       brand: Brand.fromJson(asJson(org['brand'])),
     );
   }
@@ -181,5 +183,9 @@ class PublicInvitation {
   final String status;
   final DateTime? expiresAt;
   final String orgName;
+  final String orgKind;
   final Brand brand;
+
+  /// La organización que invita, para mostrarla con su avatar y su marca.
+  Org get org => Org(id: '', name: orgName, kind: orgKind, timezone: 'America/Lima', dailyPhotoLimit: 0, brand: brand);
 }

@@ -11,7 +11,9 @@ import '../state/services.dart';
 import '../state/session.dart';
 import 'common.dart';
 import 'fx/brand_fx.dart';
+import 'food/nutrition.dart' show EmptyPlate;
 import 'fx/glass_sheet.dart';
+import 'fx/kit.dart';
 import 'fx/motion.dart';
 
 const tabs = [
@@ -43,7 +45,9 @@ class HomeShell extends ConsumerWidget {
     return Scaffold(
       extendBody: behind,
       // Las pestañas rediseñadas pintan su fondo también detrás de la barra de estado.
-      body: SafeArea(top: !(behind || _underStatusBar.any(location.startsWith)) || noOrg, bottom: false, child: noOrg ? const NoOrgView() : child),
+      body: noOrg
+          ? const NoOrgView()
+          : SafeArea(top: !(behind || _underStatusBar.any(location.startsWith)), bottom: false, child: child),
       bottomNavigationBar: noOrg ? null : GlassNavBar(index: index < 0 ? 0 : index, onSelect: (i) => context.go(tabs[i].path)),
     );
   }
@@ -480,31 +484,152 @@ class _Tag extends StatelessWidget {
   }
 }
 
-/// La cuenta no es cliente de ninguna organización todavía.
-class NoOrgView extends ConsumerWidget {
+/// La cuenta no es cliente de ninguna organización todavía: qué falta y cómo seguir.
+class NoOrgView extends ConsumerStatefulWidget {
   const NoOrgView({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<NoOrgView> createState() => _NoOrgViewState();
+}
+
+class _NoOrgViewState extends ConsumerState<NoOrgView> {
+  bool _busy = false;
+
+  Future<void> _refresh() async {
+    setState(() => _busy = true);
+    try {
+      await ref.read(sessionProvider.notifier).refresh();
+      if (mounted && ref.read(sessionProvider).memberships.isEmpty) {
+        showToast(context, 'Todavía no estás en ningún gym.');
+      }
+    } catch (_) {
+      if (mounted) showToast(context, 'Sin conexión. Intenta de nuevo.', error: true);
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final b = context.brand;
+    final g = b.grays;
+    final session = ref.watch(sessionProvider);
     final me = ref.watch(meProvider);
-    final staffOnly = (ref.watch(sessionProvider).me?.memberships ?? const []).isNotEmpty;
-    return ListView(
-      padding: const EdgeInsets.all(24),
-      children: [
-        const SizedBox(height: 40),
-        Text('Hola, ${me?.firstName ?? ''}', style: const TextStyle(fontSize: 28, fontWeight: FontWeight.w800)),
-        const SizedBox(height: 8),
-        Muted(
-          staffOnly
-              ? 'Esta app es para clientes. Para tu trabajo con el equipo usa el panel web.'
-              : 'Todavía no estás en ningún gym. Pide a tu gym o a tu entrenador que te invite y pega aquí el enlace.',
-          size: 15,
+    final staffOnly = (session.me?.memberships ?? const []).isNotEmpty;
+    final email = session.me?.user.email ?? '';
+    final items = <Widget>[
+      Center(
+        child: EmptyPlate(
+          color: b.fill,
+          track: b.soft,
+          icon: staffOnly ? Icons.desktop_windows_rounded : Icons.mark_email_unread_rounded,
         ),
-        const SizedBox(height: 24),
-        FilledButton(onPressed: () => context.push('/invitacion'), child: const Text('Tengo una invitación')),
-        const SizedBox(height: 8),
-        OutlinedButton(onPressed: () => ref.read(sessionProvider.notifier).refresh(), child: const Text('Actualizar')),
-        TextButton(onPressed: () => ref.read(sessionProvider.notifier).signOut(), child: const Text('Salir')),
+      ),
+      const SizedBox(height: 22),
+      Text(
+        'Hola, ${me?.firstName ?? ''}',
+        textAlign: TextAlign.center,
+        style: const TextStyle(fontSize: 34, fontWeight: FontWeight.w800, letterSpacing: -1.2, height: 1.12),
+      ),
+      const SizedBox(height: 8),
+      Text(
+        staffOnly
+            ? 'Esta app es para clientes. Para tu trabajo con el equipo usa el panel web en la computadora.'
+            : 'Tu cuenta está lista. Falta que tu gym o tu entrenador te invite para ver tu plan.',
+        textAlign: TextAlign.center,
+        style: TextStyle(fontSize: 15.5, height: 1.4, fontWeight: FontWeight.w500, color: g.mutedForeground),
+      ),
+      const SizedBox(height: 26),
+      if (!staffOnly) ...[
+        Surface(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              _Step(n: 1, text: 'Pide que te inviten con tu correo', extra: email),
+              const SizedBox(height: 14),
+              const _Step(n: 2, text: 'Abre el enlace que te llega, o pégalo aquí'),
+              const SizedBox(height: 14),
+              const _Step(n: 3, text: 'Listo: tu rutina, tu dieta y tu equipo en la app'),
+            ],
+          ),
+        ),
+        const SizedBox(height: 22),
+        BrandButton(
+          key: const Key('noorg-invite'),
+          label: 'Tengo una invitación',
+          icon: Icons.mark_email_unread_rounded,
+          onTap: () => context.push('/invitacion'),
+        ),
+        const SizedBox(height: 10),
+        BrandButton(key: const Key('noorg-refresh'), label: 'Actualizar', secondary: true, busy: _busy, onTap: _refresh),
+      ],
+      const SizedBox(height: 10),
+      Center(
+        child: TextButton(
+          onPressed: () => ref.read(sessionProvider.notifier).signOut(),
+          child: Text(
+            'Salir',
+            style: TextStyle(fontWeight: FontWeight.w800, color: g.mutedForeground),
+          ),
+        ),
+      ),
+    ];
+    return BrandBackdrop(
+      child: SafeArea(
+        child: ListView(
+          padding: const EdgeInsets.fromLTRB(22, 40, 22, 24),
+          children: [for (var i = 0; i < items.length; i++) Entrance(index: i < 8 ? i : 8, child: items[i])],
+        ),
+      ),
+    );
+  }
+}
+
+class _Step extends StatelessWidget {
+  const _Step({required this.n, required this.text, this.extra});
+  final int n;
+  final String text;
+  final String? extra;
+
+  @override
+  Widget build(BuildContext context) {
+    final b = context.brand;
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Container(
+          width: 28,
+          height: 28,
+          alignment: Alignment.center,
+          decoration: BoxDecoration(gradient: b.heroGradient, shape: BoxShape.circle),
+          child: Text(
+            '$n',
+            style: TextStyle(fontSize: 13, fontWeight: FontWeight.w800, color: b.fillForeground),
+          ),
+        ),
+        const SizedBox(width: 12),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Padding(
+                padding: const EdgeInsets.only(top: 4),
+                child: Text(text, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700, height: 1.3)),
+              ),
+              if (extra != null && extra!.isNotEmpty) ...[
+                const SizedBox(height: 6),
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                  decoration: BoxDecoration(color: b.soft, borderRadius: BorderRadius.circular(10)),
+                  child: Text(
+                    extra!,
+                    style: TextStyle(fontSize: 13, fontWeight: FontWeight.w800, color: b.softForeground),
+                  ),
+                ),
+              ],
+            ],
+          ),
+        ),
       ],
     );
   }

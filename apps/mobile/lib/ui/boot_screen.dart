@@ -49,9 +49,12 @@ class _BootScreenState extends State<BootScreen> with SingleTickerProviderStateM
                   animation: _breath,
                   builder: (context, child) {
                     final t = Curves.easeInOut.transform(_breath.value);
+                    // La misma marca que encabeza Entrar: vuela hasta allí (Hero) al no haber sesión.
                     return Transform.scale(
                       scale: 1 + 0.06 * t,
-                      child: Container(
+                      child: Hero(
+                        tag: 'easygym-mark',
+                        child: Container(
                         width: 104,
                         height: 104,
                         decoration: BoxDecoration(
@@ -60,6 +63,7 @@ class _BootScreenState extends State<BootScreen> with SingleTickerProviderStateM
                           boxShadow: [BoxShadow(color: b.glow, blurRadius: 24 + 16 * t, offset: const Offset(0, 10))],
                         ),
                         child: child,
+                        ),
                       ),
                     );
                   },

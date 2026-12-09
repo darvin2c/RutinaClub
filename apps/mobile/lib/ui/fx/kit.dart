@@ -58,6 +58,9 @@ class BrandButton extends StatelessWidget {
       ],
     );
     return Semantics(
+      // Nodo propio: si no, TalkBack funde el botón con todo lo que lo rodea (una tarjeta entera
+      // se leía como un solo botón).
+      container: true,
       button: true,
       enabled: enabled,
       label: busy ? '$label, enviando' : null,

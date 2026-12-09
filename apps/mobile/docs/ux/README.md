@@ -132,7 +132,31 @@ Video `07-mensajes.mp4` (Gym Titan claro contra la API real, con la entrenadora 
 
 `flutter test`: 280 verdes (lector SSE con bytes partidos y acentos; hilo en vivo con "Visto"; envío fallido y reintento; vacío con sugerencias; control de volver al final: uno solo, en su franja bajo la lista y sobre el compositor, que pasa de flecha a "1 nuevo").
 
+## Bloque 4 — Entrar, crear cuenta e invitación
+
+Video `08-entrar-invitacion.mp4` (API real, sin sesión) y cuadros en `capturas/entrar/`: Entrar con validación y error del servidor → Crear cuenta con medidor de la clave → invitación de **Coach Karla** pegada del portapapeles (la pantalla entera pasa a su marca oscura) → cuenta creada y directo a su Hoy. Segunda parte: cuenta nueva sin invitación ("sin gym") → pega la invitación de **Gym Titan** → "Unirme" con confeti → Hoy.
+
+- **Marca que continúa**: el bloque de easyGym que respira en la carga vuela (Hero) hasta Entrar. Fondo con halo de la marca, títulos grandes y contenido en cascada como en Hoy.
+- **Campos propios**: ícono que se enciende con el foco, borde de la marca con halo, ojo para la contraseña, error bajo el campo que entra deslizándose. Se valida en el teléfono (correo vacío, mal escrito, clave corta) antes de llamar al servidor; si el servidor dice que no, el formulario se sacude y vibra.
+- **Crear cuenta**: medidor de la clave en 4 tramos con resorte ("Muy corta: faltan 5" → "Aceptable" → "Buena" → "Fuerte"). Si el correo ya tiene cuenta, el aviso trae "Entrar", que lleva a Entrar con el correo puesto.
+- **Invitación**: pegar con un toque (solo se lee el portapapeles si hay texto, para no disparar el aviso de Android en vano), o escribir el código. Al encontrarla, toda la pantalla toma la **marca de quien invita** (claro u oscuro), con una tarjeta de la organización: su degradado, avatar, tipo, el correo invitado y "Vence en N días". Estados claros: ya aceptada, vencida, anulada, para el equipo (panel web), o para otro correo que el de la sesión.
+- **Entrar o crear cuenta desde la invitación** sigue con esa marca y acepta la invitación **antes** de abrir la sesión: se entra directo a la organización, sin pasar por "sin gym". Si la invitación no sirve con esa cuenta, el error sale ahí y la sesión no queda a medias.
+- **Con sesión**: "Unirme a Gym Titan" → el avatar se vuelve ✓, confeti con los colores de la marca, "¡Ya eres parte de Gym Titan!" y abre Hoy.
+- **Sin gym** (cuenta sin organización): saludo, los 3 pasos con el correo con el que deben invitarte, "Tengo una invitación", "Actualizar" y "Salir".
+
+**Fallos encontrados al revisarlo y corregidos**:
+- La API traduce los errores de cuentas y manda el código original en `reason`. La app no lo leía, así que "ya hay una cuenta" no ofrecía Entrar.
+- Al volver a Entrar desde "ya hay una cuenta", el correo no se copiaba, porque go_router reutilizaba la pantalla.
+- **TalkBack** leía la tarjeta de la invitación entera como un solo botón. `BrandButton` no declaraba nodo propio; ahora sí, y eso arregla todos los botones de la app.
+- **TalkBack** veía toda la pantalla como un botón "Volver" por el toque para cerrar el teclado. Pasaba también en el check-in.
+- Los anillos de la cabecera de la tarjeta se pintaban sobre el cuerpo.
+- "Vence en 8 días" para una invitación de 7: se contaba en UTC.
+- Las dos opciones de Entrar tenían alturas distintas.
+- Un aviso de éxito (✓) salía para "no hay nada copiado".
+
+`flutter test`: 286 verdes (validación en el campo; medidor y correo ya usado con atajo; invitación → crear cuenta → aceptar antes de la sesión, sin pasar por "sin gym"; invitación ajena sin sesión a medias; aceptar con sesión con celebración y el botón como nodo propio para TalkBack; invitación vencida).
+
 ## Pendiente (siguientes pantallas, tras el visto bueno)
 
-- Entrar/crear cuenta/invitación, Perfil y Mi cuenta, organizaciones y notificaciones con este mismo lenguaje; ficha "Cómo se hace" con el video 3D (nuevo contrato `demo3d`).
+- Perfil y Mi cuenta, organizaciones y notificaciones con este mismo lenguaje; ficha del ejercicio con músculos, pasos, consejos y la nota del entrenador (sin video 3D: el dueño canceló las demostraciones).
 - Perfil de rendimiento documentado (`rendimiento.md`) y video de recorrido completo en claro/oscuro con dos marcas, al final.

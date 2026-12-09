@@ -25,8 +25,6 @@ class _SessionListenable extends ChangeNotifier {
   }
 }
 
-typedef InviteArgs = ({String id, String email});
-
 final routerProvider = Provider<GoRouter>((ref) {
   final refresh = _SessionListenable(ref);
   const publicPaths = ['/entrar', '/crear-cuenta', '/invitacion', '/entrar-invitacion'];
@@ -44,20 +42,14 @@ final routerProvider = Provider<GoRouter>((ref) {
     },
     routes: [
       GoRoute(path: '/cargando', builder: (_, _) => const BootScreen()),
-      GoRoute(path: '/entrar', builder: (_, _) => const LoginScreen()),
+      GoRoute(path: '/entrar', builder: (_, s) => LoginScreen(email: s.extra is String ? s.extra as String : null)),
       GoRoute(
         path: '/entrar-invitacion',
-        builder: (_, s) {
-          final a = s.extra as InviteArgs?;
-          return LoginScreen(invitationId: a?.id, email: a?.email);
-        },
+        builder: (_, s) => LoginScreen(invitation: s.extra as PublicInvitation?),
       ),
       GoRoute(
         path: '/crear-cuenta',
-        builder: (_, s) {
-          final a = s.extra as InviteArgs?;
-          return SignUpScreen(invitationId: a?.id, email: a?.email);
-        },
+        builder: (_, s) => SignUpScreen(invitation: s.extra as PublicInvitation?),
       ),
       GoRoute(
         path: '/invitacion',

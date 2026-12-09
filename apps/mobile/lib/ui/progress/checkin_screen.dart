@@ -172,6 +172,7 @@ class _CheckinScreenState extends ConsumerState<CheckinScreen> {
       // Tocar fuera de un campo cierra el teclado.
       child: GestureDetector(
         behavior: HitTestBehavior.translucent,
+        excludeFromSemantics: true,
         onTap: () => FocusManager.instance.primaryFocus?.unfocus(),
         child: Scaffold(
           backgroundColor: Colors.transparent,

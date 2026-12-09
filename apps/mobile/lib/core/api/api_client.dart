@@ -10,11 +10,14 @@ const apiUrl = String.fromEnvironment('API_URL', defaultValue: 'http://10.0.2.2:
 
 /// Un error de la API, con el mensaje para la persona (`{"error": {"code", "message"}}`).
 class ApiException implements Exception {
-  const ApiException(this.code, this.message, {this.status});
+  const ApiException(this.code, this.message, {this.status, this.reason});
 
   final String code;
   final String message;
   final int? status;
+
+  /// El código original del servicio de cuentas (`USER_ALREADY_EXISTS`…), si lo hay.
+  final String? reason;
 
   /// Sin conexión o la API no responde: el pedido se puede reintentar.
   bool get offline => code == 'offline';
@@ -32,11 +35,17 @@ class ApiException implements Exception {
           '${err['code'] ?? 'error'}',
           '${err['message'] ?? 'Algo salió mal. Intenta de nuevo.'}',
           status: e.response?.statusCode,
+          reason: err['reason'] as String?,
         );
       }
       if (data is Map && data['message'] is String) {
         // Better Auth responde {message, code}.
-        return ApiException('${data['code'] ?? 'error'}', data['message'] as String, status: e.response?.statusCode);
+        return ApiException(
+          '${data['code'] ?? 'error'}',
+          data['message'] as String,
+          status: e.response?.statusCode,
+          reason: data['code'] as String?,
+        );
       }
       if (e.response == null) {
         return const ApiException('offline', 'Sin conexión. Revisa tu internet e intenta de nuevo.');
