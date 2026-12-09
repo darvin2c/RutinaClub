@@ -43,6 +43,8 @@ export type ErrorCode =
   | "payload_too_large"
   | "limit_reached"
 export type PersonRef = { id: string; name: string }
+/** Persona con su foto de perfil (`/api/avatars/…`), para mostrar su avatar. */
+export type PersonFace = PersonRef & { image: string | null }
 
 // ── Públicos ────────────────────────────────────────────────────────────────
 
@@ -137,7 +139,7 @@ export type Dashboard = {
   checkinsToday: number
   workoutCompliance: number | null
   dietCompliance: number | null
-  attention: { client: PersonRef; kind: AttentionKind; detail: string; staffName: string | null }[]
+  attention: { client: PersonFace; kind: AttentionKind; detail: string; staffName: string | null }[]
   team: { trainers: number; nutritionists: number; pendingInvitations: number }
 }
 export type BillingUsage = { month: string; activeClients: number }[]
@@ -378,17 +380,17 @@ export type Progress = {
 
 export type Message = {
   id: string
-  author: { id: string; name: string; role: Role }
+  author: { id: string; name: string; role: Role; image: string | null }
   /** Puede venir vacío si el mensaje solo trae fotos. */
   body: string
   photoUrls: string[]
   /** Quienes (aparte del autor) ya lo leyeron. */
-  readBy: PersonRef[]
+  readBy: PersonFace[]
   createdAt: string
 }
-export type Thread = { client: PersonRef; lastMessage: Message | null; unread: number }
+export type Thread = { client: PersonFace; lastMessage: Message | null; unread: number }
 /** Evento `read` del stream: `person` leyó el hilo hasta `lastReadAt`. */
-export type ThreadRead = { person: PersonRef; lastReadAt: string }
+export type ThreadRead = { person: PersonFace; lastReadAt: string }
 
 // ── Notificaciones ──────────────────────────────────────────────────────────
 
@@ -412,6 +414,8 @@ export type AppNotification = {
   /** Para abrir la pantalla: `clientId`, `checkinId`, `routineId`, `dietId`… (todo texto). */
   data: Record<string, string>
   org: { id: string; name: string } | null
+  /** De quién trata el aviso (quien escribió, el cliente del check-in…), si no es la misma persona. */
+  person: PersonFace | null
   createdAt: string
   readAt: string | null
 }

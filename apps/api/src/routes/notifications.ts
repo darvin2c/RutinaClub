@@ -8,7 +8,7 @@ import type { Deps } from "../deps"
 import { type AppEnv, requireAuth } from "../lib/context"
 import { body, query, zBoolString } from "../lib/http"
 import { decodeCursor, encodeCursor, timeCursor, zLimit } from "../lib/page"
-import { notificationOut, prefsOf } from "../services/notify"
+import { notificationOut, notificationPeople, prefsOf } from "../services/notify"
 
 const zTime = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, "Escribe la hora como 08:00.")
 const zReminder = z.object({ enabled: z.boolean(), time: zTime }).strict()
@@ -124,8 +124,12 @@ export function notificationRoutes(deps: Deps) {
       .where(and(mine, isNull(notifications.readAt)))
     const page = rows.slice(0, q.limit)
     const last = page[page.length - 1]
+    const people = await notificationPeople(
+      deps.db,
+      page.map((r) => r.n),
+    )
     const out: NotificationPage = {
-      items: page.map((r) => notificationOut(r.n, r.org?.id ? r.org : null)),
+      items: page.map((r) => notificationOut(r.n, r.org?.id ? r.org : null, people.get(r.n.id) ?? null)),
       unreadCount: unread?.n ?? 0,
       nextCursor:
         rows.length > q.limit && last ? encodeCursor({ t: last.n.createdAt.toISOString(), id: last.n.id }) : null,

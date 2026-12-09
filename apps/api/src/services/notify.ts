@@ -2,13 +2,15 @@ import {
   type Db,
   devices,
   isoInZone,
+  messages,
   type NotificationKind,
   type NotificationPrefsData,
   notificationPrefs,
   notifications,
   orgs,
+  user,
 } from "@easygym/db"
-import type { AppNotification } from "@easygym/shared/api-types"
+import type { AppNotification, PersonFace } from "@easygym/shared/api-types"
 import { eq, inArray } from "drizzle-orm"
 import type { Pusher } from "../push"
 import type { Realtime } from "../realtime"
@@ -64,6 +66,7 @@ type NotificationRow = typeof notifications.$inferSelect
 export function notificationOut(
   row: NotificationRow,
   org: { id: string; name: string; timezone: string } | null | undefined,
+  person: PersonFace | null = null,
 ): AppNotification {
   const tz = org?.timezone ?? "America/Lima"
   return {
@@ -73,9 +76,48 @@ export function notificationOut(
     body: row.body,
     data: row.data,
     org: org ? { id: org.id, name: org.name } : null,
+    person,
     createdAt: isoInZone(row.createdAt, tz),
     readAt: row.readAt ? isoInZone(row.readAt, tz) : null,
   }
+}
+
+/**
+ * De quién trata cada aviso, para mostrar su foto: quien escribió el mensaje, o el cliente del aviso
+ * (`data.clientId`) cuando no es quien lo recibe. Sin persona → `null` (recordatorios, cambios al propio plan).
+ */
+export async function notificationPeople(
+  db: Db,
+  rows: Pick<NotificationRow, "id" | "userId" | "data">[],
+): Promise<Map<string, PersonFace>> {
+  const out = new Map<string, PersonFace>()
+  const messageIds = [...new Set(rows.map((r) => r.data.messageId).filter((x): x is string => !!x))]
+  const authorOf = new Map<string, string>()
+  if (messageIds.length) {
+    const ms = await db
+      .select({ id: messages.id, authorId: messages.authorId })
+      .from(messages)
+      .where(inArray(messages.id, messageIds))
+    for (const m of ms) authorOf.set(m.id, m.authorId)
+  }
+  const personOf = new Map<string, string>()
+  for (const r of rows) {
+    const author = r.data.messageId ? authorOf.get(r.data.messageId) : undefined
+    const id = author ?? r.data.clientId
+    if (id && id !== r.userId) personOf.set(r.id, id)
+  }
+  const ids = [...new Set(personOf.values())]
+  if (ids.length === 0) return out
+  const people = await db
+    .select({ id: user.id, name: user.name, image: user.image })
+    .from(user)
+    .where(inArray(user.id, ids))
+  const byId = new Map(people.map((p) => [p.id, { id: p.id, name: p.name, image: p.image ?? null }]))
+  for (const [notificationId, personId] of personOf) {
+    const p = byId.get(personId)
+    if (p) out.set(notificationId, p)
+  }
+  return out
 }
 
 export type NotifyInput = {
@@ -147,7 +189,8 @@ export class Notifier {
         .returning()
       if (!row) continue
       created++
-      this.deps.realtime.publishUser(userId, { type: "notification", notification: notificationOut(row, org) })
+      const person = (await notificationPeople(db, [row])).get(row.id) ?? null
+      this.deps.realtime.publishUser(userId, { type: "notification", notification: notificationOut(row, org, person) })
       if (!p.push || seen) continue
       await this.push(row, userId)
     }
