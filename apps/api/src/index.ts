@@ -8,6 +8,9 @@ import { scheduleReminders } from "./jobs/reminders"
 import { depsFromEnv } from "./main"
 
 loadRootEnv()
+// Sin DATABASE_URL se usaría PGlite en un disco del contenedor: en producción es un error, no un respaldo.
+if (process.env.NODE_ENV === "production" && !process.env.DATABASE_URL)
+  throw new Error("Falta DATABASE_URL: en producción la API usa Postgres (docs/DESPLIEGUE.md).")
 const handle = createDbFromEnv()
 // En el build (dist/) las migraciones viajan en dist/drizzle; en desarrollo se leen de @easygym/db.
 const bundled = fileURLToPath(new URL("./drizzle", import.meta.url))
