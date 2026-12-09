@@ -30,6 +30,10 @@ class HomeShell extends ConsumerWidget {
   /// Pestañas ya rediseñadas: el contenido corre por detrás de la barra flotante.
   static const _behindBar = ['/hoy', '/comer', '/progreso'];
 
+  /// Pintan su fondo bajo la barra de estado pero terminan sobre la barra inferior (Mensajes:
+  /// su compositor va pegado encima).
+  static const _underStatusBar = ['/mensajes'];
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final index = tabs.indexWhere((t) => location.startsWith(t.path));
@@ -39,7 +43,7 @@ class HomeShell extends ConsumerWidget {
     return Scaffold(
       extendBody: behind,
       // Las pestañas rediseñadas pintan su fondo también detrás de la barra de estado.
-      body: SafeArea(top: !behind || noOrg, bottom: false, child: noOrg ? const NoOrgView() : child),
+      body: SafeArea(top: !(behind || _underStatusBar.any(location.startsWith)) || noOrg, bottom: false, child: noOrg ? const NoOrgView() : child),
       bottomNavigationBar: noOrg ? null : GlassNavBar(index: index < 0 ? 0 : index, onSelect: (i) => context.go(tabs[i].path)),
     );
   }

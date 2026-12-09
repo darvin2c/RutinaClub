@@ -29,6 +29,14 @@ class FakeResponse {
   final Map<String, String> headers;
 }
 
+/// Respuesta de texto tal cual (p. ej. `text/event-stream`).
+class FakeRaw {
+  const FakeRaw(this.text, {this.contentType = 'text/event-stream', this.status = 200});
+  final String text;
+  final String contentType;
+  final int status;
+}
+
 typedef Handler = FutureOr<Object?> Function(FakeRequest req);
 
 /// API simulada a nivel HTTP (adaptador de dio): rutas `MÉTODO /ruta` → respuesta.
@@ -61,6 +69,15 @@ class FakeApi implements HttpClientAdapter {
       });
     } else {
       result = await h(req);
+    }
+    if (result is FakeRaw) {
+      return ResponseBody.fromBytes(
+        utf8.encode(result.text),
+        result.status,
+        headers: {
+          Headers.contentTypeHeader: [result.contentType],
+        },
+      );
     }
     final res = result is FakeResponse ? result : FakeResponse(200, result);
     final bytes = res.body == null ? <int>[] : utf8.encode(jsonEncode(res.body));

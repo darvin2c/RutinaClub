@@ -466,6 +466,97 @@ void main() {
     });
   });
 
+  group('Mensajes', () {
+    const karla = {'id': '01a256da-ffc4-7dc5-96e1-3283eb838ac9', 'name': 'Karla Mendoza', 'role': 'trainer'};
+    String userId() => ((fixture('me') as Map)['user'] as Map)['id'] as String;
+
+    FakeApi liveApi({String extra = ''}) {
+      final api = demoApi();
+      var opened = 0;
+      api.on('GET', '/api/threads/${userId()}/stream', (_) {
+        opened++;
+        if (opened > 1) return const FakeRaw('event: ready\ndata: {}\n\n');
+        final msg = jsonEncode({
+          'id': 'm-live',
+          'author': karla,
+          'body': '¿Cómo te fue hoy con el jalón?',
+          'photoUrls': [],
+          'readBy': [],
+          'createdAt': '2026-12-08T19:17:00.000-05:00',
+        });
+        final read = jsonEncode({
+          'person': {'id': karla['id'], 'name': karla['name']},
+          'lastReadAt': '2026-12-08T19:17:30.000-05:00',
+        });
+        return FakeRaw('event: ready\ndata: {}\nretry: 3000\n\nevent: message\nid: m-live\ndata: $msg\n\nevent: read\ndata: $read\n\n$extra');
+      });
+      return api;
+    }
+
+    testWidgets('el hilo llega en vivo y lo mío pasa a visto', (tester) async {
+      final api = liveApi();
+      await pumpApp(tester, api);
+      await tester.tap(find.text('Mensajes').last);
+      await settle(tester, 30);
+      expect(find.text('Sí, baja 5 kg y cuida la técnica. La próxima semana subimos.'), findsOneWidget);
+      expect(find.text('¿Cómo te fue hoy con el jalón?'), findsOneWidget, reason: 'llegó por SSE');
+      expect(find.text('Visto'), findsOneWidget, reason: 'Karla leyó después de mi mensaje');
+      expect(api.calls('POST', '/api/threads/${userId()}/read'), isNotEmpty);
+      await tester.pump(const Duration(seconds: 4));
+      await settle(tester);
+    });
+
+    testWidgets('enviar: si falla queda marcado y se reintenta', (tester) async {
+      final api = liveApi();
+      var tries = 0;
+      api.on('POST', '/api/threads/${userId()}/messages', (r) {
+        tries++;
+        if (tries == 1) return const FakeResponse(503, {'error': {'code': 'down', 'message': 'Sin servicio'}});
+        return {
+          'id': 'm-new',
+          'author': {'id': userId(), 'name': 'Lucía Fernández', 'role': 'client'},
+          'body': r.json['body'],
+          'photoUrls': [],
+          'readBy': [],
+          'createdAt': '2026-12-08T19:30:00.000-05:00',
+        };
+      });
+      await pumpApp(tester, api);
+      await tester.tap(find.text('Mensajes').last);
+      await settle(tester, 30);
+      await tester.enterText(find.byKey(const Key('message-input')), 'Me fue bien');
+      await tester.pump();
+      await tester.tap(find.byKey(const Key('message-send')));
+      await settle(tester);
+      expect(find.text('Me fue bien'), findsOneWidget);
+      expect(find.text('No se envió · Toca para reintentar'), findsOneWidget);
+      await tester.tap(find.text('Me fue bien'));
+      await settle(tester);
+      await tester.tap(find.text('Reintentar'));
+      await settle(tester);
+      expect(tries, 2);
+      expect(find.text('No se envió · Toca para reintentar'), findsNothing);
+      expect(find.text('Me fue bien'), findsOneWidget);
+      await tester.pump(const Duration(seconds: 4));
+      await settle(tester);
+    });
+
+    testWidgets('sin mensajes: sugerencias que llenan el campo', (tester) async {
+      final api = liveApi();
+      api.on('GET', '/api/threads/${userId()}/messages', (_) => []);
+      api.on('GET', '/api/threads/${userId()}/stream', (_) => const FakeRaw('event: ready\ndata: {}\n\n'));
+      await pumpApp(tester, api);
+      await tester.tap(find.text('Mensajes').last);
+      await settle(tester, 30);
+      expect(find.text('Escríbele a tu equipo'), findsOneWidget);
+      await tester.tap(find.text('Tengo una duda con mi dieta'));
+      await settle(tester);
+      expect(tester.widget<TextField>(find.byKey(const Key('message-input'))).controller!.text, 'Tengo una duda con mi dieta');
+      await tester.pump(const Duration(seconds: 4));
+      await settle(tester);
+    });
+  });
+
   group('Foto del plato', () {
     testWidgets('galería → resultado con cajas y alternativas → confirmar → mensaje de Luna', (tester) async {
       final semantics = tester.ensureSemantics();

@@ -114,7 +114,24 @@ Video `06-progreso-checkin.mp4` (Gym Titan claro → check-in real contra la API
 | 1 | Mientras las cifras ruedan, cada dígito a distinta altura ("27.9", "73.8") y el punto desfasado | Todas las cifras giran **la misma distancia** (una vuelta al aparecer, un paso al cambiar), con la misma duración y curva sin rebote: en cada cuadro comparten altura y línea base; el punto queda fijo. |
 | 2 | Bajo el primer punto de la curva se veía una columna rellena antes de la línea | El relleno se aclara hacia la punta (sin borde vertical) y gana opacidad a medida que se traza; al terminar queda completo. |
 
+## Bloque 3 — Mensajes
+
+Video `07-mensajes.mp4` (Gym Titan claro contra la API real, con la entrenadora respondiendo desde la API en paralelo → Coach Karla oscuro) y cuadros en `capturas/mensajes/`.
+
+- **En vivo (SSE)**: `GET /api/threads/:id/stream` con reconexión sola (1 s → 15 s, o lo que pida el servidor con `retry:`) y `Last-Event-ID` para no perder nada (`state/thread_live.dart`, lector en `core/api/sse.dart`). Si el flujo se cae, la pantalla pide lo nuevo cada 15 s hasta que vuelva; tras 2 s sin conexión aparece "Reconectando…" (no al irse a segundo plano: ahí se corta a propósito y al volver se pone al día).
+- **Visto**: ✓ enviado, ✓✓ con "Visto" bajo el último mío que el equipo leyó; cambia en vivo con el evento `read`. Al estar al final del hilo y con la app visible se marca leído.
+- **Burbujas**: agrupadas por persona (menos de 5 min), colita en la última, avatar con iniciales y nombre al inicio del grupo, separadores "Hoy / Ayer / Martes 8 dic". Las nuevas entran con resorte desde su esquina y vibran al llegar.
+- **Fotos**: hasta 3 por mensaje (cámara o galería), miniaturas que brotan en el compositor y se quitan; en el hilo, cuadrícula de 1–3 que abre el visor a pantalla completa (Hero, zoom, arrastrar para cerrar).
+- **Envío optimista**: el mensaje aparece al instante ("Enviando…"); si falla queda "No se envió · Toca para reintentar" con hoja Reintentar / Eliminar.
+- **Historial**: páginas de 40 al subir (`X-Next-Cursor`); arriba, "Aquí empieza tu conversación". Si subes y llega algo, píldora "1 nuevo ↓".
+- **Compositor** de vidrio con adjuntar, campo de hasta 5 líneas y botón que se enciende al haber texto o fotos. WhatsApp del equipo en la cabecera.
+- **Vacío**: anillo con ícono y sugerencias que llenan el campo; **carga**: burbujas de esqueleto.
+
+**Fallos encontrados al revisarlo y corregidos**: el SSE moría al abrir (dio entrega `Stream<Uint8List>` y el decodificador esperaba `List<int>`; los mensajes llegaban solo por el sondeo); el teclado se reabría al cerrar el visor de fotos (el foco volvía al campo); "Reconectando…" salía al abrir la galería; recuadro verde de Android en toda la ventana tras usar teclas (resaltado de foco por defecto, desactivado en el tema: Flutter dibuja su propio foco); avatares del equipo demasiado encimados.
+
+`flutter test`: 279 verdes (lector SSE con bytes partidos y acentos; hilo en vivo con "Visto"; envío fallido y reintento; vacío con sugerencias).
+
 ## Pendiente (siguientes pantallas, tras el visto bueno)
 
-- Mensajes, Entrar/crear cuenta/invitación, Perfil y Mi cuenta, organizaciones y notificaciones con este mismo lenguaje; ficha "Cómo se hace" con el video 3D (nuevo contrato `demo3d`).
+- Entrar/crear cuenta/invitación, Perfil y Mi cuenta, organizaciones y notificaciones con este mismo lenguaje; ficha "Cómo se hace" con el video 3D (nuevo contrato `demo3d`).
 - Perfil de rendimiento documentado (`rendimiento.md`) y video de recorrido completo en claro/oscuro con dos marcas, al final.

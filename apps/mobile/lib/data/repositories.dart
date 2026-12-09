@@ -156,8 +156,28 @@ class TrackingRepository {
   Future<List<Message>> messages(String clientId, {String? after}) async =>
       listOf(await api.get('/api/threads/$clientId/messages', query: {'after': after}), Message.fromJson);
 
-  Future<Message> send(String clientId, String body) async =>
-      Message.fromJson(asJson(await api.post('/api/threads/$clientId/messages', body: {'body': body})));
+  /// Una página del hilo (cronológica). [cursor] pide la anterior; `next` es null al llegar al inicio.
+  Future<({List<Message> items, String? next})> messagesPage(String clientId, {String? cursor, int limit = 40}) async {
+    final res = await api.getRaw('/api/threads/$clientId/messages', query: {'cursor': cursor, 'limit': limit});
+    final next = res.headers.value('x-next-cursor');
+    return (items: listOf(res.data, Message.fromJson), next: (next == null || next.isEmpty) ? null : next);
+  }
+
+  /// Texto, hasta 3 fotos, o ambos.
+  Future<Message> send(String clientId, String body, {List<UploadImage> photos = const []}) async {
+    if (photos.isEmpty) {
+      return Message.fromJson(asJson(await api.post('/api/threads/$clientId/messages', body: {'body': body})));
+    }
+    final form = FormData()..fields.add(MapEntry('body', body));
+    for (final p in photos.take(3)) {
+      form.files.add(MapEntry('photos', p.toMultipart()));
+    }
+    return Message.fromJson(asJson(await api.postMultipart('/api/threads/$clientId/messages', form)));
+  }
+
+  /// Flujo SSE del hilo.
+  Future<Stream<SseEvent>> threadStream(String clientId, {String? lastEventId, CancelToken? cancel}) =>
+      api.openSse('/api/threads/$clientId/stream', lastEventId: lastEventId, cancel: cancel);
 
   Future<void> markRead(String clientId) => api.post('/api/threads/$clientId/read');
 }

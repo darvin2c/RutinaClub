@@ -102,7 +102,10 @@ class _ProgressTabState extends ConsumerState<ProgressTab> {
                                 // Sin nada todavía: un solo estado vacío (el de check-ins, abajo),
                                 // no tarjetas con ceros.
                                 if (p.weight.isNotEmpty || list.isNotEmpty) ...[
-                                  Entrance(index: j++, child: _WeightCard(points: p.weight)),
+                                  Entrance(
+                                    index: j++,
+                                    child: _WeightCard(points: p.weight),
+                                  ),
                                   const SizedBox(height: 12),
                                   Entrance(
                                     index: j++,
@@ -190,7 +193,9 @@ class _WeightCardState extends State<_WeightCard> {
     final b = context.brand;
     final g = b.grays;
     // Dos check-ins el mismo día: cuenta el último.
-    final pts = [...{for (final p in widget.points) p.date: p}.values];
+    final pts = [
+      ...{for (final p in widget.points) p.date: p}.values,
+    ];
     if (pts.isEmpty) {
       return Surface(
         key: const Key('weight-card'),
@@ -397,9 +402,7 @@ class _StatsRow extends StatelessWidget {
 
 /// Medidas: antes y ahora con dos barras que crecen y la diferencia.
 /// El último valor registrado de cada medida (los check-ins pueden traer solo algunas).
-Map<String, double> latestMeasures(List<({String date, Map<String, double> values})> rows) => {
-  for (final r in rows) ...r.values,
-};
+Map<String, double> latestMeasures(List<({String date, Map<String, double> values})> rows) => {for (final r in rows) ...r.values};
 
 /// El primer valor registrado de cada medida.
 Map<String, double> earliestMeasures(List<({String date, Map<String, double> values})> rows) => {
@@ -999,11 +1002,4 @@ class _ProgressSkeleton extends StatelessWidget {
       ],
     ),
   );
-}
-
-/// "Lucía Fernández" → "LF".
-String initials(String name) {
-  final parts = name.trim().split(RegExp(r'\s+')).where((p) => p.isNotEmpty).toList();
-  if (parts.isEmpty) return '';
-  return (parts.first[0] + (parts.length > 1 ? parts[1][0] : '')).toUpperCase();
 }

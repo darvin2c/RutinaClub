@@ -2,6 +2,9 @@ import 'dart:typed_data';
 
 import 'package:dio/dio.dart';
 
+import 'sse.dart';
+export 'sse.dart';
+
 /// La URL de la API: `--dart-define=API_URL=...`; en el emulador de Android, la máquina es 10.0.2.2.
 const apiUrl = String.fromEnvironment('API_URL', defaultValue: 'http://10.0.2.2:8787');
 
@@ -117,6 +120,34 @@ class ApiClient {
   Future<Response<dynamic>> postRaw(String path, {Object? body}) async {
     try {
       return await dio.post<dynamic>(path, data: body ?? {});
+    } catch (e) {
+      throw ApiException.from(e);
+    }
+  }
+
+  /// GET completo, para leer cabeceras (`X-Next-Cursor` de las páginas de mensajes).
+  Future<Response<dynamic>> getRaw(String path, {Map<String, dynamic>? query}) async {
+    try {
+      return await dio.get<dynamic>(path, queryParameters: _clean(query));
+    } catch (e) {
+      throw ApiException.from(e);
+    }
+  }
+
+  /// Abre un flujo SSE. Sin tope de espera total: el servidor manda un latido cada 25 s, así que
+  /// 70 s sin nada es una conexión muerta.
+  Future<Stream<SseEvent>> openSse(String path, {String? lastEventId, CancelToken? cancel}) async {
+    try {
+      final res = await dio.get<ResponseBody>(
+        path,
+        cancelToken: cancel,
+        options: Options(
+          responseType: ResponseType.stream,
+          receiveTimeout: const Duration(seconds: 70),
+          headers: {'Accept': 'text/event-stream', 'Last-Event-ID': ?lastEventId},
+        ),
+      );
+      return parseSse(res.data!.stream);
     } catch (e) {
       throw ApiException.from(e);
     }

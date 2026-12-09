@@ -1,7 +1,6 @@
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:image_picker/image_picker.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/api/api_client.dart';
@@ -17,6 +16,7 @@ import '../fx/brand_fx.dart';
 import '../fx/glass_sheet.dart';
 import '../fx/kit.dart';
 import '../fx/motion.dart';
+import '../fx/photo_source.dart';
 import '../fx/ruler_picker.dart';
 import 'progress_tab.dart' show latestMeasures;
 
@@ -98,40 +98,9 @@ class _CheckinScreenState extends ConsumerState<CheckinScreen> {
   double? _num(TextEditingController c) => double.tryParse(c.text.trim().replaceAll(',', '.'));
 
   Future<void> _addPhoto() async {
-    final source = await showGlassSheet<ImageSource>(
+    final source = await showPhotoSourceSheet(
       context,
-      builder: (context) => Padding(
-        padding: const EdgeInsets.fromLTRB(20, 16, 20, 20),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            const Text('Agregar foto', style: TextStyle(fontSize: 22, fontWeight: FontWeight.w800, letterSpacing: -0.5)),
-            const SizedBox(height: 4),
-            const Muted('De frente, de perfil o de espalda, con la misma luz cada semana.', size: 13),
-            const SizedBox(height: 16),
-            Row(
-              children: [
-                Expanded(
-                  child: _SourceTile(
-                    icon: Icons.photo_camera_rounded,
-                    label: 'Tomar foto',
-                    onTap: () => Navigator.pop(context, ImageSource.camera),
-                  ),
-                ),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: _SourceTile(
-                    icon: Icons.photo_library_rounded,
-                    label: 'Galería',
-                    onTap: () => Navigator.pop(context, ImageSource.gallery),
-                  ),
-                ),
-              ],
-            ),
-          ],
-        ),
-      ),
+      subtitle: 'De frente, de perfil o de espalda, con la misma luz cada semana.',
     );
     if (source == null) return;
     final img = await ref.read(pickImageProvider)(source);
@@ -621,40 +590,6 @@ class _DashedBorder extends CustomPainter {
 
   @override
   bool shouldRepaint(_DashedBorder o) => o.color != color;
-}
-
-class _SourceTile extends StatelessWidget {
-  const _SourceTile({required this.icon, required this.label, required this.onTap});
-  final IconData icon;
-  final String label;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final b = context.brand;
-    return Pressable(
-      onTap: onTap,
-      child: Container(
-        padding: const EdgeInsets.symmetric(vertical: 18),
-        decoration: BoxDecoration(color: b.soft, borderRadius: BorderRadius.circular(20)),
-        child: Column(
-          children: [
-            Container(
-              width: 48,
-              height: 48,
-              decoration: BoxDecoration(shape: BoxShape.circle, gradient: b.heroGradient),
-              child: Icon(icon, color: b.fillForeground),
-            ),
-            const SizedBox(height: 8),
-            Text(
-              label,
-              style: TextStyle(fontSize: 14, fontWeight: FontWeight.w800, color: b.softForeground),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
 }
 
 /// El peso grande: texto real (o la pista en gris) con "kg" al lado, y un campo invisible encima.

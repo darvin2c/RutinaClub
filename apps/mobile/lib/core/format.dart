@@ -69,3 +69,10 @@ String weekdayDate(String day, {DateTime? now}) {
   final n = now ?? DateTime.now();
   return _cap(DateFormat(d.year == n.year ? "EEEE d MMM" : "EEEE d MMM y", locale).format(d));
 }
+
+/// "Karla Mendoza" → "KM".
+String initials(String name) {
+  final parts = name.trim().split(RegExp(r'\s+')).where((p) => p.isNotEmpty).toList();
+  if (parts.isEmpty) return '';
+  return (parts.first[0] + (parts.length > 1 ? parts[1][0] : '')).toUpperCase();
+}
