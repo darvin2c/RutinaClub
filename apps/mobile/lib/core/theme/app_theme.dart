@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../models/org.dart';
 import '../brand/brand_palette.dart';
+import '../brand/rutina_club_marca.dart';
 
 Color hexColor(String hex) => Color(int.parse('ff${hex.substring(1)}', radix: 16));
 
@@ -30,16 +31,16 @@ class Grays {
   final Color track;
 
   static Grays lerp(Grays a, Grays b, double t) => Grays(
-        canvas: Color.lerp(a.canvas, b.canvas, t)!,
-        card: Color.lerp(a.card, b.card, t)!,
-        foreground: Color.lerp(a.foreground, b.foreground, t)!,
-        secondary: Color.lerp(a.secondary, b.secondary, t)!,
-        muted: Color.lerp(a.muted, b.muted, t)!,
-        mutedForeground: Color.lerp(a.mutedForeground, b.mutedForeground, t)!,
-        border: Color.lerp(a.border, b.border, t)!,
-        input: Color.lerp(a.input, b.input, t)!,
-        track: Color.lerp(a.track, b.track, t)!,
-      );
+    canvas: Color.lerp(a.canvas, b.canvas, t)!,
+    card: Color.lerp(a.card, b.card, t)!,
+    foreground: Color.lerp(a.foreground, b.foreground, t)!,
+    secondary: Color.lerp(a.secondary, b.secondary, t)!,
+    muted: Color.lerp(a.muted, b.muted, t)!,
+    mutedForeground: Color.lerp(a.mutedForeground, b.mutedForeground, t)!,
+    border: Color.lerp(a.border, b.border, t)!,
+    input: Color.lerp(a.input, b.input, t)!,
+    track: Color.lerp(a.track, b.track, t)!,
+  );
 
   static const light = Grays(
     canvas: Color(0xfff8f8f8),
@@ -63,6 +64,51 @@ class Grays {
     border: Color(0xff2c2c2c),
     input: Color(0xff3a3a3a),
     track: Color(0xff303030),
+  );
+
+  /// Los neutros de la marca de la plataforma (un tono apenas frío, docs/MARCA.md).
+  static const rutinaClubLight = Grays(
+    canvas: RcClaro.fondo,
+    card: RcClaro.superficie,
+    foreground: RcClaro.texto,
+    secondary: RcClaro.superficie2,
+    muted: RcNeutro.n50,
+    mutedForeground: RcClaro.textoSuave,
+    border: RcClaro.borde,
+    input: RcNeutro.n300,
+    track: RcClaro.superficie2,
+  );
+
+  static const rutinaClubDark = Grays(
+    canvas: RcOscuro.fondo,
+    card: RcOscuro.superficie,
+    foreground: RcOscuro.texto,
+    secondary: RcOscuro.superficie2,
+    muted: Color(0xff262a31),
+    mutedForeground: RcOscuro.textoSuave,
+    border: RcOscuro.borde,
+    input: Color(0xff4a505c),
+    track: RcOscuro.superficie2,
+  );
+}
+
+/// Tipografía de la marca de la plataforma: Bricolage Grotesque en títulos, Figtree en el texto.
+abstract final class RcFont {
+  static const text = 'Figtree';
+  static const display = 'Bricolage Grotesque';
+
+  /// Un título en Bricolage con el tamaño óptico, el peso y el interletrado del manual.
+  static TextStyle title(double size, {Color? color, FontWeight weight = FontWeight.w800, double? height}) => TextStyle(
+    fontFamily: display,
+    fontSize: size,
+    fontWeight: weight,
+    fontVariations: [
+      FontVariation('wght', weight.value.toDouble()),
+      FontVariation('opsz', size.clamp(12, 96).toDouble()),
+    ],
+    letterSpacing: size * (size >= 39 ? RcTipo.interletradoDisplay : (size >= 20 ? -0.02 : 0)),
+    height: height ?? (size >= 39 ? RcTipo.interlineadoTitulo : 1.2),
+    color: color,
   );
 }
 
@@ -90,9 +136,11 @@ class BrandColors extends ThemeExtension<BrandColors> {
     required this.softForeground,
     required this.grays,
     required this.dark,
+    this.platform = false,
   });
 
   factory BrandColors.of(Brand brand) {
+    if (brand.platform) return brand.dark ? rutinaClubDark : rutinaClubLight;
     final color = normalizeBrandColor(brand.color) ?? Brand.defaultColor;
     final palette = brandPalette(color);
     final t = brand.dark ? palette.dark : palette.light;
@@ -117,6 +165,35 @@ class BrandColors extends ThemeExtension<BrandColors> {
   final Grays grays;
   final bool dark;
 
+  /// Es la marca de Rutina Club (Check): texto grafito sobre el naranja, nunca blanco.
+  final bool platform;
+
+  /// Los tokens de docs/MARCA.md: el naranja con texto grafito encima (5,2:1); enlaces, foco e
+  /// íconos sobre claro en el naranja para texto.
+  static const rutinaClubLight = BrandColors(
+    primary: RcClaro.primarioTexto,
+    fill: RcClaro.primario,
+    fillForeground: RcClaro.sobrePrimario,
+    fillHover: Color(0xffff6a33),
+    soft: Color(0xffffeee6),
+    softForeground: RcClaro.primarioTexto,
+    grays: Grays.rutinaClubLight,
+    dark: false,
+    platform: true,
+  );
+
+  static const rutinaClubDark = BrandColors(
+    primary: RcOscuro.primarioTexto,
+    fill: RcOscuro.primario,
+    fillForeground: RcOscuro.sobrePrimario,
+    fillHover: Color(0xffff7a45),
+    soft: Color(0xff3a2419),
+    softForeground: RcOscuro.primarioTexto,
+    grays: Grays.rutinaClubDark,
+    dark: true,
+    platform: true,
+  );
+
   static BrandColors read(BuildContext context) =>
       Theme.of(context).extension<BrandColors>() ?? BrandColors.of(Brand.fallback);
 
@@ -137,6 +214,7 @@ class BrandColors extends ThemeExtension<BrandColors> {
       softForeground: c(softForeground, other.softForeground),
       grays: Grays.lerp(grays, other.grays, t),
       dark: t < 0.5 ? dark : other.dark,
+      platform: t < 0.5 ? platform : other.platform,
     );
   }
 }
@@ -144,6 +222,8 @@ class BrandColors extends ThemeExtension<BrandColors> {
 ThemeData buildTheme(Brand brand) {
   final b = BrandColors.of(brand);
   final g = b.grays;
+  // Rutina Club habla en Figtree; dentro de un gym la app sigue en Manrope (docs/MARCA.md).
+  final font = brand.platform ? RcFont.text : 'Manrope';
   final scheme = ColorScheme(
     brightness: brand.dark ? Brightness.dark : Brightness.light,
     primary: b.fill,
@@ -179,7 +259,7 @@ ThemeData buildTheme(Brand brand) {
   final base = ThemeData(
     useMaterial3: true,
     colorScheme: scheme,
-    fontFamily: 'Manrope',
+    fontFamily: font,
     scaffoldBackgroundColor: g.canvas,
     extensions: [b],
   );
@@ -191,13 +271,16 @@ ThemeData buildTheme(Brand brand) {
       elevation: 0,
       scrolledUnderElevation: 0,
       centerTitle: false,
-      titleTextStyle: TextStyle(fontFamily: 'Manrope', fontSize: 18, fontWeight: FontWeight.w700, color: g.foreground),
+      titleTextStyle: TextStyle(fontFamily: font, fontSize: 18, fontWeight: FontWeight.w700, color: g.foreground),
     ),
     cardTheme: CardThemeData(
       color: g.card,
       elevation: 0,
       margin: EdgeInsets.zero,
-      shape: RoundedRectangleBorder(borderRadius: const BorderRadius.all(Radius.circular(20)), side: BorderSide(color: g.border)),
+      shape: RoundedRectangleBorder(
+        borderRadius: const BorderRadius.all(Radius.circular(20)),
+        side: BorderSide(color: g.border),
+      ),
     ),
     filledButtonTheme: FilledButtonThemeData(
       style: FilledButton.styleFrom(
@@ -205,7 +288,7 @@ ThemeData buildTheme(Brand brand) {
         foregroundColor: b.fillForeground,
         minimumSize: const Size(64, 52),
         shape: const RoundedRectangleBorder(borderRadius: radius),
-        textStyle: const TextStyle(fontFamily: 'Manrope', fontSize: 16, fontWeight: FontWeight.w700),
+        textStyle: TextStyle(fontFamily: font, fontSize: 16, fontWeight: FontWeight.w700),
       ),
     ),
     outlinedButtonTheme: OutlinedButtonThemeData(
@@ -214,22 +297,27 @@ ThemeData buildTheme(Brand brand) {
         minimumSize: const Size(64, 48),
         side: BorderSide(color: g.input),
         shape: const RoundedRectangleBorder(borderRadius: radius),
-        textStyle: const TextStyle(fontFamily: 'Manrope', fontSize: 15, fontWeight: FontWeight.w600),
+        textStyle: TextStyle(fontFamily: font, fontSize: 15, fontWeight: FontWeight.w600),
       ),
     ),
     textButtonTheme: TextButtonThemeData(
       style: TextButton.styleFrom(
         foregroundColor: b.primary,
-        textStyle: const TextStyle(fontFamily: 'Manrope', fontSize: 15, fontWeight: FontWeight.w600),
+        textStyle: TextStyle(fontFamily: font, fontSize: 15, fontWeight: FontWeight.w600),
       ),
     ),
     inputDecorationTheme: InputDecorationTheme(
       filled: true,
       fillColor: g.card,
       contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
-      border: OutlineInputBorder(borderRadius: const BorderRadius.all(Radius.circular(14)), borderSide: BorderSide(color: g.input)),
-      enabledBorder:
-          OutlineInputBorder(borderRadius: const BorderRadius.all(Radius.circular(14)), borderSide: BorderSide(color: g.input)),
+      border: OutlineInputBorder(
+        borderRadius: const BorderRadius.all(Radius.circular(14)),
+        borderSide: BorderSide(color: g.input),
+      ),
+      enabledBorder: OutlineInputBorder(
+        borderRadius: const BorderRadius.all(Radius.circular(14)),
+        borderSide: BorderSide(color: g.input),
+      ),
       focusedBorder: OutlineInputBorder(
         borderRadius: const BorderRadius.all(Radius.circular(14)),
         borderSide: BorderSide(color: b.primary, width: 2),
@@ -240,8 +328,8 @@ ThemeData buildTheme(Brand brand) {
     chipTheme: ChipThemeData(
       backgroundColor: g.card,
       selectedColor: b.soft,
-      labelStyle: TextStyle(fontFamily: 'Manrope', color: g.foreground, fontWeight: FontWeight.w600),
-      secondaryLabelStyle: TextStyle(fontFamily: 'Manrope', color: b.softForeground, fontWeight: FontWeight.w700),
+      labelStyle: TextStyle(fontFamily: font, color: g.foreground, fontWeight: FontWeight.w600),
+      secondaryLabelStyle: TextStyle(fontFamily: font, color: b.softForeground, fontWeight: FontWeight.w700),
       side: BorderSide(color: g.border),
       shape: const StadiumBorder(),
       checkmarkColor: b.softForeground,
@@ -255,7 +343,7 @@ ThemeData buildTheme(Brand brand) {
       ),
       labelTextStyle: WidgetStateProperty.resolveWith(
         (s) => TextStyle(
-          fontFamily: 'Manrope',
+          fontFamily: font,
           fontSize: 12,
           fontWeight: s.contains(WidgetState.selected) ? FontWeight.w700 : FontWeight.w500,
           color: s.contains(WidgetState.selected) ? b.primary : g.mutedForeground,

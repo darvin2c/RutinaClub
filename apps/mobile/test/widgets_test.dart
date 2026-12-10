@@ -259,8 +259,9 @@ void main() {
       await openProfile(tester);
       await scrollTo(tester, find.byKey(const Key('go-delete')), const Key('profile-list'));
       // Al pie, el nombre de la app con su versión.
-      await scrollTo(tester, find.text('Rutina Club 1.0.0'), const Key('profile-list'));
-      expect(find.text('Rutina Club 1.0.0'), findsOneWidget);
+      await scrollTo(tester, find.byKey(const Key('app-version')), const Key('profile-list'));
+      expect(find.text('Versión 1.0.0'), findsOneWidget);
+      expect(tester.widget<Semantics>(find.byKey(const Key('app-version'))).properties.label, 'Rutina Club 1.0.0');
       await scrollTo(tester, find.byKey(const Key('go-delete')), const Key('profile-list'));
       await tester.tap(find.byKey(const Key('go-delete')));
       await settle(tester, 30);

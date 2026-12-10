@@ -6,7 +6,8 @@
     <application
         android:label="Rutina Club"
         android:name="${applicationName}"
-        android:icon="@mipmap/ic_launcher">
+        android:icon="@mipmap/ic_launcher"
+        android:roundIcon="@mipmap/ic_launcher_round">
         <activity
             android:name=".MainActivity"
             android:exported="true"
@@ -46,13 +47,13 @@
             <!-- La ruta del enlace llega a go_router. -->
             <meta-data android:name="flutter_deeplinking_enabled" android:value="true"/>
         </activity>
-        <!-- Avisos push: canal "avisos" (lo crea la app) e ícono monocromo de la barra de estado. -->
+        <!-- Avisos push: canal "avisos" (lo crea la app) y el símbolo de Rutina Club en la barra de estado. -->
         <meta-data
             android:name="com.google.firebase.messaging.default_notification_channel_id"
             android:value="avisos" />
         <meta-data
             android:name="com.google.firebase.messaging.default_notification_icon"
-            android:resource="@drawable/ic_stat_avisos" />
+            android:resource="@drawable/ic_stat_rutina_club" />
         <meta-data
             android:name="com.google.firebase.messaging.default_notification_color"
             android:resource="@color/avisos" />

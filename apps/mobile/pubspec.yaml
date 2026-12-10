@@ -80,6 +80,13 @@ flutter:
     - family: Manrope
       fonts:
         - asset: assets/fonts/Manrope-Variable.ttf
+    # Marca de la plataforma (packages/brand/fonts, OFL): títulos y texto donde habla Rutina Club.
+    - family: Bricolage Grotesque
+      fonts:
+        - asset: assets/fonts/BricolageGrotesque-Variable.ttf
+    - family: Figtree
+      fonts:
+        - asset: assets/fonts/Figtree-Variable.ttf
 
   # To add assets to your application, add an assets section, like this:
   # assets:

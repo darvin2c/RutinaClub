@@ -1,0 +1,89 @@
+import 'package:easygym/core/brand/brand_palette.dart';
+import 'package:easygym/core/theme/app_theme.dart';
+import 'package:easygym/models/org.dart';
+import 'package:easygym/ui/brand/rc_logo.dart';
+import 'package:easygym/ui/fx/brand_fx.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+
+import 'support/fake_api.dart';
+import 'support/harness.dart';
+
+String _hex(Color c) => '#${(c.toARGB32() & 0xffffff).toRadixString(16).padLeft(6, '0')}';
+
+double _contrast(Color a, Color b) => contrastRatio(_hex(a), _hex(b));
+
+void main() {
+  group('Marca de Rutina Club (Check)', () {
+    test('los pares de docs/MARCA.md llegan a AA, en claro y en oscuro', () {
+      for (final b in [BrandColors.rutinaClubLight, BrandColors.rutinaClubDark]) {
+        final g = b.grays;
+        // Texto grafito sobre el naranja (nunca blanco: 3,1:1).
+        expect(_contrast(b.fillForeground, b.fill), greaterThanOrEqualTo(4.5), reason: 'texto sobre el botón');
+        expect(_contrast(Colors.white, b.fill), lessThan(4.5), reason: 'por eso no va blanco');
+        // Sobre la malla, el tono más claro solo sube el contraste del grafito.
+        expect(_contrast(b.onMesh, b.lightTone), greaterThanOrEqualTo(4.5));
+        expect(_contrast(b.onMesh, b.deepTone), greaterThanOrEqualTo(4.5));
+        expect(b.onMesh, b.fillForeground);
+        // Enlaces y botón suave sobre la hoja.
+        expect(_contrast(b.primary, g.card), greaterThanOrEqualTo(4.5), reason: 'enlaces');
+        expect(_contrast(b.softForeground, b.soft), greaterThanOrEqualTo(4.5), reason: 'botón suave');
+        expect(_contrast(g.foreground, g.card), greaterThanOrEqualTo(4.5));
+        expect(_contrast(g.mutedForeground, g.card), greaterThanOrEqualTo(4.5));
+        // Bloques planos: sin degradados.
+        expect(b.heroGradient.colors.toSet(), {b.fill});
+      }
+    });
+
+    test('un gym sigue con su color, su degradado y texto blanco sobre la malla', () {
+      final gym = BrandColors.of(const Brand(color: '#2563eb', appTheme: 'light'));
+      expect(gym.platform, isFalse);
+      expect(gym.onMesh, Colors.white);
+      expect(gym.heroGradient.colors.toSet(), hasLength(3));
+      expect(buildTheme(const Brand(color: '#2563eb', appTheme: 'light')).textTheme.bodyMedium!.fontFamily, 'Manrope');
+      expect(buildTheme(Brand.rutinaClub).textTheme.bodyMedium!.fontFamily, RcFont.text);
+    });
+
+    testWidgets('sin sesión la app es Rutina Club y sigue el modo del teléfono', (tester) async {
+      tester.platformDispatcher.platformBrightnessTestValue = Brightness.dark;
+      addTearDown(tester.platformDispatcher.clearPlatformBrightnessTestValue);
+      await pumpApp(tester, demoApi(), signedIn: false);
+      final b = BrandColors.read(tester.element(find.byKey(const Key('go-login'))));
+      expect(b.platform, isTrue);
+      expect(b.dark, isTrue);
+      expect(b.fill, BrandColors.rutinaClubDark.fill);
+      // El logo de la bienvenida (símbolo y nombre a trazos) con su nombre para TalkBack.
+      expect(find.byType(RcSymbol), findsWidgets);
+      expect(find.byType(RcWordmark), findsOneWidget);
+      final semantics = tester.ensureSemantics();
+      expect(find.bySemanticsLabel('Rutina Club'), findsWidgets);
+      semantics.dispose();
+    });
+
+    testWidgets('con un gym activo la app toma su marca, no la de Rutina Club', (tester) async {
+      await pumpApp(tester, demoApi());
+      final b = BrandColors.read(tester.element(find.byType(Scaffold).first));
+      expect(b.platform, isFalse);
+    });
+
+    testWidgets('el logo se dibuja a cualquier tamaño (chico, horizontal y vertical)', (tester) async {
+      await tester.pumpWidget(
+        const MaterialApp(
+          home: Column(
+            children: [
+              RcSymbol(width: 16),
+              RcSymbol(width: 120, ink: RcInk.onOrange),
+              RcLogo(capHeight: 12),
+              RcLogo(capHeight: 20, vertical: true, ink: RcInk.dark),
+            ],
+          ),
+        ),
+      );
+      expect(tester.takeException(), isNull);
+      // Horizontal: el símbolo mide 1,3 mayúsculas y va separado 0,36.
+      final row = tester.getSize(find.byType(RcLogo).first);
+      expect(row.height, closeTo(12 * 1.3, 0.01));
+      expect(row.width, closeTo(12 * 1.3 / RcSymbol.aspect + 12 * 0.36 + RcWordmark.sizeFor(12).width, 0.01));
+    });
+  });
+}

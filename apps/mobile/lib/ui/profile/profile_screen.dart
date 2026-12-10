@@ -11,6 +11,7 @@ import '../../models/org.dart';
 import '../../state/services.dart';
 import '../../state/session.dart';
 import '../auth/auth_screens.dart' show AuthField, authMessage;
+import '../brand/rc_logo.dart';
 import '../common.dart';
 import '../food/photo_screen.dart' show pickImageProvider;
 import '../fx/brand_fx.dart';
@@ -165,7 +166,12 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
         _Header(me: me, busy: _photoBusy, onPhoto: () => _photo(me)),
         if (me.emailVerified == false) ...[
           const SizedBox(height: 22),
-          _VerifyCard(email: me.email, busy: _verifyBusy, sent: _verifySent, onResend: () => _resendVerification(me.email)),
+          _VerifyCard(
+            email: me.email,
+            busy: _verifyBusy,
+            sent: _verifySent,
+            onResend: () => _resendVerification(me.email),
+          ),
         ],
       ],
       const SectionLabel('Tus datos'),
@@ -257,7 +263,21 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
         ],
       ),
       const SizedBox(height: 26),
-      if (version != null) Center(child: Muted('Rutina Club $version', size: 12.5)),
+      // El pie de la plataforma (docs/MARCA.md): el logo de Rutina Club y la versión, también
+      // dentro de un gym.
+      if (version != null)
+        Semantics(
+          key: const Key('app-version'),
+          label: 'Rutina Club $version',
+          excludeSemantics: true,
+          child: Column(
+            children: [
+              RcLogo(capHeight: 12, ink: RcInk.of(context)),
+              const SizedBox(height: 8),
+              Muted('Versión $version', size: 12.5),
+            ],
+          ),
+        ),
     ];
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: b.dark ? SystemUiOverlayStyle.light : SystemUiOverlayStyle.dark,
@@ -288,7 +308,9 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                       key: const Key('profile-list'),
                       keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
                       padding: EdgeInsets.fromLTRB(20, 18, 20, 40 + MediaQuery.paddingOf(context).bottom),
-                      children: [for (var i = 0; i < children.length; i++) Entrance(index: i.clamp(0, 6), child: children[i])],
+                      children: [
+                        for (var i = 0; i < children.length; i++) Entrance(index: i.clamp(0, 6), child: children[i]),
+                      ],
                     ),
                   ),
                 ],
@@ -418,7 +440,11 @@ class _Header extends StatelessWidget {
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    Icon(verified ? Icons.verified_rounded : Icons.schedule_rounded, size: 15, color: verified ? ok : warn),
+                    Icon(
+                      verified ? Icons.verified_rounded : Icons.schedule_rounded,
+                      size: 15,
+                      color: verified ? ok : warn,
+                    ),
                     const SizedBox(width: 4),
                     Text(
                       verified ? 'Verificado' : 'Sin confirmar',
@@ -519,7 +545,12 @@ class SectionLabel extends StatelessWidget {
     padding: const EdgeInsets.fromLTRB(6, 28, 6, 10),
     child: Text(
       text.toUpperCase(),
-      style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800, letterSpacing: 1.4, color: context.grays.mutedForeground),
+      style: TextStyle(
+        fontSize: 12,
+        fontWeight: FontWeight.w800,
+        letterSpacing: 1.4,
+        color: context.grays.mutedForeground,
+      ),
     ),
   );
 }
@@ -669,7 +700,10 @@ class _PhotoSheet extends StatelessWidget {
               tile('camera', Icons.photo_camera_rounded, 'Tomar foto'),
               const SizedBox(width: 10),
               tile('gallery', Icons.photo_library_rounded, 'Galería'),
-              if (hasPhoto) ...[const SizedBox(width: 10), tile('remove', Icons.delete_outline_rounded, 'Quitar', color: red)],
+              if (hasPhoto) ...[
+                const SizedBox(width: 10),
+                tile('remove', Icons.delete_outline_rounded, 'Quitar', color: red),
+              ],
             ],
           ),
         ],

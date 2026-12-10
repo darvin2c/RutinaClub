@@ -4,6 +4,7 @@ import 'dart:ui' show ImageFilter, PointMode;
 
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/brand/rutina_club_marca.dart';
 import '../../core/theme/app_theme.dart';
 
 /// Tonos derivados de la marca: degradados ricos en vez de planos.
@@ -17,23 +18,38 @@ extension BrandFx on BrandColors {
         .toColor();
   }
 
+  // Rutina Club (Check) no oscurece su naranja: el grafito encima necesita al menos el contraste
+  // del naranja de marca (5,2:1), así que sus tonos solo van hacia más claro o hacia el amarillo.
+
   /// Tono vecino más claro (arriba a la izquierda de los degradados).
-  Color get lightTone => _shift(-16, light: 0.10, sat: 0.05);
+  Color get lightTone => platform ? const Color(0xffff7a45) : _shift(-16, light: 0.10, sat: 0.05);
 
   /// Tono vecino más profundo (abajo a la derecha).
-  Color get deepTone => _shift(24, light: -0.16, sat: 0.02);
+  Color get deepTone => platform ? fill : _shift(24, light: -0.16, sat: 0.02);
 
-  /// Un acento complementario sutil para la malla.
-  Color get accentTone => _shift(48, light: 0.04, sat: 0.08);
+  /// Un acento complementario sutil para la malla (en Rutina Club, el amarillo: un toque).
+  Color get accentTone => platform ? RcColor.amarillo : _shift(48, light: 0.04, sat: 0.08);
 
-  LinearGradient get heroGradient =>
-      LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [lightTone, fill, deepTone], stops: const [0, 0.55, 1]);
+  /// Lo que se escribe sobre la malla o el degradado: grafito en Rutina Club, blanco en un gym.
+  Color get onMesh => platform ? fillForeground : Colors.white;
+
+  /// Rutina Club va en bloques planos (sin degradados ni naranjas con brillo).
+  LinearGradient get heroGradient => platform
+      ? LinearGradient(colors: [fill, fill])
+      : LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [lightTone, fill, deepTone],
+          stops: const [0, 0.55, 1],
+        );
 
   /// Colores del anillo: de claro a la marca y un poco más allá.
-  List<Color> get ringColors => [_shift(-28, light: 0.12), fill, _shift(18, light: -0.04)];
+  List<Color> get ringColors =>
+      platform ? [RcColor.amarillo, fill, fill] : [_shift(-28, light: 0.12), fill, _shift(18, light: -0.04)];
 
-  /// Sombra de color: la marca, no gris.
-  Color get glow => fill.withValues(alpha: dark ? 0.45 : 0.32);
+  /// Sombra de color: la marca, no gris (en Rutina Club, una sombra neutra: sin brillo).
+  Color get glow =>
+      platform ? Colors.black.withValues(alpha: dark ? 0.4 : 0.16) : fill.withValues(alpha: dark ? 0.45 : 0.32);
 
   /// Sombra de superficies en claro; en oscuro casi no se ven sombras, se usa borde con luz.
   List<BoxShadow> get softShadow => dark
@@ -162,7 +178,13 @@ class GrainPainter extends CustomPainter {
 
 /// Superficie de la app: tarjeta con sombra de color en claro y borde con luz en oscuro.
 class Surface extends StatelessWidget {
-  const Surface({super.key, required this.child, this.padding = const EdgeInsets.all(18), this.radius = 28, this.color});
+  const Surface({
+    super.key,
+    required this.child,
+    this.padding = const EdgeInsets.all(18),
+    this.radius = 28,
+    this.color,
+  });
 
   final Widget child;
   final EdgeInsets padding;
