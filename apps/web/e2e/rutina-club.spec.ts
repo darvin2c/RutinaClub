@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test"
-import { signIn } from "./helpers"
+import { MOCK, signIn } from "./helpers"
 
 test("la marca visible es Rutina Club en entrar, el título y el menú", async ({ page }) => {
   await page.goto("/entrar")
@@ -12,6 +12,11 @@ test("la marca visible es Rutina Club en entrar, el título y el menú", async (
   await page.getByRole("link", { name: "Ejercicios", exact: true }).click()
   await expect(page.getByText("Biblioteca de Rutina Club", { exact: false })).toBeVisible()
   await expect(page.getByText(/easygym/i)).toHaveCount(0)
+
+  // Al cerrar sesión desde el gym (azul), entrar vuelve al naranja de la plataforma sin recargar.
+  await page.getByRole("button", { name: /^Tu cuenta:/ }).click()
+  await page.getByRole("menuitem", { name: "Cerrar sesión" }).click()
+  await expect(page.getByRole("button", { name: "Entrar" })).toHaveCSS("background-color", "rgb(255, 90, 31)")
 })
 
 test("entrar va con la marca Check: naranja con texto grafito, sus fuentes, favicon y manifiesto", async ({
@@ -36,6 +41,7 @@ test("entrar va con la marca Check: naranja con texto grafito, sus fuentes, favi
 
 test("la invitación va con el color del gym, no con el naranja de la plataforma", async ({ page, request }) => {
   // El gym demo (azul de fábrica) invita; la franja y el botón toman su color.
+  test.skip(MOCK, "crea la invitación en la API real")
   const api = (process.env.VITE_API_URL || "http://localhost:8787").replace(/\/$/, "")
   const owner = await request.post(`${api}/api/auth/sign-in/email`, {
     headers: { Origin: "http://localhost:3000" },

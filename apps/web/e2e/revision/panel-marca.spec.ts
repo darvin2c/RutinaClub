@@ -79,6 +79,20 @@ test("capturas: marca Check en el panel y los correos", async ({ browser, page }
   const canceled = await invite()
   await owner.delete(`/api/invitations/${canceled}`, { headers: { "X-Org-Id": orgId } })
 
+  await shoot(browser, await owner.storageState(), [
+    { name: "16-invitacion-otra-cuenta", path: `/invitacion/${pending}` },
+    { name: "17-crear-organizacion", path: "/crear-organizacion" },
+    {
+      name: "18-menu",
+      path: "/",
+      open: async (page, mobile) => {
+        if (mobile) await page.getByRole("button", { name: "Abrir menú" }).first().click({ timeout: 10_000 })
+      },
+    },
+    // Colores de estado dentro del panel (al día, por vencer, vencida), con el color del gym.
+    { name: "19-clientes-estados", path: "/clientes" },
+  ])
+
   await shoot(browser, undefined, [
     { name: "01-entrar", path: "/entrar" },
     { name: "02-entrar-aviso", path: "/entrar?aviso=contrasena-nueva" },
@@ -126,18 +140,6 @@ test("capturas: marca Check en el panel y los correos", async ({ browser, page }
         await expect(page.getByRole("heading", { name: "¡Listo!" })).toBeVisible({ timeout: 15_000 })
         // La siguiente pantalla empieza sin sesión.
         await page.context().clearCookies()
-      },
-    },
-  ])
-
-  await shoot(browser, await owner.storageState(), [
-    { name: "16-invitacion-otra-cuenta", path: `/invitacion/${pending}` },
-    { name: "17-crear-organizacion", path: "/crear-organizacion" },
-    {
-      name: "18-menu",
-      path: "/",
-      open: async (page, mobile) => {
-        if (mobile) await page.getByRole("button", { name: "Abrir menú" }).first().click({ timeout: 10_000 })
       },
     },
   ])

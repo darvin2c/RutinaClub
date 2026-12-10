@@ -12,6 +12,7 @@ Capturas tomadas con `pnpm revision e2e/revision/panel-marca.spec.ts`, contra la
 | 11–16 | Invitación: pendiente («Soy nuevo»), «Ya tengo cuenta», cancelada, no encontrada, aceptada y con otra cuenta abierta |
 | 17 | Crear organización |
 | 18 | Menú con el logo (en 390, abierto) |
+| 19 | Clientes: los colores de estado dentro del panel, con el color del gym |
 
 Los correos están como HTML y como captura a 600 y 390 px (`2x-correo-*`). Van solo en claro: declaran `color-scheme: light`, y la franja naranja con el logo grafito se lee igual si el cliente de correo los oscurece.
 
