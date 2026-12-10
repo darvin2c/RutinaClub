@@ -16,13 +16,14 @@ al cliente.
 | **Entrenador independiente** | Solo la app | Su propio espacio con sus clientes. Crea con IA, aprueba y hace el seguimiento. No tiene panel. |
 | **Entrenador o nutricionista de un gym** | Solo la app | Lo mismo, con los clientes que el gym le asigna. |
 | **Cliente final** | Solo la app | Cumple su rutina y su dieta, registra comidas con foto, hace check-ins y escribe a su profesional. |
+| **Usuario directo (sin profesional)** | Solo la app | Descarga la app por su cuenta y paga él mismo. La IA hace de entrenador y de nutricionista: arma su rutina y su dieta y las va ajustando. |
 
 - Es una sola app Android. Cada persona ve lo suyo según su rol en cada espacio, y una misma persona puede estar en varios espacios. Por ejemplo, Karla entrena en Gym Titan y también tiene su espacio propio.
 - Cada espacio tiene su marca (nombre, logo y color). Si no elige color, usa el naranja de Rutina Club.
 
 ## Regla de oro de la IA
 
-1. **La IA propone y el profesional aprueba.** Nada generado por la IA le llega al cliente sin la aprobación del entrenador o del nutricionista.
+1. **La IA propone y el profesional aprueba.** Nada generado por la IA le llega al cliente sin la aprobación del entrenador o del nutricionista. La única excepción es el usuario directo, que no tiene profesional. Ver más abajo.
 2. **Se le pide a la IA con contexto.** El profesional escribe o dicta lo que sabe, por ejemplo: «Lucía, 4 días, quiere bajar grasa, le duele la rodilla derecha, entrena en casa con mancuernas». La IA suma lo que ya sabe del cliente: su ficha, su historial, sus check-ins y sus comidas.
 3. **La IA vigila y ajusta sola con el tiempo.** Detecta series que no se completan, pesos estancados, comidas fuera del plan, check-ins con cambios o mensajes de dolor. Con eso **prepara una propuesta de ajuste** que queda esperando la aprobación del profesional.
 4. **Modelos:**
@@ -71,6 +72,16 @@ Lo que ya existe, con mejoras:
 - **Pedir un cambio:** por ejemplo «hoy no tengo barra» o «me duele el hombro». La IA prepara la alternativa y el profesional la aprueba.
   - Pendiente de decidir: si los reemplazos simples de equipo pueden aprobarse solos.
 
+## La app del usuario directo (venta al usuario final)
+- **Ingreso:** «Quiero entrenar por mi cuenta». Un cuestionario guiado recoge su objetivo, nivel, lesiones, equipo, días, preferencias y alergias. Incluye un filtro de salud tipo PAR-Q.
+- **Sin aprobación profesional:** la IA aplica sus planes directo. Para eso tiene límites más conservadores:
+  - progresiones prudentes;
+  - no baja de un mínimo de calorías;
+  - no indica nada médico.
+- **Si hay una señal de riesgo** (dolor, una condición médica, embarazo o una pérdida de peso muy rápida), no ajusta sola y le recomienda ver a un profesional.
+- **El resto es igual a la app del cliente:** Hoy, Entrenar, Comer con foto, Progreso y el chat con la IA en lugar del profesional.
+- **Puerta a un profesional:** a futuro, desde la app podrá pasar a trabajar con un entrenador o nutricionista de Rutina Club.
+
 ## El panel web (solo organizaciones)
 - **Reportes:** clientes activos, cumplimiento de rutinas y dietas, retención, y la carga y el rendimiento de cada entrenador.
 - **Equipo:** invitar, cambiar rol, quitar y asignar clientes a profesionales.
@@ -81,6 +92,7 @@ Lo que ya existe, con mejoras:
 - «Tengo una invitación»: cliente o miembro de un equipo.
 - «Soy entrenador o nutricionista»: crea su espacio independiente en la app.
 - «Tengo un gym»: crea la organización. Usa la app, y además el panel para reportes y equipo.
+- «Quiero entrenar por mi cuenta»: el usuario directo.
 - «Entrar».
 
 ## Qué se conserva del trabajo anterior
