@@ -47,7 +47,7 @@ void main() {
     expect(me.clientMemberships, hasLength(2));
     final gym = me.memberships.first;
     expect(gym.role, Role.client);
-    expect(gym.org.brand.color, '#2563eb');
+    expect(gym.org.brand.color, '#ff5a1f');
     expect(gym.org.initials, 'GT');
     final coach = me.memberships[1];
     expect(coach.org.brand.dark, isTrue);

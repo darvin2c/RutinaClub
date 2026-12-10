@@ -18,20 +18,43 @@ extension BrandFx on BrandColors {
         .toColor();
   }
 
+  /// El color lleva letra oscura (grafito) y no blanca: Rutina Club, o un gym con un color claro como el
+  /// naranja de fábrica (blanco sobre él da 3,1:1). La paleta lo decide (`fillForeground`).
+  bool get darkInk => fillForeground.computeLuminance() < 0.2;
+
+  /// Un tono de la malla o del degradado bajo letra grafito: si quedó más oscuro de lo que esa letra
+  /// aguanta (4,5:1), se aclara hasta que la sostenga. Bajo letra blanca, el tono tal cual.
+  Color _underInk(Color tone) {
+    if (!darkInk) return tone;
+    for (var i = 0; i <= 20; i++) {
+      final c = Color.lerp(tone, Colors.white, i * 0.05)!;
+      if (_contrast(c, fillForeground) >= 4.5) return c;
+    }
+    return Colors.white;
+  }
+
+  static double _contrast(Color a, Color b) {
+    final x = a.computeLuminance();
+    final y = b.computeLuminance();
+    return (math.max(x, y) + 0.05) / (math.min(x, y) + 0.05);
+  }
+
   // Rutina Club (Check) no oscurece su naranja: el grafito encima necesita al menos el contraste
   // del naranja de marca (5,2:1), así que sus tonos solo van hacia más claro o hacia el amarillo.
+  // Un gym con letra grafito (un color claro) tampoco: su tono profundo es el mismo color.
 
   /// Tono vecino más claro (arriba a la izquierda de los degradados).
-  Color get lightTone => platform ? const Color(0xffff7a45) : _shift(-16, light: 0.10, sat: 0.05);
+  Color get lightTone => platform ? const Color(0xffff7a45) : _underInk(_shift(-16, light: 0.10, sat: 0.05));
 
   /// Tono vecino más profundo (abajo a la derecha).
-  Color get deepTone => platform ? fill : _shift(24, light: -0.16, sat: 0.02);
+  Color get deepTone => platform || darkInk ? fill : _shift(24, light: -0.16, sat: 0.02);
 
   /// Un acento complementario sutil para la malla (en Rutina Club, el amarillo: un toque).
-  Color get accentTone => platform ? RcColor.amarillo : _shift(48, light: 0.04, sat: 0.08);
+  Color get accentTone => platform ? RcColor.amarillo : _underInk(_shift(48, light: 0.04, sat: 0.08));
 
-  /// Lo que se escribe sobre la malla o el degradado: grafito en Rutina Club, blanco en un gym.
-  Color get onMesh => platform ? fillForeground : Colors.white;
+  /// Lo que se escribe sobre la malla o el degradado: la letra del color (grafito en Rutina Club y en
+  /// un color claro como el naranja de fábrica), blanco en un gym de color oscuro.
+  Color get onMesh => darkInk ? fillForeground : Colors.white;
 
   /// Rutina Club va en bloques planos (sin degradados ni naranjas con brillo).
   LinearGradient get heroGradient => platform

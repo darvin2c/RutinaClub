@@ -46,12 +46,13 @@ class Brand {
         logoUrl: str(j['logoUrl']),
       );
 
-  static const defaultColor = '#2563eb';
+  /// El color de fábrica de un gym que no eligió el suyo: el naranja de Rutina Club (`DEFAULT_BRAND_COLOR` en TS).
+  static const defaultColor = '#ff5a1f';
   static const fallback = Brand(color: defaultColor, appTheme: 'light');
 
   /// La marca de la plataforma (Check, docs/MARCA.md): donde habla Rutina Club y no un gym
   /// (carga, entrada, sin gym). Sigue el modo claro u oscuro del teléfono.
-  static const rutinaClub = Brand(color: '#ff5a1f', appTheme: 'light', platform: true);
+  static const rutinaClub = Brand(color: defaultColor, appTheme: 'light', platform: true);
   static const rutinaClubDark = Brand(color: '#ff6a33', appTheme: 'dark', platform: true);
 
   final String color;
