@@ -1,7 +1,10 @@
 // Símbolos de las tres identidades, dibujados a mano en una grilla de 48 x 48.
 // fg: tinta principal; ac: acento (en una tinta, ac = fg).
 window.SIMBOLOS = {
-  checkR: (fg, ac) => `<svg viewBox="0 0 48 48" xmlns="http://www.w3.org/2000/svg" fill="none" stroke-linecap="round" stroke-linejoin="round">
+  checkR: (
+    fg,
+    ac,
+  ) => `<svg viewBox="0 0 48 48" xmlns="http://www.w3.org/2000/svg" fill="none" stroke-linecap="round" stroke-linejoin="round">
     <path d="M12.5 40V8.5h11.5a8.75 8.75 0 0 1 0 17.5H12.5" stroke="${fg}" stroke-width="6.5"/>
     <path d="M20 26l7.5 11.5L42 14" stroke="${ac}" stroke-width="6.5"/></svg>`,
   silbato: (fg, ac) => `<svg viewBox="0 0 48 48" xmlns="http://www.w3.org/2000/svg">
