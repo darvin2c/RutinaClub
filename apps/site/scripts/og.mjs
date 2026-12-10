@@ -37,7 +37,13 @@ p { position: absolute; left: 72px; bottom: 60px; margin: 0; font: 600 26px/1.2 
 .tel img { display: block; width: 100%; }
 </style></head><body><div class="logo">${logo}</div><h1>${titulo}</h1><p>La app de tu gym, con tu marca.</p><div class="tel"><img src="${captura}"></div></body></html>`
 
-const ent = (s) => s.replace(/&amp;/g, "&").replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&lt;/g, "<").replace(/&gt;/g, ">")
+const ent = (s) =>
+  s
+    .replace(/&amp;/g, "&")
+    .replace(/&quot;/g, '"')
+    .replace(/&#39;/g, "'")
+    .replace(/&lt;/g, "<")
+    .replace(/&gt;/g, ">")
 
 const navegador = await chromium.launch({ channel: "chrome" })
 const pagina = await navegador.newPage({ viewport: { width: 1200, height: 630 } })

@@ -100,7 +100,9 @@
   border: 1px solid color-mix(in oklab, var(--ink) 14%, transparent);
   border-radius: var(--r-lg);
   background: var(--p-bg);
-  box-shadow: 0 1px 2px rgb(0 0 0 / 0.06), 0 24px 60px -28px rgb(15 23 42 / 0.35);
+  box-shadow:
+    0 1px 2px rgb(0 0 0 / 0.06),
+    0 24px 60px -28px rgb(15 23 42 / 0.35);
 }
 .browser__bar {
   display: flex;
@@ -148,7 +150,10 @@
   padding: 2.6%;
   border-radius: 13% / 6%;
   background: #0d0f14;
-  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.12), 0 1px 2px rgb(0 0 0 / 0.1), 0 30px 60px -30px rgb(15 23 42 / 0.55);
+  box-shadow:
+    inset 0 0 0 1px rgb(255 255 255 / 0.12),
+    0 1px 2px rgb(0 0 0 / 0.1),
+    0 30px 60px -30px rgb(15 23 42 / 0.55);
 }
 .phone > img,
 .phone > picture > img {
@@ -231,7 +236,6 @@ html[data-scheme="oscuro"] .solo-claro {
 .banda .mo-la__type {
   color: var(--ink);
 }
-
 
 /* El héroe de todas las páginas: texto a la izquierda y, a la derecha, una caja naranja con el producto
    grande (el panel recortado y el teléfono encima). */

@@ -1,6 +1,7 @@
 // llms-full.txt: lo mismo que llms.txt, más todas las preguntas frecuentes y las guías completas.
-import type { APIRoute } from "astro"
+
 import { getCollection } from "astro:content"
+import type { APIRoute } from "astro"
 import { aplicacion } from "../lib/schema"
 import { CORREO, PREGUNTAS, SITIO } from "../lib/site"
 

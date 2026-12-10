@@ -49,27 +49,27 @@ const screens = [
 
 const browser = await chromium.launch()
 for (const theme of ["light", "dark"]) {
-const context = await browser.newContext({
-  viewport: { width: 1440, height: 900 },
-  deviceScaleFactor: 2,
-  colorScheme: theme,
-  storageState: storage,
-  locale: "es-PE",
-  timezoneId: "America/Lima",
-})
-await context.addInitScript((t) => localStorage.setItem("easygym.theme", t), theme)
-const page = await context.newPage()
-for (const [name, path] of screens) {
-  await page.goto(WEB + path)
-  await page.waitForLoadState("networkidle").catch(() => undefined)
-  await page
-    .waitForFunction(() => !document.querySelector('[data-slot="skeleton"]'), undefined, { timeout: 10_000 })
-    .catch(() => undefined)
-  await page.waitForTimeout(600)
-  await page.screenshot({ path: join(OUT, `${name}${theme === "dark" ? "-oscuro" : ""}.png`) })
-  console.log(name, theme)
-}
-await context.close()
+  const context = await browser.newContext({
+    viewport: { width: 1440, height: 900 },
+    deviceScaleFactor: 2,
+    colorScheme: theme,
+    storageState: storage,
+    locale: "es-PE",
+    timezoneId: "America/Lima",
+  })
+  await context.addInitScript((t) => localStorage.setItem("easygym.theme", t), theme)
+  const page = await context.newPage()
+  for (const [name, path] of screens) {
+    await page.goto(WEB + path)
+    await page.waitForLoadState("networkidle").catch(() => undefined)
+    await page
+      .waitForFunction(() => !document.querySelector('[data-slot="skeleton"]'), undefined, { timeout: 10_000 })
+      .catch(() => undefined)
+    await page.waitForTimeout(600)
+    await page.screenshot({ path: join(OUT, `${name}${theme === "dark" ? "-oscuro" : ""}.png`) })
+    console.log(name, theme)
+  }
+  await context.close()
 }
 await browser.close()
 await api.dispose()

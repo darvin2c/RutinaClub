@@ -68,7 +68,14 @@ export const migas = (lista: Miga[]) => ({
   })),
 })
 
-export const articulo = (a: { titulo: string; descripcion: string; path: string; fecha: string; actualizado: string; imagen: string }) => ({
+export const articulo = (a: {
+  titulo: string
+  descripcion: string
+  path: string
+  fecha: string
+  actualizado: string
+  imagen: string
+}) => ({
   "@type": "Article",
   headline: a.titulo,
   description: a.descripcion,

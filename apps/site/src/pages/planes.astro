@@ -10,7 +10,7 @@ import { faq } from "../lib/schema"
 import { CREAR, MAILTO, PREGUNTAS } from "../lib/site"
 
 const migas = [{ nombre: "Planes", href: "/planes" }]
-const lasPreguntas = PREGUNTAS.find((g) => g.id === "planes")!.preguntas
+const lasPreguntas = PREGUNTAS.find((g) => g.id === "planes")?.preguntas ?? []
 const HABLEMOS = `${MAILTO}?subject=${encodeURIComponent("Plan de Rutina Club")}`
 ---
 

@@ -24,7 +24,9 @@ function html(dir) {
 
 const archivos = html(dist)
 const ruta = (archivo) => {
-  const r = `/${relative(dist, archivo).replaceAll("\\", "/").replace(/\.html$/, "")}`
+  const r = `/${relative(dist, archivo)
+    .replaceAll("\\", "/")
+    .replace(/\.html$/, "")}`
   return r === "/index" ? "/" : r
 }
 const paginas = new Map(archivos.map((a) => [ruta(a), readFileSync(a, "utf8")]))
@@ -54,7 +56,8 @@ for (const [r, h] of paginas) {
   else descripciones.set(desc, r)
   if (titulo && titulo.length > 75) fallo(r, `título largo (${titulo.length} caracteres)`)
   if (desc && (desc.length < 70 || desc.length > 170)) fallo(r, `descripción de ${desc.length} caracteres`)
-  if (!noindex && !h.includes(`<link rel="canonical" href="${new URL(r, SITIO).href}"`)) fallo(r, "canonical ausente o distinto")
+  if (!noindex && !h.includes(`<link rel="canonical" href="${new URL(r, SITIO).href}"`))
+    fallo(r, "canonical ausente o distinto")
   const og = h.match(/<meta property="og:image" content="([^"]+)"/)?.[1]
   if (!og) fallo(r, "sin og:image")
   else if (!destino(new URL(og).pathname)) fallo(r, `og:image no existe: ${new URL(og).pathname} (corre pnpm og)`)

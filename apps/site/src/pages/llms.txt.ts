@@ -1,6 +1,7 @@
 // llms.txt: el resumen del sitio para asistentes y modelos de lenguaje (https://llmstxt.org).
-import type { APIRoute } from "astro"
+
 import { getCollection } from "astro:content"
+import type { APIRoute } from "astro"
 import { CORREO, funciones, SITIO } from "../lib/site"
 
 export const GET: APIRoute = async () => {
