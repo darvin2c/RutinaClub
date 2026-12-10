@@ -5,10 +5,10 @@ import { translateAuthError } from "../lib/auth-errors"
 import type { AppEnv } from "../lib/context"
 import { minutesText, RateLimiter } from "../lib/rate-limit"
 
-/** IP de quien pide: `X-Forwarded-For` solo si la API está detrás de un proxy de confianza. */
-export function clientIp(c: Context, trustProxy: boolean): string {
-  if (trustProxy) {
-    const forwarded = c.req.header("x-forwarded-for")?.split(",")[0]?.trim()
+/** IP de quien pide: la de `header` solo si la API está detrás de un proxy de confianza (`CLIENT_IP_HEADER`). */
+export function clientIp(c: Context, header: string | null): string {
+  if (header) {
+    const forwarded = c.req.header(header)?.split(",")[0]?.trim()
     if (forwarded) return forwarded
   }
   try {
@@ -92,7 +92,7 @@ export function authRoutes(deps: Deps) {
   }
 
   r.post("/sign-in/email", async (c) => {
-    const ip = clientIp(c, deps.config.trustProxy)
+    const ip = clientIp(c, deps.config.clientIpHeader)
     const email = (await emailOf(c)) ?? ""
     const wait = limits.signInEmail.retryAfter(email) || limits.signInIp.retryAfter(ip)
     if (wait) return tooMany(c, wait)
@@ -103,21 +103,27 @@ export function authRoutes(deps: Deps) {
     return res
   })
 
-  r.post("/sign-up/email", async (c) => check(c, [limits.signUpIp, clientIp(c, deps.config.trustProxy)]) ?? handle(c))
+  r.post(
+    "/sign-up/email",
+    async (c) => check(c, [limits.signUpIp, clientIp(c, deps.config.clientIpHeader)]) ?? handle(c),
+  )
 
   r.post("/request-password-reset", async (c) => {
     const email = (await emailOf(c)) ?? ""
-    return check(c, [limits.resetEmail, email], [limits.resetIp, clientIp(c, deps.config.trustProxy)]) ?? handle(c)
+    return check(c, [limits.resetEmail, email], [limits.resetIp, clientIp(c, deps.config.clientIpHeader)]) ?? handle(c)
   })
 
   r.post("/send-verification-email", async (c) => {
     const email = (await emailOf(c)) ?? ""
-    return check(c, [limits.verifyEmail, email], [limits.resetIp, clientIp(c, deps.config.trustProxy)]) ?? handle(c)
+    return check(c, [limits.verifyEmail, email], [limits.resetIp, clientIp(c, deps.config.clientIpHeader)]) ?? handle(c)
   })
 
-  r.post("/reset-password", async (c) => check(c, [limits.tokenIp, clientIp(c, deps.config.trustProxy)]) ?? handle(c))
+  r.post(
+    "/reset-password",
+    async (c) => check(c, [limits.tokenIp, clientIp(c, deps.config.clientIpHeader)]) ?? handle(c),
+  )
   r.post("/change-password", async (c) => {
-    const ip = clientIp(c, deps.config.trustProxy)
+    const ip = clientIp(c, deps.config.clientIpHeader)
     const wait = limits.passwordIp.retryAfter(ip)
     if (wait) return tooMany(c, wait)
     const res = await handle(c)
@@ -126,7 +132,7 @@ export function authRoutes(deps: Deps) {
   })
 
   r.post("/delete-user", async (c) => {
-    const ip = clientIp(c, deps.config.trustProxy)
+    const ip = clientIp(c, deps.config.clientIpHeader)
     const wait = limits.passwordIp.retryAfter(ip)
     if (wait) return tooMany(c, wait)
     const res = await handle(c)

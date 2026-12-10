@@ -9,8 +9,12 @@ export type Config = {
   maxUploadBytes: number
   /** Límite del cuerpo JSON. */
   maxJsonBytes: number
-  /** Leer la IP de `X-Forwarded-For` (solo detrás de un proxy propio). */
-  trustProxy: boolean
+  /**
+   * Cabecera de la que sale la IP de quien pide (solo detrás de un proxy de confianza), en minúsculas:
+   * `cf-connecting-ip` detrás de Cloudflare Tunnel, `x-forwarded-for` detrás de un proxy propio.
+   * `null`: la IP de la conexión.
+   */
+  clientIpHeader: string | null
   /** Cada cuánto se manda un latido en las conexiones SSE. */
   sseHeartbeatMs: number
 }
@@ -29,7 +33,9 @@ export function configFromEnv(env: NodeJS.ProcessEnv = process.env): Config {
     authSecret: authSecret || "easygym-solo-desarrollo-no-usar-en-produccion-0000",
     maxUploadBytes: 10 * 1024 * 1024,
     maxJsonBytes: 1024 * 1024,
-    trustProxy: env.TRUST_PROXY === "1" || env.TRUST_PROXY === "true",
+    clientIpHeader:
+      env.CLIENT_IP_HEADER?.trim().toLowerCase() ||
+      (env.TRUST_PROXY === "1" || env.TRUST_PROXY === "true" ? "x-forwarded-for" : null),
     sseHeartbeatMs: 25_000,
   }
 }

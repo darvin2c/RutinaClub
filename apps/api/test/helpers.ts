@@ -64,7 +64,7 @@ export async function createTestEnv(options: { production?: boolean; ipFactor?: 
     authSecret: "secreto-de-pruebas-con-mas-de-32-caracteres",
     maxUploadBytes: 10 * 1024 * 1024,
     maxJsonBytes: 1024 * 1024,
-    trustProxy: false,
+    clientIpHeader: null,
     sseHeartbeatMs: 50,
   }
   const logs: string[] = []
