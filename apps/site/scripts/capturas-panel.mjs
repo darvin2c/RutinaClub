@@ -1,4 +1,4 @@
-// Graba las capturas del panel que usa la web (img/panel-*.webp), sin recortes.
+// Graba las capturas del panel que usa la web, sin recortes, a 2x, en claro y oscuro.
 // Requiere la API (8787) y el panel (3000) con la semilla demo: pnpm db:seed --demo.
 // Uso: node apps/site/scripts/capturas-panel.mjs   (desde la raíz del repo)
 import { mkdirSync } from "node:fs"
@@ -32,7 +32,14 @@ const diets = await get("/api/diets?templates=true", org.id)
 const storage = await api.storageState()
 
 const screens = [
+  ["panel-inicio", "/"],
   ["panel-clientes", "/clientes"],
+  ["panel-cliente", `/clientes/${lucia.person.id}`],
+  ["panel-rutinas", "/rutinas"],
+  ["panel-ejercicios", "/ejercicios"],
+  ["panel-dietas", "/dietas"],
+  ["panel-alimentos", "/alimentos"],
+  ["panel-equipo", "/equipo"],
   ["panel-rutina", `/rutinas/${routines[0].id}`],
   ["panel-dieta", `/dietas/${diets[0].id}`],
   ["panel-progreso", `/clientes/${lucia.person.id}?tab=progreso`],
@@ -41,15 +48,16 @@ const screens = [
 ]
 
 const browser = await chromium.launch()
+for (const theme of ["light", "dark"]) {
 const context = await browser.newContext({
   viewport: { width: 1440, height: 900 },
-  deviceScaleFactor: 1.5,
-  colorScheme: "light",
+  deviceScaleFactor: 2,
+  colorScheme: theme,
   storageState: storage,
   locale: "es-PE",
   timezoneId: "America/Lima",
 })
-await context.addInitScript(() => localStorage.setItem("easygym.theme", "light"))
+await context.addInitScript((t) => localStorage.setItem("easygym.theme", t), theme)
 const page = await context.newPage()
 for (const [name, path] of screens) {
   await page.goto(WEB + path)
@@ -58,8 +66,10 @@ for (const [name, path] of screens) {
     .waitForFunction(() => !document.querySelector('[data-slot="skeleton"]'), undefined, { timeout: 10_000 })
     .catch(() => undefined)
   await page.waitForTimeout(600)
-  await page.screenshot({ path: join(OUT, `${name}.png`) })
-  console.log(name)
+  await page.screenshot({ path: join(OUT, `${name}${theme === "dark" ? "-oscuro" : ""}.png`) })
+  console.log(name, theme)
+}
+await context.close()
 }
 await browser.close()
 await api.dispose()

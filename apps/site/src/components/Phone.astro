@@ -1,0 +1,31 @@
+---
+// La captura real de la app Android dentro de un marco de teléfono. Sin pie de foto.
+import { Picture } from "astro:assets"
+import { app } from "../lib/img"
+
+export interface Props {
+  shot: string
+  alt: string
+  eager?: boolean
+  sizes?: string
+  class?: string
+  style?: string
+}
+const { shot, alt, eager = false, sizes = "(min-width: 1024px) 320px, 60vw", class: cls, style } = Astro.props
+const src = app(shot)
+---
+
+<figure class:list={["phone", cls]} style={style}>
+  <Picture
+    src={src}
+    alt={alt}
+    formats={["avif", "webp"]}
+    widths={[360, 540, 720, 1080]}
+    sizes={sizes}
+    loading={eager ? "eager" : "lazy"}
+    fetchpriority={eager ? "high" : "auto"}
+    decoding="async"
+    data-source="client"
+    data-subject="app Android de Rutina Club"
+  />
+</figure>

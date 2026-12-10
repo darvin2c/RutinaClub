@@ -1,0 +1,114 @@
+---
+// Layout de todas las páginas. Dos direcciones de diseño mientras el supervisor elige:
+// "a" (Host Grotesk, suelo frío) y "b" (Gabarito + Figtree, suelo cálido).
+import "../styles/site.css"
+
+export interface Props {
+  title: string
+  description: string
+  path: string
+  direction?: "a" | "b"
+  noindex?: boolean
+  ground?: "sky" | "sand" | "sage"
+  buttons?: "solid" | "pill" | "tonal" | "arrow"
+  moments?: string[]
+}
+
+const {
+  title,
+  description,
+  path,
+  direction = "a",
+  noindex = false,
+  ground = "sky",
+  buttons = "solid",
+  moments = [],
+} = Astro.props
+const canonical = new URL(path, Astro.site).href
+const ogImage = new URL("/og/inicio.png", Astro.site).href
+---
+
+<!doctype html>
+<html
+  lang="es"
+  data-type="software"
+  data-radius={direction === "a" ? "soft" : "round"}
+  data-ground={ground}
+  data-buttons={buttons}
+  data-direction={direction}
+  data-motion
+>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>{title}</title>
+    <meta name="description" content={description} />
+    {noindex ? <meta name="robots" content="noindex" /> : <link rel="canonical" href={canonical} />}
+    <meta property="og:type" content="website" />
+    <meta property="og:locale" content="es_419" />
+    <meta property="og:site_name" content="Rutina Club" />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    <meta property="og:url" content={canonical} />
+    <meta property="og:image" content={ogImage} />
+    <meta name="twitter:card" content="summary_large_image" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <meta name="theme-color" content={direction === "a" ? "#f5f7fa" : "#f4f2ee"} />
+    <meta name="site-kind" content="software" />
+    <meta name="page-type" content="software" />
+    <script is:inline>
+      ;(() => {
+        const d = document.documentElement
+        let m = null
+        try {
+          m = localStorage.getItem("modo")
+        } catch {}
+        if (m !== "claro" && m !== "oscuro") m = matchMedia("(prefers-color-scheme: dark)").matches ? "oscuro" : "claro"
+        d.dataset.scheme = m
+        d.classList.add("m-enter")
+        setTimeout(() => d.classList.add("m-enter-done"), 700)
+      })()
+    </script>
+    <link rel="stylesheet" href="/assets/system.css" />
+    <link rel="stylesheet" href="/assets/ui/cards.css" />
+    <link rel="stylesheet" href="/assets/motion/motion.css" />
+    <link rel="stylesheet" href="/assets/backgrounds/backgrounds.css" />
+    <link rel="stylesheet" href="/assets/layout/layout.css" />
+    <script is:inline src="/assets/backgrounds/backgrounds.js"></script>
+    {
+      moments.length > 0 && (
+        <>
+          <script is:inline>
+            document.documentElement.classList.add("mo-js")
+            setTimeout(() => document.documentElement.classList.add("mo-safe"), 2500)
+          </script>
+          <link rel="modulepreload" href="/assets/moments/moments.js" />
+          <link rel="modulepreload" href="/assets/moments/lib.js" />
+          {moments.map((id) => (
+            <link rel="modulepreload" href={`/assets/moments/${id}/moment.js`} />
+          ))}
+        </>
+      )
+    }
+    <slot name="head" />
+  </head>
+  <body>
+    <slot />
+    <script is:inline type="module" src="/assets/system.js"></script>
+    <script is:inline type="module" src="/assets/motion/motion.js"></script>
+    <script is:inline type="module" src="/assets/layout/layout.js"></script>
+    <script is:inline>
+      document.addEventListener("click", (e) => {
+        const b = e.target.closest("[data-mode-toggle]")
+        if (!b) return
+        const d = document.documentElement
+        const next = d.dataset.scheme === "oscuro" ? "claro" : "oscuro"
+        d.dataset.scheme = next
+        d.dataset.tone = next === "oscuro" ? "dark" : "light"
+        try {
+          localStorage.setItem("modo", next)
+        } catch {}
+      })
+    </script>
+  </body>
+</html>

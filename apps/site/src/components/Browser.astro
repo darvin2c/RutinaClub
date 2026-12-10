@@ -1,0 +1,35 @@
+---
+// La captura real del panel dentro de un marco de navegador. Sin pie de foto.
+import { Picture } from "astro:assets"
+import { panel } from "../lib/img"
+
+export interface Props {
+  shot: string
+  alt: string
+  url: string
+  eager?: boolean
+  sizes?: string
+  class?: string
+}
+const { shot, alt, url, eager = false, sizes = "(min-width: 1440px) 1280px, 92vw", class: cls } = Astro.props
+const src = panel(shot)
+---
+
+<figure class:list={["browser", cls]}>
+  <div class="browser__bar" aria-hidden="true">
+    <span class="browser__dots"><i></i><i></i><i></i></span>
+    <span class="browser__url">{url}</span>
+  </div>
+  <Picture
+    src={src}
+    alt={alt}
+    formats={["avif", "webp"]}
+    widths={[640, 960, 1280, 1920, 2560]}
+    sizes={sizes}
+    loading={eager ? "eager" : "lazy"}
+    fetchpriority={eager ? "high" : "auto"}
+    decoding="async"
+    data-source="client"
+    data-subject="panel web de Rutina Club"
+  />
+</figure>
