@@ -263,15 +263,16 @@ html[data-scheme="oscuro"] .solo-claro {
 .hero__panel {
   position: absolute;
   top: var(--s-7);
-  left: var(--s-8, 96px);
+  left: var(--s-6);
   width: 1120px;
 }
 .hero__panel .browser {
   box-shadow: 0 40px 80px -40px rgb(29 32 38 / 0.6);
 }
+/* el teléfono va a la derecha, sobre la parte del panel que la caja ya corta */
 .hero__phone {
   position: absolute;
-  left: var(--s-6);
+  right: var(--s-6);
   bottom: calc(-1 * var(--s-8, 96px));
   width: 300px;
   z-index: 2;
@@ -288,13 +289,13 @@ html[data-scheme="oscuro"] .solo-claro {
   display: block;
 }
 .hero__art .hero__phone--centro {
+  right: auto;
   left: 50%;
   translate: -50% 0;
   bottom: calc(-1 * var(--s-9, 128px));
   width: 300px;
 }
 .hero__art .hero__phone--derecha {
-  left: auto;
   right: var(--s-6);
 }
 @media (max-width: 1023px) {
@@ -305,11 +306,11 @@ html[data-scheme="oscuro"] .solo-claro {
   }
   .hero__panel {
     top: var(--s-5);
-    left: 120px;
+    left: var(--s-4);
     width: 640px;
   }
   .hero__phone {
-    left: var(--s-4);
+    right: var(--s-4);
     bottom: -120px;
     width: 150px;
   }

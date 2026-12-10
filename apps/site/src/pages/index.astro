@@ -17,6 +17,7 @@ const tabs = [
   {
     id: "clientes",
     label: "Clientes",
+    linea: "Todos tus clientes con su plan, su cumplimiento y su estado.",
     shot: "panel-clientes",
     url: "app.rutinaclub.com/clientes",
     alt: "Lista de clientes de Gym Titan con su entrenador, rutina, dieta y cumplimiento",
@@ -24,13 +25,15 @@ const tabs = [
   {
     id: "rutina",
     label: "Rutinas",
+    linea: "Series, repeticiones, descanso, peso y una nota por ejercicio.",
     shot: "panel-rutina",
     url: "app.rutinaclub.com/rutinas",
-    alt: "Editor de la rutina Cuerpo completo 3 días con series, repeticiones, descanso y notas",
+    alt: "Editor de la rutina Fuerza para correr de Coach Karla, con series, repeticiones, descanso y notas",
   },
   {
     id: "dieta",
     label: "Dietas",
+    linea: "Metas de macros y comidas del día por grupos de intercambio.",
     shot: "panel-dieta",
     url: "app.rutinaclub.com/dietas",
     alt: "Editor de la dieta Déficit 1600 kcal con metas de macros y comidas del día",
@@ -38,6 +41,7 @@ const tabs = [
   {
     id: "progreso",
     label: "Progreso",
+    linea: "Peso, medidas y récords de cada cliente, en curvas.",
     shot: "panel-progreso",
     url: "app.rutinaclub.com/clientes",
     alt: "Ficha de Lucía Fernández con la curva de peso y la tabla de medidas",
@@ -45,6 +49,7 @@ const tabs = [
   {
     id: "mensajes",
     label: "Mensajes",
+    linea: "Un chat por cliente con su entrenador y su nutricionista.",
     shot: "panel-mensajes",
     url: "app.rutinaclub.com/mensajes",
     alt: "Conversación entre Karla y Lucía en el panel",
@@ -184,30 +189,35 @@ const lasPreguntas = preguntas(
             Armas la rutina o la dieta una vez, la guardas como plantilla y se la asignas a cada cliente en un clic.
           </p>
         </div>
-        <div class="tabs panel-tabs" role="tablist" aria-label="Partes del panel">
-          {
-            tabs.map((t, i) => (
-              <button
-                class="tab"
-                type="button"
-                role="tab"
-                id={`tab-${t.id}`}
-                aria-controls={`screen-${t.id}`}
-                aria-selected={i === 0 ? "true" : "false"}
-              >
-                {t.label}
-              </button>
-            ))
-          }
-        </div>
-        <div class="panel-stage fill">
-          {
-            tabs.map((t, i) => (
-              <div class="panel-screen" id={`screen-${t.id}`} role="tabpanel" aria-labelledby={`tab-${t.id}`} hidden={i > 0}>
-                <Browser shot={t.shot} url={t.url} alt={t.alt} />
-              </div>
-            ))
-          }
+        <div class="grid grid--top panel-demo">
+          <div class="span-4">
+            <div class="tabs panel-tabs" role="tablist" aria-orientation="vertical" aria-label="Partes del panel">
+              {
+                tabs.map((t, i) => (
+                  <button
+                    class="tab panel-tab"
+                    type="button"
+                    role="tab"
+                    id={`tab-${t.id}`}
+                    aria-controls={`screen-${t.id}`}
+                    aria-selected={i === 0 ? "true" : "false"}
+                  >
+                    <span class="panel-tab__nombre">{t.label}</span>
+                    <span class="panel-tab__linea">{t.linea}</span>
+                  </button>
+                ))
+              }
+            </div>
+          </div>
+          <div class="panel-stage span-8 start-5">
+            {
+              tabs.map((t, i) => (
+                <div class="panel-screen" id={`screen-${t.id}`} role="tabpanel" aria-labelledby={`tab-${t.id}`} hidden={i > 0}>
+                  <Browser shot={t.shot} url={t.url} alt={t.alt} sizes="(min-width: 1024px) 860px, 92vw" />
+                </div>
+              ))
+            }
+          </div>
         </div>
       </div>
     </section>
@@ -413,23 +423,59 @@ const lasPreguntas = preguntas(
     height: auto;
     margin: var(--y) 0 0 var(--x);
   }
+  .panel-demo {
+    margin-top: var(--s-7);
+  }
   .panel-tabs {
-    margin-top: var(--s-6);
+    flex-direction: column;
+    flex-wrap: nowrap;
+    gap: var(--s-1);
+  }
+  .panel-tab {
+    display: grid;
+    gap: 2px;
+    height: auto;
+    padding: var(--s-3) var(--s-4);
+    border-color: transparent;
+    border-radius: var(--r-md, 12px);
+    text-align: left;
+  }
+  .panel-tabs .m-tab-ind {
+    border-radius: var(--r-md, 12px);
+  }
+  .panel-tab__nombre {
+    font-size: var(--t-body, 17px);
+    font-weight: 600;
+  }
+  .panel-tab__linea {
+    font-weight: 400;
+    line-height: 1.4;
   }
   .panel-stage {
     position: relative;
-    margin-top: var(--s-5);
-    overflow: hidden;
-    border-radius: var(--r-lg);
     min-height: 0;
   }
-  .panel-stage::after {
-    content: "";
-    position: absolute;
-    inset: auto 0 0 0;
-    height: 72px;
-    background: linear-gradient(transparent, var(--bg));
-    pointer-events: none;
+  @media (max-width: 1023px) {
+    .panel-tabs {
+      flex-direction: row;
+      flex-wrap: wrap;
+      gap: var(--s-2);
+    }
+    .panel-tab {
+      padding: 0 var(--s-4);
+      height: var(--btn-h-sm);
+      border-color: var(--line);
+    }
+    .panel-tab__nombre {
+      font-size: var(--t-small);
+      font-weight: 500;
+    }
+    .panel-tab__linea {
+      display: none;
+    }
+    .panel-stage {
+      margin-top: var(--s-5);
+    }
   }
   .phones-row {
     display: grid;
