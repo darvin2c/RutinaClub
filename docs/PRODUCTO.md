@@ -80,7 +80,25 @@ Lo que ya existe, con mejoras:
   - no indica nada médico.
 - **Si hay una señal de riesgo** (dolor, una condición médica, embarazo o una pérdida de peso muy rápida), no ajusta sola y le recomienda ver a un profesional.
 - **El resto es igual a la app del cliente:** Hoy, Entrenar, Comer con foto, Progreso y el chat con la IA en lugar del profesional.
-- **Puerta a un profesional:** a futuro, desde la app podrá pasar a trabajar con un entrenador o nutricionista de Rutina Club.
+- **Puerta a un profesional:** desde la app puede pasar a trabajar con un entrenador o nutricionista del catálogo.
+
+## Catálogo de profesionales (como Uber)
+- **Quién aparece:** los entrenadores y nutricionistas, independientes o de un gym, que eligen aparecer.
+- **El perfil muestra:**
+  - foto, especialidad y modalidad (presencial, en línea o ambas), con su zona;
+  - idiomas;
+  - **puntuación de 1 a 5 estrellas** y número de reseñas;
+  - clientes activos, tiempo de respuesta y resultados agregados (por ejemplo, el cumplimiento medio de sus clientes);
+  - precio desde.
+- **Búsqueda y filtros:** objetivo (bajar grasa, ganar músculo, rehabilitación, rendimiento), especialidad, modalidad, distrito, precio, puntuación y disponibilidad.
+- **Contratar:** el usuario directo elige un profesional y le envía su ficha. El profesional acepta, el usuario pasa a ser su cliente y desde ahí aplica la regla de aprobación. Su historial de entrenamiento y su progreso van con él.
+- **Puntuación:**
+  - solo puntúa quien fue cliente al menos 2 semanas;
+  - estrellas y un comentario, con nueva oportunidad cada mes;
+  - el profesional puede responder;
+  - las reseñas falsas u ofensivas se moderan; la IA ayuda a detectarlas con Jev.
+- **Orden del catálogo:** puntuación, cumplimiento real de sus clientes, tiempo de respuesta y cercanía. No es solo pagar para salir arriba.
+- **Pendiente:** el cobro dentro de la app y la comisión de Rutina Club. Va con la decisión de precios.
 
 ## El panel web (solo organizaciones)
 - **Reportes:** clientes activos, cumplimiento de rutinas y dietas, retención, y la carga y el rendimiento de cada entrenador.
