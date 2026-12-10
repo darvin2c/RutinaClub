@@ -372,6 +372,11 @@ html[data-scheme="oscuro"] .solo-claro {
 .bloque__visual > .phones .phone {
   width: 100%;
 }
+.bloque__visual > .phones--3 {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--s-4);
+  max-width: 640px;
+}
 .foto-marco {
   margin: 0;
   overflow: hidden;

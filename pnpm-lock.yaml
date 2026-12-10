@@ -380,12 +380,6 @@ importers:
         specifier: 1.65.2
         version: 1.65.2
 
-  packages/brand:
-    devDependencies:
-      playwright-core:
-        specifier: 1.65.2
-        version: 1.65.2
-
   packages/db:
     dependencies:
       '@electric-sql/pglite':
