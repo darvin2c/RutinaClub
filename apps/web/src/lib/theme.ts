@@ -26,6 +26,7 @@ export function applyTheme(choice: ThemeChoice = storedTheme()) {
   const dark = choice === "dark" || (choice === "system" && systemDark())
   const root = document.documentElement
   root.classList.toggle("dark", dark)
+  root.dataset.tema = dark ? "oscuro" : "claro"
   root.style.colorScheme = dark ? "dark" : "light"
   document.querySelector('meta[name="theme-color"]')?.setAttribute("content", dark ? "#111111" : "#f8f8f8")
 }
