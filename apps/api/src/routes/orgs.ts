@@ -157,7 +157,7 @@ export function orgRoutes(deps: Deps) {
     if (input.brandColor !== undefined) {
       const color = normalizeBrandColor(input.brandColor)
       if (!color)
-        throw invalid("El color debe ser un hex como #2563eb.", [{ path: "brandColor", message: "Color no válido" }])
+        throw invalid("El color debe ser un hex como #ff5a1f.", [{ path: "brandColor", message: "Color no válido" }])
       patch.brandColor = color
     }
     const [row] = Object.keys(patch).length

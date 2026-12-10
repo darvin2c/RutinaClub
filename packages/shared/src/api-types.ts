@@ -13,7 +13,7 @@ export type BrandTokensOut = {
   softForeground: string
 }
 export type Brand = {
-  /** Hex elegido, "#2563eb" por defecto. */
+  /** Hex elegido; por defecto el naranja de Rutina Club, `DEFAULT_BRAND_COLOR` ("#ff5a1f"). */
   color: string
   appTheme: "light" | "dark"
   logoUrl: string | null

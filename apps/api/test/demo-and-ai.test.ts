@@ -37,7 +37,7 @@ describe("seed de demostración", () => {
     const owner = await login("dueno@demo.pe")
     const me = await env.request("GET", "/api/me", { token: owner })
     const gym = me.data.memberships[0].org
-    expect(gym).toMatchObject({ name: "Gym Titan", kind: "gym", brand: { color: "#2563eb" } })
+    expect(gym).toMatchObject({ name: "Gym Titan", kind: "gym", brand: { color: "#ff5a1f" } })
     const clients = await env.request("GET", "/api/clients", { token: owner, org: gym.id })
     expect(clients.data).toHaveLength(8)
     const dash = await env.request("GET", "/api/dashboard", { token: owner, org: gym.id })

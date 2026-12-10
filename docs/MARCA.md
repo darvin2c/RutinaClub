@@ -15,7 +15,7 @@ Rutina Club es una plataforma con marca blanca: cada gym aparece con su propio n
 - el pie «Rutina Club» en el panel y en la pantalla de ajustes;
 - el ícono de las notificaciones.
 
-Dentro del panel y de la app, una vez elegido el gym, manda el color del gym (`brandPalette()` de `@easygym/shared`). La interfaz del producto mantiene Manrope y los grises de `docs/DESIGN.md`. La marca de la plataforma no reemplaza la del gym.
+Dentro del panel y de la app, una vez elegido el gym, manda el color del gym (`brandPalette()` de `@easygym/shared`). La interfaz del producto mantiene Manrope y los grises de `docs/DESIGN.md`. La marca de la plataforma no reemplaza la del gym. Un gym que no eligió color usa el naranja de Rutina Club (`#ff5a1f`) como color de fábrica, con letra grafito sobre él, en el panel y en la app.
 
 En el panel (`apps/web`), la marca de la plataforma está en:
 - las pantallas de entrada: entrar, crear cuenta, contraseña, correo confirmado y crear organización, con la franja naranja, Bricolage Grotesque y Figtree. La invitación usa las mismas fuentes, pero la franja y el botón van con el color del gym;

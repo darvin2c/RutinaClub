@@ -1849,6 +1849,8 @@ class _Inviter extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    // Sobre la malla del gym: blanca en un color oscuro, grafito en uno claro (el naranja de fábrica).
+    final ink = context.brand.onMesh;
     final text = Text.rich(
       TextSpan(
         children: [
@@ -1861,10 +1863,10 @@ class _Inviter extends ConsumerWidget {
       ),
       maxLines: 1,
       overflow: TextOverflow.ellipsis,
-      style: const TextStyle(color: Colors.white).copyWith(
+      style: TextStyle(
         fontSize: compact ? 13 : 14.5,
         fontWeight: FontWeight.w600,
-        color: Colors.white.withValues(alpha: compact ? 0.88 : 1),
+        color: ink.withValues(alpha: compact ? 0.88 : 1),
       ),
     );
     if (compact) {
@@ -1881,9 +1883,9 @@ class _Inviter extends ConsumerWidget {
       key: const Key('invitation-inviter'),
       padding: const EdgeInsets.fromLTRB(5, 5, 16, 5),
       decoration: BoxDecoration(
-        color: Colors.white.withValues(alpha: 0.16),
+        color: ink.withValues(alpha: 0.16),
         borderRadius: BorderRadius.circular(40),
-        border: Border.all(color: Colors.white.withValues(alpha: 0.24)),
+        border: Border.all(color: ink.withValues(alpha: 0.24)),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
