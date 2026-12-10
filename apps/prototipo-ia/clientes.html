@@ -50,6 +50,7 @@
       <li><a href="#progreso">Progreso con resumen IA</a></li>
       <li><a href="#invitar">Invitar por WhatsApp</a></li>
       <li><a href="#solicitud">Solicitud desde el catálogo</a></li>
+      <li><a href="#solicitud-ok">Solicitud aceptada</a></li>
     </ol>
   </aside>
 
@@ -66,7 +67,7 @@
           <a class="fila" href="#ficha"><span class="av" data-c="3">AP</span><span class="fila__t"><b>Ana Paredes</b><span>Sin registrar comidas desde el lunes</span></span><span class="estado estado--aviso">Atención</span></a>
           <a class="fila" href="#ficha"><span class="av" data-c="5">MC</span><span class="fila__t"><b>Milagros Chávez</b><span>Check-in del martes sin revisar</span></span><span class="estado estado--aviso">Atención</span></a>
           <a class="fila" href="#ficha"><span class="av" data-c="2">PG</span><span class="fila__t"><b>Piero Gutiérrez</b><span>Membresía vence el sábado</span></span><span class="estado estado--aviso">Atención</span></a>
-          <a class="fila" href="a.html#para"><span class="av" data-c="4">SR</span><span class="fila__t"><b>Sofía Rojas</b><span>Entró el lunes · sin rutina</span></span><span class="estado estado--neutro">Sin plan</span></a>
+          <a class="fila" href="profesional.html#escribiendo"><span class="av" data-c="4">SR</span><span class="fila__t"><b>Sofía Rojas</b><span>Entró el lunes · sin rutina</span></span><span class="estado estado--neutro">Sin plan</span></a>
           <a class="fila" href="#ficha"><span class="av" data-c="2">JV</span><span class="fila__t"><b>Jorge Vásquez</b><span>5 de 5 sesiones esta semana</span></span><span class="estado estado--ok">Al día</span></a>
           <a class="fila" href="#ficha"><span class="av" data-c="3">RC</span><span class="fila__t"><b>Renzo Castillo</b><span>Ajuste de dieta por aprobar</span></span><span class="estado estado--naranja">Propuesta</span></a>
           <a class="fila" href="#ficha"><span class="av" data-c="6">DS</span><span class="fila__t"><b>Daniela Soto</b><span>4 de 4 sesiones · registró todo</span></span><span class="estado estado--ok">Al día</span></a>
@@ -138,22 +139,31 @@
     </section>
 
     <section class="screen" id="solicitud">
-      <div class="barra barra--blanca"><a class="icono-btn" href="a.html#inicio" aria-label="Atrás"><i data-i="back"></i></a><span class="barra__t">Solicitud<small>Desde el catálogo · hace 25 min</small></span></div>
-      <div class="scroll" style="padding-top:18px">
-        <div class="perfil"><span class="av av--l" data-c="4">AQ</span><span><b>Andrea Quispe</b><span class="chico suave">Santiago de Surco · entrena por su cuenta hace 6 semanas</span></span></div>
-        <div class="card card--pad mt-14"><span class="ia">Por qué te eligió</span><p class="porque" style="margin:10px 0 0">Buscó «bajar grasa» y «rehabilitación» en Surco. La IA de su app le recomendó un profesional porque reportó dolor de rodilla.</p></div>
-        <div class="alerta mt-10"><i data-i="alert" style="font-size:18px;margin-top:1px"></i><span><b>Señal de riesgo:</b> dolor en la rodilla derecha al bajar escaleras desde el 6 de diciembre. Su app pausó los ejercicios de rodilla.</span></div>
-        <h3 class="t-sec">Su ficha</h3>
-        <div class="lista">
-          <div class="kv"><span>Objetivo</span><b>Bajar grasa</b></div>
-          <div class="kv"><span>Nivel</span><b>Principiante</b></div>
-          <div class="kv"><span>Equipo</span><b>En casa: mancuernas y banda</b></div>
-          <div class="kv"><span>Días</span><b>3 días · 40 min</b></div>
-          <div class="kv"><span>Lleva</span><b>14 sesiones · 82 % de cumplimiento</b></div>
+      <div class="barra barra--blanca"><a class="icono-btn" href="profesional.html#inicio" aria-label="Atrás"><i data-i="back"></i></a><span class="av av--s" data-c="4">AQ</span><span class="barra__t">Solicitud de Andrea Quispe<small>Desde el catálogo · hace 25 min</small></span></div>
+      <div class="scroll" style="padding-top:16px">
+        <div class="hilo">
+          <div class="msg-otro"><span class="av" data-c="4">AQ</span><p>Hola Karla, me duele la rodilla al bajar escaleras y quiero seguir entrenando bien.<small>Andrea · 9:59</small></p></div>
+          <div class="msg-ia"><span class="ia">IA</span><br>Andrea entrena por su cuenta hace 6 semanas en Surco. Su entrenador IA le recomendó un profesional por la rodilla. Esto trae de su ficha:
+            <div class="mini-ficha"><span>Bajar grasa</span><span>Principiante</span><span>En casa: mancuernas y banda</span><span>3 días · 40 min</span><span>14 sesiones · 82 %</span><span>Sin lactosa</span></div>
+            <div class="alerta"><i data-i="alert"></i><span><b>Señal de riesgo:</b> dolor en la rodilla derecha al bajar escaleras desde el 6 de diciembre. Su app pausó la sentadilla y la zancada.</span></div>
+            <p class="chico suave" style="margin:10px 0 0">Si aceptas, su historial viene con ella, tú apruebas sus planes desde ahí y su cupo pasa a tu cuenta.</p>
+          </div>
         </div>
-        <p class="chico suave mt-10">Si aceptas, su historial viene con ella y desde ahí tú apruebas sus planes. Su cupo pasa a tu cuenta.</p>
       </div>
-      <div class="pie pie--blanco pie--fila"><a class="btn btn--claro" href="a.html#inicio">Rechazar</a><a class="btn btn--naranja" href="#lista" style="flex:1.5">Aceptar</a></div>
+      <div class="barra-hilo" style="flex-direction:column;align-items:stretch"><div class="fila-h"><span class="caja">Escríbele antes de decidir…</span><span class="redondo"><i data-i="mic"></i></span></div><div class="decidir"><a class="btn btn--claro" href="profesional.html#inicio">Rechazar</a><a class="btn btn--naranja" href="#solicitud-ok" style="flex:1.6">Aceptar</a></div></div>
+    </section>
+
+    <section class="screen" id="solicitud-ok">
+      <div class="barra barra--blanca"><a class="icono-btn" href="profesional.html#inicio" aria-label="Atrás"><i data-i="back"></i></a><span class="av av--s" data-c="4">AQ</span><span class="barra__t">Andrea Quispe<small>Tu clienta desde hoy</small></span></div>
+      <div class="scroll" style="padding-top:16px">
+        <div class="hilo">
+          <div class="msg-otro"><span class="av" data-c="4">AQ</span><p>Hola Karla, me duele la rodilla al bajar escaleras y quiero seguir entrenando bien.<small>Andrea · 9:59</small></p></div>
+          <div class="recibo-b" style="border-color:var(--ok);background:var(--ok-suave)"><span class="redondo" style="background:var(--ok)"><i data-i="check"></i></span><span class="flex-1"><b style="font-size:16px">Aceptaste a Andrea</b><span class="chico" style="display:block;margin-top:2px;color:var(--n700)">Le avisamos · 10:25</span></span></div>
+          <div class="msg-ia"><span class="ia">IA</span><br>Su plan sigue con la rodilla en pausa hasta que tú lo revises. Cuando quieras, pídeme aquí su rutina sin carga en la rodilla y te la dejo para aprobar.
+            <div class="chips mt-10"><a class="chip" href="mensajes.html#bandeja">Primero le escribo</a><a class="chip" href="profesional.html#inicio">Volver al inicio</a></div></div>
+        </div>
+      </div>
+      <div class="barra-hilo"><span class="caja">Pide algo más…</span><span class="redondo"><i data-i="mic"></i></span></div>
     </section>
 
   </div></div>

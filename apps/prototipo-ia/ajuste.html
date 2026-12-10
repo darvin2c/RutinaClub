@@ -6,42 +6,28 @@
 <title>Propuestas de ajuste · Rutina Club</title>
 <link rel="stylesheet" href="assets/proto.css">
 <style>
-  .evid { display: flex; gap: 12px; align-items: flex-start; padding: 12px 0; font-size: 14.5px; line-height: 1.4; }
-  .evid + .evid { border-top: 1px solid var(--n100); }
-  .evid__ic { width: 34px; height: 34px; flex: none; border-radius: 11px; display: grid; place-items: center; background: var(--n100); font-size: 17px; }
-  .evid small { display: block; color: var(--n600); font-size: 13px; margin-top: 2px; }
-  .semanas { display: flex; gap: 6px; margin-top: 8px; }
-  .semanas span { flex: 1; text-align: center; padding: 7px 0; border-radius: 9px; font: 700 12px/1 var(--texto); background: var(--n100); color: var(--n600); }
-  .semanas .mal { background: var(--error-suave); color: var(--error); }
-  .semanas .bien { background: var(--ok-suave); color: var(--ok); }
-  .cita { display: block; margin-top: 8px; padding: 10px 12px; border-radius: 12px; background: var(--n50); font-size: 14px; font-style: italic; color: var(--n800); }
-  .ad { display: grid; grid-template-columns: 1fr 1fr; border-radius: 20px; overflow: hidden; background: var(--blanco); box-shadow: var(--sombra); }
-  .ad > div { padding: 14px; }
+  .ad { display: grid; grid-template-columns: 1fr 1fr; }
+  .ad > div { padding: 12px 16px 14px; }
   .ad > div + div { border-left: 1px solid var(--n100); background: #fff8f4; }
-  .ad small { display: block; font: 700 11.5px/1 var(--texto); letter-spacing: .06em; text-transform: uppercase; color: var(--n600); margin-bottom: 10px; }
-  .ad b { display: block; font: 700 15.5px/1.25 var(--texto); }
+  .ad small { display: block; font: 700 11.5px/1 var(--texto); letter-spacing: .06em; text-transform: uppercase; color: var(--n600); margin-bottom: 8px; }
+  .ad b { display: block; font: 700 15px/1.25 var(--texto); }
   .ad span { display: block; font-size: 13.5px; color: var(--n600); margin-top: 4px; }
   .ad .fuera b { color: var(--n500); text-decoration: line-through; font-weight: 500; }
-  .r2 { display: grid; grid-template-columns: 1fr auto; gap: 8px; padding: 11px 16px; font-size: 14.5px; align-items: baseline; }
-  .r2 + .r2 { border-top: 1px solid var(--n100); }
-  .r2 b { font-weight: 600; }
-  .r2 span { font: 700 14px/1 var(--texto); white-space: nowrap; }
-  .r2 s { display: block; color: var(--n500); font-size: 13px; margin-top: 2px; }
-  .listo { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 0 30px; }
-  .listo__check { width: 96px; height: 96px; border-radius: 30px; background: var(--naranja); display: grid; place-items: center; margin-bottom: 24px; }
+  .r em { display: block; font-style: normal; font: 500 12.5px/1.3 var(--texto); color: var(--n600); margin-top: 2px; }
 </style>
 </head>
 <body>
 <div class="mesa">
   <aside class="nota">
     <a class="nota__volver" href="index.html">← Todo el prototipo</a>
-    <span class="nota__dir">Dirección A · Propuestas</span>
+    <span class="nota__dir">Propuestas en su hilo</span>
     <h1>La IA vigila y propone</h1>
-    <p>Lucía no completó la sentadilla dos semanas y en su check-in contó que le duele la rodilla. La IA arma el ajuste con sus pruebas y el antes y después, y espera a Karla.</p>
-    <p>Lo mismo con un pedido de la clienta: «hoy no tengo barra» llega con la alternativa lista.</p>
+    <p>Lucía no completó la sentadilla dos lunes seguidos y en su check-in contó que le duele la rodilla. La propuesta <b>abre su propio hilo</b>: la IA explica, muestra sus pruebas y el antes y después, y espera a Karla. Karla puede tocar la fila o responder en el hilo.</p>
+    <p>Lo mismo con un pedido de Lucía: «hoy no tengo barra» llega al hilo con la alternativa lista.</p>
     <ol class="nota__pasos">
       <li><a href="#propuesta">Ajuste propuesto, con sus pruebas</a></li>
-      <li><a href="#aprobado">Ajuste aprobado</a></li>
+      <li><a href="#tocando">Tocar la fila antes de aprobar</a></li>
+      <li><a href="#aprobado">Aprobado: confirmación en el hilo</a></li>
       <li><a href="#pedido">Pedido de Lucía: sin barra</a></li>
       <li><a href="#pedido-ok">Pedido aprobado</a></li>
     </ol>
@@ -50,69 +36,88 @@
   <div class="phone"><div class="viewport">
 
     <section class="screen" id="propuesta">
-      <div class="barra barra--blanca"><a class="icono-btn" href="a.html#inicio" aria-label="Atrás"><i data-i="back"></i></a><span class="barra__t">Ajuste para Lucía<small>Torso / Pierna 4 días · Pierna 1</small></span></div>
-      <div class="scroll" style="padding-top:18px">
-        <span class="ia">Propuesta de la IA · hace 2 h</span>
-        <h1 class="t-h1 mt-10">Cambiar la sentadilla por prensa</h1>
-        <p class="porque mt-14">La rodilla le molesta al bajar con carga libre. La prensa le deja controlar el rango y la espalda va apoyada; bajo a 3&nbsp;×&nbsp;10 para que no llegue al dolor. En dos semanas reviso si puede volver.</p>
-        <h3 class="t-sec">En qué se basa</h3>
-        <div class="card" style="padding:4px 16px">
-          <div class="evid"><span class="evid__ic"><i data-i="dumbbell"></i></span><span class="flex-1">Sentadilla con barra sin completar<small>Hizo 2 de 4 series en las 2 últimas sesiones de Pierna 1 (lunes)</small>
-            <span class="semanas"><span class="bien">2 nov</span><span class="bien">9 nov</span><span class="bien">16 nov</span><span class="bien">23 nov</span><span class="mal">30 nov</span><span class="mal">7 dic</span></span></span></div>
-          <div class="evid"><span class="evid__ic"><i data-i="msg"></i></span><span class="flex-1">Lo dijo en su check-in del martes<span class="cita">«Me duele la rodilla derecha al bajar en la sentadilla, desde la semana pasada.»</span></span></div>
-          <div class="evid"><span class="evid__ic"><i data-i="file"></i></span><span class="flex-1">Su ficha<small>Molestia en rodilla derecha anotada el 28 de noviembre</small></span></div>
+      <div class="barra barra--blanca"><a class="icono-btn" href="profesional.html#inicio" aria-label="Atrás"><i data-i="back"></i></a><span class="av av--s" data-c="1">LF</span><span class="barra__t">Ajuste para Lucía<small>Propuesto por la IA hace 2 h · 1 de 3</small></span></div>
+      <div class="scroll" style="padding-top:16px">
+        <div class="hilo">
+          <div class="msg-ia"><span class="ia">IA</span><br>Te propongo <b>cambiar la sentadilla por prensa</b> en su Pierna 1. La rodilla le molesta al bajar con carga libre; la prensa le deja controlar el rango con la espalda apoyada. En dos semanas reviso si puede volver.
+            <div class="card mt-10" style="padding:4px 14px">
+              <div class="prueba"><i data-i="dumbbell"></i><span class="flex-1">Hizo 2 de 4 series de sentadilla los 2 últimos lunes<span class="semanas"><span class="bien">9 nov</span><span class="bien">16 nov</span><span class="bien">23 nov</span><span class="mal">30 nov</span><span class="mal">7 dic</span></span></span></div>
+              <div class="prueba"><i data-i="msg"></i><span>En su check-in del martes: «Me duele la rodilla derecha al bajar en la sentadilla, desde la semana pasada.»</span></div>
+              <div class="prueba"><i data-i="file"></i><span>Su ficha<small>Molestia en rodilla derecha desde el 28 de noviembre</small></span></div>
+            </div>
+          </div>
+          <div class="doc">
+            <div class="doc__cab" style="padding-bottom:10px"><span class="ia">Borrador · Pierna 1</span><span class="no-lo-ve" style="display:flex;margin-top:6px"><i data-i="eyeoff"></i>Lucía aún no lo ve</span></div>
+            <a class="ad" href="#tocando"><div class="fuera"><small>Ahora</small><b>Sentadilla con barra</b><span>4&nbsp;×&nbsp;8 · 90 s</span></div><div><small>Propuesta</small><b>Prensa de piernas</b><span>3&nbsp;×&nbsp;10 · 90 s</span></div></a>
+            <div class="estado-gen" style="background:var(--n50)"><i data-i="check" style="color:var(--n600)"></i>El resto de Pierna 1 queda igual</div>
+          </div>
         </div>
-        <h3 class="t-sec">Antes y después</h3>
-        <div class="ad">
-          <div class="fuera"><small>Ahora</small><b>Sentadilla con barra</b><span>4&nbsp;×&nbsp;8 · 90 s</span></div>
-          <div><small>Propuesta</small><b>Prensa de piernas</b><span>3&nbsp;×&nbsp;10 · 90 s</span></div>
-        </div>
-        <p class="chico suave mt-10">El resto de Pierna 1 queda igual. Si ves algo más, edítalo antes de aprobar.</p>
       </div>
-      <div class="pie pie--blanco">
-        <span class="no-lo-ve" style="justify-content:center"><i data-i="eyeoff"></i>Lucía no verá el cambio hasta que lo apruebes</span>
-        <div class="pie--fila" style="display:flex;gap:10px"><a class="btn btn--claro" href="a.html#tocando" style="flex:1">Editar</a><a class="btn btn--naranja" href="#aprobado" style="flex:1.6">Aprobar</a></div>
-        <a class="btn btn--ancho btn--chico" href="a.html#inicio" style="color:var(--n700)">Descartar</a>
-      </div>
+      <div class="barra-hilo" style="flex-direction:column;align-items:stretch"><div class="fila-h"><span class="caja">Responde o pide un cambio…</span><span class="redondo"><i data-i="mic"></i></span></div><div class="decidir"><a class="btn btn--claro" href="profesional.html#inicio">Descartar</a><a class="btn btn--naranja" href="#aprobado" style="flex:1.6">Aprobar</a></div></div>
     </section>
 
-    <section class="screen blanco" id="aprobado">
-      <div class="listo">
-        <div class="listo__check"><svg viewBox="0 0 48 48" width="56" height="56" fill="none" stroke="#fff" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 25l8 9 16-20"/></svg></div>
-        <h2 class="t-h1">Ajuste aprobado</h2>
-        <p class="cuerpo suave mt-10">Lucía verá la prensa en su próxima Pierna 1, el lunes. Le avisamos con tu nota:</p>
-        <div class="card card--pad mt-14" style="text-align:left"><span class="ia">Nota para Lucía</span><p class="cuerpo mt-10" style="margin:10px 0 0">Lucía, cambié la sentadilla por prensa mientras se calma tu rodilla. Baja hasta donde no duela y avísame cómo te sientes.</p></div>
+    <section class="screen" id="tocando">
+      <div class="barra barra--blanca"><a class="icono-btn" href="profesional.html#inicio" aria-label="Atrás"><i data-i="back"></i></a><span class="av av--s" data-c="1">LF</span><span class="barra__t">Ajuste para Lucía<small>Editando en el sitio</small></span></div>
+      <div class="scroll" style="padding-top:16px">
+        <div class="doc">
+          <div class="doc__dia" style="padding-top:12px"><h3>Pierna 1 · lunes <span>3 ejercicios</span></h3>
+            <div class="r r--abierta"><div class="fila-h entre"><b style="font-size:15.5px">Prensa de piernas<em>En vez de sentadilla con barra</em></b><a href="#propuesta" class="icono-btn" style="width:32px;height:32px;font-size:17px" aria-label="Cerrar"><i data-i="x"></i></a></div>
+              <div class="mini-st"><div><small>Series</small><b><em>−</em>3<em>+</em></b></div><div><small>Reps</small><b><em>−</em>10<em>+</em></b></div><div><small>Descanso</small><b><em>−</em>90 s<em>+</em></b></div></div>
+              <div class="chico suave mt-10">Del catálogo, sin carga en la rodilla al bajar:</div>
+              <div class="chips mt-6"><span class="chip"><i data-i="swap"></i>Hip thrust en máquina</span><span class="chip"><i data-i="swap"></i>Puente de glúteo</span></div>
+            </div>
+            <div class="r"><b>Peso muerto rumano</b><span>4&nbsp;×&nbsp;8</span></div>
+            <div class="r"><b>Elevación de talones de pie en máquina</b><span>4&nbsp;×&nbsp;12</span></div></div>
+        </div>
       </div>
-      <div class="pie" style="background:#fff"><a class="btn btn--grafito btn--ancho" href="a.html#inicio">Siguiente propuesta (2 de 3)</a></div>
+      <div class="barra-hilo" style="flex-direction:column;align-items:stretch"><div class="fila-h"><span class="caja">Responde o pide un cambio…</span><span class="redondo"><i data-i="mic"></i></span></div><div class="decidir"><a class="btn btn--claro" href="profesional.html#inicio">Descartar</a><a class="btn btn--naranja" href="#aprobado" style="flex:1.6">Aprobar</a></div></div>
+    </section>
+
+    <section class="screen" id="aprobado">
+      <div class="barra barra--blanca"><a class="icono-btn" href="profesional.html#inicio" aria-label="Atrás"><i data-i="back"></i></a><span class="av av--s" data-c="1">LF</span><span class="barra__t">Ajuste para Lucía<small>Aprobado</small></span></div>
+      <div class="scroll" style="padding-top:16px">
+        <div class="hilo">
+          <div class="msg-ia"><span class="ia">IA</span><br>Te propongo cambiar la sentadilla por prensa en su Pierna 1.</div>
+          <div class="recibo-b" style="border-color:var(--ok);background:var(--ok-suave)"><span class="redondo" style="background:var(--ok)"><i data-i="check"></i></span><span class="flex-1"><b style="font-size:16px">Aprobado por ti</b><span class="chico" style="display:block;margin-top:2px;color:var(--n700)">Prensa de piernas 3&nbsp;×&nbsp;10 · desde el lunes 14 · 10:26</span></span></div>
+          <div class="msg-ia"><span class="ia">IA</span><br>Le avisé a Lucía con esta nota. Puedes cambiarla mientras no la lea:
+            <div class="card card--pad mt-10"><p class="cuerpo" style="margin:0">Lucía, cambié la sentadilla por prensa mientras se calma tu rodilla. Baja hasta donde no duela y avísame cómo te sientes.</p></div>
+            <div class="chips mt-10"><a class="chip" href="#pedido">Siguiente: pedido de Lucía (2 de 3)</a><a class="chip" href="profesional.html#inicio">Volver al inicio</a></div></div>
+        </div>
+      </div>
+      <div class="barra-hilo"><span class="caja">Pide algo más…</span><span class="redondo"><i data-i="mic"></i></span></div>
     </section>
 
     <section class="screen" id="pedido">
-      <div class="barra barra--blanca"><a class="icono-btn" href="a.html#inicio" aria-label="Atrás"><i data-i="back"></i></a><span class="barra__t">Pedido de Lucía<small>Hoy · Torso 2</small></span></div>
-      <div class="scroll" style="padding-top:18px">
-        <div class="fila-h"><span class="av" data-c="1">LF</span><span class="flex-1"><b>Lucía Fernández</b><span class="chico suave" style="display:block">Pidió un cambio hace 12 min</span></span></div>
-        <div class="cita" style="font-size:16px;padding:14px;margin-top:12px;background:#fff;box-shadow:var(--sombra)">«Hoy entreno en casa, no tengo barra. Tengo mancuernas de 6 y 10 kg.»</div>
-        <h3 class="t-sec">Alternativa de la IA <span class="ia" style="letter-spacing:.07em">Del catálogo</span></h3>
-        <div class="borrador">
-          <div class="r2"><span><b>Press inclinado con mancuernas</b></span><span>4&nbsp;×&nbsp;10</span></div>
-          <div class="r2 cambio"><span><b>Remo con mancuerna a una mano</b><s>Jalón al pecho</s></span><span>4&nbsp;×&nbsp;10</span></div>
-          <div class="r2"><span><b>Elevaciones laterales con mancuernas</b></span><span>3&nbsp;×&nbsp;15</span></div>
-          <div class="r2 cambio"><span><b>Extensión de tríceps tras nuca con mancuerna</b><s>Extensión de tríceps en polea con cuerda</s></span><span>3&nbsp;×&nbsp;12</span></div>
+      <div class="barra barra--blanca"><a class="icono-btn" href="profesional.html#inicio" aria-label="Atrás"><i data-i="back"></i></a><span class="av av--s" data-c="1">LF</span><span class="barra__t">Pedido de Lucía<small>Hoy · Torso 2 · 2 de 3</small></span></div>
+      <div class="scroll" style="padding-top:16px">
+        <div class="hilo">
+          <div class="msg-otro"><span class="av" data-c="1">LF</span><p>Hoy entreno en casa, no tengo barra. Tengo mancuernas de 6 y 10 kg.<small>Lucía · 10:12</small></p></div>
+          <div class="msg-ia"><span class="ia">IA</span><br>Solo cambian los dos que necesitan polea; mismas series. Con 10 kg le alcanza para el remo.</div>
+          <div class="doc">
+            <div class="doc__cab" style="padding-bottom:6px"><span class="ia">Borrador · Torso 2, solo hoy</span><span class="no-lo-ve" style="display:flex;margin-top:6px"><i data-i="clock"></i>Lucía espera tu respuesta</span></div>
+            <div class="doc__dia">
+              <a class="r" href="#pedido"><b>Press inclinado con mancuernas</b><span>4&nbsp;×&nbsp;10</span></a>
+              <a class="r r--cambio" href="#pedido"><b><span class="nuevo" style="display:block;margin-bottom:3px">Cambiado</span>Remo con mancuerna a una mano<em>en vez de jalón al pecho</em></b><span>4&nbsp;×&nbsp;10</span></a>
+              <a class="r" href="#pedido"><b>Elevaciones laterales con mancuernas</b><span>3&nbsp;×&nbsp;15</span></a>
+              <a class="r r--cambio" href="#pedido"><b><span class="nuevo" style="display:block;margin-bottom:3px">Cambiado</span>Extensión de tríceps tras nuca con mancuerna<em>en vez de extensión en polea</em></b><span>3&nbsp;×&nbsp;12</span></a></div>
+          </div>
         </div>
-        <p class="porque mt-14">Solo cambian los dos que necesitan polea. Mismas series; con 10 kg le alcanza para el remo.</p>
       </div>
-      <div class="pie pie--blanco">
-        <span class="no-lo-ve" style="justify-content:center"><i data-i="clock"></i>Lucía está esperando tu respuesta</span>
-        <div style="display:flex;gap:10px"><a class="btn btn--claro" href="a.html#tocando" style="flex:1">Editar</a><a class="btn btn--naranja" href="#pedido-ok" style="flex:1.6">Aprobar</a></div>
-      </div>
+      <div class="barra-hilo" style="flex-direction:column;align-items:stretch"><div class="fila-h"><span class="caja">Responde o pide un cambio…</span><span class="redondo"><i data-i="mic"></i></span></div><div class="decidir"><a class="btn btn--claro" href="profesional.html#inicio">Rechazar</a><a class="btn btn--naranja" href="#pedido-ok" style="flex:1.6">Aprobar</a></div></div>
     </section>
 
-    <section class="screen blanco" id="pedido-ok">
-      <div class="listo">
-        <div class="listo__check"><svg viewBox="0 0 48 48" width="56" height="56" fill="none" stroke="#fff" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 25l8 9 16-20"/></svg></div>
-        <h2 class="t-h1">Lucía ya puede entrenar</h2>
-        <p class="cuerpo suave mt-10">Le llegó tu visto bueno: ve Torso 2 con mancuernas solo por hoy. El jueves que viene vuelve el plan normal.</p>
+    <section class="screen" id="pedido-ok">
+      <div class="barra barra--blanca"><a class="icono-btn" href="profesional.html#inicio" aria-label="Atrás"><i data-i="back"></i></a><span class="av av--s" data-c="1">LF</span><span class="barra__t">Pedido de Lucía<small>Aprobado</small></span></div>
+      <div class="scroll" style="padding-top:16px">
+        <div class="hilo">
+          <div class="msg-otro"><span class="av" data-c="1">LF</span><p>Hoy entreno en casa, no tengo barra. Tengo mancuernas de 6 y 10 kg.<small>Lucía · 10:12</small></p></div>
+          <div class="recibo-b" style="border-color:var(--ok);background:var(--ok-suave)"><span class="redondo" style="background:var(--ok)"><i data-i="check"></i></span><span class="flex-1"><b style="font-size:16px">Lucía ya puede entrenar</b><span class="chico" style="display:block;margin-top:2px;color:var(--n700)">Torso 2 con mancuernas, solo por hoy · 10:27</span></span></div>
+          <div class="msg-yo">Dale con todo, Lucía. El de 10 kg para el remo.</div>
+          <div class="msg-ia"><span class="ia">IA</span><br>Enviado con tu visto bueno. El jueves que viene vuelve su plan normal.
+            <div class="chips mt-10"><a class="chip" href="cliente.html#aprobado">Ver lo que ve Lucía</a><a class="chip" href="profesional.html#inicio">Volver al inicio</a></div></div>
+        </div>
       </div>
-      <div class="pie" style="background:#fff"><a class="btn btn--grafito btn--ancho" href="cliente.html#aprobado">Ver lo que ve Lucía</a><a class="btn btn--claro btn--ancho" href="a.html#inicio">Volver al inicio</a></div>
+      <div class="barra-hilo"><span class="caja">Pide algo más…</span><span class="redondo"><i data-i="mic"></i></span></div>
     </section>
 
   </div></div>

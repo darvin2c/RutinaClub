@@ -50,14 +50,6 @@
   .toca__acc { padding: 14px 18px 18px; }
   .dijo { margin-top: 12px; padding: 14px 16px; border-radius: 20px; background: var(--blanco); box-shadow: var(--sombra); }
   .dijo p { margin: 8px 0 0; font-size: 15px; line-height: 1.45; }
-  .chat { display: flex; flex-direction: column; gap: 10px; }
-  .m { max-width: 84%; padding: 10px 14px; border-radius: 18px; font-size: 15px; line-height: 1.45; }
-  .m--yo { align-self: flex-end; background: var(--grafito); color: #fff; border-bottom-right-radius: 6px; font-weight: 500; }
-  .m--ia { align-self: flex-start; background: var(--blanco); border-bottom-left-radius: 6px; box-shadow: 0 1px 2px rgb(0 0 0 / .06); }
-  .m--ia .ia { margin-bottom: 6px; }
-  .escribir { display: flex; align-items: center; gap: 8px; padding: 8px 12px 24px; background: var(--blanco); border-top: 1px solid var(--n100); }
-  .escribir .caja { flex: 1; min-height: 46px; display: flex; align-items: center; padding: 0 16px; border-radius: 23px; background: var(--n50); border: 1.5px solid var(--n200); color: var(--n500); font-size: 15px; }
-  .redondo { width: 44px; height: 44px; flex: none; border-radius: 50%; display: grid; place-items: center; font-size: 19px; background: var(--grafito); color: #fff; }
   .riesgo { margin-top: 10px; padding: 18px; border-radius: 24px; background: var(--blanco); box-shadow: var(--sombra); border-top: 5px solid var(--error); }
   .riesgo h2 { font: 800 23px/1.15 var(--titulos); letter-spacing: -.02em; margin: 10px 0 8px; }
   .pausa { display: flex; justify-content: space-between; padding: 10px 0; font-size: 14.5px; }
@@ -221,30 +213,43 @@
 
     <section class="screen" id="chat">
       <div class="barra barra--blanca"><a class="icono-btn" href="#hoy" aria-label="Atrás"><i data-i="back"></i></a><span class="barra__t">Tu entrenador<small>IA · conoce tu plan y tu ficha</small></span></div>
-      <div class="scroll" style="padding:16px 14px">
-        <div class="chat">
-          <div class="m m--yo">Hoy solo tengo 20 minutos, ¿qué hago?</div>
-          <div class="m m--ia"><span class="ia">Entrenador IA</span><br>Haz un circuito con lo más importante de hoy: sentadilla goblet, remo y plancha, 3 vueltas, 45 s de descanso. Te lo dejé listo en Hoy, solo por esta vez.</div>
-          <div class="m m--yo">Gracias. ¿Y si el sábado me voy a correr?</div>
-          <div class="m m--ia"><span class="ia">Entrenador IA</span><br>Bien, pero que sea suave: 20 a 25 minutos a un ritmo en que puedas conversar. Moví tu sesión del sábado al domingo para que no se junten.</div>
+      <div class="scroll" style="padding-top:16px">
+        <div class="hilo">
+          <div class="msg-yo">Hoy solo tengo 20 minutos, ¿qué hago?</div>
+          <div class="msg-ia"><span class="ia">Entrenador IA</span><br>Haz un circuito con lo más importante de hoy. Ya lo cambié en Hoy, solo por esta vez:
+            <div class="doc" style="border-style:solid;border-color:var(--n200);margin-top:10px">
+              <div class="doc__dia" style="padding-top:6px"><h3>Hoy · circuito <span>20 min</span></h3>
+                <div class="r"><b>Sentadilla goblet con mancuerna</b><span>3 vueltas&nbsp;×&nbsp;12</span></div>
+                <div class="r"><b>Remo con mancuerna a una mano</b><span>3 vueltas&nbsp;×&nbsp;10</span></div>
+                <div class="r"><b>Plancha</b><span>3 vueltas&nbsp;×&nbsp;30 s</span></div></div>
+              <div class="estado-gen"><i data-i="clock" style="color:var(--n600)"></i>45 s de descanso entre vueltas</div>
+            </div>
+            <div class="chips mt-10"><a class="chip" href="#hoy">Ver Hoy</a><a class="chip" href="#chat">Mejor el plan completo</a></div>
+          </div>
+          <div class="msg-yo">Gracias. ¿Y si el sábado me voy a correr?</div>
+          <div class="msg-ia"><span class="ia">Entrenador IA</span><br>Bien, pero suave: 20 a 25 minutos a un ritmo en que puedas conversar. Moví tu sesión del sábado al domingo para que no se junten.</div>
         </div>
       </div>
-      <div class="escribir"><a class="caja" href="#riesgo">Pregúntale a tu entrenador…</a><span class="redondo"><i data-i="mic"></i></span></div>
+      <div class="barra-hilo"><a class="caja" href="#riesgo">Pregúntale a tu entrenador…</a><span class="redondo"><i data-i="mic"></i></span></div>
     </section>
 
     <section class="screen" id="riesgo">
       <div class="barra barra--blanca"><a class="icono-btn" href="#hoy" aria-label="Atrás"><i data-i="back"></i></a><span class="barra__t">Tu entrenador<small>IA · conoce tu plan y tu ficha</small></span></div>
-      <div class="scroll" style="padding:16px 14px">
-        <div class="chat"><div class="m m--yo">Me duele la rodilla derecha al bajar escaleras desde el domingo. ¿Le bajo el peso a la sentadilla?</div></div>
-        <div class="riesgo">
-          <span class="fila-h" style="font:700 13px/1 var(--texto);color:var(--error);letter-spacing:.05em;text-transform:uppercase"><i data-i="alert"></i>Esto no lo ajusto sola</span>
-          <h2>Un dolor que dura días necesita a una persona</h2>
-          <p class="cuerpo" style="margin:0">No sé si es por la sentadilla o por otra cosa, y cambiarte el plan a ciegas podría empeorarlo. Mientras tanto pausé lo que carga la rodilla:</p>
-          <div class="mt-10"><div class="pausa"><s>Sentadilla goblet</s><span class="chico suave">en pausa</span></div><div class="pausa"><s>Zancada reversa</s><span class="chico suave">en pausa</span></div></div>
-          <p class="chico suave mt-10" style="margin-bottom:0">Si el dolor es fuerte, se hincha o no puedes apoyar, ve a un médico.</p>
+      <div class="scroll" style="padding-top:16px">
+        <div class="hilo">
+          <div class="msg-yo">Me duele la rodilla derecha al bajar escaleras desde el domingo. ¿Le bajo el peso a la sentadilla?</div>
+          <div class="msg-ia"><span class="ia">Entrenador IA</span>
+            <div class="riesgo">
+              <span class="fila-h" style="font:700 13px/1 var(--texto);color:var(--error);letter-spacing:.05em;text-transform:uppercase"><i data-i="alert"></i>Esto no lo ajusto sola</span>
+              <h2>Un dolor que dura días necesita a una persona</h2>
+              <p class="cuerpo" style="margin:0">No sé si es por la sentadilla o por otra cosa, y cambiarte el plan a ciegas podría empeorarlo. Mientras tanto pausé lo que carga la rodilla:</p>
+              <div class="mt-10"><div class="pausa"><s>Sentadilla goblet</s><span class="chico suave">en pausa</span></div><div class="pausa"><s>Zancada reversa</s><span class="chico suave">en pausa</span></div></div>
+              <p class="chico suave mt-10" style="margin-bottom:0">Si el dolor es fuerte, se hincha o no puedes apoyar, ve a un médico.</p>
+            </div>
+          </div>
         </div>
       </div>
-      <div class="pie pie--blanco"><a class="btn btn--naranja btn--ancho" href="catalogo.html#catalogo">Buscar un profesional</a><a class="btn btn--claro btn--ancho" href="#hoy">Seguir con el torso por ahora</a></div>
+      <div class="barra-hilo" style="flex-direction:column;align-items:stretch"><a class="btn btn--naranja btn--ancho" href="catalogo.html#catalogo">Buscar un profesional</a><a class="btn btn--claro btn--ancho" href="#hoy">Seguir con el torso por ahora</a></div>
     </section>
 
   </div></div>

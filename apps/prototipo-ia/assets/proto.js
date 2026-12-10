@@ -1,6 +1,6 @@
 // Rutina Club · prototipo. Sin módulos ni fetch: abre directo desde el disco (file://).
 // - Cada pantalla es un <section class="screen" id="..."> dentro de .viewport; el #hash elige cuál se ve.
-// - data-nav="pro:inicio" (o cliente:hoy, directo:hoy, b:inicio) pone la barra de abajo con la pestaña activa.
+// - data-nav="pro:inicio" (o cliente:hoy, directo:hoy) pone la barra de abajo con la pestaña activa.
 // - data-auto="otra-id" + data-ms pasa sola a la siguiente (la IA generando), salvo en modo captura.
 // - ?captura muestra solo el teléfono y congela las animaciones; ?scroll=fin baja la pantalla hasta el final.
 ;(() => {
@@ -72,17 +72,10 @@
   // Barras de abajo. Los destinos son archivos del prototipo.
   const NAVS = {
     pro: [
-      ["inicio", "Inicio", "home", "a.html#inicio"],
-      ["clientes", "Clientes", "users", "clientes.html#lista"],
-      ["crear", "Crear", "plus", "a.html#para"],
-      ["mensajes", "Mensajes", "msg", "mensajes.html#bandeja"],
-      ["biblioteca", "Biblioteca", "book", "a.html#biblioteca"],
-    ],
-    b: [
-      ["inicio", "Inicio", "home", "b.html#inicio"],
+      ["inicio", "Inicio", "home", "profesional.html#inicio"],
       ["clientes", "Clientes", "users", "clientes.html#lista"],
       ["mensajes", "Mensajes", "msg", "mensajes.html#bandeja"],
-      ["biblioteca", "Biblioteca", "book", "a.html#biblioteca"],
+      ["biblioteca", "Biblioteca", "book", "profesional.html#biblioteca"],
     ],
     cliente: [
       ["hoy", "Hoy", "home", "cliente.html#hoy"],

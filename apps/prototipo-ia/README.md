@@ -2,14 +2,22 @@
 
 Prototipo navegable de diseño. **No es código de producción.** HTML, CSS y JS sueltos, sin build: abre `index.html` directo desde el disco.
 
-- `index.html`: todo el prototipo, con las direcciones A y B lado a lado.
-- `a.html` y `b.html`: Inicio y Crear con IA en dos direcciones. A, Bandeja: tarjetas y asistente por pasos. B, Mesa de trabajo: pedido libre, mazo de propuestas y hilo.
-- El resto sigue la A:
-  - `entrada`, `dieta`, `ajuste`, `clientes`, `mensajes`, `plan`: el profesional.
-  - `cliente`: el cliente de un profesional.
-  - `directo` y `catalogo`: el usuario por su cuenta.
+- `index.html`: todo el prototipo, por persona.
+- `profesional.html`: Inicio y Crear con IA en la dirección elegida (B, mesa de trabajo).
+  - Se le habla a la IA desde arriba del inicio.
+  - Lo pendiente llega en un mazo de a uno.
+  - Crear es un hilo con el borrador fijado arriba.
+- El mismo lenguaje de hilo se usa en:
+  - `dieta`;
+  - `ajuste` (la propuesta y el pedido abren su hilo);
+  - `mensajes` (respuesta sugerida en borrador);
+  - `clientes` (solicitud del catálogo);
+  - `directo` (chat con el entrenador IA).
+- Otras pantallas:
+  - `entrada`, `plan`, `cliente` y `catalogo`;
   - `panel`: el panel web de la organización, a 1440.
-- `assets/proto.css` y `assets/proto.js`: el sistema compartido (teléfono, barra de estado, barras de abajo, íconos, lenguaje visual de la IA).
+- `_descartado/`: la dirección A, con sus capturas, por si se quiere comparar. No está en el índice.
+- `assets/proto.css` y `assets/proto.js`: el sistema compartido (teléfono, barra de estado, barras de abajo, íconos, hilo, documento fijado y lenguaje visual de la IA).
 - Lenguaje de la IA:
   - cuadrito naranja con etiqueta;
   - regla naranja a la izquierda para lo que escribe la IA;
