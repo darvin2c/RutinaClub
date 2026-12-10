@@ -1,4 +1,6 @@
-// Copiado de sallca: shared/packages/ui/src/lib/brand-color.ts (ADR 0162). Mantener igual al original.
+// Copiado de sallca: shared/packages/ui/src/lib/brand-color.ts (ADR 0162). Se aparta del original a propósito
+// en la letra sobre el color (`fillWithText`): la regla AA del manual de Rutina Club (docs/MARCA.md) pide letra
+// grafito sobre un color que la sostiene, como el naranja de la marca, en vez de oscurecerlo para letra blanca.
 /**
  * El color de la marca de cada lugar (ADR 0162): la clínica o la tienda elige un solo color y
  * de él salen el de su app, el de lo que ve su cliente, el del chat de su web y el de la línea
@@ -8,9 +10,9 @@
  *
  * - Se puede usar cualquier color: nada se rechaza. Lo que cuida la cuenta es que se
  *   lea (WCAG 2.2, 4,5:1 para el texto).
- * - El relleno de los botones lleva letra blanca siempre que se pueda: un color fuerte
- *   (un naranja) se oscurece apenas para que se lea; uno claro (un amarillo) queda
- *   exacto con letra oscura, porque oscurecerlo lo cambiaría demasiado.
+ * - El relleno de los botones es el color exacto siempre que se pueda: con letra blanca si
+ *   la sostiene, si no con letra grafito (un naranja, un amarillo, un celeste). Solo un
+ *   color que no sostiene ninguna de las dos se oscurece apenas para llevar letra blanca.
  * - Textos, enlaces, foco y la línea del papel van directo sobre el fondo: usan el
  *   tono legible, más oscuro en claro y más claro en oscuro.
  * - Se guarda solo el color elegido; todo lo demás se calcula al mostrarlo, así la
@@ -19,6 +21,12 @@
  * Contraste y luminancia relativa según WCAG 2.2 (sRGB); las mezclas son lineales en
  * sRGB, suficientes para tintes y tonos. Sin React ni navegador: sirve también en el servidor.
  */
+
+/**
+ * El color de fábrica de un gym que no eligió el suyo: el naranja de Rutina Club (packages/brand,
+ * `color.naranja`), en minúsculas como se guarda. Es también el default de `orgs.brand_color`.
+ */
+export const DEFAULT_BRAND_COLOR = "#ff5a1f"
 
 /** El color tal como se guarda: seis cifras hexadecimales en minúsculas. */
 export const BRAND_COLOR_PATTERN = /^#[0-9a-f]{6}$/
@@ -38,7 +46,7 @@ const BLACK: Rgb = [0, 0, 0]
  * Los grises de la app (`globals.css`) contra los que se mide el color: sin tono, los
  * mismos para todo lugar, así ningún color de marca los tiñe. Una prueba de
  * `clinic-app` comprueba que coinciden con la hoja.
- * - `foreground`: la tinta en claro, la letra oscura sobre un color claro.
+ * - `foreground`: la tinta en claro.
  * - `secondary`: la superficie más exigente donde va texto del color (botón secundario,
  *   menú al pasar el mouse); la más oscura en claro y la más clara en oscuro, así que si
  *   se lee ahí, se lee sobre el fondo, la tarjeta y lo apagado.
@@ -49,12 +57,19 @@ export const APP_SURFACES = {
   dark: { background: "#111111", card: "#1e1e1e", secondary: "#303030" },
 } as const
 
-const INK = rgbOf(APP_SURFACES.light.foreground)
 const LIGHT_SECONDARY = rgbOf(APP_SURFACES.light.secondary)
 const DARK_BG = rgbOf(APP_SURFACES.dark.background)
 const DARK_CARD = rgbOf(APP_SURFACES.dark.card)
 const DARK_SECONDARY = rgbOf(APP_SURFACES.dark.secondary)
 const TEXT = 4.5
+
+/**
+ * La letra oscura sobre el color: el grafito de la marca (packages/brand/tokens), en claro y en
+ * oscuro. Un test comprueba que coinciden con los tokens.
+ */
+export const ON_COLOR_INK = { light: "#1d2026", dark: "#15171c" } as const
+const ON_COLOR_LIGHT = rgbOf(ON_COLOR_INK.light)
+const ON_COLOR_DARK = rgbOf(ON_COLOR_INK.dark)
 
 function rgbOf(hex: string): Rgb {
   const value = Number.parseInt(hex.slice(1), 16)
@@ -168,24 +183,25 @@ function hueAndSaturation(color: Rgb): { hue: number; saturation: number } {
 const WHITE_TEXT_MAX_DARKEN = 0.24
 
 /**
- * El relleno y su letra. Letra blanca siempre que se pueda: si el color exacto no la
- * sostiene pero oscurecerlo apenas basta, se oscurece. La fórmula de WCAG 2 da por mejor
- * la letra oscura sobre los naranjas y rojos intensos, y a la vista es al revés (lo mismo
- * mide APCA, la de WCAG 3). Solo un color claro (amarillo, celeste, menta), que habría que
- * cambiar demasiado, queda exacto con letra oscura. Null si ninguna letra se lee.
+ * El relleno y su letra. El color exacto siempre que alguna letra se lea en él: blanca si
+ * la sostiene (4,5:1), si no grafito (`dark`). Así el naranja de Rutina Club queda exacto
+ * con letra grafito, como pide el manual (blanco sobre él da 3,1:1), igual que cualquier
+ * color claro. Solo si ninguna de las dos se lee sobre el color exacto, se oscurece apenas
+ * para la blanca. Null si ninguna letra se lee.
  */
 function fillWithText(base: Rgb, dark: Rgb): { fill: Rgb; text: string } | null {
   if (contrastOf(base, WHITE) >= TEXT) return { fill: base, text: hexOf(WHITE) }
+  if (contrastOf(base, dark) >= TEXT) return { fill: base, text: hexOf(dark) }
   for (let step = 1; step <= WHITE_TEXT_MAX_DARKEN * 100; step++) {
     const darker = mix(base, BLACK, step / 100)
     if (contrastOf(darker, WHITE) >= TEXT) return { fill: darker, text: hexOf(WHITE) }
   }
-  return contrastOf(base, dark) >= TEXT ? { fill: base, text: hexOf(dark) } : null
+  return null
 }
 
 function lightTokens(base: Rgb, nearWhite: boolean): BrandTokens {
   const primary = shiftUntil(base, BLACK, LIGHT_SECONDARY, TEXT)
-  const chosen = nearWhite ? null : fillWithText(base, INK)
+  const chosen = nearWhite ? null : fillWithText(base, ON_COLOR_LIGHT)
   const fill = chosen?.fill ?? primary
   const fillForeground = chosen?.text ?? hexOf(WHITE)
   // Los mismos contrastes que los tintes de fábrica de odentIA sobre blanco.
@@ -211,7 +227,7 @@ function darkTokens(base: Rgb): BrandTokens {
   const onPrimary = shiftUntil(mix(primary, BLACK, 0.82), BLACK, primary, TEXT)
   // El color del lugar solo si se distingue del fondo oscuro y tiene una letra que se lea;
   // si no, el tono claro del primario con su letra oscura.
-  const chosen = contrastOf(base, background) >= 3 ? fillWithText(base, background) : null
+  const chosen = contrastOf(base, background) >= 3 ? fillWithText(base, ON_COLOR_DARK) : null
   const usable = chosen && contrastOf(chosen.fill, background) >= 3 ? chosen : null
   const soft = tintUntil(base, background, 1.4)
   const fill = usable?.fill ?? primary
