@@ -3,7 +3,6 @@ import { createRouter, RouterProvider } from "@tanstack/react-router"
 import { StrictMode } from "react"
 import { createRoot } from "react-dom/client"
 import { ApiError } from "./lib/api"
-import { applyBrandColor, DEFAULT_BRAND_COLOR } from "./lib/brand"
 import { meQueryKey } from "./lib/session"
 import { applyTheme, watchSystemTheme } from "./lib/theme"
 import { routeTree } from "./routeTree.gen"
@@ -46,7 +45,7 @@ declare module "@tanstack/react-router" {
 
 async function start() {
   applyTheme()
-  applyBrandColor(DEFAULT_BRAND_COLOR)
+  // Sin organización todavía, manda el primario de la plataforma (styles.css); el gym lo cambia al cargar.
   watchSystemTheme()
   if (import.meta.env.VITE_MOCK === "1") {
     const { startMockWorker } = await import("./mocks/browser")

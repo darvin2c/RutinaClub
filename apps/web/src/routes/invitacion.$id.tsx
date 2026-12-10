@@ -5,6 +5,7 @@ import { useLayoutEffect, useState } from "react"
 import { AuthLayout } from "@/components/auth-layout"
 import { FormError } from "@/components/form"
 import { LoadingRows } from "@/components/page"
+import { PersonAvatar } from "@/components/person-avatar"
 import { Button } from "@/components/ui/button"
 import { ApiError, api, errorMessage, fileUrl } from "@/lib/api"
 import type { Org, PublicInvitation, Role } from "@/lib/api-types"
@@ -26,21 +27,35 @@ const STATUS_TEXT: Record<Exclude<PublicInvitation["status"], "pending">, string
 
 function OrgBrand({ invitation }: { invitation: PublicInvitation }) {
   const logo = fileUrl(invitation.org.brand.logoUrl)
+  const inviter = invitation.invitedBy
   return (
-    <div className="flex flex-col items-center gap-2 text-center">
+    <div className="flex flex-col items-center gap-3 text-center lg:gap-4">
       {logo ? (
         <img
           src={logo}
           alt={`Logo de ${invitation.org.name}`}
-          className="size-16 rounded-2xl border bg-white object-contain"
+          className="size-20 rounded-3xl bg-white object-contain p-1.5 shadow-sm lg:size-28"
         />
       ) : (
-        <span className="flex size-16 items-center justify-center rounded-2xl bg-primary-fill font-extrabold text-primary-fill-foreground text-xl">
+        <span
+          aria-hidden
+          className="flex size-20 items-center justify-center rounded-full border-4 border-current font-extrabold font-marca text-3xl tracking-[-0.02em] lg:size-28 lg:text-[2.6rem]"
+        >
           {initials(invitation.org.name)}
         </span>
       )}
-      <span className="font-extrabold text-lg tracking-tight">{invitation.org.name}</span>
-      <span className="text-muted-foreground text-xs">{ORG_KIND_LABEL[invitation.org.kind]}</span>
+      <div className="flex flex-col gap-0.5">
+        <span className="text-balance font-extrabold font-marca text-[2.4375rem] leading-[1.05] tracking-[-0.035em] lg:text-[3.0625rem]">
+          {invitation.org.name}
+        </span>
+        <span className="text-sm opacity-90">{ORG_KIND_LABEL[invitation.org.kind]}</span>
+      </div>
+      {inviter?.name ? (
+        <span className="mt-1 flex items-center gap-2 rounded-full bg-black/10 py-1 pr-3.5 pl-1 font-semibold text-sm dark:bg-black/20">
+          <PersonAvatar name={inviter.name} image={inviter.image} className="size-7 bg-white/80 text-[#1D2026]" />
+          Te invita {inviter.name}
+        </span>
+      ) : null}
     </div>
   )
 }

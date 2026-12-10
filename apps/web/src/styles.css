@@ -2,12 +2,29 @@
 @import "tailwindcss";
 @import "tw-animate-css";
 @import "@fontsource-variable/manrope";
+@import "../../../packages/brand/tokens/tokens.css";
+
+/* Fuentes de la marca Rutina Club (packages/brand/fonts, OFL): solo donde habla la plataforma. */
+@font-face {
+  font-family: "Bricolage Grotesque";
+  src: url("../../../packages/brand/fonts/BricolageGrotesque-variable.woff2") format("woff2");
+  font-weight: 200 800;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Figtree";
+  src: url("../../../packages/brand/fonts/Figtree-variable.woff2") format("woff2");
+  font-weight: 300 900;
+  font-display: swap;
+}
 
 @custom-variant dark (&:is(.dark *));
 
 @theme inline {
   --font-heading: var(--font-sans);
   --font-sans: "Manrope Variable", system-ui, sans-serif;
+  --font-marca: var(--rc-fuente-titulos);
+  --font-marca-texto: var(--rc-fuente-texto);
   --color-sidebar-ring: var(--sidebar-ring);
   --color-sidebar-border: var(--sidebar-border);
   --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
@@ -86,26 +103,31 @@
   --sidebar-accent-foreground: #181818;
   --sidebar-border: #e7e7e7;
 
-  /* Marca de fábrica (#2563eb); la organización activa la reemplaza en :root:root:root. */
-  --primary: #2563eb;
+  /*
+   * Primario de la plataforma (naranja Check, docs/MARCA.md) para donde no manda un gym: las pantallas de
+   * entrada y el panel antes de elegir organización. La organización activa lo reemplaza en :root:root:root.
+   * Sobre el naranja va grafito, nunca blanco (3,1:1).
+   */
+  --primary: var(--rc-color-naranja-texto);
   --primary-foreground: #ffffff;
-  --primary-fill: #2563eb;
-  --primary-fill-foreground: #ffffff;
-  --primary-fill-hover: #2157cf;
-  --primary-soft: #dbe6fc;
-  --primary-soft-foreground: #1d4ec0;
-  --ring: #2563eb;
-  --sidebar-primary: #2563eb;
-  --sidebar-primary-foreground: #ffffff;
-  --sidebar-ring: #2563eb;
+  --primary-fill: var(--rc-color-naranja);
+  --primary-fill-foreground: var(--rc-color-grafito);
+  --primary-fill-hover: #ff7a45;
+  --primary-soft: #ffede5;
+  --primary-soft-foreground: #b13b0b;
+  --ring: var(--rc-color-grafito);
+  --sidebar-primary: var(--rc-color-naranja);
+  --sidebar-primary-foreground: var(--rc-color-grafito);
+  --sidebar-ring: var(--rc-color-grafito);
 
-  --destructive: #b42323;
+  /* Estados: los textos de la marca (packages/brand/tokens), verificados AA sobre su fondo suave. */
+  --destructive: var(--rc-error-texto);
   --destructive-foreground: #ffffff;
   --danger: var(--destructive);
   --danger-soft: #fdeaea;
-  --success: #0b6b39;
+  --success: var(--rc-ok-texto);
   --success-soft: #e3f5ea;
-  --warning: #7a4a00;
+  --warning: var(--rc-aviso-texto);
   --warning-soft: #fdf3df;
 
   /* Datos: fijos, no la marca. */
@@ -136,14 +158,91 @@
   --sidebar-accent: #303030;
   --sidebar-accent-foreground: #f4f4f4;
   --sidebar-border: #303030;
-  --destructive: #f87171;
+  --primary: var(--rc-color-naranja-texto-oscuro);
+  --primary-foreground: var(--rc-neutro-950);
+  --primary-fill: var(--rc-color-naranja-claro);
+  --primary-fill-foreground: var(--rc-neutro-950);
+  --primary-fill-hover: #ff8552;
+  --primary-soft: #3a2016;
+  --primary-soft-foreground: var(--rc-color-naranja-texto-oscuro);
+  --ring: var(--rc-color-amarillo);
+  --sidebar-primary: var(--rc-color-naranja-claro);
+  --sidebar-primary-foreground: var(--rc-neutro-950);
+  --sidebar-ring: var(--rc-color-amarillo);
+  --destructive: var(--rc-error-texto);
   --destructive-foreground: #1c0a0a;
   --danger-soft: #3b1518;
-  --success: #6ee7a8;
+  --success: var(--rc-ok-texto);
   --success-soft: #0f3323;
-  --warning: #fbbf24;
+  --warning: var(--rc-aviso-texto);
   --warning-soft: #3a2a0b;
   --series-1: #5fd3ea;
+}
+
+/*
+ * Pantallas de entrada (entrar, crear cuenta, contraseña, invitación, crear organización): los neutros y las
+ * fuentes de la marca Rutina Club.
+ */
+.marca-plataforma {
+  --canvas: var(--rc-fondo);
+  --background: var(--rc-superficie);
+  --card: var(--rc-superficie);
+  --foreground: var(--rc-texto);
+  --card-foreground: var(--rc-texto);
+  --muted-foreground: var(--rc-texto-suave);
+  --secondary: var(--rc-superficie-2);
+  --border: var(--rc-borde);
+  font-family: var(--rc-fuente-texto);
+}
+/* Los botones de la marca van en Figtree 600. */
+.marca-plataforma [data-slot="button"] {
+  font-weight: 600;
+}
+/*
+ * Y, donde no manda un gym, también su naranja, aunque quede puesta la paleta de uno (p. ej. tras cerrar
+ * sesión): las variables se redefinen en el contenedor y ganan a las de :root:root:root.
+ */
+.colores-plataforma {
+  --primary: var(--rc-primario-texto);
+  --primary-fill: var(--rc-primario);
+  --primary-fill-foreground: var(--rc-sobre-primario);
+  --primary-fill-hover: #ff7a45;
+  --primary-soft: #ffede5;
+  --primary-soft-foreground: #b13b0b;
+  --ring: var(--rc-foco);
+}
+.dark .colores-plataforma {
+  --primary-fill-hover: #ff8552;
+  --primary-soft: #3a2016;
+  --primary-soft-foreground: var(--rc-primario-texto);
+}
+
+/* La franja de marca: el naranja a sangre con texto grafito en claro y en oscuro. */
+.franja-plataforma {
+  --franja: var(--rc-color-naranja);
+  --franja-tinta: var(--rc-color-grafito);
+}
+.dark .franja-plataforma {
+  --franja: var(--rc-color-naranja-claro);
+  --franja-tinta: var(--rc-neutro-950);
+}
+/* La franja de un gym (invitación): su relleno y la letra que lo sostiene. */
+.franja-gym {
+  --franja: var(--primary-fill);
+  --franja-tinta: var(--primary-fill-foreground);
+}
+
+@keyframes trazo-check {
+  from {
+    stroke-dashoffset: 1;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+.trazo-animado {
+  stroke-dasharray: 1;
+  animation: trazo-check 900ms cubic-bezier(0.65, 0, 0.35, 1) 200ms both;
 }
 
 @layer base {

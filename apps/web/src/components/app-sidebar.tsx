@@ -21,6 +21,7 @@ import {
   UsersRoundIcon,
 } from "lucide-react"
 import type * as React from "react"
+import { RutinaClubLogo } from "@/components/brand/rutina-club-logo"
 import { PersonAvatar } from "@/components/person-avatar"
 import {
   DropdownMenu,
@@ -197,9 +198,8 @@ export function AppSidebar() {
   return (
     <Sidebar>
       <SidebarHeader className="gap-3 px-2 pt-3">
-        <div className="flex h-9 items-center gap-2 px-2.5 font-extrabold text-[15px] tracking-tight">
-          <DumbbellIcon className="size-[18px]" aria-hidden />
-          Rutina Club
+        <div className="flex h-9 items-center px-2.5">
+          <RutinaClubLogo className="h-[22px]" />
         </div>
         <OrgSwitcher />
       </SidebarHeader>
