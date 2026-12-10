@@ -38,7 +38,7 @@ class Person {
 }
 
 class Brand {
-  const Brand({required this.color, required this.appTheme, this.logoUrl});
+  const Brand({required this.color, required this.appTheme, this.logoUrl, this.platform = false});
 
   factory Brand.fromJson(Json j) => Brand(
         color: str(j['color']) ?? defaultColor,
@@ -49,9 +49,17 @@ class Brand {
   static const defaultColor = '#2563eb';
   static const fallback = Brand(color: defaultColor, appTheme: 'light');
 
+  /// La marca de la plataforma (Check, docs/MARCA.md): donde habla Rutina Club y no un gym
+  /// (carga, entrada, sin gym). Sigue el modo claro u oscuro del teléfono.
+  static const rutinaClub = Brand(color: '#ff5a1f', appTheme: 'light', platform: true);
+  static const rutinaClubDark = Brand(color: '#ff6a33', appTheme: 'dark', platform: true);
+
   final String color;
   final String appTheme;
   final String? logoUrl;
+
+  /// Es Rutina Club, no un gym: colores y tipografía de la marca de la plataforma.
+  final bool platform;
   bool get dark => appTheme == 'dark';
 
   Json toJson() => {'color': color, 'appTheme': appTheme, 'logoUrl': logoUrl};

@@ -1,15 +1,16 @@
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../core/theme/app_theme.dart';
+import '../models/org.dart';
 import 'auth/entry.dart' show EntryMark;
-import 'common.dart';
-import 'fx/brand_fx.dart';
+import 'brand/rc_logo.dart';
 import 'fx/mesh.dart';
 import 'fx/motion.dart';
 
-/// Mientras se recupera la sesión guardada: la malla de la marca y el logo respirando, sin spinner.
-/// Es el mismo fondo y el mismo logo de la entrada y del splash: al terminar, el logo vuela a la
-/// bienvenida o a la cabecera de Hoy.
+/// Mientras se recupera la sesión guardada: la malla naranja de Rutina Club y el símbolo
+/// respirando, sin spinner. Siempre es la marca de la plataforma (aún no hay gym), con el símbolo
+/// donde y del tamaño que lo deja el splash nativo; al terminar vuela a la bienvenida o a Hoy.
 class BootScreen extends StatefulWidget {
   const BootScreen({super.key});
 
@@ -36,45 +37,49 @@ class _BootScreenState extends State<BootScreen> with SingleTickerProviderStateM
     super.dispose();
   }
 
+  /// Ancho de la tinta del símbolo en el splash de Android 12+: la capa de frente del ícono
+  /// (46 de 108 dp) dibujada a 288 dp.
+  static const splashSymbol = 46 / 108 * 288;
+
   @override
   Widget build(BuildContext context) {
-    final b = context.brand;
+    final dark = MediaQuery.platformBrightnessOf(context) == Brightness.dark;
+    return Theme(
+      data: buildTheme(dark ? Brand.rutinaClubDark : Brand.rutinaClub),
+      child: Builder(builder: _content),
+    );
+  }
+
+  Widget _content(BuildContext context) {
+    final b = BrandColors.read(context);
+    final wordmark = RcWordmark.sizeFor(22);
     return AnnotatedRegion<SystemUiOverlayStyle>(
-      value: SystemUiOverlayStyle.light,
+      value: SystemUiOverlayStyle.dark,
       child: Scaffold(
-        backgroundColor: b.deepTone,
+        backgroundColor: b.fill,
         body: Stack(
           children: [
             const Positioned.fill(child: BrandMesh()),
-            Center(
+            Positioned.fill(
               child: Semantics(
                 label: 'Cargando Rutina Club',
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
+                child: Stack(
+                  alignment: Alignment.center,
                   children: [
-                    // Compensa el nombre de abajo: el logo queda en el centro exacto, donde lo
-                    // deja el splash nativo, y del mismo tamaño.
-                    const SizedBox(height: 44),
+                    // El símbolo en el centro exacto, como en el splash.
                     AnimatedBuilder(
                       animation: _breath,
                       builder: (context, child) =>
-                          Transform.scale(scale: 1 + 0.05 * Curves.easeInOut.transform(_breath.value), child: child),
-                      child: const EntryMark(size: 104),
+                          Transform.scale(scale: 1 + 0.04 * Curves.easeInOut.transform(_breath.value), child: child),
+                      child: const EntryMark(size: splashSymbol / 0.92),
                     ),
-                    const SizedBox(height: 18),
-                    Entrance(
-                      index: 0,
-                      delay: const Duration(milliseconds: 150),
-                      child: Text(
-                        'Rutina Club',
-                        style: TextStyle(
-                          color: Colors.white,
-                          fontSize: 22,
-                          height: 1.2,
-                          fontWeight: FontWeight.w800,
-                          letterSpacing: -0.4,
-                          shadows: [Shadow(color: b.deepTone.withValues(alpha: 0.4), blurRadius: 12)],
-                        ),
+                    // El nombre aparece debajo, a media mayúscula más lo que sobra de la caja.
+                    Transform.translate(
+                      offset: Offset(0, splashSymbol * RcSymbol.aspect / 2 + 28 + wordmark.height / 2),
+                      child: Entrance(
+                        index: 0,
+                        delay: const Duration(milliseconds: 150),
+                        child: RcWordmark(capHeight: 22, color: b.fillForeground),
                       ),
                     ),
                   ],

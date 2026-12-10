@@ -56,6 +56,8 @@ class _BrandMeshState extends State<BrandMesh> with SingleTickerProviderStateMix
             light: b.lightTone,
             deep: b.deepTone,
             accent: b.accentTone,
+            // El amarillo de Rutina Club es un toque, no una mancha.
+            accentAlpha: b.platform ? 0.3 : 0.55,
           ),
           // El grano y el contenido en su propia capa: la malla se mueve en cada cuadro y no
           // tiene por qué volver a grabar textos y botones.
@@ -77,6 +79,7 @@ class _MeshPainter extends CustomPainter {
     required this.light,
     required this.deep,
     required this.accent,
+    required this.accentAlpha,
   }) : super(repaint: repaint);
 
   final Animation<double> t;
@@ -85,6 +88,7 @@ class _MeshPainter extends CustomPainter {
   final Color light;
   final Color deep;
   final Color accent;
+  final double accentAlpha;
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -119,7 +123,7 @@ class _MeshPainter extends CustomPainter {
     }
 
     blob(0.15 + 0.12 * math.sin(a), 0.2 + 0.10 * math.cos(a * 1.3), 0.75, light, 0.85);
-    blob(0.85 + 0.10 * math.cos(a * 0.8), 0.15 + 0.12 * math.sin(a * 1.1), 0.6, accent, 0.55);
+    blob(0.85 + 0.10 * math.cos(a * 0.8), 0.15 + 0.12 * math.sin(a * 1.1), 0.6, accent, accentAlpha);
     blob(0.70 + 0.14 * math.sin(a * 1.2 + 1), 0.95 + 0.08 * math.cos(a), 0.8, deep, 0.9);
     blob(0.30 + 0.10 * math.cos(a * 0.7 + 2), 0.75 + 0.10 * math.sin(a * 0.9), 0.45, base, 0.6);
 
@@ -136,5 +140,6 @@ class _MeshPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(_MeshPainter old) => old.base != base || old.light != light || old.deep != deep || old.accent != accent;
+  bool shouldRepaint(_MeshPainter old) =>
+      old.base != base || old.light != light || old.deep != deep || old.accent != accent;
 }
