@@ -23,7 +23,10 @@ const lista = pedidos.length ? archivos.filter((f) => pedidos.includes(f)) : arc
 const ids = Object.fromEntries(
   readdirSync(raiz)
     .filter((f) => f.endsWith(".html"))
-    .map((f) => [f, [...readFileSync(join(raiz, f), "utf8").matchAll(/<section[^>]*\bid="([^"]+)"/g)].map((m) => m[1])]),
+    .map((f) => [
+      f,
+      [...readFileSync(join(raiz, f), "utf8").matchAll(/<section[^>]*\bid="([^"]+)"/g)].map((m) => m[1]),
+    ]),
 )
 const navJs = readFileSync(join(raiz, "assets/proto.js"), "utf8")
 let rotos = 0

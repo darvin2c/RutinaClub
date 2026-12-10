@@ -1,0 +1,163 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Clientes · Rutina Club</title>
+<link rel="stylesheet" href="assets/proto.css">
+<style>
+  .seg { display: flex; gap: 8px; overflow: hidden; }
+  .perfil { display: flex; align-items: center; gap: 14px; }
+  .perfil b { display: block; font: 800 24px/1.1 var(--titulos); letter-spacing: -.02em; }
+  .tabs { display: flex; gap: 22px; border-bottom: 1px solid var(--n200); margin: 18px -20px 0; padding: 0 20px; }
+  .tabs a { padding: 12px 0; font: 700 15px/1 var(--texto); color: var(--n600); border-bottom: 2.5px solid transparent; margin-bottom: -1px; }
+  .tabs a.is-on { color: var(--grafito); border-color: var(--naranja); }
+  .banda-ia { display: flex; gap: 10px; align-items: center; padding: 12px 14px; border-radius: 14px; background: var(--n100); font-size: 13.5px; line-height: 1.35; color: var(--n700); }
+  .kv { display: grid; grid-template-columns: 112px 1fr; gap: 10px; padding: 12px 16px; font-size: 14.5px; line-height: 1.35; }
+  .kv + .kv { border-top: 1px solid var(--n100); }
+  .kv > span { color: var(--n600); font-size: 13.5px; }
+  .kv b { font-weight: 600; }
+  .kv--alerta { background: #fffaf0; }
+  .kpis { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+  .kpi { padding: 12px; border-radius: 16px; background: var(--blanco); box-shadow: var(--sombra); }
+  .kpi small { display: block; font: 600 12px/1.2 var(--texto); color: var(--n600); }
+  .kpi b { display: block; font: 800 23px/1 var(--titulos); margin-top: 6px; letter-spacing: -.02em; }
+  .kpi span { display: block; font: 700 12px/1 var(--texto); margin-top: 5px; color: var(--ok); }
+  .kpi span.mal { color: var(--error); }
+  .graf { padding: 14px 16px 10px; }
+  .graf svg { width: 100%; height: 120px; display: block; }
+  .ejes { display: flex; justify-content: space-between; font: 600 11.5px/1 var(--texto); color: var(--n500); margin-top: 6px; }
+  .wa-prev { border-radius: 18px; background: #e8f5ee; padding: 12px; }
+  .wa-burb { background: #fff; border-radius: 12px 12px 12px 4px; padding: 10px 12px; font-size: 14px; line-height: 1.45; box-shadow: 0 1px 1px rgb(0 0 0 / .08); }
+  .wa-burb a { color: #1f5bc4; }
+  .btn--wa { background: var(--wa); color: #fff; }
+  .alerta { display: flex; gap: 10px; align-items: flex-start; padding: 12px 14px; border-radius: 14px; background: var(--aviso-suave); color: var(--n800); font-size: 14px; line-height: 1.4; }
+  .alerta .i { color: var(--aviso); }
+  .alerta b { color: var(--grafito); }
+</style>
+</head>
+<body>
+<div class="mesa">
+  <aside class="nota">
+    <a class="nota__volver" href="index.html">← Todo el prototipo</a>
+    <span class="nota__dir">Dirección A · Clientes</span>
+    <h1>Clientes, ficha y progreso</h1>
+    <p>La ficha es el contexto de la IA: lo que diga aquí es lo que usa para proponer. El progreso trae un resumen escrito por la IA con los números al lado, para que se pueda verificar.</p>
+    <p>Invitar es un enlace por WhatsApp. Las solicitudes del catálogo llegan con la ficha ya llena.</p>
+    <ol class="nota__pasos">
+      <li><a href="#lista">Lista con estado</a></li>
+      <li><a href="#ficha">Ficha de Lucía (contexto de la IA)</a></li>
+      <li><a href="#progreso">Progreso con resumen IA</a></li>
+      <li><a href="#invitar">Invitar por WhatsApp</a></li>
+      <li><a href="#solicitud">Solicitud desde el catálogo</a></li>
+    </ol>
+  </aside>
+
+  <div class="phone"><div class="viewport">
+
+    <section class="screen" id="lista" data-nav="pro:clientes">
+      <div class="scroll">
+        <div class="fila-h entre"><h1 class="t-h1">Clientes</h1><a class="btn btn--grafito btn--chico" href="#invitar"><i data-i="userplus"></i>Invitar</a></div>
+        <div class="input mt-14"><i data-i="search" style="color:var(--n500)"></i><span class="ph">Buscar</span></div>
+        <div class="seg mt-10"><span class="chip is-on">Todos · 9</span><span class="chip">Atención · 4</span><span class="chip">Sin plan · 1</span></div>
+        <div class="lista mt-14">
+          <a class="fila" href="#ficha"><span class="av" data-c="1">LF</span><span class="fila__t"><b>Lucía Fernández</b><span>Torso / Pierna 4 días · ajuste por aprobar</span></span><span class="estado estado--naranja">Propuesta</span></a>
+          <a class="fila" href="#ficha"><span class="av" data-c="6">CH</span><span class="fila__t"><b>Carlos Huamán</b><span>Sin entrenar hace 9 días</span></span><span class="estado estado--error">Atención</span></a>
+          <a class="fila" href="#ficha"><span class="av" data-c="3">AP</span><span class="fila__t"><b>Ana Paredes</b><span>Sin registrar comidas desde el lunes</span></span><span class="estado estado--aviso">Atención</span></a>
+          <a class="fila" href="#ficha"><span class="av" data-c="5">MC</span><span class="fila__t"><b>Milagros Chávez</b><span>Check-in del martes sin revisar</span></span><span class="estado estado--aviso">Atención</span></a>
+          <a class="fila" href="#ficha"><span class="av" data-c="2">PG</span><span class="fila__t"><b>Piero Gutiérrez</b><span>Membresía vence el sábado</span></span><span class="estado estado--aviso">Atención</span></a>
+          <a class="fila" href="a.html#para"><span class="av" data-c="4">SR</span><span class="fila__t"><b>Sofía Rojas</b><span>Entró el lunes · sin rutina</span></span><span class="estado estado--neutro">Sin plan</span></a>
+          <a class="fila" href="#ficha"><span class="av" data-c="2">JV</span><span class="fila__t"><b>Jorge Vásquez</b><span>5 de 5 sesiones esta semana</span></span><span class="estado estado--ok">Al día</span></a>
+          <a class="fila" href="#ficha"><span class="av" data-c="3">RC</span><span class="fila__t"><b>Renzo Castillo</b><span>Ajuste de dieta por aprobar</span></span><span class="estado estado--naranja">Propuesta</span></a>
+          <a class="fila" href="#ficha"><span class="av" data-c="6">DS</span><span class="fila__t"><b>Daniela Soto</b><span>4 de 4 sesiones · registró todo</span></span><span class="estado estado--ok">Al día</span></a>
+        </div>
+      </div>
+    </section>
+
+    <section class="screen" id="ficha">
+      <div class="barra"><a class="icono-btn" href="#lista" aria-label="Atrás"><i data-i="back"></i></a><span class="barra__t"></span><a class="icono-btn" href="mensajes.html#chat" aria-label="Mensaje"><i data-i="msg"></i></a></div>
+      <div class="scroll" style="padding-top:0">
+        <div class="perfil"><span class="av av--l" data-c="1">LF</span><span><b>Lucía Fernández</b><span class="chico suave">Clienta desde el 12 de noviembre · Gym Titan</span></span></div>
+        <div class="tabs"><a class="is-on" href="#ficha">Ficha</a><a href="#progreso">Progreso</a><a href="#ficha">Plan</a></div>
+        <div class="banda-ia mt-14"><span class="ia"></span><span>La IA usa esta ficha para todo lo que te propone de Lucía.</span></div>
+        <div class="lista mt-10">
+          <div class="kv"><span>Objetivo</span><b>Bajar grasa · 66 kg para febrero</b></div>
+          <div class="kv"><span>Nivel</span><b>Intermedio · 1 año entrenando</b></div>
+          <div class="kv kv--alerta"><span>Lesiones y molestias</span><b>Rodilla derecha: molestia al bajar, desde el 28 de noviembre</b></div>
+          <div class="kv"><span>Equipo</span><b>Gym completo · en casa, mancuernas de 6 y 10 kg</b></div>
+          <div class="kv"><span>Días y tiempo</span><b>4 días · 60 min · temprano</b></div>
+          <div class="kv"><span>Preferencias</span><b>Le gustan las máquinas; odia correr</b></div>
+          <div class="kv"><span>Alergias</span><b>Ninguna</b></div>
+          <div class="kv"><span>Medidas</span><b>1,62 m · 66,5 kg · cintura 74 cm</b></div>
+        </div>
+        <a class="btn btn--claro btn--ancho mt-14" href="#ficha"><i data-i="edit"></i>Completar o corregir</a>
+      </div>
+    </section>
+
+    <section class="screen" id="progreso">
+      <div class="barra"><a class="icono-btn" href="#lista" aria-label="Atrás"><i data-i="back"></i></a><span class="barra__t"></span><a class="icono-btn" href="mensajes.html#chat" aria-label="Mensaje"><i data-i="msg"></i></a></div>
+      <div class="scroll" style="padding-top:0">
+        <div class="perfil"><span class="av av--l" data-c="1">LF</span><span><b>Lucía Fernández</b><span class="chico suave">Clienta desde el 12 de noviembre · Gym Titan</span></span></div>
+        <div class="tabs"><a href="#ficha">Ficha</a><a class="is-on" href="#progreso">Progreso</a><a href="#progreso">Plan</a></div>
+        <div class="card card--pad mt-14"><span class="ia">Resumen de 4 semanas</span>
+          <p class="porque mt-10" style="margin:10px 0 0">Bajó 1,7 kg y 3 cm de cintura: va a buen ritmo. Cumple el torso casi completo, pero desde el 27 de noviembre deja la sentadilla a medias por la rodilla; ya te propuse cambiarla por prensa.</p></div>
+        <div class="kpis mt-10">
+          <div class="kpi"><small>Cumplimiento</small><b>78 %</b><span>+6 vs. oct.</span></div>
+          <div class="kpi"><small>Peso</small><b>66,5</b><span>−1,7 kg</span></div>
+          <div class="kpi"><small>Cintura</small><b>74 cm</b><span>−3 cm</span></div>
+        </div>
+        <div class="card graf mt-10">
+          <div class="fila-h entre"><b style="font-size:15px">Peso</b><span class="chico suave">kg · 5 check-ins</span></div>
+          <svg viewBox="0 0 300 120" preserveAspectRatio="none" aria-hidden="true">
+            <line x1="0" y1="30" x2="300" y2="30" stroke="#eceef1"/><line x1="0" y1="70" x2="300" y2="70" stroke="#eceef1"/><line x1="0" y1="110" x2="300" y2="110" stroke="#eceef1"/>
+            <polyline points="6,22 78,38 150,52 222,66 294,82" fill="none" stroke="#1d2026" stroke-width="2.5" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
+            <circle cx="294" cy="82" r="5" fill="#ff5a1f"/>
+          </svg>
+          <div class="ejes"><span>12 nov · 68,2</span><span>19</span><span>26</span><span>3 dic</span><span>9 dic · 66,5</span></div>
+        </div>
+        <div class="lista mt-10">
+          <div class="fila"><i data-i="dumbbell" style="font-size:20px;color:var(--n600)"></i><span class="fila__t"><b>Press inclinado con mancuernas</b><span>10 → 12,5 kg en 4 semanas</span></span><span class="estado estado--ok">Sube</span></div>
+          <div class="fila"><i data-i="dumbbell" style="font-size:20px;color:var(--n600)"></i><span class="fila__t"><b>Sentadilla con barra</b><span>40 kg · 2 de 4 series desde el 27 nov</span></span><span class="estado estado--error">Se cae</span></div>
+          <div class="fila"><i data-i="camera" style="font-size:20px;color:var(--n600)"></i><span class="fila__t"><b>Fotos de progreso</b><span>3 fotos · la última el 9 de diciembre</span></span><i data-i="right" class="chev"></i></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="screen" id="invitar" data-sin-fondo>
+      <div class="scroll"><h1 class="t-h1">Clientes</h1><div class="lista mt-14" style="height:500px"></div></div>
+      <div class="velo"></div>
+      <div class="hoja">
+        <h2 class="t-h1">Invitar cliente</h2>
+        <label class="campo mt-14"><span>Nombre</span><span class="input input--foco">Daniel Ríos<span class="caret"></span></span></label>
+        <label class="campo"><span>WhatsApp</span><span class="input">+51 912 448 207</span></label>
+        <h3 class="t-sec">Le llegará</h3>
+        <div class="wa-prev"><div class="wa-burb">Hola Daniel, soy Karla de Gym Titan. Te armé un espacio en Rutina Club para tus rutinas y tu dieta. Entra aquí y responde 7 preguntas cortas: <a href="#invitar">rutinaclub.com/i/k8F2q</a></div></div>
+        <a class="btn btn--wa btn--ancho mt-14" href="#lista"><i data-i="wa"></i>Enviar por WhatsApp</a>
+        <a class="btn btn--ancho mt-6" href="#lista" style="color:var(--n700)"><i data-i="link"></i>Copiar enlace</a>
+      </div>
+    </section>
+
+    <section class="screen" id="solicitud">
+      <div class="barra barra--blanca"><a class="icono-btn" href="a.html#inicio" aria-label="Atrás"><i data-i="back"></i></a><span class="barra__t">Solicitud<small>Desde el catálogo · hace 25 min</small></span></div>
+      <div class="scroll" style="padding-top:18px">
+        <div class="perfil"><span class="av av--l" data-c="4">AQ</span><span><b>Andrea Quispe</b><span class="chico suave">Santiago de Surco · entrena por su cuenta hace 6 semanas</span></span></div>
+        <div class="card card--pad mt-14"><span class="ia">Por qué te eligió</span><p class="porque" style="margin:10px 0 0">Buscó «bajar grasa» y «rehabilitación» en Surco. La IA de su app le recomendó un profesional porque reportó dolor de rodilla.</p></div>
+        <div class="alerta mt-10"><i data-i="alert" style="font-size:18px;margin-top:1px"></i><span><b>Señal de riesgo:</b> dolor en la rodilla derecha al bajar escaleras desde el 6 de diciembre. Su app pausó los ejercicios de rodilla.</span></div>
+        <h3 class="t-sec">Su ficha</h3>
+        <div class="lista">
+          <div class="kv"><span>Objetivo</span><b>Bajar grasa</b></div>
+          <div class="kv"><span>Nivel</span><b>Principiante</b></div>
+          <div class="kv"><span>Equipo</span><b>En casa: mancuernas y banda</b></div>
+          <div class="kv"><span>Días</span><b>3 días · 40 min</b></div>
+          <div class="kv"><span>Lleva</span><b>14 sesiones · 82 % de cumplimiento</b></div>
+        </div>
+        <p class="chico suave mt-10">Si aceptas, su historial viene con ella y desde ahí tú apruebas sus planes. Su cupo pasa a tu cuenta.</p>
+      </div>
+      <div class="pie pie--blanco pie--fila"><a class="btn btn--claro" href="a.html#inicio">Rechazar</a><a class="btn btn--naranja" href="#lista" style="flex:1.5">Aceptar</a></div>
+    </section>
+
+  </div></div>
+</div>
+<script src="assets/proto.js"></script>
+</body>
+</html>

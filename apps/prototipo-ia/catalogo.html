@@ -1,0 +1,165 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Catálogo de profesionales · Rutina Club</title>
+<link rel="stylesheet" href="assets/proto.css">
+<style>
+  .filtros { display: flex; gap: 8px; overflow: hidden; margin: 12px -20px 0; padding: 0 20px; }
+  .filtros .chip { flex: none; }
+  .sug { display: flex; gap: 10px; align-items: center; padding: 12px 14px; border-radius: 16px; background: var(--n100); font-size: 14px; line-height: 1.35; margin-top: 12px; }
+  .pro { display: flex; gap: 14px; padding: 16px; border-radius: 22px; background: var(--blanco); box-shadow: var(--sombra); }
+  .pro + .pro { margin-top: 10px; }
+  .pro__ini { width: 64px; height: 64px; flex: none; border-radius: 20px; display: grid; place-items: center; font: 800 22px/1 var(--titulos); }
+  .pro b { display: block; font: 700 17px/1.2 var(--titulos); }
+  .pro .esp { display: block; font-size: 13.5px; color: var(--n600); margin-top: 2px; }
+  .meta { display: flex; flex-wrap: wrap; gap: 4px 12px; margin-top: 8px; font-size: 13px; color: var(--n700); }
+  .meta span { display: inline-flex; align-items: center; gap: 4px; }
+  .meta .i { font-size: 14px; }
+  .meta span:first-child .i { color: #d97706; fill: currentColor; }
+  .est .i { fill: currentColor; }
+  #perfil .scroll { background: #fce7f3; padding-bottom: 0; }
+  .perfil-c { margin: 0 -20px; padding: 0 20px 28px; background: var(--n50); min-height: 420px; }
+  .tags { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 9px; }
+  .tags span { padding: 4px 8px; border-radius: 8px; background: var(--n100); font: 600 12px/1.2 var(--texto); color: var(--n700); }
+  .portada { margin: 0 -20px; padding: 8px 20px 22px; background: #fce7f3; }
+  .portada__ini { width: 96px; height: 96px; border-radius: 30px; display: grid; place-items: center; font: 800 34px/1 var(--titulos); background: #db2777; color: #fff; }
+  .portada h1 { font: 800 30px/1.05 var(--titulos); letter-spacing: -.03em; margin: 16px 0 4px; }
+  .cifras { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-top: 16px; }
+  .cifras div { padding: 10px 6px; border-radius: 14px; background: var(--blanco); text-align: center; }
+  .cifras b { display: block; font: 800 19px/1 var(--titulos); }
+  .cifras small { display: block; font: 600 11px/1.25 var(--texto); color: var(--n600); margin-top: 5px; }
+  .resena { padding: 14px 0; font-size: 14.5px; line-height: 1.45; }
+  .resena + .resena { border-top: 1px solid var(--n100); }
+  .resena__c { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; }
+  .resena__c b { font-size: 14px; }
+  .est { display: inline-flex; gap: 1px; color: #d97706; font-size: 14px; }
+  .est .vacia { color: var(--n300); }
+  .grandes { display: flex; justify-content: center; gap: 10px; margin: 22px 0 6px; }
+  .grandes .i { font-size: 42px; color: #f59e0b; fill: #f59e0b; }
+  .grandes .vacia .i { color: var(--n300); fill: none; }
+  .listo { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 0 30px; }
+  .listo__check { width: 96px; height: 96px; border-radius: 30px; background: var(--naranja); display: grid; place-items: center; margin-bottom: 24px; }
+  .paso { display: flex; gap: 12px; padding: 10px 0; font-size: 14.5px; line-height: 1.4; text-align: left; }
+  .paso__n { width: 26px; height: 26px; flex: none; border-radius: 50%; background: var(--grafito); color: #fff; display: grid; place-items: center; font: 700 13px/1 var(--texto); }
+</style>
+</head>
+<body>
+<div class="mesa">
+  <aside class="nota">
+    <a class="nota__volver" href="index.html">← Todo el prototipo</a>
+    <span class="nota__dir">Catálogo de profesionales</span>
+    <h1>Buscar un profesional</h1>
+    <p>Andrea llega aquí desde su entrenador IA, que le recomendó un profesional por su rodilla. Filtra por objetivo, modalidad, distrito y estrellas; las cifras del perfil salen del uso real de la app: clientes activos, respuesta y cumplimiento.</p>
+    <p><b>Sin precios ni pagos en la app.</b> El catálogo no cobra comisión: al contratar, Andrea pasa a ser clienta de Karla y su cupo lo paga Karla. Su tarifa la acuerdan entre ellas.</p>
+    <p>Sin fotos de personas: iniciales sobre el color de cada profesional.</p>
+    <ol class="nota__pasos">
+      <li><a href="#catalogo">Catálogo con filtros</a></li>
+      <li><a href="#perfil">Perfil del profesional</a></li>
+      <li><a href="#contratar">Contratar</a></li>
+      <li><a href="#enviada">Solicitud enviada</a></li>
+      <li><a href="#puntuar">Puntuar después</a></li>
+    </ol>
+  </aside>
+
+  <div class="phone"><div class="viewport">
+
+    <section class="screen" id="catalogo" data-nav="directo:pros">
+      <div class="scroll">
+        <h1 class="t-h1">Profesionales</h1>
+        <div class="input mt-14"><i data-i="search" style="color:var(--n500)"></i><span style="color:var(--grafito)">rodilla, bajar grasa</span></div>
+        <div class="filtros"><span class="chip is-on"><i data-i="target"></i>Bajar grasa</span><span class="chip is-on"><i data-i="pin"></i>Surco</span><span class="chip">Presencial y online</span><span class="chip"><i data-i="star"></i>4,5 o más</span><span class="chip"><i data-i="sliders"></i>Más</span></div>
+        <div class="sug"><span class="ia"></span><span>Tu entrenador IA sugirió buscar a alguien que trabaje con <b>molestias de rodilla</b>.</span></div>
+        <p class="chico suave mt-14">6 profesionales cerca de Surco</p>
+        <a class="pro mt-10" href="#perfil"><span class="pro__ini" style="background:#fce7f3;color:#9d174d">KM</span><span class="flex-1"><b>Karla Mendoza</b><span class="esp">Entrenadora · Coach Karla · Gym Titan</span>
+          <span class="meta"><span><i data-i="star" class="estrella"></i><b style="display:inline;font:700 13px/1 var(--texto)">4,9</b> (38)</span><span><i data-i="pin"></i>Surco y online</span><span><i data-i="clock"></i>Responde en 1 h</span></span>
+          <span class="tags"><span>Rodilla y espalda</span><span>Bajar grasa</span><span>Principiantes</span></span></span></a>
+        <a class="pro" href="#perfil"><span class="pro__ini" style="background:#dcfce7;color:#166534">VT</span><span class="flex-1"><b>Valeria Torres</b><span class="esp">Nutricionista · Gym Titan</span>
+          <span class="meta"><span><i data-i="star" class="estrella"></i><b style="display:inline;font:700 13px/1 var(--texto)">4,8</b> (52)</span><span><i data-i="globe"></i>Online</span><span><i data-i="clock"></i>Responde en 3 h</span></span>
+          <span class="tags"><span>Bajar grasa</span><span>Sin lactosa</span></span></span></a>
+        <a class="pro" href="#perfil"><span class="pro__ini" style="background:#dbeafe;color:#1e40af">DR</span><span class="flex-1"><b>Diego Ramos</b><span class="esp">Entrenador · Gym Titan</span>
+          <span class="meta"><span><i data-i="star" class="estrella"></i><b style="display:inline;font:700 13px/1 var(--texto)">4,6</b> (21)</span><span><i data-i="pin"></i>Surco</span><span><i data-i="clock"></i>Responde en 2 h</span></span>
+          <span class="tags"><span>Fuerza</span><span>Ganar músculo</span></span></span></a>
+      </div>
+    </section>
+
+    <section class="screen" id="perfil">
+      <div class="scroll">
+        <div class="portada">
+          <a class="icono-btn" href="#catalogo" aria-label="Atrás" style="margin:-10px 0 10px -10px"><i data-i="back"></i></a>
+          <span class="portada__ini">KM</span>
+          <h1>Karla Mendoza</h1>
+          <span class="cuerpo" style="color:var(--n700)">Entrenadora · Coach Karla · Gym Titan</span>
+          <div class="cifras">
+            <div><b>4,9</b><small>38 reseñas</small></div>
+            <div><b>24</b><small>clientes activos</small></div>
+            <div><b>1 h</b><small>responde</small></div>
+            <div><b>81 %</b><small>cumplen su plan</small></div>
+          </div>
+        </div>
+        <div class="perfil-c">
+        <h3 class="t-sec" style="margin-top:0;padding-top:22px">Especialidad</h3>
+        <p class="cuerpo" style="margin:0">8 años entrenando. Trabajo con gente que vuelve a entrenar después de una molestia de rodilla o de espalda, y con quienes quieren bajar grasa sin dejar la fuerza.</p>
+        <div class="tags"><span>Rodilla y espalda</span><span>Bajar grasa</span><span>Principiantes</span><span>Presencial en Surco</span><span>Online</span></div>
+        <h3 class="t-sec">Reseñas <a href="#perfil">Ver las 38</a></h3>
+        <div class="card" style="padding:0 16px">
+          <div class="resena"><div class="resena__c"><b>Lucía F.</b><span class="est"><i data-i="star"></i><i data-i="star"></i><i data-i="star"></i><i data-i="star"></i><i data-i="star"></i></span></div>Cuando me dolió la rodilla me cambió el plan el mismo día. Ya bajé 2 kg sin dejar de entrenar.</div>
+          <div class="resena"><div class="resena__c"><b>Jorge V.</b><span class="est"><i data-i="star"></i><i data-i="star"></i><i data-i="star"></i><i data-i="star"></i><i data-i="star"></i></span></div>Responde rápido y explica por qué hace cada cambio.</div>
+        </div>
+        <p class="chico suave mt-14">Cifras de los últimos 90 días en Rutina Club. La tarifa de Karla la acuerdan entre ustedes.</p>
+        </div>
+      </div>
+      <div class="pie pie--blanco"><a class="btn btn--naranja btn--ancho" href="#contratar">Contratar a Karla</a></div>
+    </section>
+
+    <section class="screen" id="contratar" data-sin-fondo>
+      <div class="scroll"><div class="portada" style="height:330px"></div></div>
+      <div class="velo"></div>
+      <div class="hoja">
+        <h2 class="t-h1">Contratar a Karla</h2>
+        <p class="cuerpo suave mt-6" style="margin-bottom:0">Karla verá tu ficha y tu avance para decidir.</p>
+        <div class="card mt-14" style="box-shadow:none;border:1.5px solid var(--n200);padding:2px 16px">
+          <div class="fila" style="padding-left:0;padding-right:0"><i data-i="file" style="font-size:20px;color:var(--n600)"></i><span class="fila__t"><b>Tu ficha y 14 sesiones</b><span>Incluye tu dolor de rodilla</span></span><i data-i="check" style="color:var(--ok)"></i></div>
+          <div class="fila" style="padding-left:0;padding-right:0"><i data-i="dumbbell" style="font-size:20px;color:var(--n600)"></i><span class="fila__t"><b>Tu plan actual</b><span>Karla lo revisa y aprueba los cambios</span></span><i data-i="check" style="color:var(--ok)"></i></div>
+        </div>
+        <label class="campo mt-14"><span>Mensaje para Karla</span><span class="input input--foco" style="min-height:70px;align-items:flex-start;padding-top:14px;line-height:1.4">Hola Karla, me duele la rodilla al bajar escaleras y quiero seguir entrenando bien.<span class="caret"></span></span></label>
+        <p class="chico suave" style="margin-top:0">Si acepta, eres su clienta y tu cupo pasa a su cuenta: ya no pagas la app.</p>
+        <a class="btn btn--naranja btn--ancho" href="#enviada">Enviar solicitud</a>
+      </div>
+    </section>
+
+    <section class="screen blanco" id="enviada">
+      <div class="listo">
+        <div class="listo__check"><svg viewBox="0 0 48 48" width="56" height="56" fill="none" stroke="#fff" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 25l8 9 16-20"/></svg></div>
+        <h2 class="t-h1">Solicitud enviada</h2>
+        <p class="cuerpo suave mt-10">Karla suele responder en 1 hora.</p>
+        <div class="mt-14" style="width:100%">
+          <div class="paso"><span class="paso__n">1</span><span>Karla revisa tu ficha y te acepta. <a href="clientes.html#solicitud" style="color:var(--naranja-texto);font-weight:700">Lo que ve ella</a></span></div>
+          <div class="paso"><span class="paso__n">2</span><span>Te escribe para acordar cómo trabajarán.</span></div>
+          <div class="paso"><span class="paso__n">3</span><span>Desde ahí, ella aprueba tus cambios de plan.</span></div>
+        </div>
+      </div>
+      <div class="pie" style="background:#fff"><a class="btn btn--claro btn--ancho" href="directo.html#hoy">Volver a Hoy</a></div>
+    </section>
+
+    <section class="screen" id="puntuar">
+      <div class="barra barra--blanca"><a class="icono-btn" href="directo.html#hoy" aria-label="Cerrar"><i data-i="x"></i></a><span class="barra__t">Tu experiencia</span></div>
+      <div class="scroll" style="padding-top:26px;text-align:center">
+        <span class="pro__ini" style="width:76px;height:76px;margin:0 auto;border-radius:24px;display:grid;place-items:center;font:800 26px/1 var(--titulos);background:#fce7f3;color:#9d174d">KM</span>
+        <h1 class="t-h1 mt-14">¿Cómo te va con Karla?</h1>
+        <p class="suave cuerpo" style="margin:6px 0 0">Llevan 4 semanas · tu rodilla ya no molesta</p>
+        <div class="grandes"><i data-i="star"></i><i data-i="star"></i><i data-i="star"></i><i data-i="star"></i><span class="vacia"><i data-i="star"></i></span></div>
+        <p class="chico" style="font-weight:700;margin:0">Muy bien</p>
+        <div class="chips mt-20" style="justify-content:center"><span class="chip is-on" data-toggle>Responde rápido</span><span class="chip is-on" data-toggle>Explica bien</span><span class="chip" data-toggle>Planes a mi medida</span><span class="chip" data-toggle>Me motiva</span></div>
+        <label class="campo mt-20" style="text-align:left"><span>Cuéntales a otros (opcional)</span><span class="input input--foco" style="min-height:84px;align-items:flex-start;padding-top:14px;line-height:1.4">Me cambió el plan por mi rodilla sin dejarme parada. Le faltó un poco más de cardio.<span class="caret"></span></span></label>
+        <p class="chico suave" style="text-align:left;margin-top:0">Se publica con tu nombre y la inicial de tu apellido.</p>
+      </div>
+      <div class="pie pie--blanco"><a class="btn btn--naranja btn--ancho" href="#perfil">Publicar reseña</a></div>
+    </section>
+
+  </div></div>
+</div>
+<script src="assets/proto.js"></script>
+</body>
+</html>

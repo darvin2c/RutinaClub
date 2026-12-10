@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mensajes · Rutina Club</title>
+<link rel="stylesheet" href="assets/proto.css">
+<style>
+  .hora { font-size: 12.5px; color: var(--n500); white-space: nowrap; align-self: flex-start; margin-top: 3px; }
+  .badge { min-width: 20px; height: 20px; padding: 0 6px; border-radius: 10px; background: var(--grafito); color: #fff; font: 700 12px/20px var(--texto); text-align: center; }
+  .chat { display: flex; flex-direction: column; gap: 8px; }
+  .dia { align-self: center; font: 700 12px/1 var(--texto); color: var(--n600); background: var(--n100); padding: 6px 10px; border-radius: 999px; margin: 6px 0; }
+  .m { max-width: 82%; padding: 10px 14px; border-radius: 18px; font-size: 15px; line-height: 1.42; }
+  .m small { display: block; font-size: 11.5px; margin-top: 4px; opacity: .7; text-align: right; }
+  .m--ella { align-self: flex-start; background: var(--blanco); border-bottom-left-radius: 6px; box-shadow: 0 1px 2px rgb(0 0 0 / .06); }
+  .m--yo { align-self: flex-end; background: var(--grafito); color: #fff; border-bottom-right-radius: 6px; font-weight: 500; }
+  .m--foto { padding: 6px; }
+  .m--foto div { width: 210px; height: 140px; border-radius: 13px; background: linear-gradient(135deg, #e9d8c4, #cfae86); display: grid; place-items: center; color: #6b4a22; font: 600 13px/1 var(--texto); }
+  .sugerida { margin: 0 14px 8px; padding: 12px 14px; border-radius: 18px; background: var(--blanco); border: 1.5px dashed var(--n300); }
+  .sugerida p { margin: 8px 0 10px; font-size: 15px; line-height: 1.45; }
+  .sugerida__acc { display: flex; gap: 8px; }
+  .sugerida__acc .btn { flex: 1; }
+  .escribir { display: flex; align-items: center; gap: 8px; padding: 8px 12px 24px; background: var(--blanco); border-top: 1px solid var(--n100); }
+  .escribir .caja { flex: 1; min-height: 46px; display: flex; align-items: center; padding: 0 16px; border-radius: 23px; background: var(--n50); border: 1.5px solid var(--n200); color: var(--n500); font-size: 15px; }
+  .redondo { width: 44px; height: 44px; flex: none; border-radius: 50%; display: grid; place-items: center; font-size: 19px; background: var(--grafito); color: #fff; }
+</style>
+</head>
+<body>
+<div class="mesa">
+  <aside class="nota">
+    <a class="nota__volver" href="index.html">← Todo el prototipo</a>
+    <span class="nota__dir">Dirección A · Mensajes</span>
+    <h1>Respuesta sugerida</h1>
+    <p>La IA lee el hilo, la ficha y el plan, y deja una respuesta lista en borrador, con borde punteado: no se envía sola. Karla la envía, la edita o la ignora.</p>
+    <ol class="nota__pasos">
+      <li><a href="#bandeja">Bandeja</a></li>
+      <li><a href="#chat">Chat con respuesta sugerida</a></li>
+      <li><a href="#enviado">Enviada</a></li>
+    </ol>
+  </aside>
+
+  <div class="phone"><div class="viewport">
+
+    <section class="screen" id="bandeja" data-nav="pro:mensajes">
+      <div class="scroll">
+        <h1 class="t-h1">Mensajes</h1>
+        <div class="input mt-14"><i data-i="search" style="color:var(--n500)"></i><span class="ph">Buscar</span></div>
+        <div class="lista mt-14">
+          <a class="fila" href="#chat"><span class="av" data-c="1">LF</span><span class="fila__t"><b>Lucía Fernández</b><span>¿Puedo hacer cardio si me duele la rodilla?</span></span><span class="col" style="align-items:flex-end;gap:6px"><span class="hora">10:12</span><span class="badge">2</span></span></a>
+          <a class="fila" href="#chat"><span class="av" data-c="5">MC</span><span class="fila__t"><b>Milagros Chávez</b><span>Te mandé mi check-in 💪</span></span><span class="col" style="align-items:flex-end;gap:6px"><span class="hora">mar</span><span class="badge">1</span></span></a>
+          <a class="fila" href="#chat"><span class="av" data-c="2">JV</span><span class="fila__t"><b>Jorge Vásquez</b><span>Tú: Buenísimo, sube 2,5 kg el lunes</span></span><span class="hora">lun</span></a>
+          <a class="fila" href="#chat"><span class="av" data-c="6">CH</span><span class="fila__t"><b>Carlos Huamán</b><span>Tú: ¿Todo bien? Te extrañamos</span></span><span class="hora">dom</span></a>
+        </div>
+      </div>
+    </section>
+
+    <section class="screen" id="chat">
+      <div class="barra barra--blanca"><a class="icono-btn" href="#bandeja" aria-label="Atrás"><i data-i="back"></i></a><span class="av av--s" data-c="1">LF</span><a class="barra__t" href="clientes.html#ficha">Lucía Fernández<small>Ver ficha</small></a><a class="icono-btn" href="#chat" aria-label="WhatsApp"><i data-i="wa"></i></a></div>
+      <div class="scroll" style="padding:16px 14px">
+        <div class="chat">
+          <span class="dia">Martes</span>
+          <div class="m m--ella">Me duele la rodilla derecha al bajar en la sentadilla, desde la semana pasada.<small>18:40</small></div>
+          <div class="m m--yo">Gracias por avisar. Esta semana no la fuerces, baja solo hasta donde no duela.<small>19:02</small></div>
+          <span class="dia">Hoy</span>
+          <div class="m m--ella m--foto"><div>Foto del almuerzo</div></div>
+          <div class="m m--ella">¿Puedo hacer cardio si me duele la rodilla? Estaba pensando en salir a correr el sábado.<small>10:12</small></div>
+        </div>
+      </div>
+      <div class="sugerida">
+        <span class="ia">Respuesta sugerida</span>
+        <p>Mejor no corras por ahora: el impacto carga la rodilla. El sábado haz 30 min de bicicleta suave o elíptica, y si molesta, paras. El lunes vemos cómo sigue.</p>
+        <div class="sugerida__acc"><a class="btn btn--claro btn--chico" href="#chat"><i data-i="edit"></i>Editar</a><a class="btn btn--naranja btn--chico" href="#enviado"><i data-i="send"></i>Enviar</a></div>
+      </div>
+      <div class="escribir"><span class="caja">Escribe tu respuesta…</span><span class="redondo"><i data-i="mic"></i></span></div>
+    </section>
+
+    <section class="screen" id="enviado">
+      <div class="barra barra--blanca"><a class="icono-btn" href="#bandeja" aria-label="Atrás"><i data-i="back"></i></a><span class="av av--s" data-c="1">LF</span><a class="barra__t" href="clientes.html#ficha">Lucía Fernández<small>Ver ficha</small></a><a class="icono-btn" href="#enviado" aria-label="WhatsApp"><i data-i="wa"></i></a></div>
+      <div class="scroll" style="padding:16px 14px">
+        <div class="chat">
+          <span class="dia">Hoy</span>
+          <div class="m m--ella m--foto"><div>Foto del almuerzo</div></div>
+          <div class="m m--ella">¿Puedo hacer cardio si me duele la rodilla? Estaba pensando en salir a correr el sábado.<small>10:12</small></div>
+          <div class="m m--yo">Mejor no corras por ahora: el impacto carga la rodilla. El sábado haz 30 min de bicicleta suave o elíptica, y si molesta, paras. El lunes vemos cómo sigue.<small>10:24 · enviado</small></div>
+        </div>
+      </div>
+      <div class="escribir"><span class="caja">Escribe tu respuesta…</span><span class="redondo"><i data-i="mic"></i></span></div>
+    </section>
+
+  </div></div>
+</div>
+<script src="assets/proto.js"></script>
+</body>
+</html>

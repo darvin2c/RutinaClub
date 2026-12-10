@@ -1,0 +1,168 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Entrada · Rutina Club</title>
+<link rel="stylesheet" href="assets/proto.css">
+<style>
+  .naranja { background: var(--naranja); color: #fff; }
+  .bienv { flex: 1; display: flex; flex-direction: column; padding: 64px 26px 30px; position: relative; overflow: hidden; }
+  .bienv__logo { width: 168px; }
+  .bienv__check { position: absolute; right: -40px; top: 150px; width: 250px; }
+  .bienv h1 { font: 800 44px/1 var(--titulos); letter-spacing: -0.04em; margin: auto 0 14px; position: relative; }
+  .bienv p { font: 700 19px/1.4 var(--texto); margin: 0 0 28px; max-width: 320px; position: relative; }
+  .btn--blanco { background: #fff; color: var(--grafito); }
+  .link-blanco { display: block; text-align: center; margin-top: 16px; font: 700 17px/1 var(--texto); color: #fff; }
+  .camino { display: flex; align-items: center; gap: 14px; padding: 16px; border-radius: 20px; background: var(--blanco); box-shadow: var(--sombra); }
+  .camino + .camino { margin-top: 10px; }
+  .camino__ic { width: 48px; height: 48px; flex: none; border-radius: 15px; display: grid; place-items: center; font-size: 22px; background: var(--n100); }
+  .camino b { display: block; font: 700 17px/1.2 var(--titulos); }
+  .camino span.d { display: block; font-size: 13.5px; color: var(--n600); margin-top: 3px; line-height: 1.35; }
+  .camino--nuevo .camino__ic { background: var(--naranja); color: #fff; }
+  .franja { background: var(--naranja); color: #fff; padding: 56px 22px 26px; }
+  .franja h1 { font: 800 30px/1.08 var(--titulos); letter-spacing: -0.03em; margin: 14px 0 6px; }
+  .franja p { font: 700 17px/1.4 var(--texto); margin: 0; }
+  .invita { display: inline-flex; align-items: center; gap: 10px; padding: 6px 14px 6px 6px; border-radius: 999px; background: var(--naranja-osc); font: 700 15px/1.2 var(--texto); }
+  .invita .av { --av: 32px; background: #fff; }
+  .preg { font: 800 27px/1.1 var(--titulos); letter-spacing: -0.03em; margin: 8px 0 16px; }
+  .opc { display: flex; align-items: center; gap: 12px; padding: 16px; border-radius: 18px; background: var(--blanco); border: 1.5px solid var(--n200); font: 600 16px/1.2 var(--texto); }
+  .opc + .opc { margin-top: 10px; }
+  .opc.is-sel { border-color: var(--grafito); box-shadow: 0 0 0 1px var(--grafito); }
+  .opc .em { width: 40px; height: 40px; border-radius: 12px; background: var(--n100); display: grid; place-items: center; font-size: 19px; }
+  .opc.is-sel .em { background: var(--grafito); color: #fff; }
+  .barrita { height: 5px; border-radius: 5px; background: var(--n200); overflow: hidden; }
+  .barrita i { display: block; height: 100%; background: var(--grafito); border-radius: 5px; }
+  .swatches { display: flex; gap: 10px; flex-wrap: wrap; }
+  .sw { width: 42px; height: 42px; border-radius: 50%; display: grid; place-items: center; color: #fff; font-size: 18px; }
+  .sw.is-sel { box-shadow: 0 0 0 3px #fff, 0 0 0 5px var(--grafito); }
+  .vista { display: flex; gap: 12px; align-items: center; padding: 14px; border-radius: 18px; background: var(--blanco); border: 1.5px solid var(--n200); }
+  .vista__app { width: 54px; height: 54px; border-radius: 16px; background: var(--naranja); color: #fff; display: grid; place-items: center; font: 800 19px/1 var(--titulos); }
+  .dos { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .dos div { padding: 14px; border-radius: 16px; background: var(--blanco); border: 1.5px solid var(--n200); }
+  .dos .i { font-size: 22px; color: var(--naranja-texto); }
+  .dos b { display: block; font-size: 15px; margin-top: 8px; }
+  .dos span { display: block; font-size: 13px; color: var(--n600); margin-top: 3px; line-height: 1.35; }
+</style>
+</head>
+<body>
+<div class="mesa">
+  <aside class="nota">
+    <a class="nota__volver" href="index.html">← Todo el prototipo</a>
+    <span class="nota__dir">Entrada</span>
+    <h1>Cinco caminos para entrar</h1>
+    <p>La bienvenida es la marca a sangre: naranja con letra blanca en negrita. Luego cada persona elige su camino y la app arma lo suyo.</p>
+    <p>Quien llega invitado responde su ficha en preguntas cortas: es el contexto que usará la IA.</p>
+    <ol class="nota__pasos">
+      <li><a href="#bienvenida">Bienvenida</a></li>
+      <li><a href="#camino">Elegir camino</a></li>
+      <li><a href="#invitacion">Tengo una invitación</a></li>
+      <li><a href="#ficha">Ficha guiada (1 de 7)</a></li>
+      <li><a href="#pro">Soy entrenador o nutricionista</a></li>
+      <li><a href="#gym">Tengo un gym</a></li>
+      <li><a href="#entrar">Entrar</a></li>
+    </ol>
+  </aside>
+
+  <div class="phone"><div class="viewport">
+
+    <section class="screen naranja" id="bienvenida" data-claro>
+      <div class="bienv">
+        <img class="bienv__logo" src="assets/logo/logo-vertical-sobre-naranja.svg" alt="Rutina Club">
+        <svg class="bienv__check" viewBox="13 4.5 34 37" fill="none" stroke="#1d2026" stroke-width="7.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 24.5l6.5 13L43 8.5"/></svg>
+        <h1>Tu plan, armado con IA.</h1>
+        <p>Rutinas y dietas hechas a tu medida, con tu entrenador o por tu cuenta.</p>
+        <a class="btn btn--blanco btn--ancho" href="#camino">Empezar</a>
+        <a class="link-blanco" href="#entrar">Ya tengo cuenta</a>
+      </div>
+    </section>
+
+    <section class="screen" id="camino">
+      <div class="scroll">
+        <a class="icono-btn" href="#bienvenida" aria-label="Atrás" style="margin-left:-10px"><i data-i="back"></i></a>
+        <h1 class="t-h1 mt-10">¿Cómo vas a usar Rutina Club?</h1>
+        <div class="mt-20">
+          <a class="camino" href="#invitacion"><span class="camino__ic"><i data-i="mail"></i></span><span class="flex-1"><b>Tengo una invitación</b><span class="d">Me invitó mi entrenador, mi nutricionista o mi gym.</span></span><i data-i="right" style="color:var(--n400)"></i></a>
+          <a class="camino" href="#pro"><span class="camino__ic"><i data-i="whistle"></i></span><span class="flex-1"><b>Soy entrenador o nutricionista</b><span class="d">Armo planes con IA para mis clientes.</span></span><i data-i="right" style="color:var(--n400)"></i></a>
+          <a class="camino" href="#gym"><span class="camino__ic"><i data-i="building"></i></span><span class="flex-1"><b>Tengo un gym</b><span class="d">Mi equipo arma los planes; yo veo reportes.</span></span><i data-i="right" style="color:var(--n400)"></i></a>
+          <a class="camino camino--nuevo" href="directo.html#objetivo"><span class="camino__ic"><i data-i="target"></i></span><span class="flex-1"><b>Quiero entrenar por mi cuenta</b><span class="d">La IA arma mi rutina y mi dieta, y las va ajustando.</span></span><i data-i="right" style="color:var(--n400)"></i></a>
+        </div>
+        <p class="cuerpo suave mt-20" style="text-align:center">¿Ya tienes cuenta? <a href="#entrar" style="color:var(--naranja-texto);font-weight:700">Entrar</a></p>
+      </div>
+    </section>
+
+    <section class="screen" id="invitacion" data-claro data-sin-fondo>
+      <div class="franja">
+        <span class="invita"><span class="av" data-c="5">KM</span>Karla Mendoza te invita</span>
+        <h1>Entrena con Gym Titan</h1>
+        <p>Karla te armará tu rutina y tu dieta.</p>
+      </div>
+      <div class="scroll" style="padding-top:20px">
+        <label class="campo"><span>Tu nombre</span><span class="input">Lucía Fernández</span></label>
+        <label class="campo"><span>Correo</span><span class="input">lucia@demo.pe</span></label>
+        <label class="campo"><span>Contraseña</span><span class="input input--foco">••••••••<span class="caret"></span></span></label>
+        <p class="chico suave">Luego te haremos 7 preguntas cortas para que Karla te conozca.</p>
+      </div>
+      <div class="pie"><a class="btn btn--naranja btn--ancho" href="#ficha">Aceptar y seguir</a></div>
+    </section>
+
+    <section class="screen" id="ficha">
+      <div class="scroll">
+        <div class="fila-h"><a class="icono-btn" href="#invitacion" aria-label="Atrás" style="margin-left:-10px"><i data-i="back"></i></a><span class="flex-1 barrita"><i style="width:14%"></i></span><span class="chico suave">1 de 7</span></div>
+        <span class="ia mt-20" style="display:inline-flex">Para que Karla y la IA te conozcan</span>
+        <h1 class="preg">¿Qué quieres lograr?</h1>
+        <a class="opc is-sel" href="cliente.html#hoy"><span class="em"><i data-i="trend"></i></span>Bajar grasa</a>
+        <a class="opc" href="cliente.html#hoy"><span class="em"><i data-i="dumbbell"></i></span>Ganar músculo</a>
+        <a class="opc" href="cliente.html#hoy"><span class="em"><i data-i="heart"></i></span>Sentirme con más energía</a>
+        <a class="opc" href="cliente.html#hoy"><span class="em"><i data-i="target"></i></span>Rendir en un deporte</a>
+        <p class="chico suave mt-14">Después: nivel, lesiones o molestias, equipo, días y tiempo, comidas que prefieres y alergias. Puedes saltar lo que no sepas.</p>
+      </div>
+      <div class="pie"><a class="btn btn--naranja btn--ancho" href="cliente.html#hoy">Siguiente</a></div>
+    </section>
+
+    <section class="screen" id="pro">
+      <div class="scroll">
+        <a class="icono-btn" href="#camino" aria-label="Atrás" style="margin-left:-10px"><i data-i="back"></i></a>
+        <h1 class="t-h1 mt-10">Tu espacio</h1>
+        <p class="suave cuerpo mt-6">Tus clientes verán la app con tu nombre y tu color.</p>
+        <label class="campo mt-20"><span>Nombre del espacio</span><span class="input input--foco">Coach Karla<span class="caret"></span></span></label>
+        <div class="campo"><span>Trabajo como</span><div class="chips"><span class="chip is-on">Entrenadora</span><span class="chip">Nutricionista</span><span class="chip">Las dos</span></div></div>
+        <div class="campo"><span>Color</span><div class="swatches"><span class="sw is-sel" style="background:#ff5a1f"><i data-i="check"></i></span><span class="sw" style="background:#db2777"></span><span class="sw" style="background:#15803d"></span><span class="sw" style="background:#2563eb"></span><span class="sw" style="background:#7c3aed"></span><span class="sw" style="background:#1d2026"></span></div></div>
+        <div class="vista mt-10"><span class="vista__app">CK</span><span><b style="font-size:15.5px">Coach Karla</b><span class="chico suave" style="display:block">Así verán tus clientes la app</span></span></div>
+        <p class="chico suave mt-14">Tu primera prueba es gratis. Luego pagas por cada cliente que usa la app.</p>
+      </div>
+      <div class="pie"><a class="btn btn--naranja btn--ancho" href="a.html#inicio">Crear mi espacio</a></div>
+    </section>
+
+    <section class="screen" id="gym">
+      <div class="scroll">
+        <a class="icono-btn" href="#camino" aria-label="Atrás" style="margin-left:-10px"><i data-i="back"></i></a>
+        <h1 class="t-h1 mt-10">Tu gym</h1>
+        <label class="campo mt-20"><span>Nombre</span><span class="input input--foco">Gym Titan<span class="caret"></span></span></label>
+        <label class="campo"><span>Distrito</span><span class="input">Santiago de Surco</span></label>
+        <div class="campo"><span>Cuántos entrenadores y nutricionistas</span><div class="chips"><span class="chip">1 a 3</span><span class="chip is-on">4 a 10</span><span class="chip">Más de 10</span></div></div>
+        <div class="dos mt-10">
+          <div><i data-i="dumbbell"></i><b>En la app</b><span>Tu equipo arma con IA y aprueba los planes.</span></div>
+          <div><i data-i="chart"></i><b>En el panel web</b><span>Reportes, equipo e invitaciones.</span></div>
+        </div>
+      </div>
+      <div class="pie"><a class="btn btn--naranja btn--ancho" href="panel.html#reportes">Crear el gym</a></div>
+    </section>
+
+    <section class="screen" id="entrar">
+      <div class="scroll">
+        <a class="icono-btn" href="#bienvenida" aria-label="Atrás" style="margin-left:-10px"><i data-i="back"></i></a>
+        <img src="assets/logo/logo-horizontal.svg" alt="Rutina Club" style="height:28px;display:block;margin-top:18px">
+        <h1 class="t-h1 mt-28">Hola de nuevo</h1>
+        <label class="campo mt-20"><span>Correo</span><span class="input">karla@demo.pe</span></label>
+        <label class="campo"><span>Contraseña</span><span class="input input--foco">••••••••<span class="caret"></span></span></label>
+        <a class="chico" href="#entrar" style="color:var(--naranja-texto);font-weight:700">Olvidé mi contraseña</a>
+      </div>
+      <div class="pie"><a class="btn btn--naranja btn--ancho" href="a.html#inicio">Entrar</a><a class="btn btn--claro btn--ancho" href="a.html#inicio">Entrar con Google</a></div>
+    </section>
+
+  </div></div>
+</div>
+<script src="assets/proto.js"></script>
+</body>
+</html>

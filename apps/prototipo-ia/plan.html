@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mi plan · Rutina Club</title>
+<link rel="stylesheet" href="assets/proto.css">
+<style>
+  .grande { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 16px; }
+  .grande > div { padding: 16px; border-radius: 22px; background: var(--blanco); box-shadow: var(--sombra); }
+  .grande > div.oscuro { background: var(--grafito); color: #fff; }
+  .grande small { display: block; font: 700 13px/1.3 var(--texto); color: var(--n600); }
+  .grande .oscuro small { color: #c3c7ce; }
+  .grande b { display: block; font: 800 46px/1 var(--titulos); letter-spacing: -.04em; margin-top: 12px; }
+  .grande span { display: block; font-size: 13px; margin-top: 6px; color: var(--n600); }
+  .grande .oscuro span { color: #c3c7ce; }
+  .cuenta { display: grid; grid-template-columns: 1fr auto; gap: 10px; padding: 13px 16px; font-size: 14.5px; line-height: 1.35; align-items: center; }
+  .cuenta + .cuenta { border-top: 1px solid var(--n100); }
+  .cuenta small { display: block; font-size: 13px; color: var(--n600); margin-top: 2px; }
+  .cuenta > b { font: 800 19px/1 var(--titulos); }
+  .cuenta--total { background: var(--n50); }
+  .cuenta--no > b { color: var(--n500); }
+</style>
+</head>
+<body>
+<div class="mesa">
+  <aside class="nota">
+    <a class="nota__volver" href="index.html">← Todo el prototipo</a>
+    <span class="nota__dir">Profesional independiente</span>
+    <h1>Mi plan</h1>
+    <p>Karla, como Coach Karla, paga por los usuarios que usan la app. Aquí ve cuántos tiene activos y cuántos se cobran este mes, y por qué.</p>
+    <p>Sin montos: el detalle de precios vive en «Ver planes». Ningún pago de clientes a Karla pasa por la app.</p>
+    <ol class="nota__pasos"><li><a href="#mi-plan">Mi plan</a></li></ol>
+  </aside>
+
+  <div class="phone"><div class="viewport">
+    <section class="screen" id="mi-plan">
+      <div class="barra"><a class="icono-btn" href="a.html#inicio" aria-label="Atrás"><i data-i="back"></i></a><span class="barra__t">Mi plan</span></div>
+      <div class="scroll" style="padding-top:4px">
+        <div class="fila-h"><span class="av" data-c="5">CK</span><span><b style="font-size:16px">Coach Karla</b><span class="chico suave" style="display:block">Independiente · pagas por usuario</span></span></div>
+        <div class="grande">
+          <div><small>Activos hoy</small><b>24</b><span>3 entraron este mes</span></div>
+          <div class="oscuro"><small>Se cobran este mes</small><b>26</b><span>Cierra el 31 de diciembre</span></div>
+        </div>
+        <h3 class="t-sec">Cómo se cuenta</h3>
+        <div class="lista">
+          <div class="cuenta"><span>Activos hoy<small>Incluye a Andrea Quispe, que llegó del catálogo el 10 de diciembre</small></span><b>24</b></div>
+          <div class="cuenta"><span>Pausados este mes<small>Usaron la app antes de la pausa: Carlos y Renzo</small></span><b>2</b></div>
+          <div class="cuenta cuenta--total"><span><b style="font-size:15px">Se cobran</b><small>Todo usuario que usó la app en el mes</small></span><b>26</b></div>
+          <div class="cuenta cuenta--no"><span>Invitaciones sin aceptar<small>No se cobran hasta que entren</small></span><b>3</b></div>
+        </div>
+        <p class="porque mt-14">Si pausas a alguien antes del 1 de enero, no se cobra en enero. Los clientes que te llegan del catálogo no pagan comisión.</p>
+      </div>
+      <div class="pie pie--blanco"><a class="btn btn--grafito btn--ancho" href="#mi-plan">Ver planes</a><a class="btn btn--claro btn--ancho" href="clientes.html#lista">Pausar o quitar usuarios</a></div>
+    </section>
+  </div></div>
+</div>
+<script src="assets/proto.js"></script>
+</body>
+</html>

@@ -1,0 +1,131 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>App del cliente · Rutina Club</title>
+<link rel="stylesheet" href="assets/proto.css">
+<style>
+  .cab { display: flex; align-items: center; justify-content: space-between; }
+  .cab__gym { display: flex; align-items: center; gap: 8px; font: 700 15px/1 var(--texto); }
+  .cab__gym .lg { width: 30px; height: 30px; border-radius: 9px; background: var(--naranja); color: #fff; display: grid; place-items: center; font: 800 12px/1 var(--titulos); }
+  .toca { margin-top: 16px; border-radius: 26px; overflow: hidden; background: var(--blanco); box-shadow: var(--sombra); }
+  .toca__cab { background: var(--naranja); color: #fff; padding: 18px 18px 20px; }
+  .toca__cab .et { font: 800 13px/1 var(--texto); letter-spacing: .08em; }
+  .toca__cab h2 { font: 800 34px/1 var(--titulos); letter-spacing: -.035em; margin: 10px 0 6px; }
+  .toca__cab p { margin: 0; font: 700 17px/1.3 var(--texto); }
+  .ej { display: flex; align-items: center; gap: 12px; padding: 11px 18px; font-size: 15px; }
+  .ej + .ej { border-top: 1px solid var(--n100); }
+  .ej b { flex: 1; font-weight: 600; }
+  .ej span { font: 700 14px/1 var(--texto); color: var(--n700); white-space: nowrap; }
+  .ej .antes { display: block; font-size: 12.5px; color: var(--n600); font-weight: 500; margin-top: 2px; }
+  .toca__acc { display: flex; gap: 10px; padding: 14px 18px 18px; }
+  .toca__acc .btn--naranja { flex: 1; }
+  .mini { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 12px; }
+  .mini > a { padding: 14px; border-radius: 20px; background: var(--blanco); box-shadow: var(--sombra); }
+  .mini .i { font-size: 22px; color: var(--naranja-texto); }
+  .mini b { display: block; font-size: 15px; margin-top: 8px; }
+  .mini span { display: block; font-size: 13px; color: var(--n600); margin-top: 2px; }
+  .motivo { display: flex; align-items: center; gap: 12px; padding: 14px; border-radius: 16px; border: 1.5px solid var(--n200); font: 600 15.5px/1.2 var(--texto); }
+  .motivo + .motivo { margin-top: 8px; }
+  .motivo.is-sel { border-color: var(--grafito); box-shadow: 0 0 0 1px var(--grafito); }
+  .motivo .i { font-size: 20px; color: var(--n600); }
+  .espera { margin-top: 16px; padding: 18px; border-radius: 24px; background: var(--blanco); box-shadow: var(--sombra); }
+  .espera__t { display: flex; align-items: center; gap: 12px; }
+  .reloj { width: 46px; height: 46px; border-radius: 50%; display: grid; place-items: center; background: var(--aviso-suave); color: var(--aviso); font-size: 22px; flex: none; }
+  .ok-b { background: var(--ok-suave); color: var(--ok); }
+  .lineas { margin-top: 14px; border-radius: 16px; border: 1.5px dashed var(--n300); }
+</style>
+</head>
+<body>
+<div class="mesa">
+  <aside class="nota">
+    <a class="nota__volver" href="index.html">← Todo el prototipo</a>
+    <span class="nota__dir">App del cliente</span>
+    <h1>Lucía pide un cambio</h1>
+    <p>Lucía entrena hoy en casa y no tiene barra. Lo pide desde Hoy, la IA prepara la alternativa y queda <b>esperando a Karla</b>; mientras tanto ve qué le cambiaría.</p>
+    <p>Cuando Karla aprueba (en <a href="ajuste.html#pedido" style="color:var(--naranja-texto);font-weight:700">su app</a>), Lucía ve el plan de hoy ya cambiado.</p>
+    <ol class="nota__pasos">
+      <li><a href="#hoy">Hoy</a></li>
+      <li><a href="#pedir">Pedir un cambio</a></li>
+      <li><a href="#esperando">Esperando a Karla</a></li>
+      <li><a href="#aprobado">Karla aprobó</a></li>
+    </ol>
+  </aside>
+
+  <div class="phone"><div class="viewport">
+
+    <section class="screen" id="hoy" data-nav="cliente:hoy">
+      <div class="scroll">
+        <div class="cab"><span class="cab__gym"><span class="lg">GT</span>Gym Titan</span><span class="av av--s" data-c="1">LF</span></div>
+        <h1 class="t-h1 mt-20">Hola, Lucía</h1>
+        <p class="suave cuerpo" style="margin:4px 0 0">Jueves 10 · semana 5 de tu plan</p>
+        <div class="toca">
+          <div class="toca__cab"><span class="et">HOY TOCA</span><h2>Torso 2</h2><p>4 ejercicios · 50 min</p></div>
+          <div class="ej"><b>Press inclinado con mancuernas</b><span>4&nbsp;×&nbsp;10</span></div>
+          <div class="ej"><b>Jalón al pecho</b><span>4&nbsp;×&nbsp;10</span></div>
+          <div class="ej"><b>Elevaciones laterales con mancuernas</b><span>3&nbsp;×&nbsp;15</span></div>
+          <div class="ej"><b>Extensión de tríceps en polea con cuerda</b><span>3&nbsp;×&nbsp;12</span></div>
+          <div class="toca__acc"><a class="btn btn--naranja" href="#hoy"><i data-i="play"></i>Empezar</a><a class="btn btn--fantasma" href="#pedir">Pedir un cambio</a></div>
+        </div>
+        <div class="mini">
+          <a href="#hoy"><i data-i="food"></i><b>Comer</b><span>1120 de 1600 kcal</span></a>
+          <a href="#hoy"><i data-i="scale"></i><b>Check-in</b><span>Toca el martes</span></a>
+        </div>
+      </div>
+    </section>
+
+    <section class="screen" id="pedir" data-sin-fondo>
+      <div class="scroll"><div class="toca" style="height:420px"></div></div>
+      <div class="velo"></div>
+      <div class="hoja">
+        <h2 class="t-h1">¿Qué cambiamos hoy?</h2>
+        <p class="suave chico mt-6">Karla lo revisa antes de que cambie tu plan.</p>
+        <div class="mt-14">
+          <div class="motivo is-sel"><i data-i="dumbbell"></i>No tengo el equipo</div>
+          <div class="motivo"><i data-i="alert"></i>Me duele algo</div>
+          <div class="motivo"><i data-i="clock"></i>Tengo menos tiempo</div>
+          <div class="motivo"><i data-i="edit"></i>Otra cosa</div>
+        </div>
+        <label class="campo mt-14"><span>Cuéntale</span><span class="input input--foco" style="min-height:76px;align-items:flex-start;padding-top:14px;line-height:1.4">Hoy entreno en casa, no tengo barra. Tengo mancuernas de 6 y 10 kg.<span class="caret"></span></span></label>
+        <a class="btn btn--naranja btn--ancho" href="#esperando">Enviar a Karla</a>
+      </div>
+    </section>
+
+    <section class="screen" id="esperando" data-nav="cliente:hoy">
+      <div class="scroll">
+        <div class="cab"><span class="cab__gym"><span class="lg">GT</span>Gym Titan</span><span class="av av--s" data-c="1">LF</span></div>
+        <div class="espera">
+          <div class="espera__t"><span class="reloj"><i data-i="clock"></i></span><span><b style="font:700 18px/1.2 var(--titulos)">Esperando a Karla</b><span class="chico suave" style="display:block;margin-top:2px">Pediste el cambio a las 10:12 · suele responder en 1 h</span></span></div>
+          <p class="cuerpo mt-14" style="margin-bottom:0">«Hoy entreno en casa, no tengo barra. Tengo mancuernas de 6 y 10 kg.»</p>
+          <div class="lineas">
+            <div style="padding:10px 14px 0"><span class="ia">Lo que te propone la IA</span></div>
+            <div class="ej"><b>Remo con mancuerna a una mano<small class="antes">en vez de Jalón al pecho</small></b><span>4&nbsp;×&nbsp;10</span></div>
+            <div class="ej"><b>Extensión de tríceps tras nuca con mancuerna<small class="antes">en vez de Extensión en polea</small></b><span>3&nbsp;×&nbsp;12</span></div>
+          </div>
+          <p class="chico suave mt-10">Mientras tanto, puedes calentar: 5 minutos de movilidad de hombros.</p>
+        </div>
+        <a class="btn btn--claro btn--ancho mt-14" href="#hoy">Cancelar el pedido</a>
+      </div>
+    </section>
+
+    <section class="screen" id="aprobado" data-nav="cliente:hoy">
+      <div class="scroll">
+        <div class="cab"><span class="cab__gym"><span class="lg">GT</span>Gym Titan</span><span class="av av--s" data-c="1">LF</span></div>
+        <div class="espera" style="padding:14px 16px"><div class="espera__t"><span class="reloj ok-b"><i data-i="check"></i></span><span><b style="font-size:15.5px">Karla aprobó tu cambio</b><span class="chico suave" style="display:block;margin-top:2px">«Dale con todo, Lucía. El 10 kg para el remo.»</span></span></div></div>
+        <div class="toca">
+          <div class="toca__cab"><span class="et">HOY TOCA · EN CASA</span><h2>Torso 2</h2><p>Con mancuernas · solo por hoy</p></div>
+          <div class="ej"><b>Press inclinado con mancuernas</b><span>4&nbsp;×&nbsp;10</span></div>
+          <div class="ej"><b>Remo con mancuerna a una mano</b><span>4&nbsp;×&nbsp;10</span></div>
+          <div class="ej"><b>Elevaciones laterales con mancuernas</b><span>3&nbsp;×&nbsp;15</span></div>
+          <div class="ej"><b>Extensión de tríceps tras nuca con mancuerna</b><span>3&nbsp;×&nbsp;12</span></div>
+          <div class="toca__acc"><a class="btn btn--naranja" href="#aprobado"><i data-i="play"></i>Empezar</a></div>
+        </div>
+      </div>
+    </section>
+
+  </div></div>
+</div>
+<script src="assets/proto.js"></script>
+</body>
+</html>

@@ -1,0 +1,213 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Crear dieta con IA · Rutina Club</title>
+<link rel="stylesheet" href="assets/proto.css">
+<style>
+  .pasos { display: flex; gap: 6px; padding: 0 20px 6px; }
+  .pasos span { flex: 1; height: 4px; border-radius: 4px; background: var(--grafito); }
+  .pasos__t { display: flex; justify-content: space-between; padding: 0 20px 14px; font: 600 12.5px/1 var(--texto); color: var(--n600); }
+  .pasos__t b { color: var(--grafito); }
+  .area { min-height: 112px; padding: 14px 16px 54px; border-radius: 18px; background: var(--blanco); border: 1.5px solid var(--grafito); font-size: 16px; line-height: 1.5; position: relative; }
+  .area__mic { position: absolute; right: 10px; bottom: 10px; display: inline-flex; align-items: center; gap: 6px; height: 38px; padding: 0 14px; border-radius: 999px; background: var(--grafito); color: #fff; font: 700 14px/1 var(--texto); }
+  .dato { display: flex; gap: 10px; align-items: flex-start; padding: 9px 0; font-size: 14.5px; line-height: 1.35; }
+  .dato + .dato { border-top: 1px solid var(--n100); }
+  .dato .i { font-size: 17px; margin-top: 1px; color: var(--ok); }
+  .dato--falta .i { color: var(--aviso); }
+  .dato small { display: block; color: var(--n600); font-size: 13px; }
+  .gen { padding: 70px 24px 0; }
+  .gen__paso { display: flex; gap: 12px; align-items: flex-start; padding: 11px 0; font-size: 15.5px; line-height: 1.4; }
+  .gen__paso small { display: block; font-size: 13.5px; color: var(--n600); margin-top: 2px; }
+  .gen__m { width: 24px; height: 24px; flex: none; border-radius: 50%; display: grid; place-items: center; font-size: 14px; }
+  .gen__m--ok { background: var(--grafito); color: #fff; }
+  .gen__m--va { border: 2.5px solid var(--n200); border-top-color: var(--naranja); animation: gira .9s linear infinite; }
+  .gen__m--no { border: 2px solid var(--n200); }
+  .gen__paso--no { color: var(--n500); }
+  @keyframes gira { to { transform: rotate(360deg); } }
+  .totales { display: flex; align-items: center; gap: 18px; padding: 16px; }
+  .anillo { position: relative; width: 104px; height: 104px; flex: none; }
+  .anillo svg { width: 104px; height: 104px; transform: rotate(-90deg); }
+  .anillo div { position: absolute; inset: 0; display: grid; place-items: center; text-align: center; }
+  .anillo b { display: block; font: 800 24px/1 var(--titulos); letter-spacing: -.02em; }
+  .anillo small { display: block; font: 600 12px/1 var(--texto); color: var(--n600); margin-top: 3px; }
+  .macro { display: grid; grid-template-columns: 74px 1fr 52px; align-items: center; gap: 8px; font-size: 13.5px; }
+  .macro + .macro { margin-top: 9px; }
+  .macro i { display: block; height: 7px; border-radius: 4px; background: var(--n100); overflow: hidden; }
+  .macro i::after { content: ""; display: block; height: 100%; width: var(--w); border-radius: 4px; background: var(--c); }
+  .macro b { text-align: right; font-weight: 700; }
+  .comida { padding: 6px 16px 10px; }
+  .comida + .comida { border-top: 1px solid var(--n100); }
+  .comida h3 { display: flex; justify-content: space-between; align-items: baseline; margin: 10px 0 4px; font: 700 15.5px/1.2 var(--titulos); }
+  .comida h3 small { font: 600 12.5px/1 var(--texto); color: var(--n600); }
+  .comida h3 span { font: 700 14px/1 var(--texto); }
+  .al { display: grid; grid-template-columns: 1fr auto; gap: 8px; padding: 5px 0; font-size: 14px; line-height: 1.3; }
+  .al span { color: var(--n600); font-size: 13px; white-space: nowrap; }
+  .al em { font-style: normal; display: block; font-size: 12.5px; color: var(--n600); }
+  .al.cambio { margin: 2px -16px; padding: 7px 16px; }
+  .compositor { display: flex; align-items: center; gap: 8px; padding: 6px 6px 6px 16px; min-height: 52px; border-radius: 16px; background: var(--n50); border: 1.5px solid var(--n200); font-size: 15px; color: var(--n500); }
+  .compositor span:first-child { flex: 1; }
+  .burbuja { max-width: 86%; padding: 10px 14px; border-radius: 18px; font-size: 14.5px; line-height: 1.4; }
+  .burbuja--yo { align-self: flex-end; background: var(--grafito); color: #fff; font-weight: 600; border-bottom-right-radius: 6px; }
+  .burbuja--ia { align-self: flex-start; background: var(--n100); border-bottom-left-radius: 6px; }
+  .listo { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 0 30px; }
+  .listo__check { width: 96px; height: 96px; border-radius: 30px; background: var(--naranja); display: grid; place-items: center; margin-bottom: 24px; }
+  .fuente { display: flex; gap: 8px; align-items: center; font-size: 12.5px; color: var(--n600); padding: 10px 16px; background: var(--n50); }
+</style>
+</head>
+<body>
+<div class="mesa">
+  <aside class="nota">
+    <a class="nota__volver" href="index.html">← Todo el prototipo</a>
+    <span class="nota__dir">Dirección A · Dieta</span>
+    <h1>Una dieta con IA</h1>
+    <p>Valeria Torres, nutricionista de Gym Titan, arma la dieta de Milagros Chávez. Cada alimento sale de las Tablas Peruanas (INS/CENAN) con su porción casera, y las calorías se suman de la tabla: 1565 kcal.</p>
+    <p>«Sin lácteos» cambia el yogur por bebida de soya y el queso por palta, y recalcula: 1529 kcal.</p>
+    <ol class="nota__pasos">
+      <li><a href="#contexto">Contexto y datos de la ficha</a></li>
+      <li><a href="#generando">La IA arma la dieta</a></li>
+      <li><a href="#borrador">Borrador: kcal, macros y comidas</a></li>
+      <li><a href="#conversando">Editar conversando: sin lácteos</a></li>
+      <li><a href="#tocando">Editar tocando un alimento</a></li>
+      <li><a href="#listo">Aprobada y asignada</a></li>
+    </ol>
+  </aside>
+
+  <div class="phone"><div class="viewport">
+
+    <section class="screen blanco" id="contexto">
+      <div class="barra" style="background:#fff"><a class="icono-btn" href="a.html#que" aria-label="Atrás"><i data-i="back"></i></a><span class="barra__t">Crear con IA<small>Dieta para Milagros Chávez</small></span></div>
+      <div class="pasos"><span></span><span></span><span></span></div>
+      <div class="pasos__t"><span>Para quién</span><span>Qué</span><b>Contexto</b></div>
+      <div class="scroll" style="padding-top:4px;background:#fff">
+        <h2 class="t-h1">Cuéntale lo que sabes</h2>
+        <div class="area mt-14">Desayuna rápido porque entra a las 8. Almuerza en el trabajo, de táper. Quiere bajar 4 kg para marzo.<a class="area__mic" href="#contexto"><i data-i="mic"></i>Dictar</a></div>
+        <h3 class="t-sec">Usará de su ficha</h3>
+        <div class="dato"><i data-i="check"></i><span>31 años · 72 kg · 1,60 m · bajar grasa</span></div>
+        <div class="dato"><i data-i="check"></i><span>Entrena 3 días · trabajo de oficina</span></div>
+        <div class="dato"><i data-i="check"></i><span>Sin alergias · no le gusta el hígado</span></div>
+        <div class="dato"><i data-i="check"></i><span>Lo que registró en 2 semanas<small>Cena tarde y salta la media tarde</small></span></div>
+        <h3 class="t-sec">Falta en la ficha</h3>
+        <div class="dato dato--falta"><i data-i="alert"></i><span>Cuánta agua toma<small>No cambia las calorías; lo dejo como recomendación general.</small></span></div>
+      </div>
+      <div class="pie" style="background:#fff"><a class="btn btn--naranja btn--ancho" href="#generando">Armar la dieta</a><span class="no-lo-ve" style="justify-content:center"><i data-i="eyeoff"></i>Milagros no verá nada hasta que la apruebes</span></div>
+    </section>
+
+    <section class="screen blanco" id="generando" data-auto="borrador" data-ms="3600">
+      <div class="scroll gen" style="background:#fff">
+        <span class="ia">Armando el borrador</span>
+        <h2 class="t-h1 mt-10">La dieta de Milagros</h2>
+        <div class="mt-20">
+          <div class="gen__paso"><span class="gen__m gen__m--ok"><i data-i="check"></i></span><span>Calculé su meta<small>Gasto estimado 1950 kcal · déficit moderado: unas 1560 kcal</small></span></div>
+          <div class="gen__paso"><span class="gen__m gen__m--ok"><i data-i="check"></i></span><span>Repartí 5 comidas<small>Desayuno rápido, almuerzo de táper, cena antes de las 9</small></span></div>
+          <div class="gen__paso"><span class="gen__m gen__m--va"></span><span>Eligiendo alimentos de las Tablas Peruanas<small>1631 alimentos · porciones caseras</small></span></div>
+          <div class="gen__paso gen__paso--no"><span class="gen__m gen__m--no"></span><span>Sumando calorías y macros</span></div>
+        </div>
+      </div>
+      <div class="pie" style="background:#fff"><a class="btn btn--claro btn--ancho" href="#contexto">Cancelar</a></div>
+    </section>
+
+    <section class="screen" id="borrador">
+      <div class="barra barra--blanca"><a class="icono-btn" href="#contexto" aria-label="Atrás"><i data-i="back"></i></a><span class="barra__t">Déficit 1565 kcal<small>Borrador para Milagros Chávez</small></span></div>
+      <div class="scroll" style="padding-top:16px">
+        <span class="no-lo-ve"><i data-i="eyeoff"></i>Milagros aún no la ve</span>
+        <div class="card mt-10">
+          <div class="totales">
+            <div class="anillo"><svg viewBox="0 0 36 36"><circle cx="18" cy="18" r="15.5" fill="none" stroke="#eceef1" stroke-width="4"/><circle cx="18" cy="18" r="15.5" fill="none" stroke="#ff5a1f" stroke-width="4" stroke-dasharray="97.4" stroke-dashoffset="0"/></svg><div><span><b>1565</b><small>kcal al día</small></span></div></div>
+            <div class="flex-1">
+              <div class="macro"><span>Proteína</span><i style="--w:30%;--c:#1d2026"></i><b>116 g</b></div>
+              <div class="macro"><span>Carbos</span><i style="--w:47%;--c:#ff5a1f"></i><b>186 g</b></div>
+              <div class="macro"><span>Grasas</span><i style="--w:23%;--c:#ffc233"></i><b>40 g</b></div>
+            </div>
+          </div>
+          <div class="fuente"><i data-i="book"></i>Calorías de las Tablas Peruanas (INS/CENAN)</div>
+        </div>
+        <div class="card card--pad mt-10"><span class="ia">Por qué así</span><p class="porque" style="margin:10px 0 0">Unas 400 kcal menos que su gasto para bajar sin hambre: proteína alta en cada comida, desayuno que se arma en 3 minutos y un almuerzo que aguanta en táper.</p></div>
+        <div class="borrador mt-10">
+          <div class="comida"><h3><span>Desayuno <small>7:30</small></span><span>385 kcal</span></h3>
+            <a class="al" href="#tocando">Avena, hojuela cruda<span>1/2 taza · 150</span></a>
+            <a class="al" href="#tocando">Yogurt de leche entera<span>1 vaso · 146</span></a>
+            <a class="al" href="#tocando">Plátano de seda<span>1 unidad · 89</span></a></div>
+          <div class="comida"><h3><span>Media mañana <small>10:30</small></span><span>130 kcal</span></h3>
+            <a class="al" href="#tocando">Manzana nacional<span>1 unidad · 75</span></a>
+            <a class="al" href="#tocando">Almendra<span>1 cucharada · 55</span></a></div>
+          <div class="comida"><h3><span>Almuerzo <small>13:30</small></span><span>555 kcal</span></h3>
+            <a class="al" href="#tocando">Pollo, pechuga sin piel, sancochada<span>1 porción · 225</span></a>
+            <a class="al" href="#tocando">Arroz blanco corriente<span>1/4 taza crudo · 161</span></a>
+            <a class="al" href="#tocando">Lentejas chicas cocidas<span>1/2 taza · 59</span></a>
+            <a class="al" href="#tocando">Ensalada<span>1/2 plato · 110</span></a></div>
+          <div class="comida"><h3><span>Media tarde <small>17:00</small></span><span>165 kcal</span></h3>
+            <a class="al" href="#tocando">Queso fresco, reducido en grasa<span>1 tajada · 46</span></a>
+            <a class="al" href="#tocando">Pan integral<span>1 unidad · 119</span></a></div>
+          <div class="comida"><h3><span>Cena <small>20:00</small></span><span>330 kcal</span></h3>
+            <a class="al" href="#tocando">Pescado bonito<span>1 filete · 166</span></a>
+            <a class="al" href="#tocando">Camote amarillo<span>1 unidad · 143</span></a>
+            <a class="al" href="#tocando">Tomate y lechuga<span>1 unidad y 1 taza · 22</span></a></div>
+        </div>
+      </div>
+      <div class="pie pie--blanco"><a class="compositor" href="#conversando"><span>Pide un cambio…</span><span class="icono-btn"><i data-i="mic"></i></span></a><a class="btn btn--naranja btn--ancho" href="#listo">Aprobar y asignar</a></div>
+    </section>
+
+    <section class="screen" id="conversando">
+      <div class="barra barra--blanca"><a class="icono-btn" href="#contexto" aria-label="Atrás"><i data-i="back"></i></a><span class="barra__t">Déficit 1529 kcal<small>Borrador para Milagros · 2 cambios</small></span><a class="icono-btn" href="#borrador" aria-label="Deshacer"><i data-i="refresh"></i></a></div>
+      <div class="scroll" style="padding-top:16px">
+        <div class="card">
+          <div class="totales">
+            <div class="anillo"><svg viewBox="0 0 36 36"><circle cx="18" cy="18" r="15.5" fill="none" stroke="#eceef1" stroke-width="4"/><circle cx="18" cy="18" r="15.5" fill="none" stroke="#ff5a1f" stroke-width="4" stroke-dasharray="97.4" stroke-dashoffset="0"/></svg><div><span><b>1529</b><small>antes 1565</small></span></div></div>
+            <div class="flex-1">
+              <div class="macro"><span>Proteína</span><i style="--w:29%;--c:#1d2026"></i><b>111 g</b></div>
+              <div class="macro"><span>Carbos</span><i style="--w:48%;--c:#ff5a1f"></i><b>182 g</b></div>
+              <div class="macro"><span>Grasas</span><i style="--w:23%;--c:#ffc233"></i><b>39 g</b></div>
+            </div>
+          </div>
+        </div>
+        <div class="borrador mt-10">
+          <div class="comida"><h3><span>Desayuno <small>7:30</small></span><span>330 kcal</span></h3>
+            <div class="al">Avena, hojuela cruda<span>1/2 taza · 150</span></div>
+            <div class="al cambio"><span style="color:var(--grafito);font-size:14px;white-space:normal"><span class="nuevo">Cambiado</span><br>Bebida de soya<em class="tachado">Yogurt de leche entera</em></span><span>1 vaso · 91</span></div>
+            <div class="al">Plátano de seda<span>1 unidad · 89</span></div></div>
+          <div class="comida"><h3><span>Media tarde <small>17:00</small></span><span>184 kcal</span></h3>
+            <div class="al cambio"><span style="color:var(--grafito);font-size:14px;white-space:normal"><span class="nuevo">Cambiado</span><br>Palta<em class="tachado">Queso fresco, reducido en grasa</em></span><span>1/4 unidad · 65</span></div>
+            <div class="al">Pan integral<span>1 unidad · 119</span></div></div>
+        </div>
+      </div>
+      <div class="pie pie--blanco">
+        <div class="col gap-6"><span class="burbuja burbuja--yo">sin lácteos</span><span class="burbuja burbuja--ia"><span class="ia">IA</span><br>Quité los 2 lácteos: bebida de soya en el desayuno y palta en la media tarde. Queda en <b>1529 kcal</b> y baja 5 g de proteína; sigue dentro de su meta.</span></div>
+        <span class="compositor"><span>Pide otro cambio…</span><span class="icono-btn"><i data-i="mic"></i></span></span>
+        <a class="btn btn--naranja btn--ancho" href="#listo">Aprobar y asignar</a>
+      </div>
+    </section>
+
+    <section class="screen" id="tocando" data-sin-fondo>
+      <div class="barra barra--blanca"><span class="barra__t" style="padding-left:6px">Déficit 1529 kcal<small>Borrador para Milagros</small></span></div>
+      <div class="scroll" style="padding-top:16px"><div class="borrador" style="height:420px"></div></div>
+      <div class="velo"></div>
+      <div class="hoja">
+        <div class="fila-h entre"><span><b style="font:700 19px/1.2 var(--titulos)">Camote amarillo sin cáscara</b><span class="chico suave" style="display:block">Cena · 95 kcal por 100 g</span></span><a class="icono-btn" href="#conversando" aria-label="Cerrar"><i data-i="x"></i></a></div>
+        <h3 class="t-sec">Porción</h3>
+        <div class="chips"><span class="chip">1 chica · 80 g</span><span class="chip is-on">1 mediana · 150 g</span><span class="chip">100 g</span></div>
+        <p class="chico suave mt-10">143 kcal · 3 g proteína · 31 g carbos · 0 g grasa</p>
+        <h3 class="t-sec">Cambiar por, del mismo grupo</h3>
+        <div class="lista" style="box-shadow:none;border:1.5px solid var(--n100)">
+          <div class="fila" style="min-height:52px"><i data-i="swap" style="color:var(--n600)"></i><span class="fila__t"><b style="font-size:14.5px">Papa amarilla sin cáscara</b></span><span class="chico suave">1 mediana · 152</span></div>
+          <div class="fila" style="min-height:52px"><i data-i="swap" style="color:var(--n600)"></i><span class="fila__t"><b style="font-size:14.5px">Maíz, grano fresco (choclo)</b></span><span class="chico suave">1/2 taza · 83</span></div>
+        </div>
+        <a class="btn btn--grafito btn--ancho mt-14" href="#conversando">Guardar</a>
+      </div>
+    </section>
+
+    <section class="screen blanco" id="listo">
+      <div class="listo">
+        <div class="listo__check"><svg viewBox="0 0 48 48" width="56" height="56" fill="none" stroke="#fff" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 25l8 9 16-20"/></svg></div>
+        <h2 class="t-h1">Dieta asignada</h2>
+        <p class="cuerpo suave mt-10">Milagros la verá mañana en Comer. Te avisaré si deja de registrar comidas o si sus check-ins no bajan.</p>
+      </div>
+      <div class="pie" style="background:#fff"><a class="btn btn--claro btn--ancho" href="a.html#inicio">Volver al inicio</a></div>
+    </section>
+
+  </div></div>
+</div>
+<script src="assets/proto.js"></script>
+</body>
+</html>

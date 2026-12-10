@@ -1,0 +1,241 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Por tu cuenta · Rutina Club</title>
+<link rel="stylesheet" href="assets/proto.css">
+<style>
+  .barrita { height: 5px; border-radius: 5px; background: var(--n200); overflow: hidden; }
+  .barrita i { display: block; height: 100%; background: var(--grafito); border-radius: 5px; }
+  .preg { font: 800 27px/1.1 var(--titulos); letter-spacing: -0.03em; margin: 8px 0 6px; }
+  .opc { display: flex; align-items: center; gap: 12px; padding: 15px 16px; border-radius: 18px; background: var(--blanco); border: 1.5px solid var(--n200); font: 600 16px/1.25 var(--texto); }
+  .opc + .opc { margin-top: 10px; }
+  .opc small { display: block; font: 500 13.5px/1.3 var(--texto); color: var(--n600); margin-top: 2px; }
+  .opc.is-sel { border-color: var(--grafito); box-shadow: 0 0 0 1px var(--grafito); }
+  .opc .em { width: 40px; height: 40px; flex: none; border-radius: 12px; background: var(--n100); display: grid; place-items: center; font-size: 19px; }
+  .opc.is-sel .em { background: var(--grafito); color: #fff; }
+  .sino { display: grid; grid-template-columns: 1fr auto; gap: 12px; align-items: center; padding: 13px 0; font-size: 15px; line-height: 1.38; }
+  .sino + .sino { border-top: 1px solid var(--n100); }
+  .sino__b { display: flex; border-radius: 12px; border: 1.5px solid var(--n200); overflow: hidden; }
+  .sino__b span { padding: 9px 13px; font: 700 14px/1 var(--texto); color: var(--n600); }
+  .sino__b span.is-sel { background: var(--grafito); color: #fff; }
+  .gen { padding: 70px 24px 0; }
+  .gen__paso { display: flex; gap: 12px; align-items: flex-start; padding: 11px 0; font-size: 15.5px; line-height: 1.4; }
+  .gen__paso small { display: block; font-size: 13.5px; color: var(--n600); margin-top: 2px; }
+  .gen__m { width: 24px; height: 24px; flex: none; border-radius: 50%; display: grid; place-items: center; font-size: 14px; }
+  .gen__m--ok { background: var(--grafito); color: #fff; }
+  .gen__m--va { border: 2.5px solid var(--n200); border-top-color: var(--naranja); animation: gira .9s linear infinite; }
+  .gen__m--no { border: 2px solid var(--n200); }
+  .gen__paso--no { color: var(--n500); }
+  @keyframes gira { to { transform: rotate(360deg); } }
+  .naranja { background: var(--naranja); color: #fff; }
+  .cupo { flex: 1; display: flex; flex-direction: column; padding: 70px 24px 0; }
+  .cupo h1 { font: 800 36px/1.04 var(--titulos); letter-spacing: -.035em; margin: 18px 0 12px; }
+  .cupo p { font: 700 17px/1.4 var(--texto); margin: 0; }
+  .incl { margin-top: 26px; display: grid; gap: 14px; }
+  .incl div { display: flex; gap: 12px; font: 700 16px/1.35 var(--texto); }
+  .incl .i { font-size: 20px; flex: none; margin-top: 1px; }
+  .btn--blanco { background: #fff; color: var(--grafito); }
+  .link-blanco { display: block; text-align: center; margin-top: 14px; font: 700 16px/1 var(--texto); color: #fff; }
+  .toca { margin-top: 16px; border-radius: 26px; overflow: hidden; background: var(--blanco); box-shadow: var(--sombra); }
+  .toca__cab { background: var(--naranja); color: #fff; padding: 18px 18px 20px; }
+  .toca__cab .et { font: 800 13px/1 var(--texto); letter-spacing: .08em; }
+  .toca__cab h2 { font: 800 34px/1 var(--titulos); letter-spacing: -.035em; margin: 10px 0 6px; }
+  .toca__cab p { margin: 0; font: 700 17px/1.3 var(--texto); }
+  .ej { display: flex; align-items: center; gap: 12px; padding: 11px 18px; font-size: 15px; }
+  .ej + .ej { border-top: 1px solid var(--n100); }
+  .ej b { flex: 1; font-weight: 600; }
+  .ej span { font: 700 14px/1 var(--texto); color: var(--n700); white-space: nowrap; }
+  .toca__acc { padding: 14px 18px 18px; }
+  .dijo { margin-top: 12px; padding: 14px 16px; border-radius: 20px; background: var(--blanco); box-shadow: var(--sombra); }
+  .dijo p { margin: 8px 0 0; font-size: 15px; line-height: 1.45; }
+  .chat { display: flex; flex-direction: column; gap: 10px; }
+  .m { max-width: 84%; padding: 10px 14px; border-radius: 18px; font-size: 15px; line-height: 1.45; }
+  .m--yo { align-self: flex-end; background: var(--grafito); color: #fff; border-bottom-right-radius: 6px; font-weight: 500; }
+  .m--ia { align-self: flex-start; background: var(--blanco); border-bottom-left-radius: 6px; box-shadow: 0 1px 2px rgb(0 0 0 / .06); }
+  .m--ia .ia { margin-bottom: 6px; }
+  .escribir { display: flex; align-items: center; gap: 8px; padding: 8px 12px 24px; background: var(--blanco); border-top: 1px solid var(--n100); }
+  .escribir .caja { flex: 1; min-height: 46px; display: flex; align-items: center; padding: 0 16px; border-radius: 23px; background: var(--n50); border: 1.5px solid var(--n200); color: var(--n500); font-size: 15px; }
+  .redondo { width: 44px; height: 44px; flex: none; border-radius: 50%; display: grid; place-items: center; font-size: 19px; background: var(--grafito); color: #fff; }
+  .riesgo { margin-top: 10px; padding: 18px; border-radius: 24px; background: var(--blanco); box-shadow: var(--sombra); border-top: 5px solid var(--error); }
+  .riesgo h2 { font: 800 23px/1.15 var(--titulos); letter-spacing: -.02em; margin: 10px 0 8px; }
+  .pausa { display: flex; justify-content: space-between; padding: 10px 0; font-size: 14.5px; }
+  .pausa + .pausa { border-top: 1px solid var(--n100); }
+  .pausa s { color: var(--n500); }
+</style>
+</head>
+<body>
+<div class="mesa">
+  <aside class="nota">
+    <a class="nota__volver" href="index.html">← Todo el prototipo</a>
+    <span class="nota__dir">Por tu cuenta</span>
+    <h1>La IA como su entrenador</h1>
+    <p>Andrea Quispe entrena sola. Responde un onboarding corto con un filtro de salud tipo PAR-Q; la IA arma el plan y luego lo va ajustando <b>sin aprobación de nadie</b>.</p>
+    <p>Hay un límite: ante una señal de riesgo (dolor de rodilla) la IA <b>no ajusta sola</b>, pausa lo que carga la rodilla y le recomienda un profesional del catálogo.</p>
+    <p>Ella paga su propio cupo: al terminar el onboarding lo activa con una prueba gratis, sin montos.</p>
+    <ol class="nota__pasos">
+      <li><a href="#objetivo">Objetivo (1 de 7)</a></li>
+      <li><a href="#lesiones">Lesiones y molestias (3 de 7)</a></li>
+      <li><a href="#equipo">Equipo y días (4 de 7)</a></li>
+      <li><a href="#comida">Comida y alergias (6 de 7)</a></li>
+      <li><a href="#salud">Filtro de salud (7 de 7)</a></li>
+      <li><a href="#generando">La IA arma su plan</a></li>
+      <li><a href="#cupo">Activar su cupo: prueba gratis</a></li>
+      <li><a href="#hoy">Hoy</a></li>
+      <li><a href="#chat">Chat con su entrenador IA</a></li>
+      <li><a href="#riesgo">Señal de riesgo: rodilla</a></li>
+    </ol>
+  </aside>
+
+  <div class="phone"><div class="viewport">
+
+    <section class="screen" id="objetivo">
+      <div class="scroll">
+        <div class="fila-h"><a class="icono-btn" href="entrada.html#camino" aria-label="Atrás" style="margin-left:-10px"><i data-i="back"></i></a><span class="flex-1 barrita"><i style="width:14%"></i></span><span class="chico suave">1 de 7</span></div>
+        <span class="ia mt-20" style="display:inline-flex">Tu entrenador IA te conoce</span>
+        <h1 class="preg">¿Qué quieres lograr?</h1>
+        <p class="suave chico" style="margin:0 0 16px">Con esto arma tu primer plan. Lo cambias cuando quieras.</p>
+        <a class="opc is-sel" href="#lesiones"><span class="em"><i data-i="trend"></i></span><span>Bajar grasa<small>Con fuerza para no perder músculo</small></span></a>
+        <a class="opc" href="#lesiones"><span class="em"><i data-i="dumbbell"></i></span><span>Ganar músculo</span></a>
+        <a class="opc" href="#lesiones"><span class="em"><i data-i="heart"></i></span><span>Sentirme con más energía</span></a>
+        <a class="opc" href="#lesiones"><span class="em"><i data-i="target"></i></span><span>Prepararme para algo<small>Una carrera, un viaje, un partido</small></span></a>
+      </div>
+      <div class="pie"><a class="btn btn--naranja btn--ancho" href="#lesiones">Siguiente</a></div>
+    </section>
+
+    <section class="screen" id="lesiones">
+      <div class="scroll">
+        <div class="fila-h"><a class="icono-btn" href="#objetivo" aria-label="Atrás" style="margin-left:-10px"><i data-i="back"></i></a><span class="flex-1 barrita"><i style="width:43%"></i></span><span class="chico suave">3 de 7</span></div>
+        <h1 class="preg mt-20">¿Te duele algo o tuviste alguna lesión?</h1>
+        <p class="suave chico" style="margin:0 0 16px">La IA evita lo que te pueda hacer daño.</p>
+        <div class="chips"><span class="chip is-on" data-toggle>Ninguna</span><span class="chip" data-toggle>Rodilla</span><span class="chip" data-toggle>Espalda baja</span><span class="chip" data-toggle>Hombro</span><span class="chip" data-toggle>Tobillo</span><span class="chip" data-toggle>Muñeca</span><span class="chip" data-toggle>Otra</span></div>
+        <label class="campo mt-20"><span>¿Algo más que deba saber? (opcional)</span><span class="input" style="min-height:76px;align-items:flex-start;padding-top:14px;color:var(--n500)">Por ejemplo: me operé el menisco en 2022</span></label>
+      </div>
+      <div class="pie"><a class="btn btn--naranja btn--ancho" href="#equipo">Siguiente</a></div>
+    </section>
+
+    <section class="screen" id="equipo">
+      <div class="scroll">
+        <div class="fila-h"><a class="icono-btn" href="#lesiones" aria-label="Atrás" style="margin-left:-10px"><i data-i="back"></i></a><span class="flex-1 barrita"><i style="width:57%"></i></span><span class="chico suave">4 de 7</span></div>
+        <h1 class="preg mt-20">¿Dónde y cuánto entrenas?</h1>
+        <a class="opc mt-20" href="#equipo"><span class="em"><i data-i="building"></i></span><span>En un gym</span></a>
+        <a class="opc is-sel" href="#equipo"><span class="em"><i data-i="home"></i></span><span>En casa<small>Mancuernas de 4 kg y una banda elástica</small></span></a>
+        <a class="opc" href="#equipo"><span class="em"><i data-i="pin"></i></span><span>Al aire libre</span></a>
+        <h3 class="t-sec">Días por semana</h3>
+        <div class="chips"><span class="chip">2</span><span class="chip is-on">3</span><span class="chip">4</span><span class="chip">5</span></div>
+        <h3 class="t-sec">Tiempo por sesión</h3>
+        <div class="chips"><span class="chip">20 min</span><span class="chip is-on">40 min</span><span class="chip">60 min</span></div>
+      </div>
+      <div class="pie"><a class="btn btn--naranja btn--ancho" href="#comida">Siguiente</a></div>
+    </section>
+
+    <section class="screen" id="comida">
+      <div class="scroll">
+        <div class="fila-h"><a class="icono-btn" href="#equipo" aria-label="Atrás" style="margin-left:-10px"><i data-i="back"></i></a><span class="flex-1 barrita"><i style="width:86%"></i></span><span class="chico suave">6 de 7</span></div>
+        <h1 class="preg mt-20">¿Cómo comes?</h1>
+        <h3 class="t-sec">Alergias o intolerancias</h3>
+        <div class="chips"><span class="chip" data-toggle>Ninguna</span><span class="chip is-on" data-toggle>Lactosa</span><span class="chip" data-toggle>Gluten</span><span class="chip" data-toggle>Mariscos</span><span class="chip" data-toggle>Maní</span></div>
+        <h3 class="t-sec">Prefieres</h3>
+        <div class="chips"><span class="chip is-on" data-toggle>Comida de casa</span><span class="chip" data-toggle>Vegetariana</span><span class="chip is-on" data-toggle>Almuerzo de táper</span><span class="chip" data-toggle>Poco tiempo para cocinar</span></div>
+        <label class="campo mt-20"><span>No me gusta</span><span class="input input--foco">hígado, olluco<span class="caret"></span></span></label>
+      </div>
+      <div class="pie"><a class="btn btn--naranja btn--ancho" href="#salud">Siguiente</a></div>
+    </section>
+
+    <section class="screen" id="salud">
+      <div class="scroll">
+        <div class="fila-h"><a class="icono-btn" href="#comida" aria-label="Atrás" style="margin-left:-10px"><i data-i="back"></i></a><span class="flex-1 barrita"><i style="width:100%"></i></span><span class="chico suave">7 de 7</span></div>
+        <h1 class="preg mt-20">Antes de empezar, tu salud</h1>
+        <p class="suave chico" style="margin:0 0 8px">Si respondes «Sí» a alguna, te pediremos el visto bueno de un médico o un profesional antes de entrenar solo con la IA.</p>
+        <div class="card" style="padding:2px 16px">
+          <div class="sino"><span>¿Un médico te dijo que tienes un problema del corazón?</span><span class="sino__b"><span>Sí</span><span class="is-sel">No</span></span></div>
+          <div class="sino"><span>¿Sientes dolor en el pecho al hacer actividad física?</span><span class="sino__b"><span>Sí</span><span class="is-sel">No</span></span></div>
+          <div class="sino"><span>¿Te has mareado o desmayado en el último año?</span><span class="sino__b"><span>Sí</span><span class="is-sel">No</span></span></div>
+          <div class="sino"><span>¿Tienes presión alta o tomas medicinas para ella?</span><span class="sino__b"><span>Sí</span><span class="is-sel">No</span></span></div>
+          <div class="sino"><span>¿Tienes un problema de huesos o articulaciones que empeore al moverte?</span><span class="sino__b"><span>Sí</span><span class="is-sel">No</span></span></div>
+          <div class="sino"><span>¿Estás embarazada o diste a luz hace menos de 6 meses?</span><span class="sino__b"><span>Sí</span><span class="is-sel">No</span></span></div>
+        </div>
+      </div>
+      <div class="pie"><a class="btn btn--naranja btn--ancho" href="#generando">Armar mi plan</a></div>
+    </section>
+
+    <section class="screen blanco" id="generando" data-auto="cupo" data-ms="3600">
+      <div class="scroll gen" style="background:#fff">
+        <span class="ia">Tu entrenador IA</span>
+        <h2 class="t-h1 mt-10">Armando tu plan, Andrea</h2>
+        <div class="mt-20">
+          <div class="gen__paso"><span class="gen__m gen__m--ok"><i data-i="check"></i></span><span>Rutina de 3 días en casa<small>Cuerpo completo · 40 min · mancuernas y banda</small></span></div>
+          <div class="gen__paso"><span class="gen__m gen__m--ok"><i data-i="check"></i></span><span>Sin saltos ni impacto los primeros días<small>Empiezas de cero: primero técnica</small></span></div>
+          <div class="gen__paso"><span class="gen__m gen__m--va"></span><span>Dieta sin lactosa de unas 1600 kcal<small>Comida de casa y almuerzo de táper</small></span></div>
+          <div class="gen__paso gen__paso--no"><span class="gen__m gen__m--no"></span><span>Cuándo revisar tu avance</span></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="screen naranja" id="cupo" data-claro>
+      <div class="cupo">
+        <span class="fila-h" style="font:700 15px/1 var(--texto)"><i data-i="check"></i>Tu plan está listo</span>
+        <h1>Activa tu cupo y empieza hoy</h1>
+        <p>Entrenas por tu cuenta, así que el cupo es tuyo. Pruébalo gratis y decide después.</p>
+        <div class="incl">
+          <div><i data-i="dumbbell"></i>Rutina y dieta hechas para ti</div>
+          <div><i data-i="refresh"></i>Se ajustan cada semana según cómo te va</div>
+          <div><i data-i="msg"></i>Tu entrenador IA, a cualquier hora</div>
+          <div><i data-i="users"></i>Cuando quieras, un profesional del catálogo</div>
+        </div>
+      </div>
+      <div class="pie" style="background:transparent"><a class="btn btn--blanco btn--ancho" href="#hoy">Empezar la prueba gratis</a><a class="link-blanco" href="#cupo">Ver planes</a></div>
+    </section>
+
+    <section class="screen" id="hoy" data-nav="directo:hoy">
+      <div class="scroll">
+        <div class="fila-h entre"><img src="assets/logo/logo-horizontal.svg" alt="Rutina Club" style="height:22px"><span class="av av--s" data-c="4">AQ</span></div>
+        <h1 class="t-h1 mt-20">Hola, Andrea</h1>
+        <p class="suave cuerpo" style="margin:4px 0 0">Jueves 10 · semana 6 · 14 sesiones hechas</p>
+        <div class="toca">
+          <div class="toca__cab"><span class="et">HOY TOCA · EN CASA</span><h2>Cuerpo completo B</h2><p>5 ejercicios · 40 min</p></div>
+          <div class="ej"><b>Sentadilla goblet con mancuerna</b><span>3&nbsp;×&nbsp;12</span></div>
+          <div class="ej"><b>Remo con mancuerna a una mano</b><span>3&nbsp;×&nbsp;10</span></div>
+          <div class="ej"><b>Puente de glúteo</b><span>3&nbsp;×&nbsp;15</span></div>
+          <div class="ej"><b>Press de hombros con mancuernas</b><span>3&nbsp;×&nbsp;10</span></div>
+          <div class="ej"><b>Plancha</b><span>3&nbsp;×&nbsp;30 s</span></div>
+          <div class="toca__acc"><a class="btn btn--naranja btn--ancho" href="#hoy"><i data-i="play"></i>Empezar</a></div>
+        </div>
+        <div class="dijo"><span class="ia">Ajusté tu plan esta semana</span><p>Subí la sentadilla a 3&nbsp;×&nbsp;12: el lunes hiciste todas las series sin esfuerzo. <a href="#chat" style="color:var(--naranja-texto);font-weight:700">Preguntar</a></p></div>
+      </div>
+    </section>
+
+    <section class="screen" id="chat">
+      <div class="barra barra--blanca"><a class="icono-btn" href="#hoy" aria-label="Atrás"><i data-i="back"></i></a><span class="barra__t">Tu entrenador<small>IA · conoce tu plan y tu ficha</small></span></div>
+      <div class="scroll" style="padding:16px 14px">
+        <div class="chat">
+          <div class="m m--yo">Hoy solo tengo 20 minutos, ¿qué hago?</div>
+          <div class="m m--ia"><span class="ia">Entrenador IA</span><br>Haz un circuito con lo más importante de hoy: sentadilla goblet, remo y plancha, 3 vueltas, 45 s de descanso. Te lo dejé listo en Hoy, solo por esta vez.</div>
+          <div class="m m--yo">Gracias. ¿Y si el sábado me voy a correr?</div>
+          <div class="m m--ia"><span class="ia">Entrenador IA</span><br>Bien, pero que sea suave: 20 a 25 minutos a un ritmo en que puedas conversar. Moví tu sesión del sábado al domingo para que no se junten.</div>
+        </div>
+      </div>
+      <div class="escribir"><span class="caja">Pregúntale a tu entrenador…</span><span class="redondo"><i data-i="mic"></i></span></div>
+    </section>
+
+    <section class="screen" id="riesgo">
+      <div class="barra barra--blanca"><a class="icono-btn" href="#hoy" aria-label="Atrás"><i data-i="back"></i></a><span class="barra__t">Tu entrenador<small>IA · conoce tu plan y tu ficha</small></span></div>
+      <div class="scroll" style="padding:16px 14px">
+        <div class="chat"><div class="m m--yo">Me duele la rodilla derecha al bajar escaleras desde el domingo. ¿Le bajo el peso a la sentadilla?</div></div>
+        <div class="riesgo">
+          <span class="fila-h" style="font:700 13px/1 var(--texto);color:var(--error);letter-spacing:.05em;text-transform:uppercase"><i data-i="alert"></i>Esto no lo ajusto sola</span>
+          <h2>Un dolor que dura días necesita a una persona</h2>
+          <p class="cuerpo" style="margin:0">No sé si es por la sentadilla o por otra cosa, y cambiarte el plan a ciegas podría empeorarlo. Mientras tanto pausé lo que carga la rodilla:</p>
+          <div class="mt-10"><div class="pausa"><s>Sentadilla goblet</s><span class="chico suave">en pausa</span></div><div class="pausa"><s>Zancada reversa</s><span class="chico suave">en pausa</span></div></div>
+          <p class="chico suave mt-10" style="margin-bottom:0">Si el dolor es fuerte, se hincha o no puedes apoyar, ve a un médico.</p>
+        </div>
+      </div>
+      <div class="pie pie--blanco"><a class="btn btn--naranja btn--ancho" href="catalogo.html#catalogo">Buscar un profesional</a><a class="btn btn--claro btn--ancho" href="#hoy">Seguir con el torso por ahora</a></div>
+    </section>
+
+  </div></div>
+</div>
+<script src="assets/proto.js"></script>
+</body>
+</html>

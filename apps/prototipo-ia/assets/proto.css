@@ -114,7 +114,7 @@ svg.i {
   color: var(--grafito);
 }
 .nota h1 {
-  font: 800 30px/1.08 var(--titulos);
+  font: 800 30px / 1.08 var(--titulos);
   letter-spacing: -0.03em;
   color: var(--grafito);
   margin: 0 0 10px;
@@ -146,7 +146,7 @@ svg.i {
 }
 .nota__dir {
   display: inline-block;
-  font: 700 12px/1 var(--texto);
+  font: 700 12px / 1 var(--texto);
   letter-spacing: 0.06em;
   text-transform: uppercase;
   color: var(--n600);
@@ -213,7 +213,7 @@ body.captura *::after {
   align-items: center;
   justify-content: space-between;
   padding: 4px 30px 0 34px;
-  font: 600 14px/1 var(--texto);
+  font: 600 14px / 1 var(--texto);
   color: var(--grafito);
   pointer-events: none;
 }
@@ -303,11 +303,11 @@ body.captura *::after {
 .barra__t {
   flex: 1;
   min-width: 0;
-  font: 700 17px/1.2 var(--texto);
+  font: 700 17px / 1.2 var(--texto);
 }
 .barra__t small {
   display: block;
-  font: 500 12.5px/1.3 var(--texto);
+  font: 500 12.5px / 1.3 var(--texto);
   color: var(--n600);
 }
 .icono-btn {
@@ -325,17 +325,17 @@ body.captura *::after {
 
 /* ---------- tipografía ---------- */
 .t-display {
-  font: 800 34px/1.04 var(--titulos);
+  font: 800 34px / 1.04 var(--titulos);
   letter-spacing: -0.035em;
   margin: 0;
 }
 .t-h1 {
-  font: 800 27px/1.1 var(--titulos);
+  font: 800 27px / 1.1 var(--titulos);
   letter-spacing: -0.03em;
   margin: 0;
 }
 .t-h2 {
-  font: 700 19px/1.2 var(--titulos);
+  font: 700 19px / 1.2 var(--titulos);
   letter-spacing: -0.015em;
   margin: 0;
 }
@@ -344,7 +344,7 @@ body.captura *::after {
   align-items: baseline;
   justify-content: space-between;
   gap: 8px;
-  font: 700 13px/1 var(--texto);
+  font: 700 13px / 1 var(--texto);
   letter-spacing: 0.05em;
   text-transform: uppercase;
   color: var(--n600);
@@ -380,7 +380,7 @@ body.captura *::after {
   height: 52px;
   padding: 0 22px;
   border-radius: 16px;
-  font: 700 17px/1 var(--texto);
+  font: 700 17px / 1 var(--texto);
   white-space: nowrap;
   transition: background-color 0.15s;
 }
@@ -542,7 +542,7 @@ a.fila:hover {
   border-radius: 999px;
   background: var(--blanco);
   border: 1.5px solid var(--n200);
-  font: 600 14.5px/1 var(--texto);
+  font: 600 14.5px / 1 var(--texto);
   white-space: nowrap;
 }
 .chip .i {
@@ -563,7 +563,7 @@ a.fila:hover {
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  font: 700 12px/1 var(--texto);
+  font: 700 12px / 1 var(--texto);
   padding: 5px 8px;
   border-radius: 999px;
   white-space: nowrap;
@@ -601,7 +601,7 @@ a.fila:hover {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  font: 700 11.5px/1 var(--texto);
+  font: 700 11.5px / 1 var(--texto);
   letter-spacing: 0.07em;
   text-transform: uppercase;
   color: var(--n700);
@@ -646,7 +646,7 @@ a.fila:hover {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  font: 600 13px/1.2 var(--texto);
+  font: 600 13px / 1.2 var(--texto);
   color: var(--n600);
 }
 .no-lo-ve .i {
@@ -664,7 +664,7 @@ a.fila:hover {
   font-weight: 500 !important;
 }
 .nuevo {
-  font: 700 11px/1 var(--texto);
+  font: 700 11px / 1 var(--texto);
   letter-spacing: 0.05em;
   text-transform: uppercase;
   color: var(--naranja-texto);
@@ -689,7 +689,7 @@ a.fila:hover {
   align-items: center;
   justify-content: center;
   gap: 4px;
-  font: 600 11.5px/1 var(--texto);
+  font: 600 11.5px / 1 var(--texto);
   color: var(--n600);
 }
 .nav a .i {
@@ -754,9 +754,9 @@ a.fila:hover {
   display: block;
   margin-bottom: 14px;
 }
-.campo > span {
+.campo > span:not(.input) {
   display: block;
-  font: 600 14px/1.2 var(--texto);
+  font: 600 14px / 1.2 var(--texto);
   margin-bottom: 7px;
 }
 .input {
@@ -862,7 +862,7 @@ a.fila:hover {
   margin-bottom: 30px;
 }
 .indice h1 {
-  font: 800 52px/1 var(--titulos);
+  font: 800 52px / 1 var(--titulos);
   letter-spacing: -0.04em;
   margin: 0;
 }
@@ -873,7 +873,7 @@ a.fila:hover {
   margin: 0;
 }
 .indice h2 {
-  font: 800 26px/1.1 var(--titulos);
+  font: 800 26px / 1.1 var(--titulos);
   letter-spacing: -0.025em;
   margin: 56px 0 6px;
 }
@@ -933,7 +933,7 @@ a.fila:hover {
   padding: 26px;
 }
 .duelo__lado h3 {
-  font: 800 22px/1.1 var(--titulos);
+  font: 800 22px / 1.1 var(--titulos);
   letter-spacing: -0.02em;
   margin: 0 0 6px;
 }
@@ -954,4 +954,7 @@ a.fila:hover {
 .rejilla--ancha .tarjeta__img {
   aspect-ratio: 1440 / 900;
   border-radius: 14px;
+}
+.input .caret {
+  margin-left: -9px;
 }
