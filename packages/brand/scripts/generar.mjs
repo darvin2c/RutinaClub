@@ -229,7 +229,7 @@ await escribir(
   )}\n`,
 )
 
-// imagen OG base 1200 x 630: naranja, logo grafito, línea de marca
+// imagen OG base 1200 x 630: naranja, logo, línea de marca en blanco (seminegrita, 3,1:1)
 const hz = horizontal()
 const ogLogo = svgLogo(hz, color.grafito, color.blanco, color.grafito)
 const ogW = 560
@@ -239,7 +239,7 @@ await escribir(
   await png(
     `<div style="width:1200px;height:630px;background:${color.naranja};position:relative;font-family:Figtree">
       <div style="position:absolute;left:80px;top:80px">${img(ogLogo, ogW, ogH)}</div>
-      <p style="position:absolute;left:80px;bottom:72px;margin:0;font:600 40px/1.2 Figtree;color:${color.grafito};max-width:820px">La app de tu gym, con tu marca.</p>
+      <p style="position:absolute;left:80px;bottom:72px;margin:0;font:600 40px/1.2 Figtree;color:${color.blanco};max-width:820px">La app de tu gym, con tu marca.</p>
       <svg viewBox="${caja.x0} ${caja.y0} ${simW} ${simH}" style="position:absolute;right:-40px;bottom:-70px;width:420px;opacity:.14">${gSimbolo(color.grafito, color.grafito)}</svg>
     </div>`,
     1200,

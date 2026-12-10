@@ -106,18 +106,19 @@
   /*
    * Primario de la plataforma (naranja Check, docs/MARCA.md) para donde no manda un gym: las pantallas de
    * entrada y el panel antes de elegir organización. La organización activa lo reemplaza en :root:root:root.
-   * Sobre el naranja va grafito, nunca blanco (3,1:1).
+   * Sobre el naranja va letra blanca en negrita (3,1:1, decisión del dueño); al pasar el mouse el naranja
+   * se oscurece, así el contraste sube en vez de bajar.
    */
   --primary: var(--rc-color-naranja-texto);
   --primary-foreground: #ffffff;
   --primary-fill: var(--rc-color-naranja);
-  --primary-fill-foreground: var(--rc-color-grafito);
-  --primary-fill-hover: #ff7a45;
+  --primary-fill-foreground: var(--rc-sobre-primario);
+  --primary-fill-hover: #e64a12;
   --primary-soft: #ffede5;
   --primary-soft-foreground: #b13b0b;
   --ring: var(--rc-color-grafito);
   --sidebar-primary: var(--rc-color-naranja);
-  --sidebar-primary-foreground: var(--rc-color-grafito);
+  --sidebar-primary-foreground: var(--rc-sobre-primario);
   --sidebar-ring: var(--rc-color-grafito);
 
   /* Estados: los textos de la marca (packages/brand/tokens), verificados AA sobre su fondo suave. */
@@ -160,14 +161,15 @@
   --sidebar-border: #303030;
   --primary: var(--rc-color-naranja-texto-oscuro);
   --primary-foreground: var(--rc-neutro-950);
-  --primary-fill: var(--rc-color-naranja-claro);
-  --primary-fill-foreground: var(--rc-neutro-950);
-  --primary-fill-hover: #ff8552;
+  /* El mismo naranja que en claro: el más claro no llega a 3:1 con la letra blanca. */
+  --primary-fill: var(--rc-color-naranja);
+  --primary-fill-foreground: var(--rc-sobre-primario);
+  --primary-fill-hover: #e64a12;
   --primary-soft: #3a2016;
   --primary-soft-foreground: var(--rc-color-naranja-texto-oscuro);
   --ring: var(--rc-color-amarillo);
-  --sidebar-primary: var(--rc-color-naranja-claro);
-  --sidebar-primary-foreground: var(--rc-neutro-950);
+  --sidebar-primary: var(--rc-color-naranja);
+  --sidebar-primary-foreground: var(--rc-sobre-primario);
   --sidebar-ring: var(--rc-color-amarillo);
   --destructive: var(--rc-error-texto);
   --destructive-foreground: #1c0a0a;
@@ -194,9 +196,12 @@
   --border: var(--rc-borde);
   font-family: var(--rc-fuente-texto);
 }
-/* Los botones de la marca van en Figtree 600. */
+/* Los botones de la marca van en Figtree; el relleno naranja, en negrita (letra blanca a 3,1:1). */
 .marca-plataforma [data-slot="button"] {
   font-weight: 600;
+}
+.marca-plataforma [data-slot="button"][data-variant="default"] {
+  font-weight: 700;
 }
 /*
  * Y, donde no manda un gym, también su naranja, aunque quede puesta la paleta de uno (p. ej. tras cerrar
@@ -206,25 +211,21 @@
   --primary: var(--rc-primario-texto);
   --primary-fill: var(--rc-primario);
   --primary-fill-foreground: var(--rc-sobre-primario);
-  --primary-fill-hover: #ff7a45;
+  --primary-fill-hover: #e64a12;
   --primary-soft: #ffede5;
   --primary-soft-foreground: #b13b0b;
   --ring: var(--rc-foco);
 }
 .dark .colores-plataforma {
-  --primary-fill-hover: #ff8552;
+  --primary-fill-hover: #e64a12;
   --primary-soft: #3a2016;
   --primary-soft-foreground: var(--rc-primario-texto);
 }
 
-/* La franja de marca: el naranja a sangre con texto grafito en claro y en oscuro. */
+/* La franja de marca: el naranja a sangre con letra blanca en negrita, en claro y en oscuro. */
 .franja-plataforma {
   --franja: var(--rc-color-naranja);
-  --franja-tinta: var(--rc-color-grafito);
-}
-.dark .franja-plataforma {
-  --franja: var(--rc-color-naranja-claro);
-  --franja-tinta: var(--rc-neutro-950);
+  --franja-tinta: var(--rc-sobre-primario);
 }
 /* La franja de un gym (invitación): su relleno y la letra que lo sostiene. */
 .franja-gym {

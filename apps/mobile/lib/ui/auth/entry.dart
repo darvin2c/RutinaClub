@@ -306,7 +306,8 @@ class EntryFrame extends StatelessWidget {
         systemNavigationBarIconBrightness: b.dark ? Brightness.light : Brightness.dark,
       ),
       child: Scaffold(
-        backgroundColor: b.deepTone,
+        // Bajo la hoja, el color de la hoja: mientras el teclado baja no asoma la malla debajo.
+        backgroundColor: g.card,
         body: Stack(
           children: [
             const Positioned.fill(child: BrandMesh()),
@@ -416,8 +417,9 @@ class EntryFrame extends StatelessWidget {
   }
 }
 
-/// La cabecera que se va se funde; la que llega crece un poco. Solo la que llega lleva el logo
-/// que vuela (dos con la misma etiqueta romperían el vuelo).
+/// La cabecera que se va se funde en la primera mitad y la que llega aparece en la segunda, creciendo
+/// un poco: nunca se ven dos encimadas (con el teclado cambia de alto varias veces seguidas). Solo la
+/// que llega lleva el logo que vuela (dos con la misma etiqueta romperían el vuelo).
 class _HeaderSwap extends StatelessWidget {
   const _HeaderSwap({required this.animation, required this.child});
   final Animation<double> animation;
@@ -431,7 +433,7 @@ class _HeaderSwap extends StatelessWidget {
       child: child!,
     ),
     child: FadeTransition(
-      opacity: animation,
+      opacity: CurvedAnimation(parent: animation, curve: const Interval(0.6, 1)),
       child: ScaleTransition(scale: Tween(begin: 0.96, end: 1.0).animate(animation), child: child),
     ),
   );
@@ -447,9 +449,9 @@ class _HeaderLayout extends StatelessWidget {
   Widget build(BuildContext context) {
     final h = header;
     final b = context.brand;
-    // Rutina Club: grafito sobre el naranja, a pleno (con transparencia bajaría del 4,5:1).
+    // Sobre el naranja, la letra blanca a pleno: con transparencia bajaría del 3:1.
     final ink = b.onMesh;
-    Color soft(double alpha) => b.platform ? ink : ink.withValues(alpha: alpha);
+    Color soft(double alpha) => b.meshInk(alpha);
     TextStyle title(double size, {required double spacing, double height = 1.08}) => b.platform
         ? RcFont.title(size, color: ink, height: height)
         : TextStyle(color: ink, fontSize: size, fontWeight: FontWeight.w800, letterSpacing: spacing, height: height);
@@ -1849,7 +1851,7 @@ class _Inviter extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    // Sobre la malla del gym: blanca en un color oscuro, grafito en uno claro (el naranja de fábrica).
+    // Sobre la malla del gym: blanca en un color fuerte (el naranja de fábrica incluido), grafito en uno claro.
     final ink = context.brand.onMesh;
     final text = Text.rich(
       TextSpan(
@@ -1866,7 +1868,7 @@ class _Inviter extends ConsumerWidget {
       style: TextStyle(
         fontSize: compact ? 13 : 14.5,
         fontWeight: FontWeight.w600,
-        color: ink.withValues(alpha: compact ? 0.88 : 1),
+        color: context.brand.meshInk(compact ? 0.88 : 1),
       ),
     );
     if (compact) {
@@ -1883,7 +1885,7 @@ class _Inviter extends ConsumerWidget {
       key: const Key('invitation-inviter'),
       padding: const EdgeInsets.fromLTRB(5, 5, 16, 5),
       decoration: BoxDecoration(
-        color: ink.withValues(alpha: 0.16),
+        color: context.brand.meshChip(0.16),
         borderRadius: BorderRadius.circular(40),
         border: Border.all(color: ink.withValues(alpha: 0.24)),
       ),

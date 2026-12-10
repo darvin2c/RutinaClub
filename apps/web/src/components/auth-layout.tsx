@@ -4,7 +4,7 @@ import { cn } from "@/lib/utils"
 
 /**
  * Pantallas de entrada: la marca a sangre y el formulario en una hoja que sube sobre ella (en el teléfono) o
- * a su lado (en escritorio). Sin `brand` habla Rutina Club: el naranja Check con texto grafito. Con `brand`
+ * a su lado (en escritorio). Sin `brand` habla Rutina Club: el naranja Check con letra blanca en negrita. Con `brand`
  * (invitación) la franja toma el color del gym y la plataforma queda como firma.
  */
 export function AuthLayout({
@@ -54,7 +54,7 @@ function PlatformBand() {
         <p className="font-extrabold font-marca text-[2.4375rem] leading-[1.05] tracking-[-0.035em] lg:text-[3.8125rem]">
           Cada rutina, cumplida.
         </p>
-        <p className="max-w-[15rem] text-[1.0625rem] leading-normal sm:max-w-[24rem] lg:text-lg">
+        <p className="max-w-[15rem] font-bold text-[1.0625rem] leading-normal sm:max-w-[24rem] lg:text-lg">
           Tu gym arma el plan en el panel. Tus clientes lo cumplen en la app.
         </p>
       </div>
@@ -90,7 +90,7 @@ function GymBand({ children }: { children: React.ReactNode }) {
   return (
     <aside className="franja-gym relative flex min-h-[19rem] flex-col bg-(--franja) px-5 pt-8 pb-14 text-(--franja-tinta) sm:px-8 lg:min-h-svh lg:px-14 lg:py-12">
       <div className="flex flex-1 flex-col items-center justify-center">{children}</div>
-      <p className="mt-6 flex items-center justify-center gap-1.5 text-sm lg:justify-start">
+      <p className="mt-6 flex items-center justify-center gap-1.5 font-semibold text-sm lg:justify-start">
         con
         <RutinaClubLogo tone="una-tinta" className="h-4" />
       </p>

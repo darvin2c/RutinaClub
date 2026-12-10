@@ -2,7 +2,7 @@ import { expect, test } from "@playwright/test"
 import { apiAs, MOCK, signIn } from "./helpers"
 
 const ORANGE = "rgb(255, 90, 31)"
-const GRAPHITE = "rgb(29, 32, 38)"
+const WHITE = "rgb(255, 255, 255)"
 
 test("la marca visible es Rutina Club en entrar, el título y el menú", async ({ page }) => {
   await page.goto("/entrar")
@@ -17,12 +17,13 @@ test("la marca visible es Rutina Club en entrar, el título y el menú", async (
   await expect(page.getByText(/easygym/i)).toHaveCount(0)
 })
 
-test("Gym Titan, sin color elegido, va en el naranja de fábrica con letra grafito", async ({ page }) => {
+test("Gym Titan, sin color elegido, va en el naranja de fábrica con letra blanca en negrita", async ({ page }) => {
   test.skip(MOCK, "la semilla demo de la API real")
   await signIn(page)
   const invite = page.getByRole("button", { name: /^Invitar/ }).first()
   await expect(invite).toHaveCSS("background-color", ORANGE)
-  await expect(invite).toHaveCSS("color", GRAPHITE)
+  await expect(invite).toHaveCSS("color", WHITE)
+  await expect(invite).toHaveCSS("font-weight", "700")
 })
 
 test("al cerrar sesión desde un gym rosa, entrar vuelve al naranja de la plataforma", async ({ page }) => {
@@ -43,15 +44,21 @@ test("al cerrar sesión desde un gym rosa, entrar vuelve al naranja de la plataf
   await expect(page.getByRole("button", { name: "Entrar" })).toHaveCSS("background-color", ORANGE)
 })
 
-test("entrar va con la marca Check: naranja con texto grafito, sus fuentes, favicon y manifiesto", async ({
+test("entrar va con la marca Check: naranja con letra blanca, sus fuentes, favicon y manifiesto", async ({
   page,
   request,
 }) => {
   await page.goto("/entrar")
   const button = page.getByRole("button", { name: "Entrar" })
   await expect(button).toHaveCSS("background-color", ORANGE)
-  // Sobre el naranja, grafito: el blanco da 3,1:1.
-  await expect(button).toHaveCSS("color", GRAPHITE)
+  // Sobre el naranja, blanco en negrita (3,1:1, decisión del dueño), en claro y en oscuro.
+  await expect(button).toHaveCSS("color", WHITE)
+  await expect(button).toHaveCSS("font-weight", "700")
+  await expect(page.locator(".franja-plataforma")).toHaveCSS("color", WHITE)
+  await page.evaluate(() => document.documentElement.classList.add("dark"))
+  await expect(button).toHaveCSS("background-color", ORANGE)
+  await expect(button).toHaveCSS("color", WHITE)
+  await page.evaluate(() => document.documentElement.classList.remove("dark"))
   await expect(page.getByRole("heading", { name: "Entrar" })).toHaveCSS("font-family", /Bricolage Grotesque/)
   expect(await page.evaluate(() => document.fonts.check('700 31px "Bricolage Grotesque"'))).toBe(true)
 

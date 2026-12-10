@@ -526,7 +526,7 @@ class PushCard extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final b = context.brand;
-    // La letra sobre el color: blanca en un color oscuro, grafito en uno claro (el naranja de fábrica).
+    // La letra sobre el color: blanca en un color fuerte (el naranja incluido), grafito en uno claro.
     final ink = b.onMesh;
     final blocked = permission == PushPermission.blocked;
     return Container(
@@ -545,7 +545,7 @@ class PushCard extends ConsumerWidget {
               Container(
                 width: 40,
                 height: 40,
-                decoration: BoxDecoration(color: ink.withValues(alpha: 0.2), borderRadius: BorderRadius.circular(14)),
+                decoration: BoxDecoration(color: b.meshChip(0.2), borderRadius: BorderRadius.circular(14)),
                 child: Icon(Icons.notifications_active_rounded, color: ink, size: 21),
               ),
               const SizedBox(width: 12),
@@ -562,7 +562,7 @@ class PushCard extends ConsumerWidget {
             blocked
                 ? 'Los avisos de Rutina Club están apagados en Android. Actívalos en sus ajustes para enterarte cuando tu entrenador te escriba o cambie tu plan.'
                 : 'Te avisamos cuando tu entrenador te escriba, revise tu check-in o cambie tu plan, aunque la app esté cerrada.',
-            style: TextStyle(fontSize: 13.5, height: 1.4, fontWeight: FontWeight.w600, color: ink.withValues(alpha: 0.9)),
+            style: TextStyle(fontSize: 13.5, height: 1.4, fontWeight: FontWeight.w600, color: b.meshInk(0.9)),
           ),
           const SizedBox(height: 14),
           Pressable(
