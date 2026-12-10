@@ -10,8 +10,20 @@ export interface Props {
   eager?: boolean
   sizes?: string
   class?: string
+  /** Muestra el recorte de la zona que importa (panel-x-zoom), si existe. Por defecto, sí. */
+  completa?: boolean
 }
-const { shot, alt, url, eager = false, sizes = "(min-width: 1440px) 1280px, 92vw", class: cls } = Astro.props
+const {
+  shot: base,
+  alt,
+  url,
+  eager = false,
+  sizes = "(min-width: 1440px) 1280px, 92vw",
+  class: cls,
+  completa = false,
+} = Astro.props
+// el recorte sin la barra lateral ni el espacio vacío se lee mejor que la pantalla entera
+const shot = !completa && hayPanel(`${base}-zoom`) ? `${base}-zoom` : base
 const src = panel(shot)
 // en modo oscuro se muestra la captura del panel en oscuro, si existe
 const oscuro = hayPanel(`${shot}-oscuro`) ? panel(`${shot}-oscuro`) : null

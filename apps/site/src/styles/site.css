@@ -264,7 +264,7 @@ html[data-scheme="oscuro"] .solo-claro {
   position: absolute;
   top: var(--s-7);
   left: var(--s-8, 96px);
-  width: 980px;
+  width: 1120px;
 }
 .hero__panel .browser {
   box-shadow: 0 40px 80px -40px rgb(29 32 38 / 0.6);
@@ -273,7 +273,7 @@ html[data-scheme="oscuro"] .solo-claro {
   position: absolute;
   left: var(--s-6);
   bottom: calc(-1 * var(--s-8, 96px));
-  width: 270px;
+  width: 300px;
   z-index: 2;
   filter: drop-shadow(0 30px 40px rgb(29 32 38 / 0.45));
 }
@@ -353,9 +353,18 @@ html[data-scheme="oscuro"] .solo-claro {
     grid-row: 1;
   }
   .bloque--invertir .bloque__visual {
-    grid-column: 1 / span 7;
+    grid-column: 1 / span 8;
     grid-row: 1;
   }
+}
+/* páginas internas: cada bloque mide lo que tiene, con menos aire entre secciones */
+main > section:is(.bloque, .seccion-auto, .pagina-grupo):not(.hero) {
+  height: auto;
+  min-height: 0;
+  padding-block: calc(var(--padt) * 0.65);
+}
+main > section:is(.bloque, .seccion-auto, .pagina-grupo):not(.hero) > .wrap {
+  height: auto;
 }
 @media (max-width: 1023px) {
   .bloque__visual {
@@ -496,14 +505,6 @@ main > .pagina-texto > .wrap {
 }
 .indice__lista a:hover {
   color: var(--accent);
-}
-/* preguntas: cada tema es su propia sección y crece con lo que tiene */
-main > .pagina-grupo {
-  height: auto;
-  min-height: 0;
-}
-main > .pagina-grupo > .wrap {
-  height: auto;
 }
 .indice__lista--grande {
   gap: var(--s-3);

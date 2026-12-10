@@ -1,4 +1,6 @@
 ---
+import fuenteTitulos from "@fontsource-variable/bricolage-grotesque/files/bricolage-grotesque-latin-wght-normal.woff2?url"
+import fuenteTexto from "@fontsource-variable/figtree/files/figtree-latin-wght-normal.woff2?url"
 // Layout de todas las páginas, con la marca Check (@easygym/brand): metadatos, imagen para compartir y JSON-LD.
 // El kit de diseño (public/assets) entra al bundle de Astro: un solo CSS minificado, sin cinco hojas que bloqueen.
 import "../../public/assets/system.css"
@@ -23,6 +25,8 @@ export interface Props {
   ground?: "sky" | "sand" | "sage"
   buttons?: "solid" | "pill" | "tonal" | "arrow"
   moments?: string[]
+  /** Página ligera (la 404): sin animaciones de entrada ni los scripts de movimiento y del hero. */
+  ligera?: boolean
 }
 
 const {
@@ -36,6 +40,7 @@ const {
   ground = "sky",
   buttons = "solid",
   moments = [],
+  ligera = false,
 } = Astro.props
 const canonical = new URL(path, Astro.site).href
 // Una imagen para compartir por página (scripts/og.mjs las genera en public/og).
@@ -55,7 +60,7 @@ const grafo = {
   data-ground={ground}
   data-buttons={buttons}
   data-direction="a"
-  data-motion
+  data-motion={ligera ? "off" : ""}
 >
   <head>
     <meta charset="utf-8" />
@@ -81,6 +86,8 @@ const grafo = {
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <link rel="manifest" href="/site.webmanifest" />
+    <link rel="preload" href={fuenteTitulos} as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href={fuenteTexto} as="font" type="font/woff2" crossorigin />
     <meta name="theme-color" content="#FF5A1F" />
     <meta name="site-kind" content="software" />
     <meta name="page-type" content="software" />
@@ -94,6 +101,7 @@ const grafo = {
         if (m !== "claro" && m !== "oscuro") m = matchMedia("(prefers-color-scheme: dark)").matches ? "oscuro" : "claro"
         d.dataset.scheme = m
         d.dataset.tema = m
+        if (d.dataset.motion === "off") return
         d.classList.add("m-enter")
         setTimeout(() => d.classList.add("m-enter-done"), 700)
       })()
@@ -120,8 +128,14 @@ const grafo = {
   <body>
     <slot />
     <script is:inline type="module" src="/assets/system.js"></script>
-    <script is:inline type="module" src="/assets/motion/motion.js"></script>
-    <script is:inline type="module" src="/assets/layout/layout.js"></script>
+    {
+      !ligera && (
+        <>
+          <script is:inline type="module" src="/assets/motion/motion.js" />
+          <script is:inline type="module" src="/assets/layout/layout.js" />
+        </>
+      )
+    }
     <script is:inline>
       document.addEventListener("click", (e) => {
         const b = e.target.closest("[data-mode-toggle]")
