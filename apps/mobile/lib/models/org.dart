@@ -172,10 +172,13 @@ class PublicInvitation {
     required this.orgName,
     required this.brand,
     this.orgKind = 'gym',
+    this.inviterName,
+    this.inviterImage,
   });
 
   factory PublicInvitation.fromJson(Json j) {
     final org = asJson(j['org']);
+    final by = j['invitedBy'] is Map ? asJson(j['invitedBy']) : null;
     return PublicInvitation(
       id: str(j['id']) ?? '',
       email: str(j['email']) ?? '',
@@ -185,6 +188,8 @@ class PublicInvitation {
       orgName: str(org['name']) ?? '',
       orgKind: str(org['kind']) ?? 'gym',
       brand: Brand.fromJson(asJson(org['brand'])),
+      inviterName: by == null ? null : str(by['name']),
+      inviterImage: by == null ? null : str(by['image']),
     );
   }
 
@@ -196,6 +201,10 @@ class PublicInvitation {
   final String orgName;
   final String orgKind;
   final Brand brand;
+
+  /// Quién invita (solo mientras está pendiente); la foto es una URL pública de corta vida.
+  final String? inviterName;
+  final String? inviterImage;
 
   /// La organización que invita, para mostrarla con su avatar y su marca.
   Org get org => Org(id: '', name: orgName, kind: orgKind, timezone: 'America/Lima', dailyPhotoLimit: 0, brand: brand);

@@ -11,6 +11,7 @@ import '../models/org.dart';
 import '../state/notifications.dart';
 import '../state/services.dart';
 import '../state/session.dart';
+import 'auth/entry.dart' show markFlight, orgMarkTag;
 import 'common.dart';
 import 'fx/brand_fx.dart';
 import 'food/nutrition.dart' show EmptyPlate;
@@ -233,7 +234,9 @@ class TopBar extends ConsumerWidget {
                     child: Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        if (active != null) OrgAvatar(org: active.org, size: 36),
+                        // Aquí aterriza el logo al entrar (desde la carga, Entrar o la invitación).
+                        if (active != null)
+                          Hero(tag: orgMarkTag, flightShuttleBuilder: markFlight, child: OrgAvatar(org: active.org, size: 36)),
                         const SizedBox(width: 10),
                         Flexible(
                           child: Column(

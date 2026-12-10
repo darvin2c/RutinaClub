@@ -28,6 +28,23 @@
                 <action android:name="android.intent.action.MAIN"/>
                 <category android:name="android.intent.category.LAUNCHER"/>
             </intent-filter>
+            <!-- Invitaciones: el enlace del correo abre la app directo (App Link verificado con
+                 apps/web/public/.well-known/assetlinks.json). -->
+            <intent-filter android:autoVerify="true">
+                <action android:name="android.intent.action.VIEW"/>
+                <category android:name="android.intent.category.DEFAULT"/>
+                <category android:name="android.intent.category.BROWSABLE"/>
+                <data android:scheme="https" android:host="app.rutinaclub.com" android:pathPrefix="/invitacion/"/>
+            </intent-filter>
+            <!-- Y con el esquema propio: rutinaclub://invitacion/<id>. -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW"/>
+                <category android:name="android.intent.category.DEFAULT"/>
+                <category android:name="android.intent.category.BROWSABLE"/>
+                <data android:scheme="rutinaclub" android:host="invitacion"/>
+            </intent-filter>
+            <!-- La ruta del enlace llega a go_router. -->
+            <meta-data android:name="flutter_deeplinking_enabled" android:value="true"/>
         </activity>
         <!-- Avisos push: canal "avisos" (lo crea la app) e ícono monocromo de la barra de estado. -->
         <meta-data

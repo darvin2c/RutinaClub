@@ -396,3 +396,20 @@ FCM envió fsLr8m2vTXC1… · Karla Mendoza te escribió (0:1796849080471079%c36
 ```
 
 El cuadro blanco de un instante al tocar el aviso es la ventana de arranque que dibuja Android antes del splash; es igual en cualquier app que se abre en frío.
+
+## Entrar, crear cuenta e invitación
+
+`17-entrada.mp4` (1:11) muestra la entrada nueva ("Malla viva") en el emulador, contra la API local:
+
+| Momento | Qué pasa |
+|---|---|
+| 0:02 | Con la app cerrada, se abre el enlace `https://app.rutinaclub.com/invitacion/…`. La app arranca y va directo a la invitación. |
+| 0:05 | Primero se ve la invitación: la marca de Gym Titan, Karla con su foto ("Te invita Karla Mendoza"), el correo invitado, cuándo vence y un solo botón, "Unirme a Gym Titan". |
+| 0:13 | Al unirse solo se pide lo que falta: el nombre y una contraseña. El correo ya viene puesto y no se edita. La cabecera se compacta con el teclado, pero sigue mostrando quién invita. |
+| 0:20 | Se celebra con "¡Ya eres parte de Gym Titan!" (insignia ✓ y confeti), y el logo del gym vuela a la cabecera de Hoy. |
+| 0:24 | Bienvenida → Entrar. Con una contraseña mala, el error sale en la hoja y la contraseña queda seleccionada con el teclado abierto, para reescribirla sin tocar nada. |
+| 0:35 | Con la contraseña correcta, Lucía entra en Hoy. |
+| 0:40 | Crear cuenta: nombre, correo (teclado de correo) y contraseña con medidor; Enter pasa de un campo al siguiente. Termina en "Hola, Martin", que explica cómo llegará su invitación. |
+| 0:56 | Olvidé mi contraseña: el correo pasa ya escrito, se envía el enlace y aparece "Revisa tu correo." con Reenviar en 0:30. |
+
+El tema oscuro (Coach Karla), los 360×640 con teclado y las etiquetas de TalkBack se revisaron en el emulador. Además, las pruebas de widgets cubren los 360×640 y las etiquetas.

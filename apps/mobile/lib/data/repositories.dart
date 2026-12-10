@@ -41,6 +41,11 @@ class AuthRepository {
     return token == null || token.isEmpty ? null : token;
   }
 
+  /// Manda el correo con el enlace para elegir otra contraseña (se abre en el panel web). La API
+  /// responde igual exista o no la cuenta: no revela quién tiene una.
+  Future<void> requestPasswordReset(String email) =>
+      api.post('/api/auth/request-password-reset', body: {'email': email.trim()});
+
   Future<void> sendVerification(String email) =>
       api.post('/api/auth/send-verification-email', body: {'email': email});
 

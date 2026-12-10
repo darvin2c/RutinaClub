@@ -1,10 +1,15 @@
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'auth/entry.dart' show EntryMark;
 import 'common.dart';
 import 'fx/brand_fx.dart';
+import 'fx/mesh.dart';
 import 'fx/motion.dart';
 
-/// Mientras se recupera la sesión guardada: la marca respira sobre el halo, sin spinner.
+/// Mientras se recupera la sesión guardada: la malla de la marca y el logo respirando, sin spinner.
+/// Es el mismo fondo y el mismo logo de la entrada y del splash: al terminar, el logo vuela a la
+/// bienvenida o a la cabecera de Hoy.
 class BootScreen extends StatefulWidget {
   const BootScreen({super.key});
 
@@ -34,50 +39,49 @@ class _BootScreenState extends State<BootScreen> with SingleTickerProviderStateM
   @override
   Widget build(BuildContext context) {
     final b = context.brand;
-    return Scaffold(
-      body: BrandBackdrop(
-        child: Center(
-          child: Semantics(
-            label: 'Cargando Rutina Club',
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                // Compensa la marca de abajo: el logo queda en el centro exacto, donde lo deja el
-                // splash nativo, y del mismo tamaño (sin salto al pasar de uno a otro).
-                const SizedBox(height: 48),
-                AnimatedBuilder(
-                  animation: _breath,
-                  builder: (context, child) {
-                    final t = Curves.easeInOut.transform(_breath.value);
-                    // La misma marca que encabeza Entrar: vuela hasta allí (Hero) al no haber sesión.
-                    return Transform.scale(
-                      scale: 1 + 0.06 * t,
-                      child: Hero(
-                        tag: 'app-mark',
-                        child: Container(
-                        width: 104,
-                        height: 104,
-                        decoration: BoxDecoration(
-                          gradient: b.heroGradient,
-                          borderRadius: BorderRadius.circular(32),
-                          boxShadow: [BoxShadow(color: b.glow, blurRadius: 24 + 16 * t, offset: const Offset(0, 10))],
-                        ),
-                        child: child,
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: SystemUiOverlayStyle.light,
+      child: Scaffold(
+        backgroundColor: b.deepTone,
+        body: Stack(
+          children: [
+            const Positioned.fill(child: BrandMesh()),
+            Center(
+              child: Semantics(
+                label: 'Cargando Rutina Club',
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    // Compensa el nombre de abajo: el logo queda en el centro exacto, donde lo
+                    // deja el splash nativo, y del mismo tamaño.
+                    const SizedBox(height: 44),
+                    AnimatedBuilder(
+                      animation: _breath,
+                      builder: (context, child) =>
+                          Transform.scale(scale: 1 + 0.05 * Curves.easeInOut.transform(_breath.value), child: child),
+                      child: const EntryMark(size: 104),
+                    ),
+                    const SizedBox(height: 18),
+                    Entrance(
+                      index: 0,
+                      delay: const Duration(milliseconds: 150),
+                      child: Text(
+                        'Rutina Club',
+                        style: TextStyle(
+                          color: Colors.white,
+                          fontSize: 22,
+                          height: 1.2,
+                          fontWeight: FontWeight.w800,
+                          letterSpacing: -0.4,
+                          shadows: [Shadow(color: b.deepTone.withValues(alpha: 0.4), blurRadius: 12)],
                         ),
                       ),
-                    );
-                  },
-                  child: Icon(Icons.fitness_center_rounded, color: b.fillForeground, size: 50),
+                    ),
+                  ],
                 ),
-                const SizedBox(height: 18),
-                const Entrance(
-                  index: 0,
-                  delay: Duration(milliseconds: 150),
-                  child: Text('Rutina Club', style: TextStyle(fontSize: 24, height: 1.25, fontWeight: FontWeight.w800, letterSpacing: -0.6)),
-                ),
-              ],
+              ),
             ),
-          ),
+          ],
         ),
       ),
     );

@@ -55,6 +55,8 @@ export type PublicInvitation = {
   status: "pending" | "accepted" | "expired" | "canceled"
   expiresAt: string
   org: { name: string; kind: OrgKind; brand: Brand }
+  /** Quién invita: solo mientras la invitación está pendiente. `image` es una URL pública de corta vida. */
+  invitedBy?: { name: string; image: string | null }
 }
 
 // ── Yo y organizaciones ─────────────────────────────────────────────────────

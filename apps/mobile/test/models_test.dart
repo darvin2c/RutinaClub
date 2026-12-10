@@ -118,10 +118,35 @@ void main() {
 
   test('id de invitación desde enlace o código', () {
     expect(invitationIdFrom('http://localhost:3000/invitacion/abc-123'), 'abc-123');
-    expect(invitationIdFrom('https://app.easygym.pe/invitacion/XYZ?x=1'), 'XYZ');
+    expect(invitationIdFrom('https://app.rutinaclub.com/invitacion/XYZ?x=1'), 'XYZ');
+    expect(invitationIdFrom('rutinaclub://invitacion/r-1'), 'r-1');
     expect(invitationIdFrom('  abc123  '), 'abc123');
     expect(invitationIdFrom('hola mundo'), isNull);
     expect(invitationIdFrom(''), isNull);
+  });
+
+  test('invitación pública: quién invita solo si viene', () {
+    final brand = {'color': '#2563eb', 'appTheme': 'light'};
+    final pending = PublicInvitation.fromJson({
+      'id': 'i1',
+      'email': 'ana@correo.pe',
+      'role': 'client',
+      'status': 'pending',
+      'expiresAt': '2026-12-17T10:00:00-05:00',
+      'org': {'name': 'Gym Titan', 'kind': 'gym', 'brand': brand},
+      'invitedBy': {'name': 'Karla Mendoza', 'image': 'http://api/api/public/invitations/i1/foto?v=1'},
+    });
+    expect(pending.inviterName, 'Karla Mendoza');
+    expect(pending.inviterImage, 'http://api/api/public/invitations/i1/foto?v=1');
+    final done = PublicInvitation.fromJson({
+      'id': 'i1',
+      'email': 'ana@correo.pe',
+      'role': 'client',
+      'status': 'accepted',
+      'org': {'name': 'Gym Titan', 'kind': 'gym', 'brand': brand},
+    });
+    expect(done.inviterName, isNull);
+    expect(done.inviterImage, isNull);
   });
 
   test('descanso: segundos, minutos justos o con segundos', () {

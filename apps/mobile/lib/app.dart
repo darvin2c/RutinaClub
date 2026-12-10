@@ -101,36 +101,52 @@ CustomTransitionPage<void> _tabPage(GoRouterState s, Widget child) => CustomTran
 
 final routerProvider = Provider<GoRouter>((ref) {
   final refresh = _SessionListenable(ref);
-  const publicPaths = ['/entrar', '/crear-cuenta', '/invitacion', '/entrar-invitacion'];
   final router = GoRouter(
     initialLocation: '/hoy',
     refreshListenable: refresh,
     redirect: (context, state) {
+      final uri = state.uri;
+      // rutinaclub://invitacion/<id>: el "host" es la primera parte de la ruta.
+      if (uri.scheme == 'rutinaclub') return '/${uri.host}${uri.path}';
       final status = ref.read(sessionProvider).status;
       final path = state.matchedLocation;
-      if (status == SessionStatus.loading) return path == '/cargando' ? null : '/cargando';
-      final isPublic = publicPaths.contains(path);
-      if (status == SessionStatus.signedOut) return isPublic ? null : '/entrar';
-      if (path == '/cargando' || path == '/entrar' || path == '/crear-cuenta' || path == '/entrar-invitacion') return '/hoy';
+      bool isPublic(String p) => p == '/entrar' || p == '/invitacion' || p.startsWith('/invitacion/');
+      if (status == SessionStatus.loading) {
+        if (path == '/cargando') return null;
+        // Un enlace abierto con la app cerrada (p. ej. una invitación) espera a que cargue la sesión.
+        final wanted = '${uri.path}${uri.hasQuery ? '?${uri.query}' : ''}';
+        return wanted == '/hoy' || wanted.isEmpty ? '/cargando' : '/cargando?desde=${Uri.encodeComponent(wanted)}';
+      }
+      final from = path == '/cargando' ? uri.queryParameters['desde'] : null;
+      if (status == SessionStatus.signedOut) {
+        if (from != null && isPublic(Uri.parse(from).path)) return from;
+        return isPublic(path) ? null : '/entrar';
+      }
+      if (from != null && Uri.parse(from).path != '/entrar') return from;
+      if (path == '/cargando' || path == '/entrar') return '/hoy';
       return null;
     },
     routes: [
       GoRoute(path: '/cargando', builder: (_, _) => const BootScreen()),
       GoRoute(
         path: '/entrar',
-        pageBuilder: (_, s) => _authPage(s, LoginScreen(email: s.extra is String ? s.extra as String : null)),
-      ),
-      GoRoute(
-        path: '/entrar-invitacion',
-        pageBuilder: (_, s) => _authPage(s, LoginScreen(invitation: s.extra as PublicInvitation?)),
-      ),
-      GoRoute(
-        path: '/crear-cuenta',
-        pageBuilder: (_, s) => _authPage(s, SignUpScreen(invitation: s.extra as PublicInvitation?)),
+        pageBuilder: (_, s) {
+          final args = s.extra is EntryArgs ? s.extra as EntryArgs : null;
+          final email = args?.email ?? (s.extra is String ? s.extra as String : null);
+          final mode = args?.mode ?? (s.extra is String ? EntryMode.login : EntryMode.welcome);
+          return _authPage(s, EntryScreen(mode: mode, email: email));
+        },
       ),
       GoRoute(
         path: '/invitacion',
-        pageBuilder: (_, s) => _authPage(s, InvitationScreen(initial: s.uri.queryParameters['codigo'])),
+        pageBuilder: (_, s) => _authPage(s, InvitationScreen(code: s.uri.queryParameters['codigo'])),
+        routes: [
+          GoRoute(
+            path: ':id',
+            pageBuilder: (_, s) =>
+                _authPage(s, InvitationScreen(key: ValueKey(s.pathParameters['id']), id: s.pathParameters['id'])),
+          ),
+        ],
       ),
       GoRoute(path: '/avisos', pageBuilder: (_, s) => _authPage(s, const NotificationsScreen())),
       GoRoute(path: '/avisos/ajustes', pageBuilder: (_, s) => _authPage(s, const NotificationPrefsScreen())),
@@ -181,7 +197,17 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(path: '/comer/foto', builder: (_, _) => const PhotoScreen()),
       GoRoute(path: '/progreso/checkin', builder: (_, _) => const CheckinScreen()),
       ShellRoute(
-        builder: (context, state, child) => HomeShell(location: state.matchedLocation, child: child),
+        // Al llegar desde la entrada (o la carga) Hoy aparece mientras el logo vuela a su cabecera.
+        pageBuilder: (context, state, child) => CustomTransitionPage<void>(
+          key: const ValueKey('home-shell'),
+          transitionDuration: const Duration(milliseconds: 700),
+          reverseTransitionDuration: const Duration(milliseconds: 300),
+          transitionsBuilder: (context, a, _, child) => FadeTransition(
+            opacity: CurvedAnimation(parent: a, curve: const Interval(0.15, 0.85, curve: Curves.easeOut)),
+            child: child,
+          ),
+          child: HomeShell(location: state.matchedLocation, child: child),
+        ),
         routes: [
           GoRoute(
             path: '/hoy',
