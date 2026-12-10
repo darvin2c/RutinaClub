@@ -1,0 +1,1974 @@
+import 'dart:async';
+import 'dart:math' as math;
+
+import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../../core/api/api_client.dart';
+import '../../models/org.dart';
+import '../../state/services.dart';
+import '../../state/session.dart';
+import '../common.dart';
+import '../fx/brand_fx.dart';
+import '../fx/confetti.dart';
+import '../fx/kit.dart';
+import '../fx/mesh.dart';
+import '../fx/motion.dart';
+import '../shell.dart' show OrgAvatar;
+import 'auth_screens.dart';
+
+// ── El logo que vuela ─────────────────────────────────────────────────────
+
+/// Un solo logo recorre la entrada: respira en la carga, encabeza Entrar o la invitación y, al
+/// entrar, vuela hasta la organización en la cabecera de Hoy.
+const orgMarkTag = 'org-mark';
+
+/// En vuelo, una forma se funde en la otra (el logo de la app en el avatar del gym, o al revés).
+Widget markFlight(
+  BuildContext flightContext,
+  Animation<double> animation,
+  HeroFlightDirection direction,
+  BuildContext fromContext,
+  BuildContext toContext,
+) {
+  final from = (fromContext.widget as Hero).child;
+  final to = (toContext.widget as Hero).child;
+  return Material(
+    type: MaterialType.transparency,
+    child: AnimatedBuilder(
+      animation: animation,
+      builder: (_, _) {
+        // En un "pop" la animación va de 1 a 0: se mide siempre hacia el destino.
+        final t = direction == HeroFlightDirection.push ? animation.value : 1 - animation.value;
+        return Stack(
+          fit: StackFit.expand,
+          children: [
+            Opacity(
+              opacity: (1 - t * 1.6).clamp(0.0, 1.0),
+              child: FittedBox(child: from),
+            ),
+            Opacity(
+              opacity: ((t - 0.3) / 0.7).clamp(0.0, 1.0),
+              child: FittedBox(child: to),
+            ),
+          ],
+        );
+      },
+    ),
+  );
+}
+
+/// El logo de Rutina Club sobre la malla: vidrio blanco con la pesa.
+class EntryMark extends StatelessWidget {
+  const EntryMark({super.key, this.size = 84, this.hero = true});
+  final double size;
+  final bool hero;
+
+  @override
+  Widget build(BuildContext context) {
+    final mark = Container(
+      width: size,
+      height: size,
+      padding: EdgeInsets.all(size * 0.25),
+      decoration: BoxDecoration(
+        color: Colors.white.withValues(alpha: 0.17),
+        borderRadius: BorderRadius.circular(size * 0.31),
+        border: Border.all(color: Colors.white.withValues(alpha: 0.38), width: 1.2),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.16),
+            blurRadius: size * 0.36,
+            offset: Offset(0, size * 0.16),
+          ),
+        ],
+      ),
+      child: const FittedBox(child: Icon(Icons.fitness_center_rounded, color: Colors.white, size: 48)),
+    );
+    if (!hero) return mark;
+    return Hero(tag: orgMarkTag, flightShuttleBuilder: markFlight, child: mark);
+  }
+}
+
+/// El avatar de la organización que invita, en un aro blanco (vuela hasta la cabecera de Hoy).
+class _OrgBadge extends StatelessWidget {
+  const _OrgBadge({required this.org, required this.size, this.joined = false});
+  final Org org;
+  final double size;
+  final bool joined;
+
+  @override
+  Widget build(BuildContext context) {
+    final b = context.brand;
+    return Stack(
+      clipBehavior: Clip.none,
+      children: [
+        Hero(
+          tag: orgMarkTag,
+          flightShuttleBuilder: markFlight,
+          child: Container(
+            width: size,
+            height: size,
+            padding: EdgeInsets.all(size * 0.05),
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              color: Colors.white,
+              boxShadow: [
+                BoxShadow(
+                  color: Colors.black.withValues(alpha: 0.22),
+                  blurRadius: size * 0.3,
+                  offset: Offset(0, size * 0.12),
+                ),
+              ],
+            ),
+            child: OrgAvatar(org: org, size: size * 0.9),
+          ),
+        ),
+        // Al unirse, un ✓ salta en el borde.
+        Positioned(
+          right: -size * 0.02,
+          bottom: -size * 0.02,
+          child: AnimatedScale(
+            scale: joined ? 1 : 0,
+            duration: const Duration(milliseconds: 520),
+            curve: Motion.bouncyCurve,
+            child: Container(
+              width: size * 0.34,
+              height: size * 0.34,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                color: const Color(0xff10b981),
+                border: Border.all(color: Colors.white, width: size * 0.035),
+                boxShadow: [BoxShadow(color: b.glow, blurRadius: 12)],
+              ),
+              child: FittedBox(
+                child: Padding(
+                  padding: const EdgeInsets.all(6),
+                  child: Icon(Icons.check_rounded, color: Colors.white, semanticLabel: joined ? 'Unida' : null),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+/// Cuadrados redondeados que salen del logo y se desvanecen: la marca respira hacia afuera.
+class _Echoes extends StatefulWidget {
+  const _Echoes({required this.size, required this.round, required this.child});
+  final double size;
+  final bool round;
+  final Widget child;
+
+  @override
+  State<_Echoes> createState() => _EchoesState();
+}
+
+class _EchoesState extends State<_Echoes> with SingleTickerProviderStateMixin {
+  late final _c = AnimationController(vsync: this, duration: const Duration(seconds: 6));
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (Motion.reduced(context)) {
+      _c.stop();
+    } else if (!_c.isAnimating) {
+      _c.repeat();
+    }
+  }
+
+  @override
+  void dispose() {
+    _c.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => CustomPaint(
+    painter: _EchoPainter(_c, widget.size, widget.round, MediaQuery.sizeOf(context).width),
+    child: widget.child,
+  );
+}
+
+class _EchoPainter extends CustomPainter {
+  _EchoPainter(this.t, this.mark, this.round, this.reach) : super(repaint: t);
+  final Animation<double> t;
+  final double mark;
+  final bool round;
+  final double reach;
+
+  @override
+  void paint(Canvas canvas, Size s) {
+    final c = s.center(Offset.zero);
+    for (var i = 0; i < 5; i++) {
+      final k = (t.value + i / 5) % 1;
+      final side = mark + k * reach * 1.25;
+      final p = Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1.2
+        ..color = Colors.white.withValues(alpha: 0.2 * (1 - k));
+      canvas.save();
+      canvas.translate(c.dx, c.dy);
+      canvas.rotate(round ? 0 : k * 0.35);
+      final rect = Rect.fromCenter(center: Offset.zero, width: side, height: side);
+      canvas.drawRRect(RRect.fromRectAndRadius(rect, Radius.circular(round ? side / 2 : side * 0.31)), p);
+      canvas.restore();
+    }
+  }
+
+  @override
+  bool shouldRepaint(_EchoPainter old) => old.mark != mark || old.round != round || old.reach != reach;
+}
+
+// ── El marco: malla viva arriba, hoja abajo ───────────────────────────────
+
+/// Cuánto lugar queda arriba para la cabecera (cambia con el teclado).
+enum _Tier { full, compact, mini }
+
+/// Lo que dice la cabecera: el logo (de cualquier tamaño), título y lo demás.
+class EntryHeader {
+  const EntryHeader({
+    required this.id,
+    required this.mark,
+    required this.title,
+    this.eyebrow,
+    this.subtitle,
+    this.extra,
+    this.centered = false,
+    this.round = false,
+    this.big = false,
+    this.compactExtra,
+  });
+
+  /// Cambia cuando cambia la cabecera (para fundir una en otra).
+  final String id;
+  final Widget Function(double size) mark;
+  final String title;
+  final String? eyebrow;
+  final String? subtitle;
+  final Widget? extra;
+
+  /// Centrada con el logo grande (bienvenida, invitación); si no, anclada a la hoja.
+  final bool centered;
+
+  /// Ecos redondos (avatar de la organización) o como el logo.
+  final bool round;
+
+  /// Título de portada (la frase de la bienvenida).
+  final bool big;
+
+  /// Una línea bajo el título cuando la cabecera se compacta (p. ej. quién invita).
+  final Widget? compactExtra;
+}
+
+const _onMesh = TextStyle(color: Colors.white);
+
+/// La entrada entera: malla de la marca a sangre con su cabecera, y la hoja que sube con el
+/// formulario. Con el teclado la cabecera se compacta y la hoja nunca queda bajo él; si no cabe,
+/// la hoja se desplaza por dentro.
+class EntryFrame extends StatelessWidget {
+  const EntryFrame({super.key, required this.header, required this.sheet, required this.sheetKey, this.onBack});
+
+  final EntryHeader header;
+  final Widget sheet;
+
+  /// Cambia con el contenido de la hoja: lo nuevo entra deslizándose y la hoja cambia de alto.
+  final Object sheetKey;
+  final VoidCallback? onBack;
+
+  @override
+  Widget build(BuildContext context) {
+    final b = context.brand;
+    final g = b.grays;
+    final pad = MediaQuery.paddingOf(context);
+    final reduced = Motion.reduced(context);
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: SystemUiOverlayStyle.light.copyWith(
+        systemNavigationBarColor: g.card,
+        systemNavigationBarIconBrightness: b.dark ? Brightness.light : Brightness.dark,
+      ),
+      child: Scaffold(
+        backgroundColor: b.deepTone,
+        body: Stack(
+          children: [
+            const Positioned.fill(child: BrandMesh()),
+            LayoutBuilder(
+              builder: (context, box) => Column(
+                children: [
+                  Expanded(
+                    child: GestureDetector(
+                      behavior: HitTestBehavior.opaque,
+                      // Solo para cerrar el teclado: TalkBack no debe leer la cabecera como botón.
+                      excludeFromSemantics: true,
+                      onTap: () => FocusManager.instance.primaryFocus?.unfocus(),
+                      child: Padding(
+                        padding: EdgeInsets.only(top: pad.top),
+                        child: LayoutBuilder(
+                          builder: (context, area) {
+                            final h = area.maxHeight;
+                            final tier = h >= (header.centered ? 300 : 236)
+                                ? _Tier.full
+                                : (h >= 118 ? _Tier.compact : _Tier.mini);
+                            return AnimatedSwitcher(
+                              duration: Duration(milliseconds: reduced ? 0 : 380),
+                              switchInCurve: Curves.easeOutCubic,
+                              switchOutCurve: Curves.easeInCubic,
+                              layoutBuilder: (current, previous) => Stack(children: [...previous, ?current]),
+                              transitionBuilder: (child, a) => _HeaderSwap(animation: a, child: child),
+                              child: KeyedSubtree(
+                                key: ValueKey('${header.id}/${tier.name}'),
+                                child: _HeaderLayout(header: header, tier: tier, onBack: onBack),
+                              ),
+                            );
+                          },
+                        ),
+                      ),
+                    ),
+                  ),
+                  // La hoja deja siempre una franja para la cabecera.
+                  ConstrainedBox(
+                    constraints: BoxConstraints(maxHeight: math.max(0, box.maxHeight - pad.top - 64)),
+                    child: Container(
+                      width: double.infinity,
+                      decoration: BoxDecoration(
+                        color: g.card,
+                        borderRadius: const BorderRadius.vertical(top: Radius.circular(36)),
+                        boxShadow: [
+                          BoxShadow(
+                            color: Colors.black.withValues(alpha: 0.2),
+                            blurRadius: 40,
+                            offset: const Offset(0, -6),
+                          ),
+                        ],
+                      ),
+                      child: SingleChildScrollView(
+                        key: const Key('entry-sheet'),
+                        keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+                        padding: EdgeInsets.fromLTRB(24, 12, 24, 20 + pad.bottom),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            ExcludeSemantics(
+                              child: Center(
+                                child: Container(
+                                  width: 40,
+                                  height: 5,
+                                  decoration: BoxDecoration(color: g.border, borderRadius: BorderRadius.circular(3)),
+                                ),
+                              ),
+                            ),
+                            const SizedBox(height: 22),
+                            AnimatedSize(
+                              duration: Duration(milliseconds: reduced ? 0 : 420),
+                              curve: Curves.easeOutCubic,
+                              alignment: Alignment.topCenter,
+                              child: AnimatedSwitcher(
+                                duration: Duration(milliseconds: reduced ? 0 : 340),
+                                switchInCurve: Curves.easeOutCubic,
+                                switchOutCurve: Curves.easeInCubic,
+                                layoutBuilder: (current, previous) => Stack(
+                                  alignment: Alignment.topCenter,
+                                  children: [
+                                    for (final p in previous) Positioned(left: 0, right: 0, top: 0, child: p),
+                                    ?current,
+                                  ],
+                                ),
+                                transitionBuilder: (child, a) => FadeTransition(
+                                  opacity: a,
+                                  child: SlideTransition(
+                                    position: Tween(begin: const Offset(0, 0.04), end: Offset.zero).animate(a),
+                                    child: child,
+                                  ),
+                                ),
+                                child: KeyedSubtree(key: ValueKey(sheetKey), child: sheet),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// La cabecera que se va se funde; la que llega crece un poco. Solo la que llega lleva el logo
+/// que vuela (dos con la misma etiqueta romperían el vuelo).
+class _HeaderSwap extends StatelessWidget {
+  const _HeaderSwap({required this.animation, required this.child});
+  final Animation<double> animation;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => AnimatedBuilder(
+    animation: animation,
+    builder: (_, child) => HeroMode(
+      enabled: animation.status != AnimationStatus.reverse && animation.status != AnimationStatus.dismissed,
+      child: child!,
+    ),
+    child: FadeTransition(
+      opacity: animation,
+      child: ScaleTransition(scale: Tween(begin: 0.96, end: 1.0).animate(animation), child: child),
+    ),
+  );
+}
+
+class _HeaderLayout extends StatelessWidget {
+  const _HeaderLayout({required this.header, required this.tier, this.onBack});
+  final EntryHeader header;
+  final _Tier tier;
+  final VoidCallback? onBack;
+
+  @override
+  Widget build(BuildContext context) {
+    final h = header;
+    final back = onBack == null
+        ? null
+        : IconButton(
+            key: const Key('entry-back'),
+            tooltip: 'Volver',
+            onPressed: onBack,
+            icon: const Icon(Icons.arrow_back_rounded, color: Colors.white),
+          );
+    final eyebrow = h.eyebrow == null
+        ? null
+        : Text(
+            h.eyebrow!.toUpperCase(),
+            style: _onMesh.copyWith(
+              fontSize: tier == _Tier.full ? 12.5 : 11,
+              fontWeight: FontWeight.w800,
+              letterSpacing: 1.4,
+              color: Colors.white.withValues(alpha: 0.78),
+            ),
+          );
+
+    if (tier != _Tier.full) {
+      final mini = tier == _Tier.mini;
+      final row = Row(
+        children: [
+          if (mini && back != null) back else const SizedBox(width: 8),
+          SizedBox(width: mini ? 4 : 16),
+          h.mark(mini ? 36 : 50),
+          const SizedBox(width: 14),
+          Expanded(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                if (!mini) ?eyebrow,
+                Text(
+                  h.title.replaceAll('\n', ' '),
+                  maxLines: mini ? 1 : 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: _onMesh.copyWith(
+                    fontSize: mini ? 18 : 22,
+                    fontWeight: FontWeight.w800,
+                    letterSpacing: -0.5,
+                    height: 1.15,
+                  ),
+                ),
+                if (!mini && h.compactExtra != null) ...[const SizedBox(height: 6), h.compactExtra!],
+              ],
+            ),
+          ),
+          const SizedBox(width: 20),
+        ],
+      );
+      return Stack(
+        children: [
+          if (!mini && back != null) Positioned(left: 8, top: 4, child: back),
+          Positioned(left: 0, right: 0, bottom: mini ? 12 : 22, child: row),
+        ],
+      );
+    }
+
+    if (!h.centered) {
+      // Anclada a la hoja: logo, título y una línea, a la izquierda, justo sobre el borde.
+      return Stack(
+        children: [
+          if (back != null) Positioned(left: 8, top: 4, child: back),
+          Positioned(
+            left: 24,
+            right: 24,
+            bottom: 30,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                _Echoes(size: 64, round: h.round, child: h.mark(64)),
+                const SizedBox(height: 20),
+                ?eyebrow,
+                Text(
+                  h.title,
+                  style: _onMesh.copyWith(fontSize: 34, fontWeight: FontWeight.w800, letterSpacing: -1.2, height: 1.08),
+                ),
+                if (h.subtitle != null) ...[
+                  const SizedBox(height: 8),
+                  Text(
+                    h.subtitle!,
+                    style: _onMesh.copyWith(
+                      fontSize: 15.5,
+                      height: 1.35,
+                      fontWeight: FontWeight.w600,
+                      color: Colors.white.withValues(alpha: 0.82),
+                    ),
+                  ),
+                ],
+              ],
+            ),
+          ),
+        ],
+      );
+    }
+
+    // Centrada: el logo grande con sus ecos y el título de portada.
+    final markSize = h.big ? 92.0 : 112.0;
+    return Stack(
+      children: [
+        Positioned.fill(
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(24, 8, 24, 26),
+            child: LayoutBuilder(
+              builder: (context, box) => FittedBox(
+                fit: BoxFit.scaleDown,
+                child: SizedBox(
+                  width: box.maxWidth,
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      _Echoes(size: markSize, round: h.round, child: h.mark(markSize)),
+                      SizedBox(height: h.big ? 16 : 22),
+                      if (h.big) ...[
+                        Text(
+                          'Rutina Club',
+                          style: _onMesh.copyWith(fontSize: 20, fontWeight: FontWeight.w800, letterSpacing: -0.3),
+                        ),
+                        SizedBox(height: box.maxHeight > 420 ? 56 : 28),
+                      ],
+                      if (eyebrow != null) ...[eyebrow, const SizedBox(height: 6)],
+                      Text(
+                        h.title,
+                        textAlign: TextAlign.center,
+                        style: _onMesh.copyWith(
+                          fontSize: h.big ? 42 : 38,
+                          fontWeight: FontWeight.w800,
+                          letterSpacing: h.big ? -1.6 : -1.3,
+                          height: 1.05,
+                        ),
+                      ),
+                      if (h.subtitle != null) ...[
+                        const SizedBox(height: 12),
+                        Text(
+                          h.subtitle!,
+                          textAlign: TextAlign.center,
+                          style: _onMesh.copyWith(
+                            fontSize: 16,
+                            height: 1.35,
+                            fontWeight: FontWeight.w600,
+                            color: Colors.white.withValues(alpha: 0.84),
+                          ),
+                        ),
+                      ],
+                      if (h.extra != null) ...[const SizedBox(height: 18), h.extra!],
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+        if (back != null) Positioned(left: 8, top: 4, child: back),
+      ],
+    );
+  }
+}
+
+// ── Piezas de la hoja ─────────────────────────────────────────────────────
+
+/// Título de la hoja con una línea opcional.
+class _SheetTitle extends StatelessWidget {
+  const _SheetTitle(this.title, [this.subtitle]);
+  final String title;
+  final String? subtitle;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.only(bottom: 18),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Semantics(
+          header: true,
+          child: Text(
+            title,
+            style: const TextStyle(fontSize: 25, fontWeight: FontWeight.w800, letterSpacing: -0.8, height: 1.15),
+          ),
+        ),
+        if (subtitle != null) ...[
+          const SizedBox(height: 6),
+          Text(
+            subtitle!,
+            style: TextStyle(
+              fontSize: 15,
+              height: 1.4,
+              fontWeight: FontWeight.w600,
+              color: context.brand.grays.mutedForeground,
+            ),
+          ),
+        ],
+      ],
+    ),
+  );
+}
+
+/// "¿Primera vez? Crear cuenta": una pregunta y la acción en el color de la marca.
+class _SheetLink extends StatelessWidget {
+  const _SheetLink({super.key, required this.lead, required this.action, required this.onTap});
+  final String lead;
+  final String action;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final b = context.brand;
+    return Center(
+      child: TextButton(
+        onPressed: onTap,
+        style: TextButton.styleFrom(
+          minimumSize: const Size(48, 48),
+          padding: const EdgeInsets.symmetric(horizontal: 14),
+        ),
+        child: Text.rich(
+          TextSpan(
+            children: [
+              TextSpan(
+                text: lead,
+                style: TextStyle(color: b.grays.mutedForeground),
+              ),
+              TextSpan(
+                text: action,
+                style: TextStyle(color: b.primary, fontWeight: FontWeight.w800),
+              ),
+            ],
+          ),
+          style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600),
+        ),
+      ),
+    );
+  }
+}
+
+/// Botón de segundo plano sobre la hoja blanca: con el tono suave de la marca y su borde (uno
+/// blanco sobre blanco se perdía).
+class _TonalButton extends StatelessWidget {
+  const _TonalButton({super.key, required this.label, required this.onTap, this.icon});
+  final String label;
+  final IconData? icon;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final b = context.brand;
+    final fg = b.dark ? b.primary : b.softForeground;
+    return Semantics(
+      button: true,
+      label: label,
+      excludeSemantics: true,
+      child: Pressable(
+        onTap: onTap,
+        child: Container(
+          height: 56,
+          alignment: Alignment.center,
+          decoration: BoxDecoration(
+            color: b.soft.withValues(alpha: b.dark ? 0.32 : 0.9),
+            borderRadius: BorderRadius.circular(19),
+            border: Border.all(color: b.fill.withValues(alpha: b.dark ? 0.45 : 0.3), width: 1.4),
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              if (icon != null) ...[Icon(icon, color: fg, size: 21), const SizedBox(width: 9)],
+              Text(
+                label,
+                style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: fg, letterSpacing: -0.1),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Una línea de estado (invitación vencida, ya aceptada…).
+class _Notice extends StatelessWidget {
+  const _Notice({super.key, required this.icon, required this.text});
+  final IconData icon;
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    final b = context.brand;
+    final g = b.grays;
+    return Container(
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(color: g.secondary.withValues(alpha: 0.75), borderRadius: BorderRadius.circular(16)),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Icon(icon, size: 20, color: b.primary),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Text(
+              text,
+              style: TextStyle(fontSize: 14.5, height: 1.4, fontWeight: FontWeight.w600, color: g.foreground),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Error del servidor que entra y sale sin saltos.
+Widget _errorSlot(String? error, {String? action, VoidCallback? onAction}) => AnimatedSize(
+  duration: const Duration(milliseconds: 260),
+  curve: Curves.easeOutCubic,
+  child: error != null
+      ? FormError(text: error, action: action, onAction: onAction)
+      : const SizedBox(width: double.infinity),
+);
+
+String? _emailProblem(String email) =>
+    email.isEmpty ? 'Escribe tu correo.' : (emailRe.hasMatch(email) ? null : 'Ese correo no parece válido.');
+
+// ── Entrar, crear cuenta, olvidé mi contraseña ────────────────────────────
+
+enum EntryMode { welcome, login, signup, forgot, sent, farewell }
+
+/// Cómo abrir Entrar: en qué paso y con qué correo ya escrito.
+class EntryArgs {
+  const EntryArgs({this.mode = EntryMode.login, this.email});
+  final EntryMode mode;
+  final String? email;
+}
+
+/// La puerta de la app sin sesión. Una sola pantalla: la malla y el logo se quedan, la hoja
+/// cambia de contenido (bienvenida → entrar, crear cuenta, recuperar la contraseña). Atrás
+/// vuelve al paso anterior.
+class EntryScreen extends ConsumerStatefulWidget {
+  const EntryScreen({super.key, this.mode = EntryMode.welcome, this.email});
+  final EntryMode mode;
+  final String? email;
+
+  @override
+  ConsumerState<EntryScreen> createState() => _EntryScreenState();
+}
+
+class _EntryScreenState extends ConsumerState<EntryScreen> {
+  late EntryMode _mode = ref.read(farewellProvider) ? EntryMode.farewell : widget.mode;
+  late final _email = TextEditingController(text: widget.email);
+  final _password = TextEditingController();
+  final _passwordFocus = FocusNode();
+  final _name = TextEditingController();
+  final _newPassword = TextEditingController();
+  bool _busy = false;
+  String? _nameError;
+  String? _emailError;
+  String? _passwordError;
+  String? _error;
+  bool _taken = false;
+  int _shake = 0;
+  String _sentTo = '';
+  int _resendIn = 0;
+  Timer? _resendTimer;
+
+  @override
+  void initState() {
+    super.initState();
+    if (_mode == EntryMode.farewell) {
+      // Se muestra una vez: la próxima visita ya es la bienvenida.
+      Future.microtask(() => ref.read(farewellProvider.notifier).set(false));
+    }
+  }
+
+  @override
+  void didUpdateWidget(EntryScreen old) {
+    super.didUpdateWidget(old);
+    final email = widget.email;
+    if (widget.mode != old.mode || (email != null && email != old.email)) {
+      if (email != null) _email.text = email;
+      _go(widget.mode);
+    }
+  }
+
+  @override
+  void dispose() {
+    _email.dispose();
+    _passwordFocus.dispose();
+    _password.dispose();
+    _name.dispose();
+    _newPassword.dispose();
+    _resendTimer?.cancel();
+    super.dispose();
+  }
+
+  void _go(EntryMode mode) {
+    FocusManager.instance.primaryFocus?.unfocus();
+    setState(() {
+      _mode = mode;
+      _error = null;
+      _taken = false;
+      _nameError = _emailError = _passwordError = null;
+    });
+  }
+
+  /// Atrás: al paso anterior; desde la bienvenida (o si se llegó directo aquí) cierra.
+  EntryMode? get _previous => switch (_mode) {
+    EntryMode.login || EntryMode.signup || EntryMode.farewell => EntryMode.welcome,
+    EntryMode.forgot || EntryMode.sent => EntryMode.login,
+    EntryMode.welcome => null,
+  };
+
+  bool get _closes => _mode == EntryMode.welcome || (_mode == widget.mode && GoRouter.of(context).canPop());
+
+  void _back() {
+    if (_closes) {
+      if (GoRouter.of(context).canPop()) context.pop();
+      return;
+    }
+    _go(_previous!);
+  }
+
+  void _fail() {
+    HapticFeedback.heavyImpact();
+    setState(() => _shake++);
+  }
+
+  Future<void> _run(Future<void> Function() action, {VoidCallback? onError}) async {
+    FocusManager.instance.primaryFocus?.unfocus();
+    setState(() => _busy = true);
+    try {
+      await action();
+      HapticFeedback.mediumImpact();
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _error = authMessage(e);
+        _taken = accountTaken(e);
+      });
+      _fail();
+      onError?.call();
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  Future<void> _login() async {
+    final email = _email.text.trim();
+    setState(() {
+      _error = null;
+      _emailError = _emailProblem(email);
+      _passwordError = _password.text.isEmpty ? 'Escribe tu contraseña.' : null;
+    });
+    if (_emailError != null || _passwordError != null) return _fail();
+    await _run(() => ref.read(sessionProvider.notifier).signIn(email, _password.text), onError: _retypePassword);
+  }
+
+  /// Tras un rechazo, la contraseña queda seleccionada y con el teclado: se reescribe sin tocar nada.
+  void _retypePassword() {
+    _password.selection = TextSelection(baseOffset: 0, extentOffset: _password.text.length);
+    _passwordFocus.requestFocus();
+  }
+
+  Future<void> _signUp() async {
+    final email = _email.text.trim();
+    setState(() {
+      _error = null;
+      _taken = false;
+      _nameError = _name.text.trim().length < 2 ? 'Escribe tu nombre.' : null;
+      _emailError = _emailProblem(email);
+      _passwordError = _newPassword.text.length < 8 ? 'Usa al menos 8 caracteres.' : null;
+    });
+    if (_nameError != null || _emailError != null || _passwordError != null) return _fail();
+    await _run(() => ref.read(sessionProvider.notifier).signUp(_name.text.trim(), email, _newPassword.text));
+  }
+
+  Future<void> _forgot() async {
+    final email = _email.text.trim();
+    setState(() {
+      _error = null;
+      _emailError = _emailProblem(email);
+    });
+    if (_emailError != null) return _fail();
+    await _run(() async {
+      await ref.read(servicesProvider).auth.requestPasswordReset(email);
+      if (!mounted) return;
+      _sentTo = email;
+      _go(EntryMode.sent);
+      _countdown();
+    });
+  }
+
+  /// Reenviar se habilita a los 30 s (la API también limita).
+  void _countdown() {
+    _resendTimer?.cancel();
+    setState(() => _resendIn = 30);
+    _resendTimer = Timer.periodic(const Duration(seconds: 1), (t) {
+      if (!mounted) return t.cancel();
+      setState(() => _resendIn--);
+      if (_resendIn <= 0) t.cancel();
+    });
+  }
+
+  Future<void> _resend() async {
+    await _run(() async {
+      await ref.read(servicesProvider).auth.requestPasswordReset(_sentTo);
+      if (!mounted) return;
+      showToast(context, 'Te lo enviamos de nuevo.');
+      _countdown();
+    });
+  }
+
+  EntryHeader get _header {
+    Widget mark(double s) => EntryMark(size: s);
+    return switch (_mode) {
+      EntryMode.welcome => EntryHeader(
+        id: 'welcome',
+        mark: mark,
+        title: 'Tu gym,\nen tu bolsillo.',
+        subtitle: 'Tu rutina, tu dieta y tu entrenador.',
+        centered: true,
+        big: true,
+      ),
+      EntryMode.farewell => EntryHeader(id: 'farewell', mark: mark, title: 'Hasta pronto.', centered: true, big: true),
+      EntryMode.login => EntryHeader(id: 'login', mark: mark, title: 'Hola de nuevo.'),
+      EntryMode.signup => EntryHeader(
+        id: 'signup',
+        mark: mark,
+        title: 'Crea tu cuenta.',
+        subtitle: 'Luego tu gym o tu entrenador te invita.',
+      ),
+      EntryMode.forgot => EntryHeader(
+        id: 'forgot',
+        mark: mark,
+        title: '¿Olvidaste tu contraseña?',
+        subtitle: 'Te enviamos un enlace para crear una nueva.',
+      ),
+      EntryMode.sent => EntryHeader(id: 'sent', mark: mark, title: 'Revisa tu correo.'),
+    };
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final closes = _closes;
+    return PopScope(
+      canPop: closes,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop && !closes) _go(_previous!);
+      },
+      child: EntryFrame(
+        header: _header,
+        sheetKey: _mode,
+        onBack: _mode == EntryMode.welcome || _mode == EntryMode.farewell
+            ? (GoRouter.of(context).canPop() ? _back : null)
+            : _back,
+        sheet: switch (_mode) {
+          EntryMode.welcome => _welcome(),
+          EntryMode.farewell => _farewell(),
+          EntryMode.login => _loginForm(),
+          EntryMode.signup => _signUpForm(),
+          EntryMode.forgot => _forgotForm(),
+          EntryMode.sent => _sent(),
+        },
+      ),
+    );
+  }
+
+  Widget _welcome() => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      BrandButton(
+        key: const Key('go-invitation'),
+        label: 'Tengo una invitación',
+        icon: Icons.mark_email_unread_rounded,
+        onTap: () => context.push('/invitacion'),
+      ),
+      const SizedBox(height: 10),
+      _TonalButton(key: const Key('go-login'), label: 'Entrar', onTap: () => _go(EntryMode.login)),
+      const SizedBox(height: 10),
+      _SheetLink(
+        key: const Key('go-signup'),
+        lead: '¿Aún sin gym? ',
+        action: 'Crear cuenta',
+        onTap: () => _go(EntryMode.signup),
+      ),
+    ],
+  );
+
+  Widget _farewell() => Column(
+    key: const Key('farewell'),
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      const _SheetTitle('Tu cuenta se eliminó', 'Borramos tus datos personales. Gracias por entrenar con nosotros.'),
+      _TonalButton(key: const Key('farewell-ok'), label: 'Entendido', onTap: () => _go(EntryMode.welcome)),
+    ],
+  );
+
+  Widget _loginForm() => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      Shake(
+        trigger: _shake,
+        child: AutofillGroup(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              AuthField(
+                fieldKey: const Key('login-email'),
+                autofocus: _email.text.isEmpty,
+                controller: _email,
+                label: 'Correo',
+                icon: Icons.alternate_email_rounded,
+                keyboardType: TextInputType.emailAddress,
+                autofillHints: const [AutofillHints.email, AutofillHints.username],
+                error: _emailError,
+                onChanged: (_) => setState(() => _emailError = null),
+              ),
+              const SizedBox(height: 12),
+              AuthField(
+                fieldKey: const Key('login-password'),
+                focusNode: _passwordFocus,
+                autofocus: _email.text.isNotEmpty,
+                controller: _password,
+                label: 'Contraseña',
+                icon: Icons.lock_outline_rounded,
+                password: true,
+                textInputAction: TextInputAction.done,
+                autofillHints: const [AutofillHints.password],
+                error: _passwordError,
+                onChanged: (_) => setState(() => _passwordError = null),
+                onSubmitted: (_) => _login(),
+              ),
+            ],
+          ),
+        ),
+      ),
+      Align(
+        alignment: Alignment.centerRight,
+        child: TextButton(
+          key: const Key('go-forgot'),
+          onPressed: () => _go(EntryMode.forgot),
+          style: TextButton.styleFrom(minimumSize: const Size(48, 44)),
+          child: Text(
+            'Olvidé mi contraseña',
+            style: TextStyle(fontWeight: FontWeight.w800, color: context.brand.primary),
+          ),
+        ),
+      ),
+      _errorSlot(_error),
+      const SizedBox(height: 10),
+      BrandButton(key: const Key('login-submit'), label: 'Entrar', busy: _busy, onTap: _login),
+      const SizedBox(height: 8),
+      _SheetLink(
+        key: const Key('login-to-signup'),
+        lead: '¿Primera vez? ',
+        action: 'Crear cuenta',
+        onTap: () => _go(EntryMode.signup),
+      ),
+    ],
+  );
+
+  Widget _signUpForm() => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      Shake(
+        trigger: _shake,
+        child: AutofillGroup(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              AuthField(
+                fieldKey: const Key('signup-name'),
+                autofocus: true,
+                controller: _name,
+                label: 'Nombre y apellido',
+                icon: Icons.person_outline_rounded,
+                textCapitalization: TextCapitalization.words,
+                autofillHints: const [AutofillHints.name],
+                error: _nameError,
+                onChanged: (_) => setState(() => _nameError = null),
+              ),
+              const SizedBox(height: 12),
+              AuthField(
+                fieldKey: const Key('signup-email'),
+                controller: _email,
+                label: 'Correo',
+                icon: Icons.alternate_email_rounded,
+                keyboardType: TextInputType.emailAddress,
+                autofillHints: const [AutofillHints.email, AutofillHints.username],
+                error: _emailError,
+                onChanged: (_) => setState(() => _emailError = null),
+              ),
+              const SizedBox(height: 12),
+              AuthField(
+                fieldKey: const Key('signup-password'),
+                controller: _newPassword,
+                label: 'Crea una contraseña',
+                icon: Icons.lock_outline_rounded,
+                password: true,
+                textInputAction: TextInputAction.done,
+                autofillHints: const [AutofillHints.newPassword],
+                error: _passwordError,
+                below: PasswordStrength(password: _newPassword.text),
+                onChanged: (_) => setState(() => _passwordError = null),
+                onSubmitted: (_) => _signUp(),
+              ),
+            ],
+          ),
+        ),
+      ),
+      _errorSlot(
+        _error,
+        action: _taken ? 'Entrar' : null,
+        onAction: () {
+          _password.clear();
+          _go(EntryMode.login);
+        },
+      ),
+      const SizedBox(height: 22),
+      BrandButton(key: const Key('signup-submit'), label: 'Crear cuenta', busy: _busy, onTap: _signUp),
+      const SizedBox(height: 8),
+      _SheetLink(
+        key: const Key('signup-to-login'),
+        lead: '¿Ya tienes cuenta? ',
+        action: 'Entrar',
+        onTap: () => _go(EntryMode.login),
+      ),
+    ],
+  );
+
+  Widget _forgotForm() => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      Shake(
+        trigger: _shake,
+        child: AuthField(
+          fieldKey: const Key('forgot-email'),
+          autofocus: _email.text.isEmpty,
+          controller: _email,
+          label: 'Correo',
+          icon: Icons.alternate_email_rounded,
+          keyboardType: TextInputType.emailAddress,
+          textInputAction: TextInputAction.send,
+          autofillHints: const [AutofillHints.email],
+          error: _emailError,
+          onChanged: (_) => setState(() => _emailError = null),
+          onSubmitted: (_) => _forgot(),
+        ),
+      ),
+      _errorSlot(_error),
+      const SizedBox(height: 22),
+      BrandButton(
+        key: const Key('forgot-submit'),
+        label: 'Enviarme el enlace',
+        icon: Icons.send_rounded,
+        busy: _busy,
+        onTap: _forgot,
+      ),
+      const SizedBox(height: 8),
+      _SheetLink(lead: '¿La recordaste? ', action: 'Entrar', onTap: () => _go(EntryMode.login)),
+    ],
+  );
+
+  Widget _sent() {
+    final b = context.brand;
+    final m = (_resendIn ~/ 60).toString();
+    final s = (_resendIn % 60).toString().padLeft(2, '0');
+    return Column(
+      key: const Key('forgot-sent'),
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            TweenAnimationBuilder<double>(
+              tween: Tween(begin: 0, end: 1),
+              duration: const Duration(milliseconds: 700),
+              curve: Motion.bouncyCurve,
+              builder: (_, v, child) => Transform.scale(scale: v, child: child),
+              child: Container(
+                width: 52,
+                height: 52,
+                decoration: BoxDecoration(gradient: b.heroGradient, borderRadius: BorderRadius.circular(17)),
+                child: Icon(Icons.mark_email_read_rounded, color: b.fillForeground, size: 26),
+              ),
+            ),
+            const SizedBox(width: 14),
+            Expanded(
+              child: Semantics(
+                liveRegion: true,
+                child: Text.rich(
+                  TextSpan(
+                    children: [
+                      const TextSpan(text: 'Si hay una cuenta con '),
+                      TextSpan(
+                        text: _sentTo,
+                        style: TextStyle(fontWeight: FontWeight.w800, color: b.grays.foreground),
+                      ),
+                      const TextSpan(text: ', te llegó un enlace para crear una contraseña nueva. Vence en una hora.'),
+                    ],
+                  ),
+                  style: TextStyle(
+                    fontSize: 15,
+                    height: 1.45,
+                    fontWeight: FontWeight.w600,
+                    color: b.grays.mutedForeground,
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ),
+        _errorSlot(_error),
+        const SizedBox(height: 22),
+        BrandButton(
+          key: const Key('forgot-back'),
+          label: 'Volver a entrar',
+          onTap: () {
+            _password.clear();
+            _go(EntryMode.login);
+          },
+        ),
+        const SizedBox(height: 8),
+        Center(
+          child: TextButton(
+            key: const Key('forgot-resend'),
+            onPressed: _resendIn > 0 || _busy ? null : _resend,
+            style: TextButton.styleFrom(minimumSize: const Size(48, 48)),
+            child: Text(
+              _resendIn > 0 ? '¿No llegó? Reenviar en $m:$s' : '¿No llegó? Reenviar',
+              style: TextStyle(fontWeight: FontWeight.w800, color: _resendIn > 0 ? b.grays.mutedForeground : b.primary),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+// ── Invitación ────────────────────────────────────────────────────────────
+
+enum _Step { code, loading, card, join, password, joined }
+
+String _expiry(DateTime? at, {DateTime? now}) {
+  if (at == null) return '';
+  final n = (now ?? DateTime.now()).toLocal();
+  final l = at.toLocal(); // llega en la zona del gym; se cuenta en días del teléfono
+  final days = DateTime(l.year, l.month, l.day).difference(DateTime(n.year, n.month, n.day)).inDays;
+  if (days <= 0) return 'Vence hoy';
+  if (days == 1) return 'Vence mañana';
+  return 'Vence en $days días';
+}
+
+/// La invitación primero. Por enlace (`/invitacion/<id>`) abre directo con la marca de quien
+/// invita: su logo, su color, su nombre y quién te invita, con un solo botón para unirte. Después
+/// pide solo lo que falta (nombre y contraseña; el correo ya viene). Sin enlace, se pega el
+/// enlace o el código.
+class InvitationScreen extends ConsumerStatefulWidget {
+  const InvitationScreen({super.key, this.id, this.code});
+
+  /// Desde el enlace: se abre directo.
+  final String? id;
+
+  /// Un código o enlace ya escrito (se busca al abrir).
+  final String? code;
+
+  @override
+  ConsumerState<InvitationScreen> createState() => _InvitationScreenState();
+}
+
+class _InvitationScreenState extends ConsumerState<InvitationScreen> {
+  late final _code = TextEditingController(text: widget.code ?? widget.id);
+  final _name = TextEditingController();
+  final _password = TextEditingController();
+  final _passwordFocus = FocusNode();
+  final _invEmail = TextEditingController();
+  final _confetti = ConfettiController();
+  late _Step _step = widget.id != null ? _Step.loading : _Step.code;
+  PublicInvitation? _inv;
+  InvitationBrand? _brand;
+  bool _busy = false;
+  String? _codeError;
+  String? _nameError;
+  String? _passwordError;
+  String? _error;
+  String? _hint;
+  int _shake = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    final first = widget.id ?? widget.code;
+    if ((first ?? '').isNotEmpty) WidgetsBinding.instance.addPostFrameCallback((_) => _look());
+  }
+
+  @override
+  void dispose() {
+    _code.dispose();
+    _name.dispose();
+    _passwordFocus.dispose();
+    _password.dispose();
+    _invEmail.dispose();
+    _confetti.dispose();
+    // Al salir, la app vuelve a su marca (si nadie puso otra). Después del cuadro: no se puede
+    // cambiar el estado mientras se desmonta el árbol.
+    final brand = _inv?.brand;
+    final notifier = _brand;
+    if (brand != null && notifier != null) Future.microtask(() => notifier.clear(brand));
+    super.dispose();
+  }
+
+  void _go(_Step step) {
+    FocusManager.instance.primaryFocus?.unfocus();
+    setState(() {
+      _step = step;
+      _error = null;
+      _nameError = _passwordError = null;
+    });
+  }
+
+  void _fail() {
+    HapticFeedback.heavyImpact();
+    setState(() => _shake++);
+  }
+
+  Future<void> _paste() async {
+    // Primero solo se pregunta si hay texto: leerlo hace que Android avise "pegó del portapapeles".
+    final has = await Clipboard.hasStrings();
+    final text = has ? (await Clipboard.getData(Clipboard.kTextPlain))?.text?.trim() ?? '' : '';
+    if (!mounted) return;
+    if (text.isEmpty) {
+      setState(() => _codeError = 'No hay nada copiado. Copia el enlace del mensaje o escribe el código.');
+      return _fail();
+    }
+    HapticFeedback.selectionClick();
+    _code.text = text;
+    await _look();
+  }
+
+  Future<void> _look() async {
+    final id = invitationIdFrom(_code.text);
+    FocusManager.instance.primaryFocus?.unfocus();
+    if (id == null) {
+      setState(() {
+        _step = _Step.code;
+        _codeError = _code.text.trim().isEmpty
+            ? 'Pega el enlace o el código.'
+            : 'Eso no parece un enlace de invitación.';
+      });
+      return _fail();
+    }
+    setState(() {
+      _busy = true;
+      _codeError = null;
+      _error = null;
+    });
+    try {
+      final inv = await ref.read(servicesProvider).account.invitation(id);
+      if (!mounted) return;
+      HapticFeedback.mediumImpact();
+      // Toda la app pasa a la marca de quien invita (y se queda así al unirse).
+      final brand = ref.read(invitationBrandProvider.notifier);
+      brand.show(inv.brand);
+      _brand = brand;
+      _invEmail.text = inv.email;
+      setState(() {
+        _inv = inv;
+        _step = _Step.card;
+      });
+    } catch (e) {
+      if (!mounted) return;
+      final err = ApiException.from(e);
+      setState(() {
+        _step = _Step.code;
+        _codeError = err.status == 404 ? 'No encontramos esa invitación. Revisa el enlace.' : null;
+        _error = err.status == 404 ? null : err.message;
+      });
+      _fail();
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  /// Unirse: con sesión acepta; sin sesión pide lo que falta para crear la cuenta.
+  Future<void> _join() async {
+    final signedIn = ref.read(sessionProvider).status == SessionStatus.ready;
+    if (!signedIn) return _go(_Step.join);
+    await _attempt(() => ref.read(sessionProvider.notifier).acceptInvitation(_inv!.id));
+  }
+
+  Future<void> _signUp() async {
+    setState(() {
+      _error = null;
+      _nameError = _name.text.trim().length < 2 ? 'Escribe tu nombre.' : null;
+      _passwordError = _password.text.length < 8 ? 'Usa al menos 8 caracteres.' : null;
+    });
+    if (_nameError != null || _passwordError != null) return _fail();
+    final inv = _inv!;
+    await _attempt(
+      () =>
+          ref.read(sessionProvider.notifier).signUp(_name.text.trim(), inv.email, _password.text, invitationId: inv.id),
+      onTaken: () {
+        // Ya tiene cuenta con ese correo: solo falta su contraseña.
+        _password.clear();
+        _go(_Step.password);
+        setState(() => _hint = 'Ya tienes una cuenta con ${inv.email}. Escribe tu contraseña para unirte.');
+      },
+    );
+  }
+
+  Future<void> _signIn() async {
+    setState(() {
+      _error = null;
+      _passwordError = _password.text.isEmpty ? 'Escribe tu contraseña.' : null;
+    });
+    if (_passwordError != null) return _fail();
+    final inv = _inv!;
+    await _attempt(() => ref.read(sessionProvider.notifier).signIn(inv.email, _password.text, invitationId: inv.id));
+  }
+
+  /// Corre [action]; si sale bien celebra y abre Hoy (el avatar vuela a su cabecera).
+  Future<void> _attempt(Future<void> Function() action, {VoidCallback? onTaken}) async {
+    FocusManager.instance.primaryFocus?.unfocus();
+    setState(() => _busy = true);
+    try {
+      await action();
+      if (!mounted) return;
+      HapticFeedback.heavyImpact();
+      _go(_Step.joined);
+      _confetti.burst(origin: const Offset(0.5, 0.3), count: 110);
+      await Future<void>.delayed(const Duration(milliseconds: 1600));
+      if (mounted) context.go('/hoy');
+    } catch (e) {
+      if (!mounted) return;
+      if (onTaken != null && accountTaken(e)) return onTaken();
+      setState(() => _error = authMessage(e));
+      _fail();
+      if (_step == _Step.password) {
+        _password.selection = TextSelection(baseOffset: 0, extentOffset: _password.text.length);
+        _passwordFocus.requestFocus();
+      }
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  void _back() {
+    if (_step == _Step.join || _step == _Step.password) return _go(_Step.card);
+    if (GoRouter.of(context).canPop()) {
+      context.pop();
+    } else {
+      context.go(ref.read(sessionProvider).status == SessionStatus.ready ? '/hoy' : '/entrar');
+    }
+  }
+
+  EntryHeader _header() {
+    final inv = _inv;
+    if (inv == null || _step == _Step.code || _step == _Step.loading) {
+      return EntryHeader(
+        id: 'code',
+        mark: (s) => EntryMark(size: s),
+        title: _step == _Step.loading ? 'Abriendo tu invitación' : 'Tu invitación',
+      );
+    }
+    final kind = inv.orgKind == 'trainer' ? 'Entrenador' : 'Gym';
+    return EntryHeader(
+      id: 'org-${inv.id}',
+      mark: (s) => _OrgBadge(org: inv.org, size: s, joined: _step == _Step.joined),
+      eyebrow: kind,
+      title: inv.orgName,
+      extra: inv.inviterName == null ? null : _Inviter(name: inv.inviterName!, image: inv.inviterImage),
+      compactExtra: inv.inviterName == null
+          ? null
+          : _Inviter(name: inv.inviterName!, image: inv.inviterImage, compact: true),
+      centered: true,
+      round: true,
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final inBetween = _step == _Step.join || _step == _Step.password;
+    return PopScope(
+      canPop: !inBetween,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop && inBetween) _go(_Step.card);
+      },
+      child: Builder(
+        builder: (context) => Confetti(
+          controller: _confetti,
+          colors: [...context.brand.ringColors, Colors.white],
+          child: EntryFrame(
+            header: _header(),
+            sheetKey: _step,
+            onBack: _step == _Step.joined ? null : _back,
+            sheet: switch (_step) {
+              _Step.code || _Step.loading => _codeForm(),
+              _Step.card => _card(),
+              _Step.join => _joinForm(),
+              _Step.password => _passwordForm(),
+              _Step.joined => _joined(),
+            },
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _codeForm() {
+    if (_step == _Step.loading) {
+      return Padding(
+        key: const Key('invitation-loading'),
+        padding: const EdgeInsets.symmetric(vertical: 30),
+        child: Center(child: PulseDots(color: context.brand.fill, size: 10)),
+      );
+    }
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        const _SheetTitle('Pega tu invitación', 'El enlace o el código que te envió tu gym o tu entrenador.'),
+        Shake(
+          trigger: _shake,
+          child: AuthField(
+            fieldKey: const Key('invitation-code'),
+            controller: _code,
+            label: 'Enlace o código',
+            icon: Icons.link_rounded,
+            keyboardType: TextInputType.url,
+            textInputAction: TextInputAction.search,
+            error: _codeError,
+            onChanged: (_) => setState(() => _codeError = null),
+            onSubmitted: (_) => _look(),
+            trailing: _PasteButton(onTap: _busy ? null : _paste),
+          ),
+        ),
+        _errorSlot(_error),
+        const SizedBox(height: 22),
+        BrandButton(
+          key: const Key('invitation-search'),
+          label: 'Buscar invitación',
+          icon: Icons.search_rounded,
+          busy: _busy,
+          onTap: _look,
+        ),
+      ],
+    );
+  }
+
+  Widget _card() {
+    final inv = _inv!;
+    final session = ref.watch(sessionProvider);
+    final signedIn = session.status == SessionStatus.ready;
+    final myEmail = session.me?.user.email.toLowerCase();
+    final who = inv.inviterName?.split(' ').first;
+    final children = <Widget>[];
+    if (inv.status != 'pending') {
+      children.addAll([
+        _SheetTitle(switch (inv.status) {
+          'accepted' => 'Esta invitación ya se usó',
+          'expired' => 'Esta invitación venció',
+          _ => 'Esta invitación se anuló',
+        }),
+        _Notice(
+          key: const Key('invitation-status'),
+          icon: switch (inv.status) {
+            'accepted' => Icons.check_circle_rounded,
+            'expired' => Icons.schedule_rounded,
+            _ => Icons.block_rounded,
+          },
+          text: switch (inv.status) {
+            'accepted' => 'Si fuiste tú, entra con tu cuenta y ya verás tu plan.',
+            'expired' => 'Esta invitación venció. Pide una nueva a ${inv.orgName}.',
+            _ => 'Esta invitación fue anulada. Pide una nueva a ${inv.orgName}.',
+          },
+        ),
+        const SizedBox(height: 18),
+        if (inv.status == 'accepted' && !signedIn)
+          BrandButton(
+            label: 'Entrar',
+            onTap: () => context.go('/entrar', extra: EntryArgs(email: inv.email)),
+          )
+        else
+          _TonalButton(label: 'Volver', onTap: _back),
+      ]);
+    } else if (inv.role != Role.client) {
+      children.addAll([
+        _SheetTitle('Te suman al equipo de ${inv.orgName}'),
+        const _Notice(
+          key: Key('invitation-status'),
+          icon: Icons.desktop_windows_rounded,
+          text: 'Es una invitación para el equipo: acéptala desde el panel web en la computadora.',
+        ),
+        const SizedBox(height: 18),
+        _TonalButton(label: 'Volver', onTap: _back),
+      ]);
+    } else {
+      final mismatch = signedIn && myEmail != null && myEmail != inv.email.toLowerCase();
+      children.addAll([
+        _SheetTitle(
+          'Entrena con ${inv.orgName}',
+          'Tu rutina, tu plan de comidas y los mensajes con ${who ?? 'tu equipo'}, en la app.',
+        ),
+        Wrap(
+          spacing: 8,
+          runSpacing: 8,
+          children: [
+            _Fact(icon: Icons.alternate_email_rounded, text: inv.email, verified: !mismatch),
+            if (inv.expiresAt != null) _Fact(icon: Icons.schedule_rounded, text: _expiry(inv.expiresAt)),
+          ],
+        ),
+        const SizedBox(height: 20),
+        if (mismatch) ...[
+          _Notice(
+            key: const Key('invitation-status'),
+            icon: Icons.alternate_email_rounded,
+            text: 'Es para ${inv.email} y entraste con $myEmail. Sal de esa cuenta para unirte con este correo.',
+          ),
+          const SizedBox(height: 14),
+          _TonalButton(
+            key: const Key('invitation-switch'),
+            icon: Icons.logout_rounded,
+            label: 'Salir y usar ${inv.email}',
+            onTap: () => ref.read(sessionProvider.notifier).signOut(),
+          ),
+        ] else ...[
+          BrandButton(
+            key: const Key('invitation-accept'),
+            label: 'Unirme a ${inv.orgName}',
+            icon: Icons.group_add_rounded,
+            busy: _busy,
+            onTap: _join,
+          ),
+          _errorSlot(_error),
+          if (!signedIn) ...[
+            const SizedBox(height: 8),
+            _SheetLink(
+              key: const Key('invitation-login'),
+              lead: '¿Ya tienes cuenta? ',
+              action: 'Entrar',
+              onTap: () {
+                _hint = null;
+                _go(_Step.password);
+              },
+            ),
+          ],
+        ],
+      ]);
+    }
+    return Column(
+      key: const Key('invitation-card'),
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: children,
+    );
+  }
+
+  Widget _joinForm() {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        const _SheetTitle('Solo falta tu nombre', 'Y una contraseña para entrar la próxima vez.'),
+        Shake(
+          trigger: _shake,
+          child: AutofillGroup(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                AuthField(
+                  fieldKey: const Key('signup-email'),
+                  controller: _invEmail,
+                  label: 'Correo de la invitación',
+                  icon: Icons.alternate_email_rounded,
+                  readOnly: true,
+                  autofillHints: const [AutofillHints.username],
+                ),
+                const SizedBox(height: 12),
+                AuthField(
+                  fieldKey: const Key('signup-name'),
+                  autofocus: true,
+                  controller: _name,
+                  label: 'Nombre y apellido',
+                  icon: Icons.person_outline_rounded,
+                  textCapitalization: TextCapitalization.words,
+                  autofillHints: const [AutofillHints.name],
+                  error: _nameError,
+                  onChanged: (_) => setState(() => _nameError = null),
+                ),
+                const SizedBox(height: 12),
+                AuthField(
+                  fieldKey: const Key('signup-password'),
+                  controller: _password,
+                  label: 'Crea una contraseña',
+                  icon: Icons.lock_outline_rounded,
+                  password: true,
+                  textInputAction: TextInputAction.done,
+                  autofillHints: const [AutofillHints.newPassword],
+                  error: _passwordError,
+                  below: PasswordStrength(password: _password.text),
+                  onChanged: (_) => setState(() => _passwordError = null),
+                  onSubmitted: (_) => _signUp(),
+                ),
+              ],
+            ),
+          ),
+        ),
+        _errorSlot(_error),
+        const SizedBox(height: 22),
+        BrandButton(key: const Key('signup-submit'), label: 'Crear cuenta y unirme', busy: _busy, onTap: _signUp),
+        const SizedBox(height: 8),
+        _SheetLink(
+          key: const Key('join-to-login'),
+          lead: '¿Ya tienes cuenta? ',
+          action: 'Entrar',
+          onTap: () {
+            _hint = null;
+            _go(_Step.password);
+          },
+        ),
+      ],
+    );
+  }
+
+  Widget _passwordForm() {
+    final inv = _inv!;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        _SheetTitle('Entra para unirte', _hint ?? 'Con tu cuenta de Rutina Club.'),
+        Shake(
+          trigger: _shake,
+          child: AutofillGroup(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                AuthField(
+                  fieldKey: const Key('login-email'),
+                  controller: _invEmail,
+                  label: 'Correo de la invitación',
+                  icon: Icons.alternate_email_rounded,
+                  readOnly: true,
+                  autofillHints: const [AutofillHints.username],
+                ),
+                const SizedBox(height: 12),
+                AuthField(
+                  fieldKey: const Key('login-password'),
+                  focusNode: _passwordFocus,
+                  autofocus: true,
+                  controller: _password,
+                  label: 'Contraseña',
+                  icon: Icons.lock_outline_rounded,
+                  password: true,
+                  textInputAction: TextInputAction.done,
+                  autofillHints: const [AutofillHints.password],
+                  error: _passwordError,
+                  onChanged: (_) => setState(() => _passwordError = null),
+                  onSubmitted: (_) => _signIn(),
+                ),
+              ],
+            ),
+          ),
+        ),
+        Align(
+          alignment: Alignment.centerRight,
+          child: TextButton(
+            key: const Key('go-forgot'),
+            onPressed: () => context.push(
+              '/entrar',
+              extra: EntryArgs(mode: EntryMode.forgot, email: inv.email),
+            ),
+            style: TextButton.styleFrom(minimumSize: const Size(48, 44)),
+            child: Text(
+              'Olvidé mi contraseña',
+              style: TextStyle(fontWeight: FontWeight.w800, color: context.brand.primary),
+            ),
+          ),
+        ),
+        _errorSlot(_error),
+        const SizedBox(height: 10),
+        BrandButton(key: const Key('login-submit'), label: 'Entrar y unirme', busy: _busy, onTap: _signIn),
+      ],
+    );
+  }
+
+  Widget _joined() {
+    final inv = _inv!;
+    final b = context.brand;
+    return Column(
+      key: const Key('invitation-joined'),
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Semantics(liveRegion: true, child: _SheetTitle('¡Ya eres parte de ${inv.orgName}!', 'Abriendo tu plan…')),
+        Center(child: PulseDots(color: b.fill, size: 9)),
+        const SizedBox(height: 12),
+      ],
+    );
+  }
+}
+
+/// "Te invita Karla Mendoza", con su foto.
+class _Inviter extends ConsumerWidget {
+  const _Inviter({required this.name, this.image, this.compact = false});
+  final String name;
+  final String? image;
+
+  /// Sin píldora, en una línea: para la cabecera compacta.
+  final bool compact;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final text = Text.rich(
+      TextSpan(
+        children: [
+          const TextSpan(text: 'Te invita '),
+          TextSpan(
+            text: name,
+            style: const TextStyle(fontWeight: FontWeight.w800),
+          ),
+        ],
+      ),
+      maxLines: 1,
+      overflow: TextOverflow.ellipsis,
+      style: _onMesh.copyWith(
+        fontSize: compact ? 13 : 14.5,
+        fontWeight: FontWeight.w600,
+        color: Colors.white.withValues(alpha: compact ? 0.88 : 1),
+      ),
+    );
+    if (compact) {
+      return Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          _face(context, ref, 20),
+          const SizedBox(width: 7),
+          Flexible(child: text),
+        ],
+      );
+    }
+    return Container(
+      key: const Key('invitation-inviter'),
+      padding: const EdgeInsets.fromLTRB(5, 5, 16, 5),
+      decoration: BoxDecoration(
+        color: Colors.white.withValues(alpha: 0.16),
+        borderRadius: BorderRadius.circular(40),
+        border: Border.all(color: Colors.white.withValues(alpha: 0.24)),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          _face(context, ref, 34),
+          const SizedBox(width: 10),
+          Flexible(child: text),
+        ],
+      ),
+    );
+  }
+
+  /// La foto es pública (sin sesión): se pide sin el token, así la misma imagen sirve antes y
+  /// después de crear la cuenta (con otro encabezado sería otra imagen, y la ruta ya no responde
+  /// una vez aceptada la invitación).
+  Widget _face(BuildContext context, WidgetRef ref, double size) {
+    final initialsFace = PersonAvatar(name: name, size: size);
+    final url = image;
+    if (url == null || url.isEmpty) return initialsFace;
+    return ClipOval(
+      child: SizedBox(
+        width: size,
+        height: size,
+        child: Image.network(
+          ref.read(servicesProvider).api.resolve(url),
+          fit: BoxFit.cover,
+          // Un solo tamaño de decodificación para las dos variantes: la misma imagen en caché.
+          cacheWidth: (34 * MediaQuery.devicePixelRatioOf(context)).round(),
+          frameBuilder: (_, child, frame, sync) => sync || frame != null ? child : initialsFace,
+          errorBuilder: (_, _, _) => initialsFace,
+        ),
+      ),
+    );
+  }
+}
+
+class _Fact extends StatelessWidget {
+  const _Fact({required this.icon, required this.text, this.verified = false});
+  final IconData icon;
+  final String text;
+  final bool verified;
+
+  @override
+  Widget build(BuildContext context) {
+    final b = context.brand;
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+      decoration: BoxDecoration(
+        color: b.soft.withValues(alpha: b.dark ? 0.4 : 0.85),
+        borderRadius: BorderRadius.circular(12),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(icon, size: 16, color: b.softForeground),
+          const SizedBox(width: 6),
+          Flexible(
+            child: Text(
+              text,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700, color: b.softForeground),
+            ),
+          ),
+          if (verified) ...[const SizedBox(width: 6), Icon(Icons.verified_rounded, size: 16, color: b.softForeground)],
+        ],
+      ),
+    );
+  }
+}
+
+class _PasteButton extends StatelessWidget {
+  const _PasteButton({this.onTap});
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final b = context.brand;
+    return Semantics(
+      button: true,
+      label: 'Pegar enlace copiado',
+      excludeSemantics: true,
+      child: Pressable(
+        onTap: onTap,
+        child: Container(
+          key: const Key('invitation-paste'),
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
+          decoration: BoxDecoration(color: b.soft, borderRadius: BorderRadius.circular(12)),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(Icons.content_paste_rounded, size: 16, color: b.softForeground),
+              const SizedBox(width: 5),
+              Text(
+                'Pegar',
+                style: TextStyle(fontSize: 13, fontWeight: FontWeight.w800, color: b.softForeground),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}

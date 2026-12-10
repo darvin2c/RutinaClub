@@ -5,6 +5,7 @@ import { Hono } from "hono"
 import { z } from "zod"
 import type { Deps } from "../deps"
 import { isClientActive } from "../lib/access"
+import { avatarKeyOf } from "../lib/avatar"
 import { type AppEnv, isManager, type OrgCtx, requireAuth, requireOrg, requireRole } from "../lib/context"
 import { body, conflict, forbidden, notFound } from "../lib/http"
 import { brandOf, iso, orgOut, personOut } from "../lib/serialize"
@@ -55,27 +56,62 @@ async function invitationOut(deps: Deps, ctx: Pick<OrgCtx, "org">, rows: Invitat
   }))
 }
 
+/** La foto pública de quien invita: la subida aquí pasa por la ruta de la invitación; otra URL (p. ej. de
+ *  Google) ya es pública tal cual. */
+function inviterImage(deps: Deps, invitationId: string, image: string | null): string | null {
+  if (!image) return null
+  const key = avatarKeyOf(image)
+  if (key)
+    return `${deps.config.publicUrl}/api/public/invitations/${invitationId}/foto?v=${key.split("/").pop()?.slice(0, -4)}`
+  return /^https:\/\//.test(image) ? image : null
+}
+
 export function teamRoutes(deps: Deps) {
   const r = new Hono<AppEnv>()
   const auth = requireAuth(deps)
   const org = requireOrg(deps)
 
+  // Pública: quien abre el enlace aún no tiene cuenta. Mientras la invitación siga pendiente muestra
+  // también quién invita (nombre y foto); aceptada, vencida o cancelada ya no dice nada de esa persona.
   r.get("/public/invitations/:id", async (c) => {
     const [row] = await deps.db
-      .select({ inv: invitations, org: orgs })
+      .select({ inv: invitations, org: orgs, inviter: { name: user.name, image: user.image } })
       .from(invitations)
       .innerJoin(orgs, eq(orgs.id, invitations.orgId))
+      .leftJoin(user, eq(user.id, invitations.invitedBy))
       .where(eq(invitations.id, c.req.param("id")))
     if (!row) throw notFound("No encontramos la invitación.")
+    const status = statusOf(row.inv)
     const out: PublicInvitation = {
       id: row.inv.id,
       email: row.inv.email,
       role: row.inv.role,
-      status: statusOf(row.inv),
+      status,
       expiresAt: iso(row.inv.expiresAt, row.org.timezone) as string,
       org: { name: row.org.name, kind: row.org.kind, brand: brandOf(row.org, deps.config) },
     }
+    if (status === "pending" && row.inviter) {
+      out.invitedBy = { name: row.inviter.name, image: inviterImage(deps, row.inv.id, row.inviter.image) }
+    }
     return c.json(out)
+  })
+
+  // La foto de quien invita, sin sesión: solo mientras esa invitación siga pendiente. No abre
+  // /api/avatars: sirve únicamente la foto de quien firmó esta invitación.
+  r.get("/public/invitations/:id/foto", async (c) => {
+    const [row] = await deps.db
+      .select({ inv: invitations, image: user.image })
+      .from(invitations)
+      .innerJoin(user, eq(user.id, invitations.invitedBy))
+      .where(eq(invitations.id, c.req.param("id")))
+    const key = row && statusOf(row.inv) === "pending" ? avatarKeyOf(row.image) : null
+    const data = key ? await deps.storage.get(key) : null
+    if (!data) throw notFound("No encontramos la foto.")
+    return c.body(data as Uint8Array<ArrayBuffer>, 200, {
+      "content-type": "image/jpeg",
+      // Corta: al aceptarse, vencer o cancelarse la invitación deja de verse.
+      "cache-control": "private, max-age=300",
+    })
   })
 
   r.post("/invitations", auth, org, async (c) => {

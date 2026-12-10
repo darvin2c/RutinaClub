@@ -233,6 +233,16 @@ class InvitationBrand extends Notifier<Brand?> {
 
 final invitationBrandProvider = NotifierProvider<InvitationBrand, Brand?>(InvitationBrand.new);
 
+/// La cuenta se acaba de eliminar: la entrada se despide una vez en lugar de dar la bienvenida.
+class Farewell extends Notifier<bool> {
+  @override
+  bool build() => false;
+
+  void set(bool value) => state = value;
+}
+
+final farewellProvider = NotifierProvider<Farewell, bool>(Farewell.new);
+
 /// La organización activa (cambia la marca y todo lo que se pide con `X-Org-Id`).
 final activeMembershipProvider = Provider<Membership?>((ref) => ref.watch(sessionProvider).active);
 

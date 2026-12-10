@@ -1,7 +1,7 @@
 import { invitations } from "@easygym/db"
 import { eq } from "drizzle-orm"
 import { beforeAll, describe, expect, it } from "vitest"
-import { createTestEnv, type TestEnv } from "./helpers"
+import { createTestEnv, imageForm, type TestEnv, testImage } from "./helpers"
 
 let env: TestEnv
 beforeAll(async () => {
@@ -153,6 +153,69 @@ describe("invitaciones", () => {
     expect((await env.request("GET", `/api/public/invitations/${inv2.data.invitation.id}`)).data.status).toBe(
       "canceled",
     )
+  })
+})
+
+describe("quién invita en el enlace público", () => {
+  const pub = (id: string) => env.request("GET", `/api/public/invitations/${id}`)
+  const photoPath = (url: string) => url.slice(url.indexOf("/api/"))
+
+  it("pendiente: nombre y foto sin sesión; aceptada, vencida o cancelada: nada", async () => {
+    const owner = await env.signUp("qi-dueno@test.pe", "Karla Mendoza")
+    const org = await env.createOrg(owner.token, "Gym Qi")
+    const invite = async (email: string) =>
+      (
+        await env.request("POST", "/api/invitations", {
+          token: owner.token,
+          org: org.id,
+          json: { email, role: "client" },
+        })
+      ).data.invitation.id as string
+
+    // Sin foto: solo el nombre.
+    const plain = await invite("qi-sin@test.pe")
+    expect((await pub(plain)).data.invitedBy).toEqual({ name: "Karla Mendoza", image: null })
+    expect((await env.request("GET", `/api/public/invitations/${plain}/foto`)).status).toBe(404)
+
+    const up = await env.request("PUT", "/api/me/photo", {
+      token: owner.token,
+      form: imageForm("file", await testImage(3)),
+    })
+    expect(up.status).toBe(200)
+
+    const pending = await invite("qi-pend@test.pe")
+    const shown = (await pub(pending)).data.invitedBy
+    expect(shown.name).toBe("Karla Mendoza")
+    expect(shown.image).toMatch(new RegExp(`/api/public/invitations/${pending}/foto\\?v=`))
+    const photo = await env.request("GET", photoPath(shown.image))
+    expect(photo.status).toBe(200)
+    expect(photo.headers.get("content-type")).toBe("image/jpeg")
+    expect(photo.headers.get("cache-control")).toBe("private, max-age=300")
+    // La ruta general de fotos sigue cerrada.
+    expect((await env.request("GET", photoPath(up.data.image))).status).toBe(401)
+
+    // Aceptada.
+    const person = await env.signUp("qi-pend@test.pe")
+    await env.request("POST", `/api/invitations/${pending}/accept`, { token: person.token })
+    expect((await pub(pending)).data.invitedBy).toBeUndefined()
+    expect((await env.request("GET", photoPath(shown.image))).status).toBe(404)
+
+    // Vencida.
+    const late = await invite("qi-venc@test.pe")
+    await env.db
+      .update(invitations)
+      .set({ expiresAt: new Date(Date.now() - 1000) })
+      .where(eq(invitations.id, late))
+    expect((await pub(late)).data).not.toHaveProperty("invitedBy")
+    expect((await env.request("GET", `/api/public/invitations/${late}/foto`)).status).toBe(404)
+
+    // Cancelada.
+    const gone = await invite("qi-canc@test.pe")
+    await env.request("DELETE", `/api/invitations/${gone}`, { token: owner.token, org: org.id })
+    expect((await pub(gone)).data).not.toHaveProperty("invitedBy")
+    expect((await env.request("GET", `/api/public/invitations/${gone}/foto`)).status).toBe(404)
+
+    expect((await env.request("GET", "/api/public/invitations/no-existe/foto")).status).toBe(404)
   })
 })
 

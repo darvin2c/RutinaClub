@@ -4,7 +4,8 @@ App para el rol `client` contra la API de `docs/API.md`. Diseño: `docs/DESIGN.m
 
 ## Qué tiene
 
-- **Entrar / crear cuenta / aceptar invitación** (pegar el enlace `…/invitacion/<id>` o el código). Token Bearer de Better Auth guardado en `flutter_secure_storage`.
+- **Entrada** (`lib/ui/auth/entry.dart`): malla de la marca con la hoja que sube. Bienvenida → *Tengo una invitación*, *Entrar* (con *Olvidé mi contraseña*: pide el enlace por correo; la contraseña nueva se elige en el panel web) y *Crear cuenta*; despedida al eliminar la cuenta. Token Bearer de Better Auth guardado en `flutter_secure_storage`.
+- **Invitación primero**: el enlace del correo (`https://app.rutinaclub.com/invitacion/<id>` o `rutinaclub://invitacion/<id>`) abre la app con la marca de quien invita, quién te invita y un solo botón *Unirme*; después pide solo nombre y contraseña (el correo ya viene) o, si ya tiene cuenta, la contraseña. Sin enlace se pega el enlace o el código. Al entrar, el logo vuela a la cabecera de Hoy.
 - **Selector de organización** arriba (logo o iniciales y nombre). La marca (`brandPalette`) y el modo claro/oscuro (`brand.appTheme`) cambian con la organización activa; cada pedido lleva `X-Org-Id`.
 - **Hoy**: saludo, racha, semana, entrenamiento del día, anillo de calorías con macros contra la meta, "Foto del plato", recordatorio de check-in.
 - **Entreno**: elegir día, sesión con progreso por ejercicio, series con peso/reps prellenados con la vez anterior, récord, descanso con cuenta regresiva y vibración, nota del entrenador, ficha del ejercicio ("Demostración próximamente"), resumen al terminar. **Aguanta quedarse sin red**: cada cambio se guarda en el teléfono (`WorkoutStore`) y se envía cuando vuelve la conexión (incluso si se empezó o terminó sin red).
@@ -51,6 +52,10 @@ flutter drive --profile --no-dds --driver=test_driver/perf_driver.dart --target=
 `API_URL` por defecto es `http://10.0.2.2:8787` (la máquina vista desde el emulador). El tráfico `http` solo está permitido en debug/profile (`android/app/src/debug/AndroidManifest.xml`). Los archivos privados (`/api/files/…`) se piden siempre a `API_URL` con el token, aunque la API los devuelva con otro host.
 
 Para la prueba punta a punta: en la raíz, `pnpm db:migrate && pnpm db:seed --demo && pnpm --filter @easygym/api dev`, emulador abierto y luego el comando de arriba. Usuario: `lucia@demo.pe` / `demo1234` (cliente en Gym Titan y Coach Karla). La prueba deja en la demo una sesión de entrenamiento, una comida por foto y un mensaje.
+
+## Enlaces de invitación (App Links)
+
+`AndroidManifest.xml` abre `https://app.rutinaclub.com/invitacion/*` con `autoVerify` y el esquema `rutinaclub://invitacion/<id>`. Android verifica el dominio con `apps/web/public/.well-known/assetlinks.json` (servido en `https://app.rutinaclub.com/.well-known/assetlinks.json`), que hoy lleva la huella SHA-256 de la **llave de depuración**. **Antes de publicar la app**: reemplazarla (o agregar al lado) la huella de la llave de release (`keytool -list -v -keystore <release.jks> -alias <alias>`, o la de "App signing key" en Play Console si firma Google). Probar con `adb shell pm verify-app-links --re-verify com.rutinaclub.app` y `adb shell pm get-app-links com.rutinaclub.app`. Sin verificar, el enlace `https` igual ofrece abrir la app; el esquema propio no depende de la verificación.
 
 ## Cómo se preparó el entorno (Windows 11, sin Android Studio)
 
