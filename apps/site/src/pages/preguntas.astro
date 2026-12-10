@@ -22,43 +22,45 @@ const todas = PREGUNTAS.flatMap((g) => g.preguntas)
     <section class="section pagina-texto" aria-labelledby="hero-h">
       <div class="wrap">
         <div class="grid grid--top">
-          <div class="span-4 stack-5 indice">
+          <div class="span-5 stack-5">
             <Migas migas={migas} />
             <h1 id="hero-h">Preguntas frecuentes</h1>
             <p class="t-lead">Respuestas cortas a lo que nos preguntan dueños de gimnasio y entrenadores.</p>
-            <nav aria-label="Temas">
-              <ul class="indice__lista">
-                {
-                  PREGUNTAS.map((g) => (
-                    <li>
-                      <a href={`#${g.id}`}>{g.titulo}</a>
-                    </li>
-                  ))
-                }
-              </ul>
-            </nav>
             <a class="btn btn--secondary" href={DEMO}>¿Otra duda? Escríbenos</a>
           </div>
-          <div class="span-7 start-6">
-            {
-              PREGUNTAS.map((g) => (
-                <section class="faq-grupo" id={g.id} aria-labelledby={`${g.id}-h`}>
-                  <h2 id={`${g.id}-h`}>{g.titulo}</h2>
-                  <div class="faq">
-                    {g.preguntas.map((p) => (
-                      <div class="faq__item">
-                        <h3>{p.q}</h3>
-                        <p>{p.a}</p>
-                      </div>
-                    ))}
-                  </div>
-                </section>
-              ))
-            }
-          </div>
+          <nav class="span-5 start-8 indice" aria-label="Temas">
+            <ul class="indice__lista indice__lista--grande">
+              {
+                PREGUNTAS.map((g) => (
+                  <li>
+                    <a href={`#${g.id}`}>{g.titulo}</a>
+                  </li>
+                ))
+              }
+            </ul>
+          </nav>
         </div>
       </div>
     </section>
+    {
+      PREGUNTAS.map((g, i) => (
+        <section class:list={["section pagina-grupo", i % 2 === 0 && "ground-surface"]} id={g.id} aria-labelledby={`${g.id}-h`}>
+          <div class="wrap">
+            <div class="grid grid--top">
+              <h2 id={`${g.id}-h`} class="span-4">{g.titulo}</h2>
+              <div class="span-7 start-6 faq">
+                {g.preguntas.map((p) => (
+                  <div class="faq__item">
+                    <h3>{p.q}</h3>
+                    <p>{p.a}</p>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </div>
+        </section>
+      ))
+    }
   </main>
   <Closing naranja />
 </Base>

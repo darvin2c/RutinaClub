@@ -438,6 +438,9 @@ html[data-scheme="oscuro"] .solo-claro {
 .prosa a {
   color: var(--accent);
 }
+.prosa code {
+  overflow-wrap: anywhere;
+}
 .prosa table {
   width: 100%;
   border-collapse: collapse;
@@ -493,6 +496,18 @@ main > .pagina-texto > .wrap {
 }
 .indice__lista a:hover {
   color: var(--accent);
+}
+/* preguntas: cada tema es su propia sección y crece con lo que tiene */
+main > .pagina-grupo {
+  height: auto;
+  min-height: 0;
+}
+main > .pagina-grupo > .wrap {
+  height: auto;
+}
+.indice__lista--grande {
+  gap: var(--s-3);
+  font-size: var(--t-lead, 20px);
 }
 .faq-grupo + .faq-grupo {
   margin-top: var(--s-8, 64px);
