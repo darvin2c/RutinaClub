@@ -1,0 +1,73 @@
+---
+import Closing from "../components/Closing.astro"
+import Migas from "../components/Migas.astro"
+import Nav from "../components/Nav.astro"
+import Phone from "../components/Phone.astro"
+import Base from "../layouts/Base.astro"
+import { CORREO, DEMO, MAILTO } from "../lib/site"
+
+const migas = [{ nombre: "Contacto", href: "/contacto" }]
+---
+
+<Base
+  title="Contacto y demo de Rutina Club"
+  description="Escríbenos a hola@rutinaclub.com para pedir una demo, hablar de tu plan o resolver dudas sobre Rutina Club."
+  path="/contacto"
+  migas={migas}
+>
+  <Nav />
+  <main id="top">
+    <section class="hero hero--collage hero--interna" data-enter aria-labelledby="hero-h">
+      <div class="wrap">
+        <div class="hero-text grid hero__grid">
+          <div class="hero__text span-5">
+            <Migas migas={migas} />
+            <h1 id="hero-h">Escríbenos</h1>
+            <p class="hero__lead">Para pedir una demo, hablar de tu plan o resolver una duda, escríbenos a nuestro correo.</p>
+            <p class="contacto__correo"><a href={MAILTO}>{CORREO}</a></p>
+            <div class="btn-row">
+              <a class="btn btn--primary" href={DEMO}>Pide una demo</a>
+              <a class="btn btn--secondary" href="/preguntas">Ver preguntas</a>
+            </div>
+            <div class="contacto__nota">
+              <h2>Para responderte mejor, cuéntanos</h2>
+              <ul class="lista-check">
+                <li>El nombre de tu gym o si eres entrenador independiente.</li>
+                <li>Cuántos clientes y entrenadores tienes, más o menos.</li>
+                <li>Qué usas hoy para rutinas, dietas y seguimiento.</li>
+              </ul>
+            </div>
+          </div>
+          <div class="hero__art span-7 start-6">
+            <div class="hero__phone hero__phone--centro">
+              <Phone shot="mensajes-oscuro" alt="El chat de la app entre una entrenadora y su clienta" eager sizes="(min-width: 1024px) 300px, 170px" />
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+  <Closing naranja title="Crea la app de tu gym" line="Si prefieres empezar solo, crea tu cuenta y arma tu primera rutina hoy." />
+</Base>
+
+<style is:global>
+  .contacto__correo {
+    font: var(--display-weight) clamp(24px, 2.4vw, 34px) / 1.1 var(--font-display);
+    letter-spacing: -0.02em;
+  }
+  .contacto__correo a {
+    color: var(--accent);
+    text-underline-offset: 0.15em;
+  }
+  .contacto__nota {
+    padding-top: var(--s-5);
+    border-top: 1px solid var(--line);
+  }
+  .contacto__nota h2 {
+    font-size: var(--t-body);
+    font-family: var(--font-body);
+    font-weight: 600;
+    letter-spacing: 0;
+    margin-bottom: var(--s-3);
+  }
+</style>

@@ -1,4 +1,4 @@
-# Créditos de fotografía
+## Fotografía
 
 Las fotos de personas y gimnasios son fotos libres de bancos de imágenes. No muestran clientes reales de Rutina Club. Se recortaron y redimensionaron para la web.
 

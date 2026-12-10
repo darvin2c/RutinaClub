@@ -1,0 +1,132 @@
+---
+import Browser from "../../components/Browser.astro"
+import Closing from "../../components/Closing.astro"
+import Nav from "../../components/Nav.astro"
+import PageHero from "../../components/PageHero.astro"
+import Phone from "../../components/Phone.astro"
+import Base from "../../layouts/Base.astro"
+import { aplicacion } from "../../lib/schema"
+
+const migas = [{ nombre: "Funciones", href: "/funciones" }]
+const tarjetas = [
+  {
+    href: "/funciones/rutinas",
+    titulo: "Rutinas y sesión guiada",
+    texto: "Días, series, repeticiones, descanso y notas. Tu cliente entrena serie por serie con su peso anterior.",
+    phone: "sesion",
+    alt: "La sesión guiada del press inclinado con mancuernas",
+  },
+  {
+    href: "/funciones/nutricion",
+    titulo: "Dietas y foto del plato",
+    texto: "Metas de calorías y macros, y la foto del plato con calorías de las Tablas Peruanas del INS/CENAN.",
+    phone: "resultado",
+    alt: "La app propone lomo saltado con arroz y su porción",
+  },
+  {
+    href: "/funciones/progreso",
+    titulo: "Progreso y check-ins",
+    texto: "Peso, medidas, fotos y récords de cada cliente, con check-ins que tu equipo revisa.",
+    phone: "progreso",
+    alt: "La curva de peso de Lucía en la app",
+  },
+  {
+    href: "/funciones/mensajes",
+    titulo: "Mensajes y avisos",
+    texto: "Un chat por cliente con su equipo, y avisos al teléfono para que no se le pase nada.",
+    phone: "mensajes-oscuro",
+    alt: "El chat de Lucía con su entrenadora",
+  },
+  {
+    href: "/funciones/tu-marca",
+    titulo: "Tu marca en la app",
+    texto: "Tu nombre, tu logo y tu color, con fondo claro u oscuro.",
+    phone: "hoy-oscuro",
+    alt: "La app de Coach Karla en rosado",
+  },
+  {
+    href: "/funciones/equipo",
+    titulo: "Equipo y roles",
+    texto: "Dueño, administradores, entrenadores y nutricionistas, cada uno con sus clientes.",
+    panel: "panel-equipo",
+    alt: "La pantalla Equipo del panel",
+  },
+]
+---
+
+<Base
+  title="Funciones del software para gimnasios | Rutina Club"
+  description="Rutinas con sesión guiada, dietas con foto del plato, progreso, chat, tu marca en la app y roles para tu equipo: todo lo que hace Rutina Club."
+  path="/funciones"
+  migas={migas}
+  schema={[aplicacion]}
+>
+  <Nav current="/funciones" />
+  <main id="top">
+    <PageHero
+      titulo="Funciones de Rutina Club"
+      lead="Un panel web para armar y seguir los planes, y una app Android con tu marca para que tus clientes los cumplan."
+      migas={migas}
+    >
+      <div class="hero__panel">
+        <Browser shot="panel-clientes" url="app.rutinaclub.com/clientes" alt="La lista de clientes del panel con su rutina, su dieta y su cumplimiento" eager sizes="(min-width: 1024px) 980px, 160vw" />
+      </div>
+      <div class="hero__phone">
+        <Phone shot="comer-oscuro" alt="La pantalla Comer de la app de Coach Karla" eager sizes="(min-width: 1024px) 270px, 150px" />
+      </div>
+    </PageHero>
+
+    <section class="section" id="todas" aria-labelledby="todas-h">
+      <div class="wrap">
+        <div class="grid grid--top">
+          <h2 id="todas-h" class="span-5">Lo que hace el panel y lo que hace la app</h2>
+          <p class="span-6 start-7 t-lead muted">Seis partes que funcionan juntas. Cada una tiene su página con capturas del producto real.</p>
+        </div>
+        <div class="grid funciones-grid">
+          {
+            tarjetas.map((t) => (
+              <a class="card card--open card--link span-4" href={t.href}>
+                <div class="panel funcion__vista">
+                  {t.phone ? (
+                    <Phone shot={t.phone} alt={t.alt} sizes="200px" />
+                  ) : (
+                    <Browser shot={t.panel!} url="app.rutinaclub.com" alt={t.alt} sizes="600px" />
+                  )}
+                </div>
+                <h3>{t.titulo}</h3>
+                <p>{t.texto}</p>
+              </a>
+            ))
+          }
+        </div>
+      </div>
+    </section>
+  </main>
+  <Closing naranja />
+</Base>
+
+<style is:global>
+  .funciones-grid {
+    margin-top: var(--s-7);
+    row-gap: var(--s-7);
+  }
+  .funcion__vista {
+    --p-h: 260px;
+    flex: none;
+    height: 260px;
+    overflow: hidden;
+    padding: var(--s-5) var(--s-5) 0;
+    display: flex;
+    justify-content: center;
+  }
+  .funcion__vista .phone {
+    width: 180px;
+    flex: none;
+  }
+  .funcion__vista .browser {
+    width: 600px;
+    flex: none;
+    align-self: flex-start;
+    margin-left: 40%;
+  }
+</style>

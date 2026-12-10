@@ -1,0 +1,81 @@
+---
+import Bloque from "../components/Bloque.astro"
+import Browser from "../components/Browser.astro"
+import Closing from "../components/Closing.astro"
+import Faq from "../components/Faq.astro"
+import Nav from "../components/Nav.astro"
+import PageHero from "../components/PageHero.astro"
+import Base from "../layouts/Base.astro"
+import { faq } from "../lib/schema"
+import { CREAR, MAILTO, PREGUNTAS } from "../lib/site"
+
+const migas = [{ nombre: "Planes", href: "/planes" }]
+const lasPreguntas = PREGUNTAS.find((g) => g.id === "planes")!.preguntas
+const HABLEMOS = `${MAILTO}?subject=${encodeURIComponent("Plan de Rutina Club")}`
+---
+
+<Base
+  title="Planes de Rutina Club para gimnasios y entrenadores"
+  description="El plan de Rutina Club lo acordamos contigo según tus clientes y tu equipo. Pagas por clientes activos del mes y tienes el panel y la app con tu marca."
+  path="/planes"
+  migas={migas}
+  schema={[faq(lasPreguntas)]}
+>
+  <Nav current="/planes" />
+  <main id="top">
+    <PageHero
+      titulo="Un plan a la medida de tu gym"
+      lead="El plan lo acordamos contigo, según cuántos clientes y entrenadores tienes. Pagas por tus clientes activos del mes."
+      migas={migas}
+      accion="Hablemos"
+      href={HABLEMOS}
+    >
+      <div class="hero__panel">
+        <Browser shot="panel-inicio" url="app.rutinaclub.com" alt="El inicio del panel con los clientes activos del mes y el recuadro Plan y uso" eager sizes="(min-width: 1024px) 980px, 160vw" />
+      </div>
+    </PageHero>
+
+    <Bloque
+      id="como"
+      titulo="Cómo se cobra"
+      respuesta="Cuenta como activo el cliente que estuvo activo al menos un día del mes. El panel te muestra cuántos llevas en el mes, para que no haya sorpresas."
+    >
+      <p class="muted">A tus clientes no les cobramos nada; tu membresía la sigues cobrando tú.</p>
+      <Browser slot="visual" shot="panel-inicio" url="app.rutinaclub.com" alt="El recuadro Plan y uso con los clientes activos por mes" sizes="(min-width: 1024px) 740px, 92vw" />
+    </Bloque>
+
+    <section class="section ground-surface" id="incluye" aria-labelledby="incluye-h">
+      <div class="wrap">
+        <div class="grid grid--top">
+          <div class="span-5 stack-5">
+            <h2 id="incluye-h">Lo que incluye Rutina Club</h2>
+            <p class="t-lead">Cada gym y cada entrenador tiene el panel, la app con su marca y todas estas funciones.</p>
+            <div class="btn-row">
+              <a class="btn btn--primary" href={HABLEMOS}>Hablemos</a>
+              <a class="btn btn--secondary" href={CREAR}>Crear mi cuenta</a>
+            </div>
+          </div>
+          <ul class="lista-check span-6 start-7 incluye">
+            <li>App Android con tu nombre, tu logo y tu color.</li>
+            <li>Panel web para el dueño, administradores, entrenadores y nutricionistas.</li>
+            <li>Rutinas con plantillas y sesión guiada.</li>
+            <li>Dietas con metas de calorías y macros.</li>
+            <li>Foto del plato con calorías de las Tablas Peruanas del INS/CENAN.</li>
+            <li>Check-ins con peso, medidas y fotos.</li>
+            <li>Chat con cada cliente y avisos al teléfono.</li>
+            <li>La lista de clientes que necesitan atención.</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <Faq preguntas={lasPreguntas} titulo="Preguntas sobre planes" intro="Lo que nos preguntan antes de hablar del plan." fondo="base" />
+  </main>
+  <Closing naranja title="Hablemos de tu plan" line="Escríbenos y te respondemos con una propuesta para tu gym o tu práctica." />
+</Base>
+
+<style is:global>
+  .incluye {
+    font-size: var(--t-lead);
+  }
+</style>

@@ -1,60 +1,97 @@
-// Revisa la web estática: enlaces internos, anclas, imágenes y fuentes que existan,
-// y que cada <img> tenga alt, width y height. Sin dependencias: node apps/site/scripts/check.mjs
+// Revisa el sitio armado (dist): enlaces internos y anclas que existan, imágenes con alt, una sola H1, lang,
+// título y descripción únicos, canonical, imagen para compartir que exista y JSON-LD que se pueda leer.
+// Sin dependencias. Uso: pnpm build && node scripts/check.mjs
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs"
-import { dirname, join, normalize } from "node:path"
+import { dirname, join, relative } from "node:path"
 import { fileURLToPath } from "node:url"
 
-const root = join(dirname(fileURLToPath(import.meta.url)), "..")
-const allowedHosts = new Set(["app.rutinaclub.com", "rutinaclub.com", "commons.wikimedia.org"])
-const errors = []
-const fail = (file, msg) => errors.push(`${file}: ${msg}`)
-
-const pages = readdirSync(root).filter((f) => f.endsWith(".html"))
-const ids = new Map(pages.map((p) => [p, new Set([...read(p).matchAll(/\sid="([^"]+)"/g)].map((m) => m[1]))]))
-
-function read(file) {
-  return readFileSync(join(root, file), "utf8")
-}
-
-function checkLocal(page, ref, what) {
-  const [path, hash] = ref.split("#")
-  const target = path === "" || path === "./" ? page : normalize(path)
-  if (path && path !== "./" && !existsSync(join(root, target))) return fail(page, `${what} no existe: ${ref}`)
-  if (path && path !== "./" && statSync(join(root, target)).size === 0) return fail(page, `${what} vacío: ${ref}`)
-  if (hash && target.endsWith(".html") && !ids.get(target === "./" ? "index.html" : target)?.has(hash))
-    fail(page, `ancla sin destino: ${ref}`)
-}
-
-for (const page of pages) {
-  const html = read(page)
-  for (const [, ref] of html.matchAll(/\shref="([^"]+)"/g)) {
-    if (ref.startsWith("mailto:")) {
-      if (ref !== "mailto:hola@rutinaclub.com") fail(page, `correo inesperado: ${ref}`)
-    } else if (/^https?:/.test(ref)) {
-      const host = new URL(ref).host
-      if (!allowedHosts.has(host)) fail(page, `enlace externo no previsto: ${ref}`)
-    } else if (ref.startsWith("#")) {
-      if (ref !== "#" && !ids.get(page).has(ref.slice(1))) fail(page, `ancla sin destino: ${ref}`)
-    } else checkLocal(page, ref, "enlace")
-  }
-  for (const [tag] of html.matchAll(/<img\b[^>]*>/g)) {
-    const src = tag.match(/\ssrc="([^"]+)"/)?.[1]
-    if (!src) fail(page, `img sin src: ${tag}`)
-    else checkLocal(page, src, "imagen")
-    for (const attr of ["alt", "width", "height"])
-      if (!new RegExp(`\\s${attr}="`).test(tag)) fail(page, `img sin ${attr}: ${src}`)
-    if (/\sloading="lazy"/.test(tag)) fail(page, `img con loading=lazy (deja marcos vacíos en capturas): ${src}`)
-  }
-  for (const [, src] of html.matchAll(/<(?:script|link)\b[^>]*\s(?:src|href)="([^"]+)"/g))
-    if (!/^(https?:|mailto:|#)/.test(src)) checkLocal(page, src, "recurso")
-}
-
-for (const css of readdirSync(root).filter((f) => f.endsWith(".css")))
-  for (const [, ref] of read(css).matchAll(/url\("?([^")]+)"?\)/g))
-    if (!/^(data:|https?:)/.test(ref)) checkLocal(css, ref, "url() en CSS")
-
-if (errors.length) {
-  console.error(errors.join("\n"))
+const dist = join(dirname(fileURLToPath(import.meta.url)), "..", "dist")
+if (!existsSync(dist)) {
+  console.error("No existe dist: corre pnpm build antes.")
   process.exit(1)
 }
-console.log(`apps/site: ${pages.length} páginas sin enlaces ni imágenes rotas`)
+const SITIO = "https://rutinaclub.com"
+const errores = []
+const fallo = (pagina, msg) => errores.push(`${pagina}: ${msg}`)
+
+function html(dir) {
+  return readdirSync(dir).flatMap((f) => {
+    const p = join(dir, f)
+    if (statSync(p).isDirectory()) return html(p)
+    return f.endsWith(".html") ? [p] : []
+  })
+}
+
+const archivos = html(dist)
+const ruta = (archivo) => {
+  const r = `/${relative(dist, archivo).replaceAll("\\", "/").replace(/\.html$/, "")}`
+  return r === "/index" ? "/" : r
+}
+const paginas = new Map(archivos.map((a) => [ruta(a), readFileSync(a, "utf8")]))
+const ids = new Map([...paginas].map(([r, h]) => [r, new Set([...h.matchAll(/\sid="([^"]+)"/g)].map((m) => m[1]))]))
+
+/** ¿Existe el destino de un enlace del sitio? */
+function destino(p) {
+  if (p === "/" || paginas.has(p)) return true
+  const f = join(dist, p)
+  return existsSync(f) && statSync(f).isFile()
+}
+
+const titulos = new Map()
+const descripciones = new Map()
+for (const [r, h] of paginas) {
+  const noindex = /<meta name="robots" content="noindex"/.test(h)
+  if (!/<html[^>]*\slang="es"/.test(h)) fallo(r, 'falta lang="es"')
+  const h1 = (h.match(/<h1[\s>]/g) ?? []).length
+  if (h1 !== 1) fallo(r, `tiene ${h1} H1 (debe tener una)`)
+  const titulo = h.match(/<title>([^<]*)<\/title>/)?.[1]
+  const desc = h.match(/<meta name="description" content="([^"]*)"/)?.[1]
+  if (!titulo) fallo(r, "sin <title>")
+  else if (titulos.has(titulo)) fallo(r, `título repetido con ${titulos.get(titulo)}`)
+  else titulos.set(titulo, r)
+  if (!desc) fallo(r, "sin meta description")
+  else if (descripciones.has(desc)) fallo(r, `descripción repetida con ${descripciones.get(desc)}`)
+  else descripciones.set(desc, r)
+  if (titulo && titulo.length > 75) fallo(r, `título largo (${titulo.length} caracteres)`)
+  if (desc && (desc.length < 70 || desc.length > 170)) fallo(r, `descripción de ${desc.length} caracteres`)
+  if (!noindex && !h.includes(`<link rel="canonical" href="${new URL(r, SITIO).href}"`)) fallo(r, "canonical ausente o distinto")
+  const og = h.match(/<meta property="og:image" content="([^"]+)"/)?.[1]
+  if (!og) fallo(r, "sin og:image")
+  else if (!destino(new URL(og).pathname)) fallo(r, `og:image no existe: ${new URL(og).pathname} (corre pnpm og)`)
+  for (const [, json] of h.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g)) {
+    try {
+      JSON.parse(json)
+    } catch {
+      fallo(r, "JSON-LD inválido")
+    }
+  }
+  for (const [img] of h.matchAll(/<img\b[^>]*>/g)) {
+    if (!/\salt="/.test(img)) fallo(r, `imagen sin alt: ${img.slice(0, 80)}`)
+    if (!/\swidth="/.test(img) || !/\sheight="/.test(img)) fallo(r, `imagen sin width/height: ${img.slice(0, 80)}`)
+  }
+  for (const [, ref] of h.matchAll(/\s(?:href|src)="([^"]+)"/g)) {
+    if (/^(mailto:|tel:|data:|https?:|#$)/.test(ref) && !ref.startsWith(SITIO)) continue
+    const u = new URL(ref, new URL(r, SITIO))
+    if (u.origin !== SITIO) continue
+    const p = decodeURIComponent(u.pathname)
+    if (!destino(p)) fallo(r, `enlace roto: ${ref}`)
+    else if (u.hash && paginas.has(p) && !ids.get(p).has(u.hash.slice(1))) fallo(r, `ancla sin destino: ${ref}`)
+  }
+  for (const [, srcset] of h.matchAll(/\ssrcset="([^"]+)"/g)) {
+    for (const parte of srcset.split(",")) {
+      const p = parte.trim().split(/\s+/)[0]
+      if (p.startsWith("/") && !destino(p)) fallo(r, `srcset roto: ${p}`)
+    }
+  }
+}
+
+for (const f of ["robots.txt", "llms.txt", "llms-full.txt", "sitemap-index.xml", "404.html"]) {
+  if (!existsSync(join(dist, f))) errores.push(`falta dist/${f}`)
+}
+
+if (errores.length) {
+  console.error(errores.join("\n"))
+  console.error(`\n${errores.length} problemas en ${paginas.size} páginas.`)
+  process.exit(1)
+}
+console.log(`OK: ${paginas.size} páginas sin enlaces rotos, con una H1, metadatos únicos, og:image y JSON-LD válido.`)

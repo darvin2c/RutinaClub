@@ -1,0 +1,63 @@
+---
+import Closing from "../components/Closing.astro"
+import Legal from "../components/Legal.astro"
+import Nav from "../components/Nav.astro"
+import Base from "../layouts/Base.astro"
+import { MAILTO } from "../lib/site"
+
+const migas = [{ nombre: "Privacidad", href: "/privacidad" }]
+---
+
+<Base
+  title="Política de privacidad de Rutina Club (borrador)"
+  description="Borrador de la política de privacidad de Rutina Club: qué datos guarda la app y el panel, quién los ve y cómo eliminar tu cuenta."
+  path="/privacidad"
+  migas={migas}
+  noindex
+>
+  <Nav />
+  <main id="top">
+    <Legal titulo="Política de privacidad" migas={migas} actualizado="10 de diciembre de 2026" borrador>
+      <h2>Qué datos guardamos</h2>
+      <ul>
+        <li>De tu cuenta: nombre, correo y foto de perfil si la subes.</li>
+        <li>
+          Si eres cliente: tu rutina y tu dieta, tus entrenamientos con pesos y repeticiones, tus comidas, las fotos de
+          tus platos, tus check-ins con peso, medidas y fotos, y tus mensajes con tu equipo.
+        </li>
+        <li>Si eres parte de un equipo: tu rol, tus clientes asignados y, si lo agregas, tu teléfono.</li>
+        <li>Para enviarte avisos al teléfono: un identificador del dispositivo y tus preferencias de avisos.</li>
+      </ul>
+
+      <h2>Quién ve tus datos</h2>
+      <p>
+        Tus datos de cliente los ve el gym o el entrenador que te atiende: el dueño, los administradores y las personas
+        del equipo que te tienen asignado. Si entrenas en dos lugares, cada uno ve solo lo suyo. Las fotos se guardan
+        privadas.
+      </p>
+
+      <h2>Para qué los usamos</h2>
+      <p>
+        Para que funcionen la app y el panel: mostrar tu plan, registrar tu avance, enviarte avisos y calcular el plan
+        de la organización por clientes activos. No vendemos tus datos ni los usamos para publicidad.
+      </p>
+
+      <h2>Foto del plato</h2>
+      <p>
+        Cuando fotografías un plato, la imagen se envía a un servicio de reconocimiento para proponer el plato y la
+        porción. Las calorías y los macros no salen de ese servicio: salen de las Tablas Peruanas de Composición de
+        Alimentos del INS/CENAN.
+      </p>
+
+      <h2>Tus derechos</h2>
+      <p>
+        Puedes pedir una copia de tus datos, corregirlos o eliminarlos. Puedes eliminar tu cuenta desde la app; tu
+        historial queda en la organización sin datos que te identifiquen.
+      </p>
+
+      <h2>Contacto</h2>
+      <p>Escríbenos a <a href={MAILTO}>hola@rutinaclub.com</a> para cualquier pedido sobre tus datos.</p>
+    </Legal>
+  </main>
+  <Closing />
+</Base>

@@ -1,0 +1,88 @@
+---
+import Bloque from "../../components/Bloque.astro"
+import Browser from "../../components/Browser.astro"
+import Closing from "../../components/Closing.astro"
+import Faq from "../../components/Faq.astro"
+import Nav from "../../components/Nav.astro"
+import PageHero from "../../components/PageHero.astro"
+import Phone from "../../components/Phone.astro"
+import Base from "../../layouts/Base.astro"
+import { faq } from "../../lib/schema"
+import type { Pregunta } from "../../lib/site"
+
+const migas = [
+  { nombre: "Funciones", href: "/funciones" },
+  { nombre: "Progreso", href: "/funciones/progreso" },
+]
+const lasPreguntas: Pregunta[] = [
+  {
+    q: "¿Qué registra un check-in?",
+    a: "Peso, porcentaje de grasa si lo tiene, medidas de cintura, cadera, pecho, brazo y muslo, hasta tres fotos y una nota. Todo es opcional menos el peso.",
+  },
+  {
+    q: "¿Quién ve las fotos de progreso?",
+    a: "Solo tu cliente y las personas de tu equipo que lo atienden. Las fotos se guardan privadas.",
+  },
+  {
+    q: "¿Cómo se mide el cumplimiento?",
+    a: "En rutinas, las sesiones terminadas frente a los días de su rutina en la semana. En dietas, los días con registro cerca de su meta de calorías.",
+  },
+]
+---
+
+<Base
+  title="Progreso y check-ins de tus clientes | Rutina Club"
+  description="Peso, medidas, fotos y récords de cada cliente en el panel y en su app. Check-ins que tu equipo revisa y un aviso de quién necesita atención."
+  path="/funciones/progreso"
+  migas={migas}
+  schema={[faq(lasPreguntas)]}
+>
+  <Nav current="/funciones" />
+  <main id="top">
+    <PageHero
+      titulo="Progreso y check-ins de cada cliente"
+      lead="Tu cliente registra su peso, sus medidas y sus fotos; tú lo revisas en el panel y le dejas un comentario."
+      migas={migas}
+    >
+      <div class="hero__panel">
+        <Browser shot="panel-progreso" url="app.rutinaclub.com/clientes" alt="La ficha de Lucía con la curva de peso y la tabla de medidas" eager sizes="(min-width: 1024px) 980px, 160vw" />
+      </div>
+      <div class="hero__phone">
+        <Phone shot="progreso" alt="La pantalla Progreso de la app con 66,5 kg y la curva de peso" eager sizes="(min-width: 1024px) 270px, 150px" />
+      </div>
+    </PageHero>
+
+    <Bloque
+      id="check-in"
+      titulo="El check-in semanal"
+      respuesta="Cada semana tu cliente registra su peso y, si quiere, medidas, fotos y una nota. Tu equipo lo revisa y le deja un comentario."
+    >
+      <div slot="visual" class="phones">
+        <Phone shot="progreso" alt="El avance de Lucía desde el 12 de noviembre, con cinco check-ins" sizes="(min-width: 1024px) 270px, 45vw" />
+        <Phone shot="progreso-abajo" alt="Las medidas de cintura, cadera y brazo, y los récords de Lucía" sizes="(min-width: 1024px) 270px, 45vw" />
+      </div>
+    </Bloque>
+
+    <Bloque
+      id="panel"
+      titulo="La curva de cada cliente en el panel"
+      respuesta="En la ficha del cliente ves su peso en el tiempo, todas sus medidas, sus fotos por fecha y sus récords por ejercicio."
+      fondo="surface"
+      invertir
+    >
+      <Browser slot="visual" shot="panel-progreso" url="app.rutinaclub.com/clientes" alt="La curva de peso, las medidas y los récords de Lucía en el panel" sizes="(min-width: 1024px) 740px, 92vw" />
+    </Bloque>
+
+    <Bloque
+      id="atencion"
+      titulo="Quién necesita atención"
+      respuesta="El inicio del panel te avisa quién no entrena hace 7 días, quién no registra comidas hace 5, qué membresía vence pronto y qué check-in falta revisar."
+      enlace={{ href: "/guias/seguimiento-de-clientes", texto: "Leer la guía de seguimiento" }}
+    >
+      <Browser slot="visual" shot="panel-inicio" url="app.rutinaclub.com" alt="La lista Necesitan atención y el cumplimiento de rutinas y dietas del mes" sizes="(min-width: 1024px) 740px, 92vw" />
+    </Bloque>
+
+    <Faq preguntas={lasPreguntas} titulo="Preguntas sobre el progreso" />
+  </main>
+  <Closing naranja />
+</Base>

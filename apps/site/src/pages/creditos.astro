@@ -1,0 +1,28 @@
+---
+import Closing from "../components/Closing.astro"
+import Legal from "../components/Legal.astro"
+import Nav from "../components/Nav.astro"
+import Base from "../layouts/Base.astro"
+import { Content } from "../../CREDITOS.md"
+
+const migas = [{ nombre: "Créditos", href: "/creditos" }]
+---
+
+<Base
+  title="Créditos de fotografía y datos | Rutina Club"
+  description="Autores, fuentes y licencias de las fotos del sitio de Rutina Club, y la fuente de los datos de alimentos: las Tablas Peruanas del INS/CENAN."
+  path="/creditos"
+  migas={migas}
+>
+  <Nav />
+  <main id="top">
+    <Legal titulo="Créditos" migas={migas}>
+      <Content />
+      <h2>Datos de alimentos</h2>
+      <p>Fuente: INS/CENAN, Tablas Peruanas de Composición de Alimentos 2023.</p>
+      <h2>Tipografías</h2>
+      <p>Bricolage Grotesque y Figtree, con licencia SIL Open Font License 1.1.</p>
+    </Legal>
+  </main>
+  <Closing />
+</Base>

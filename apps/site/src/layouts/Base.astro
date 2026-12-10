@@ -1,14 +1,25 @@
 ---
-// Layout de todas las páginas, con la marca Check (@easygym/brand).
-// Dos direcciones de portada mientras el supervisor elige: "a" (producto sobre naranja) y "b" (gente real sobre claro).
+// Layout de todas las páginas, con la marca Check (@easygym/brand): metadatos, imagen para compartir y JSON-LD.
+// El kit de diseño (public/assets) entra al bundle de Astro: un solo CSS minificado, sin cinco hojas que bloqueen.
+import "../../public/assets/system.css"
+import "../../public/assets/ui/cards.css"
+import "../../public/assets/motion/motion.css"
+import "../../public/assets/backgrounds/backgrounds.css"
+import "../../public/assets/layout/layout.css"
 import "../styles/site.css"
+import { type Miga, migas, organizacion, sitioWeb } from "../lib/schema"
+import { SITIO } from "../lib/site"
 
 export interface Props {
   title: string
   description: string
   path: string
-  direction?: "a" | "b"
   noindex?: boolean
+  /** Migas de pan, sin "Inicio" (va solo). Generan el BreadcrumbList. */
+  migas?: Miga[]
+  /** Más nodos JSON-LD para esta página (FAQPage, SoftwareApplication, Article). */
+  schema?: Record<string, unknown>[]
+  tipo?: "website" | "article"
   ground?: "sky" | "sand" | "sage"
   buttons?: "solid" | "pill" | "tonal" | "arrow"
   moments?: string[]
@@ -18,14 +29,22 @@ const {
   title,
   description,
   path,
-  direction = "a",
   noindex = false,
+  migas: lasMigas = [],
+  schema = [],
+  tipo = "website",
   ground = "sky",
   buttons = "solid",
   moments = [],
 } = Astro.props
 const canonical = new URL(path, Astro.site).href
-const ogImage = new URL("/og-base.png", Astro.site).href
+// Una imagen para compartir por página (scripts/og.mjs las genera en public/og).
+const slug = path === "/" ? "inicio" : path.replace(/^\//, "").replaceAll("/", "-")
+const ogImage = new URL(`/og/${slug}.png`, Astro.site).href
+const grafo = {
+  "@context": "https://schema.org",
+  "@graph": [organizacion, sitioWeb, ...(lasMigas.length ? [migas(lasMigas)] : []), ...schema],
+}
 ---
 
 <!doctype html>
@@ -35,7 +54,7 @@ const ogImage = new URL("/og-base.png", Astro.site).href
   data-radius="soft"
   data-ground={ground}
   data-buttons={buttons}
-  data-direction={direction}
+  data-direction="a"
   data-motion
 >
   <head>
@@ -44,14 +63,20 @@ const ogImage = new URL("/og-base.png", Astro.site).href
     <title>{title}</title>
     <meta name="description" content={description} />
     {noindex ? <meta name="robots" content="noindex" /> : <link rel="canonical" href={canonical} />}
-    <meta property="og:type" content="website" />
+    <meta property="og:type" content={tipo} />
     <meta property="og:locale" content="es_419" />
-    <meta property="og:site_name" content="Rutina Club" />
+    <meta property="og:site_name" content={SITIO.nombre} />
     <meta property="og:title" content={title} />
     <meta property="og:description" content={description} />
     <meta property="og:url" content={canonical} />
     <meta property="og:image" content={ogImage} />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content={title} />
     <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content={title} />
+    <meta name="twitter:description" content={description} />
+    <meta name="twitter:image" content={ogImage} />
     <link rel="icon" href="/favicon.ico" sizes="48x48" />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
@@ -73,12 +98,6 @@ const ogImage = new URL("/og-base.png", Astro.site).href
         setTimeout(() => d.classList.add("m-enter-done"), 700)
       })()
     </script>
-    <link rel="stylesheet" href="/assets/system.css" />
-    <link rel="stylesheet" href="/assets/ui/cards.css" />
-    <link rel="stylesheet" href="/assets/motion/motion.css" />
-    <link rel="stylesheet" href="/assets/backgrounds/backgrounds.css" />
-    <link rel="stylesheet" href="/assets/layout/layout.css" />
-    <script is:inline src="/assets/backgrounds/backgrounds.js"></script>
     {
       moments.length > 0 && (
         <>
@@ -94,6 +113,8 @@ const ogImage = new URL("/og-base.png", Astro.site).href
         </>
       )
     }
+    <link rel="alternate" type="text/plain" href="/llms.txt" title="Rutina Club para modelos de lenguaje" />
+    <script type="application/ld+json" set:html={JSON.stringify(grafo)} />
     <slot name="head" />
   </head>
   <body>

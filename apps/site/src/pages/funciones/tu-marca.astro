@@ -1,0 +1,78 @@
+---
+import Bloque from "../../components/Bloque.astro"
+import Browser from "../../components/Browser.astro"
+import Closing from "../../components/Closing.astro"
+import Faq from "../../components/Faq.astro"
+import Nav from "../../components/Nav.astro"
+import PageHero from "../../components/PageHero.astro"
+import Phone from "../../components/Phone.astro"
+import Base from "../../layouts/Base.astro"
+import { faq } from "../../lib/schema"
+import { preguntas } from "../../lib/site"
+
+const migas = [
+  { nombre: "Funciones", href: "/funciones" },
+  { nombre: "Tu marca", href: "/funciones/tu-marca" },
+]
+const lasPreguntas = preguntas(
+  "¿La app lleva mi marca o la de Rutina Club?",
+  "¿Qué pasa si mi cliente entrena en dos lugares?",
+  "¿Funciona en iPhone?",
+)
+---
+
+<Base
+  title="App con el logo y el color de tu gym | Rutina Club"
+  description="Sube tu logo, elige tu color y el fondo claro u oscuro. Tus clientes abren una app Android con la marca de tu gym o de tu servicio de entrenamiento."
+  path="/funciones/tu-marca"
+  migas={migas}
+  schema={[faq(lasPreguntas)]}
+>
+  <Nav current="/funciones" />
+  <main id="top">
+    <PageHero
+      titulo="La app con el logo y el color de tu gym"
+      lead="Cada gym pone su nombre, su logo y su color. Tus clientes abren una app que se ve como tuya."
+      migas={migas}
+    >
+      <div class="hero__panel">
+        <Browser shot="panel-marca" url="app.rutinaclub.com/marca" alt="La pantalla Marca del panel con el nombre, el logo, la paleta de colores y la vista previa" eager sizes="(min-width: 1024px) 980px, 160vw" />
+      </div>
+      <div class="hero__phone">
+        <Phone shot="hoy-oscuro" alt="La app de Coach Karla en rosado y fondo oscuro" eager sizes="(min-width: 1024px) 270px, 150px" />
+      </div>
+    </PageHero>
+
+    <Bloque
+      id="color"
+      titulo="Tu logo y cualquier color"
+      respuesta="En el panel subes tu logo y eliges tu color de marca, el que sea. La app lo usa en botones, enlaces y lo que se toca; los textos y los estados se mantienen legibles."
+    >
+      <Browser slot="visual" shot="panel-marca" url="app.rutinaclub.com/marca" alt="El selector de color de marca con la vista previa de la app" sizes="(min-width: 1024px) 740px, 92vw" />
+    </Bloque>
+
+    <Bloque
+      id="ejemplos"
+      titulo="Cada gym, con su color"
+      respuesta="Estos son dos gyms de prueba: uno en azul con fondo claro y una entrenadora en rosado con fondo oscuro. Tu app se verá con los tuyos."
+      fondo="surface"
+      invertir
+    >
+      <div slot="visual" class="phones">
+        <Phone shot="hoy" alt="La app de Gym Titan en azul y fondo claro" sizes="(min-width: 1024px) 270px, 45vw" />
+        <Phone shot="hoy-oscuro" alt="La app de Coach Karla en rosado y fondo oscuro" sizes="(min-width: 1024px) 270px, 45vw" />
+      </div>
+    </Bloque>
+
+    <Bloque
+      id="varias"
+      titulo="Si tu cliente entrena en dos lugares"
+      respuesta="Usa una sola app. Arriba elige el gym o el entrenador, y cada uno le aparece con su nombre, su logo y su color."
+    >
+      <Phone slot="visual" shot="organizaciones" alt="El selector de organizaciones con Gym Titan y Coach Karla" sizes="(min-width: 1024px) 300px, 70vw" />
+    </Bloque>
+
+    <Faq preguntas={lasPreguntas} titulo="Preguntas sobre tu marca" />
+  </main>
+  <Closing naranja />
+</Base>

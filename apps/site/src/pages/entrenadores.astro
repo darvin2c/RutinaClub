@@ -1,0 +1,94 @@
+---
+import { Picture } from "astro:assets"
+import Bloque from "../components/Bloque.astro"
+import Browser from "../components/Browser.astro"
+import Closing from "../components/Closing.astro"
+import Faq from "../components/Faq.astro"
+import Nav from "../components/Nav.astro"
+import PageHero from "../components/PageHero.astro"
+import Phone from "../components/Phone.astro"
+import Base from "../layouts/Base.astro"
+import { foto } from "../lib/img"
+import { faq } from "../lib/schema"
+import { preguntas } from "../lib/site"
+
+const migas = [{ nombre: "Entrenadores", href: "/entrenadores" }]
+const lasPreguntas = preguntas(
+  "¿Sirve si soy entrenador sin gimnasio?",
+  "¿Qué pasa si mi cliente entrena en dos lugares?",
+  "¿Funciona en iPhone?",
+  "¿Cuánto cuesta?",
+)
+---
+
+<Base
+  title="App para entrenadores personales con tu marca | Rutina Club"
+  description="App para entrenadores personales: armas rutinas y dietas en el panel web y tus clientes las siguen en una app Android con tu nombre y tu color."
+  path="/entrenadores"
+  migas={migas}
+  schema={[faq(lasPreguntas)]}
+>
+  <Nav current="/entrenadores" />
+  <main id="top">
+    <PageHero
+      titulo="App para entrenadores personales con tu marca"
+      lead="Tus clientes siguen tus rutinas y dietas en una app Android con tu nombre y tu color, aunque no tengas gimnasio."
+      migas={migas}
+    >
+      <div class="hero__foto">
+        <Picture src={foto("entrenador-plan")} alt="Un entrenador repasa el plan con su clienta en el gimnasio" formats={["avif", "webp"]} widths={[640, 960, 1280]} sizes="(min-width: 1024px) 740px, 100vw" loading="eager" fetchpriority="high" />
+      </div>
+      <div class="hero__phone">
+        <Phone shot="hoy-oscuro" alt="La app de Coach Karla, entrenadora personal, en rosado y fondo oscuro" eager sizes="(min-width: 1024px) 270px, 150px" />
+      </div>
+    </PageHero>
+
+    <Bloque
+      id="tu-app"
+      titulo="Tu propia app, con tu nombre"
+      respuesta="Creas tu cuenta como entrenador, subes tu logo y eliges tu color. Tus clientes abren la app y ven tu marca, no la de otra empresa."
+      enlace={{ href: "/funciones/tu-marca", texto: "Ver cómo pones tu marca" }}
+    >
+      <div slot="visual" class="phones">
+        <Phone shot="hoy-oscuro" alt="La pantalla Hoy de Coach Karla con el primer check-in de Lucía" sizes="(min-width: 1024px) 270px, 45vw" />
+        <Phone shot="comer-oscuro" alt="La pantalla Comer de Coach Karla con la foto del plato" sizes="(min-width: 1024px) 270px, 45vw" />
+      </div>
+    </Bloque>
+
+    <Bloque
+      id="rutinas"
+      titulo="Arma la rutina una vez y úsala con muchos"
+      respuesta="Guardas cada rutina como plantilla y se la asignas a cada cliente. Si a uno le cambias algo, solo cambia su copia."
+      fondo="surface"
+      invertir
+      enlace={{ href: "/funciones/rutinas", texto: "Ver rutinas y sesión guiada" }}
+    >
+      <Browser slot="visual" shot="panel-rutina" url="app.rutinaclub.com/rutinas" alt="El editor de la rutina Cuerpo completo 3 días con series, repeticiones, descanso y notas" sizes="(min-width: 1024px) 740px, 92vw" />
+    </Bloque>
+
+    <Bloque
+      id="seguimiento"
+      titulo="Seguimiento sin perseguir a nadie por WhatsApp"
+      respuesta="Cada serie, cada comida y cada check-in de tus clientes llega a tu panel, y les respondes desde el chat de la app."
+      enlace={{ href: "/funciones/mensajes", texto: "Ver mensajes y avisos" }}
+    >
+      <figure slot="visual" class="foto-marco">
+        <Picture src={foto("entrenadora-peso-muerto")} alt="Un entrenador observa el peso muerto de su clienta" formats={["avif", "webp"]} widths={[640, 960, 1280]} sizes="(min-width: 1024px) 740px, 92vw" loading="lazy" />
+      </figure>
+    </Bloque>
+
+    <Bloque
+      id="gym"
+      titulo="Si también trabajas en un gimnasio"
+      respuesta="Tus clientes propios van en tu cuenta de entrenador y los del gym en la cuenta del gym. Son cuentas separadas: el gym no ve a tus clientes."
+      fondo="surface"
+      invertir
+    >
+      <p class="muted">Un cliente que entrena contigo y en un gym usa la misma app y elige arriba con quién está.</p>
+      <Phone slot="visual" shot="organizaciones" alt="El selector de la app con dos organizaciones: Gym Titan y Coach Karla" sizes="(min-width: 1024px) 300px, 70vw" />
+    </Bloque>
+
+    <Faq preguntas={lasPreguntas} titulo="Preguntas de entrenadores" fondo="base" />
+  </main>
+  <Closing naranja title="Crea tu app de entrenador" line="El plan lo acordamos contigo, según cuántos clientes tienes." />
+</Base>

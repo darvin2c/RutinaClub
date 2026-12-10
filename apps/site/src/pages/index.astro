@@ -10,7 +10,8 @@ import Nav from "../components/Nav.astro"
 import Phone from "../components/Phone.astro"
 import Base from "../layouts/Base.astro"
 import { foto, panel } from "../lib/img"
-import { CREAR, DEMO } from "../lib/site"
+import { aplicacion, faq } from "../lib/schema"
+import { CREAR, DEMO, preguntas } from "../lib/site"
 
 const tabs = [
   { id: "clientes", label: "Clientes", shot: "panel-clientes", url: "app.rutinaclub.com/clientes", alt: "Lista de clientes de Gym Titan con su entrenador, rutina, dieta y cumplimiento" },
@@ -24,8 +25,8 @@ const beneficios = [
   {
     titulo: "Tu marca en su teléfono",
     texto: "Tus clientes abren una app con tu nombre, tu logo y tu color. No la de otra empresa.",
-    shot: "hoy-oscuro",
-    alt: "La app de Coach Karla en rosado y fondo oscuro",
+    shot: "mensajes-oscuro",
+    alt: "La app de Coach Karla en rosado y fondo oscuro, con el chat de Lucía",
   },
   {
     titulo: "Sabes quién cumple",
@@ -50,22 +51,22 @@ const beneficios = [
   },
 ]
 
-const preguntas = [
-  ["¿Necesito saber de tecnología?", "No. Armas todo en el panel web, desde el navegador, y tus clientes entran a la app con un enlace que les mandas."],
-  ["¿Funciona en iPhone?", "Por ahora no. La app es para teléfonos Android. El panel web funciona en cualquier computadora."],
-  ["¿Sirve si soy entrenador sin gimnasio?", "Sí. Creas tu cuenta como entrenador y la app les aparece a tus clientes con tu nombre y tu color."],
-  ["¿Cuánto cuesta?", "El plan lo acordamos contigo, según cuántos clientes y entrenadores tienes. Pide una demo y lo vemos juntos."],
-  ["¿De dónde salen las calorías?", "De las Tablas Peruanas de Composición de Alimentos del INS/CENAN. Tu cliente confirma el plato y la porción antes de registrar."],
-]
+const lasPreguntas = preguntas(
+  "¿Necesito saber de tecnología?",
+  "¿Funciona en iPhone?",
+  "¿Sirve si soy entrenador sin gimnasio?",
+  "¿Cuánto cuesta?",
+  "¿De dónde salen las calorías?",
+)
 ---
 
 <Base
   title="App con tu marca para gimnasios y entrenadores personales | Rutina Club"
   description="Rutina Club le da a tu gym una app Android con tu nombre y tu color. Armas rutinas y dietas en el panel web; tus clientes las siguen en su teléfono."
   path="/"
-  direction="a"
   buttons="solid"
-  moments={["liquid-hover"]}
+  moments={["letters-assemble", "liquid-hover"]}
+  schema={[aplicacion, faq(lasPreguntas)]}
 >
   <Nav variant="centre" />
   <main id="top">
@@ -73,29 +74,27 @@ const preguntas = [
       <div class="wrap">
         <div class="hero-text grid hero__grid">
           <div class="hero__text span-5">
+            <p class="hero__claim">Tus clientes entrenan con tu app.</p>
             <h1 id="hero-h">App con tu marca para gimnasios y entrenadores personales</h1>
-            <p class="hero__lead">
-              Tus clientes siguen sus rutinas y dietas en una app Android con tu nombre y tu color. Tú las armas en el
-              panel web.
-            </p>
+            <p class="hero__lead">Armas rutinas y dietas en el panel web. Ellos las siguen en Android, con tu nombre y tu color.</p>
             <div class="btn-row">
               <a class="btn btn--primary" href={CREAR}>Crear mi cuenta</a>
               <a class="btn btn--secondary" href={DEMO}>Pide una demo</a>
             </div>
-            <p class="hero__proof">Funciona en Android. Calorías de las Tablas Peruanas del INS/CENAN.</p>
+            <p class="hero__proof">Calorías de las Tablas Peruanas del INS/CENAN.</p>
           </div>
           <div class="hero__art span-7 start-6">
-            <div class="ly-piece ly-piece--main">
+            <div class="hero__panel">
               <Browser
                 shot="panel-clientes"
                 url="app.rutinaclub.com/clientes"
-                alt="El panel de Gym Titan con la lista de clientes"
+                alt="El panel con la lista de clientes, su entrenador, su rutina, su dieta y su cumplimiento"
                 eager
-                sizes="(min-width: 1024px) 740px, 92vw"
+                sizes="(min-width: 1024px) 980px, 160vw"
               />
             </div>
-            <div class="ly-piece hero__phone">
-              <Phone shot="hoy" alt="La app de Gym Titan: el día de Lucía con su rutina Torso 2" eager sizes="230px" />
+            <div class="hero__phone">
+              <Phone shot="hoy-oscuro" alt="La app de Coach Karla, en rosado: el día de Lucía con su primer check-in" eager sizes="(min-width: 1024px) 270px, 150px" />
             </div>
           </div>
         </div>
@@ -107,10 +106,10 @@ const preguntas = [
         <div class="grid grid--top">
           <h2 id="beneficios-h" class="span-5">Lo que gana tu gym con su propia app</h2>
           <p class="span-6 start-7 t-lead muted">
-            Tus clientes tienen su plan en el bolsillo y tú sabes, sin preguntar, quién lo está cumpliendo.
+            Tus clientes saben qué les toca cada día y tú ves, sin preguntar, quién lo está cumpliendo.
           </p>
         </div>
-        <div class="grid beneficios">
+        <div class="grid beneficios rail-movil">
           {
             beneficios.map((b) => (
               <article class="card card--open span-3">
@@ -135,6 +134,15 @@ const preguntas = [
             ))
           }
         </div>
+      </div>
+    </section>
+
+    <section class="section ground-naranja banda" id="bolsillo" data-moment="letters-assemble" aria-labelledby="bolsillo-h">
+      <div class="wrap">
+        <h2 id="bolsillo-h" class="mo-la__type">Tu gym, en el bolsillo de cada cliente</h2>
+        <p class="mo-la__sub">
+          Subes tu logo y eliges tu color en el panel. Tus clientes abren una app con tu nombre, no con el nuestro.
+        </p>
       </div>
     </section>
 
@@ -187,7 +195,7 @@ const preguntas = [
             </dl>
             <a class="link" href="/funciones/rutinas">Ver cómo funciona la sesión</a>
           </div>
-          <div class="span-8 phones-row">
+          <div class="span-8 phones-row rail-movil">
             <Phone shot="hoy-abajo" alt="Pantalla Hoy con la rutina Torso 2 y la dieta del día" />
             <Phone shot="sesion" alt="Sesión guiada del press inclinado con mancuernas, serie 1 de 3" />
             <Phone shot="descanso" alt="Descanso con cuenta regresiva de 1:25 y la serie que sigue" />
@@ -237,14 +245,14 @@ const preguntas = [
           <a class="card card--open card--link span-6" href="/gimnasios">
             <div class="panel audience">
               <Picture
-                src={foto("estudio-funcional")}
-                alt="Un estudio de entrenamiento funcional con luz natural"
+                src={foto("entrenador-correccion")}
+                alt="Una entrenadora corrige las flexiones de su cliente"
                 formats={["avif", "webp"]}
                 widths={[640, 960, 1280]}
                 sizes="(min-width: 1024px) 628px, 92vw"
                 loading="lazy"
                 data-source="stand-in"
-                data-subject="gimnasio"
+                data-subject="entrenadora con su cliente"
               />
             </div>
             <h3>Software para gimnasios</h3>
@@ -253,8 +261,8 @@ const preguntas = [
           <a class="card card--open card--link span-6" href="/entrenadores">
             <div class="panel audience">
               <Picture
-                src={foto("entrenador-plan")}
-                alt="Un entrenador anota el plan de su clienta"
+                src={foto("entrenador-jalon")}
+                alt="Un entrenador guía a su clienta en la máquina de jalón"
                 formats={["avif", "webp"]}
                 widths={[640, 960, 1280]}
                 sizes="(min-width: 1024px) 628px, 92vw"
@@ -301,10 +309,10 @@ const preguntas = [
           </div>
           <div class="faq span-6 start-7">
             {
-              preguntas.map(([q, a]) => (
+              lasPreguntas.map((p) => (
                 <div class="faq__item">
-                  <h3>{q}</h3>
-                  <p>{a}</p>
+                  <h3>{p.q}</h3>
+                  <p>{p.a}</p>
                 </div>
               ))
             }
@@ -319,7 +327,7 @@ const preguntas = [
           <h2 id="empezar-h" class="span-5">Empieza hoy, en 3 pasos</h2>
           <p class="span-6 start-7 t-lead muted">Creas tu cuenta, pones tu marca e invitas a tus clientes desde el panel.</p>
         </div>
-        <ol class="grid pasos">
+        <ol class="grid pasos rail-movil">
           <li class="card card--open span-4">
             <div class="panel paso__vista"><Browser shot="panel-marca" url="app.rutinaclub.com/marca" alt="Pantalla Marca del panel" sizes="410px" /></div>
             <h3>Crea tu cuenta y pon tu marca</h3>
@@ -343,23 +351,6 @@ const preguntas = [
 </Base>
 
 <style is:global>
-  .hero--collage.ground-naranja .browser {
-    border-color: color-mix(in oklab, var(--rc-color-grafito) 30%, transparent);
-    box-shadow: 0 40px 80px -40px rgb(29 32 38 / 0.6);
-  }
-  .hero--collage.ground-naranja {
-    --ground-bg: color-mix(in oklab, var(--rc-color-naranja) 78%, var(--rc-color-grafito));
-    --ground-surface: color-mix(in oklab, var(--rc-color-naranja) 84%, var(--rc-color-grafito));
-  }
-  .hero__phone {
-    left: var(--s-6);
-    bottom: var(--s-6);
-    width: 210px;
-    z-index: 2;
-  }
-  .hero__proof {
-    color: var(--ink);
-  }
   .beneficios {
     margin-top: var(--s-7);
     row-gap: var(--s-6);
@@ -497,17 +488,14 @@ const preguntas = [
     .brand-phones {
       margin-top: var(--s-6);
     }
-    .hero__phone {
-      left: var(--s-4);
-      width: 150px;
-    }
   }
   @media (max-width: 639px) {
-    .phones-row {
-      grid-template-columns: repeat(2, minmax(0, 1fr));
+    .phones-row.rail-movil {
+      grid-auto-columns: 62%;
     }
-    .phones-row > :nth-child(3) {
-      display: none;
+    .beneficio__vista,
+    .paso__vista {
+      height: 240px;
     }
   }
 </style>

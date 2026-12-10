@@ -1,0 +1,38 @@
+---
+// El héroe de las páginas internas: migas, H1, la respuesta corta, las dos acciones y, a la derecha, el
+// producto grande en la caja naranja (lo que va en el slot).
+import type { Miga } from "../lib/schema"
+import { CREAR, DEMO } from "../lib/site"
+import Migas from "./Migas.astro"
+
+export interface Props {
+  titulo: string
+  lead: string
+  migas: Miga[]
+  /** Texto de la acción principal (por defecto "Crear mi cuenta"). */
+  accion?: string
+  href?: string
+  naranja?: boolean
+}
+const { titulo, lead, migas, accion = "Crear mi cuenta", href = CREAR, naranja = false } = Astro.props
+---
+
+<section class:list={["hero hero--collage hero--interna", naranja && "ground-naranja"]} data-enter aria-labelledby="hero-h">
+  <div class="wrap">
+    <div class="hero-text grid hero__grid">
+      <div class="hero__text span-5">
+        <Migas migas={migas} />
+        <h1 id="hero-h">{titulo}</h1>
+        <p class="hero__lead">{lead}</p>
+        <div class="btn-row">
+          <a class="btn btn--primary" href={href}>{accion}</a>
+          <a class="btn btn--secondary" href={DEMO}>Pide una demo</a>
+        </div>
+        <slot name="nota" />
+      </div>
+      <div class="hero__art span-7 start-6">
+        <slot />
+      </div>
+    </div>
+  </div>
+</section>
