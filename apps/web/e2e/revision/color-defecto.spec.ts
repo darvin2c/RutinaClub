@@ -31,7 +31,10 @@ test("capturas: naranja de fábrica en inicio, marca y clientes", async ({ brows
         colorScheme: theme === "oscuro" ? "dark" : "light",
         storageState: storage,
       })
-      await context.addInitScript((t) => localStorage.setItem("easygym.theme", t), theme === "oscuro" ? "dark" : "light")
+      await context.addInitScript(
+        (t) => localStorage.setItem("easygym.theme", t),
+        theme === "oscuro" ? "dark" : "light",
+      )
       const page = await context.newPage()
       for (const [name, path] of [
         ["1-inicio", "/"],
