@@ -1,0 +1,44 @@
+/* Hallmark · shape: Long Document · genre: editorial · theme: Sport (deal 3/3, seed rutina-club-saas-para-d880·e5c3afd0·2026-12-09·r0) · job: sign up · draw: 7764e2 · copy: verbatim
+ * hero: none (a legal page opens on its title) · nav: slab · footer: colophon block · imagery: none · signature: the draft notice before the first clause
+ * axes: light/display-condensed/brand-blue · posture: restrained · modes: light+dark · contrast: pass · fold: pass · v2.0.0 */
+/* Hallmark · pre-emit critique: P3 H4 E4 S4 R5 V3 · weakest: P, a legal draft argues nothing by design; kept it short, one clause a section, with the missing legal facts as visible blanks */
+/* Hallmark · waive 44c · terminos.html and privacidad.html open on an h1 with no hero visual · a legal draft is a long document whose first screen is the clauses themselves */
+/* Hallmark · waive 77 · terminos.html and privacidad.html set prose at 65ch in one column · legal clauses read as a measure of text, so a ten-column body would break the reading line */
+/* Hallmark · waive 78 · the clause heads in terminos.html and privacidad.html are inline annotation heads · Long Document heads sit near body size beside the legal text */
+@import url("./style.css");
+
+/* Legal pages: a long document */
+.doc {
+  padding-block: var(--space-3xl) 0;
+}
+.doc h1 {
+  font-size: var(--text-display-s);
+}
+.doc__draft {
+  margin-top: var(--space-lg);
+  padding: var(--space-sm) var(--space-md);
+  border-left: var(--rule-bar) solid var(--color-accent-deep);
+  background: var(--color-paper-2);
+  max-width: 65ch;
+}
+.doc__part {
+  max-width: 65ch;
+  margin-top: var(--space-3xl);
+  padding-top: var(--space-lg);
+  border-top: var(--rule-hair) solid var(--color-rule);
+}
+.doc__part h2 {
+  font-size: var(--text-2xl);
+}
+.doc__part p {
+  margin-top: var(--space-sm);
+  line-height: 1.7;
+}
+.fill {
+  padding: 0 0.25em;
+  border: 1px dashed color-mix(in oklch, var(--color-muted) 70%, transparent);
+  border-radius: 3px;
+  color: var(--color-muted);
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+}

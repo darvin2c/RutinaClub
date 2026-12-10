@@ -1,0 +1,90 @@
+[
+  {
+    "key": "cereales",
+    "name": "Cereales y derivados",
+    "kcal": 140,
+    "proteinG": 3,
+    "carbsG": 30,
+    "fatG": 0.5
+  },
+  {
+    "key": "tuberculos",
+    "name": "Tubérculos y raíces",
+    "kcal": 140,
+    "proteinG": 3,
+    "carbsG": 30,
+    "fatG": 0.5
+  },
+  {
+    "key": "leguminosas",
+    "name": "Menestras",
+    "kcal": 120,
+    "proteinG": 8,
+    "carbsG": 20,
+    "fatG": 0.5
+  },
+  {
+    "key": "verduras",
+    "name": "Verduras",
+    "kcal": 25,
+    "proteinG": 2,
+    "carbsG": 5,
+    "fatG": 0
+  },
+  {
+    "key": "frutas",
+    "name": "Frutas",
+    "kcal": 60,
+    "proteinG": 0,
+    "carbsG": 15,
+    "fatG": 0
+  },
+  {
+    "key": "lacteos",
+    "name": "Lácteos",
+    "kcal": 120,
+    "proteinG": 8,
+    "carbsG": 12,
+    "fatG": 5
+  },
+  {
+    "key": "carnes",
+    "name": "Carnes",
+    "kcal": 75,
+    "proteinG": 7,
+    "carbsG": 0,
+    "fatG": 5
+  },
+  {
+    "key": "huevos",
+    "name": "Huevos",
+    "kcal": 75,
+    "proteinG": 7,
+    "carbsG": 0,
+    "fatG": 5
+  },
+  {
+    "key": "pescados",
+    "name": "Pescados y mariscos",
+    "kcal": 75,
+    "proteinG": 7,
+    "carbsG": 0,
+    "fatG": 5
+  },
+  {
+    "key": "grasas",
+    "name": "Grasas",
+    "kcal": 45,
+    "proteinG": 0,
+    "carbsG": 0,
+    "fatG": 5
+  },
+  {
+    "key": "azucares",
+    "name": "Azúcares",
+    "kcal": 40,
+    "proteinG": 0,
+    "carbsG": 10,
+    "fatG": 0
+  }
+]

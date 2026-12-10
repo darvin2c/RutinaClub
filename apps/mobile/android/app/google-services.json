@@ -1,0 +1,48 @@
+{
+  "project_info": {
+    "project_number": "890465366984",
+    "project_id": "easygym-bbe90",
+    "storage_bucket": "easygym-bbe90.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:890465366984:android:e3b7c07ef7cd0ffe5546fd",
+        "android_client_info": {
+          "package_name": "com.easygym.app"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyA8rklU8K05tkMk9_s61ZbEkuF-D2uYWxY"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    },
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:890465366984:android:04fe38296ee3bb155546fd",
+        "android_client_info": {
+          "package_name": "com.rutinaclub.app"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyA8rklU8K05tkMk9_s61ZbEkuF-D2uYWxY"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

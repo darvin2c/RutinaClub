@@ -1,0 +1,172 @@
+- generic [ref=f1e2]:
+  - generic [ref=f1e3]:
+    - generic [ref=f1e6]:
+      - generic [ref=f1e7]:
+        - generic [ref=f1e8]: easyGym
+        - button "Cambiar de organización" [ref=f1e15]:
+          - generic [ref=f1e16]: GT
+          - generic [ref=f1e17]:
+            - generic [ref=f1e18]: Gym Titan
+            - generic [ref=f1e19]: Gym
+      - navigation "Menú principal" [ref=f1e26]:
+        - list [ref=f1e27]:
+          - listitem [ref=f1e28]:
+            - link "Inicio" [ref=f1e29] [cursor=pointer]:
+              - /url: /
+          - listitem [ref=f1e34]:
+            - link "Clientes" [ref=f1e35] [cursor=pointer]:
+              - /url: /clientes
+          - listitem [ref=f1e41]:
+            - link "Rutinas" [ref=f1e42] [cursor=pointer]:
+              - /url: /rutinas
+          - listitem [ref=f1e50]:
+            - link "Ejercicios" [ref=f1e51] [cursor=pointer]:
+              - /url: /ejercicios
+          - listitem [ref=f1e55]:
+            - link "Dietas" [ref=f1e56] [cursor=pointer]:
+              - /url: /dietas
+          - listitem [ref=f1e62]:
+            - link "Alimentos" [ref=f1e63] [cursor=pointer]:
+              - /url: /alimentos
+          - listitem [ref=f1e68]:
+            - link "Mensajes" [ref=f1e69] [cursor=pointer]:
+              - /url: /mensajes
+            - generic:
+              - text: "8"
+              - generic: sin leer
+          - listitem [ref=f1e73]:
+            - link "Equipo" [ref=f1e74] [cursor=pointer]:
+              - /url: /equipo
+      - generic [ref=f1e79]:
+        - list [ref=f1e80]:
+          - listitem [ref=f1e81]:
+            - link "Marca" [ref=f1e82] [cursor=pointer]:
+              - /url: /marca
+          - listitem [ref=f1e90]:
+            - link "Ajustes" [ref=f1e91] [cursor=pointer]:
+              - /url: /ajustes
+        - separator
+        - generic [ref=f1e96]:
+          - generic [ref=f1e97]: MS
+          - generic [ref=f1e98]:
+            - generic [ref=f1e99]: Martín Salazar
+            - generic [ref=f1e100]: Dueño
+          - button "Salir" [ref=f1e101]
+    - main [ref=f1e105]:
+      - generic [ref=f1e106]:
+        - generic [ref=f1e107]:
+          - heading "Marca" [level=1] [ref=f1e109]
+          - generic [ref=f1e110]: Tus clientes ven la app con tu nombre, tu logo y tu color.
+        - generic [ref=f1e111]:
+          - generic [ref=f1e113]:
+            - generic [ref=f1e114]:
+              - generic [ref=f1e115]: Nombre visible
+              - textbox "Nombre visible" [ref=f1e116]: Gym Titan
+            - generic [ref=f1e117]:
+              - generic [ref=f1e118]: Logo
+              - button "Suelta aquí el logo o toca para elegirlo" [ref=f1e120]
+              - button "Elegir logo" [ref=f1e125]
+            - group "Color de la marca" [ref=f1e126]:
+              - generic [ref=f1e128]:
+                - button "Azul, de fábrica" [ref=f1e129]
+                - button "Turquesa" [ref=f1e130]
+                - button "Aguamarina" [ref=f1e131]
+                - button "Celeste" [ref=f1e132]
+                - button "Azul marino" [ref=f1e133]
+                - button "Verde" [ref=f1e134]
+                - button "Menta" [ref=f1e135]
+                - button "Lila" [ref=f1e136]
+                - button "Morado" [ref=f1e137]
+                - button "Rosa" [ref=f1e138]
+                - button "Naranja" [active] [pressed] [ref=f1e139]
+                - button "Pizarra" [ref=f1e140]
+              - generic [ref=f1e141]:
+                - textbox "Elegir otro color" [ref=f1e142] [cursor=pointer]: "#ea580c"
+                - text: Otro color ·
+                - textbox "Código del color" [ref=f1e143]: "#ea580c"
+            - generic [ref=f1e144]:
+              - generic [ref=f1e145]: Así queda
+              - generic [ref=f1e146]:
+                - generic [ref=f1e147]: Botón principal
+                - generic [ref=f1e148]: Seleccionado
+                - generic [ref=f1e149]: Enlace de acción
+              - paragraph [ref=f1e150]: "Cualquier color vale: el texto se ajusta solo para que se lea. El color va en lo que se toca; los grises, los estados y los nombres no cambian."
+            - group "Fondo de la app de tus clientes" [ref=f1e151]:
+              - generic [ref=f1e153]:
+                - button "Claro" [pressed] [ref=f1e154]
+                - button "Oscuro" [ref=f1e156]
+            - generic [ref=f1e158]:
+              - button "Guardar cambios" [ref=f1e159]
+              - button "Volver al de fábrica" [ref=f1e160]
+          - region "Vista previa" [ref=f1e161]:
+            - img "Vista previa de la app de tus clientes, fondo claro" [ref=f1e162]:
+              - generic [ref=f1e163]:
+                - generic [ref=f1e165]:
+                  - generic [ref=f1e166]: GT
+                  - generic [ref=f1e167]:
+                    - generic [ref=f1e168]: Gym Titan
+                    - generic [ref=f1e169]: Tu organización
+                - generic [ref=f1e172]:
+                  - generic [ref=f1e173]:
+                    - generic [ref=f1e174]: martes, 8 de diciembre
+                    - generic [ref=f1e175]: Hola, Lucía
+                  - generic [ref=f1e176]: 12 días
+                - generic [ref=f1e179]:
+                  - generic [ref=f1e180]:
+                    - generic [ref=f1e181]: L
+                    - generic [ref=f1e182]: "7"
+                  - generic [ref=f1e184]:
+                    - generic [ref=f1e185]: M
+                    - generic [ref=f1e186]: "8"
+                  - generic [ref=f1e188]:
+                    - generic [ref=f1e189]: M
+                    - generic [ref=f1e190]: "9"
+                  - generic [ref=f1e192]:
+                    - generic [ref=f1e193]: J
+                    - generic [ref=f1e194]: "10"
+                  - generic [ref=f1e196]:
+                    - generic [ref=f1e197]: V
+                    - generic [ref=f1e198]: "11"
+                  - generic [ref=f1e200]:
+                    - generic [ref=f1e201]: S
+                    - generic [ref=f1e202]: "12"
+                  - generic [ref=f1e204]:
+                    - generic [ref=f1e205]: D
+                    - generic [ref=f1e206]: "13"
+                - generic [ref=f1e208]:
+                  - generic [ref=f1e209]:
+                    - generic [ref=f1e210]: Entrenamiento de hoy
+                    - generic [ref=f1e211]: Semana 3 de 8
+                  - generic [ref=f1e212]:
+                    - generic [ref=f1e213]: Pierna · Día 1
+                    - generic [ref=f1e214]: 6 ejercicios · 55 min · con Diego
+                  - generic [ref=f1e215]: Empezar entrenamiento
+                - generic [ref=f1e218]:
+                  - generic [ref=f1e219]:
+                    - img [ref=f1e220]:
+                      - generic [ref=f1e223]: 1,450
+                      - generic [ref=f1e224]: de 2,000
+                    - generic [ref=f1e225]:
+                      - generic [ref=f1e226]:
+                        - generic [ref=f1e227]: Dieta de hoy
+                        - generic [ref=f1e228]: quedan 550 kcal
+                      - generic [ref=f1e230]:
+                        - generic [ref=f1e231]: Proteína
+                        - generic [ref=f1e232]: 92 / 140 g
+                      - generic [ref=f1e236]:
+                        - generic [ref=f1e237]: Carbohidratos
+                        - generic [ref=f1e238]: 160 / 220 g
+                      - generic [ref=f1e242]:
+                        - generic [ref=f1e243]: Grasas
+                        - generic [ref=f1e244]: 41 / 60 g
+                  - generic [ref=f1e247]: Foto del plato
+                - generic [ref=f1e256]:
+                  - generic [ref=f1e257]: Check-in semanal
+                  - generic [ref=f1e258]: Peso, medidas y fotos
+              - navigation [ref=f1e261]:
+                - generic [ref=f1e262]: Hoy
+                - generic [ref=f1e267]: Entreno
+                - generic [ref=f1e275]: Dieta
+                - generic [ref=f1e280]: Progreso
+            - generic [ref=f1e285]: Vista previa de la app de tus clientes
+  - region "Notifications alt+T"

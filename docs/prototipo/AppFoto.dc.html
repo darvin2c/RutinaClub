@@ -1,0 +1,131 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>App · Foto del plato</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; box-sizing: border-box; background: {{bg}}; font-family: Inter, system-ui, sans-serif; color: {{text}}; display: flex; flex-direction: column; overflow: hidden">
+
+<div style="position: relative; height: 300px; flex-shrink: 0; background-color: #2B211A; background-image: repeating-linear-gradient(90deg, rgba(255,255,255,0.03) 0 3px, transparent 3px 38px)">
+<svg width="390" height="300" viewBox="0 0 390 300" role="img" aria-label="Foto de un plato de lomo saltado con arroz y papas fritas" style="position: absolute; inset: 0">
+<circle cx="195" cy="162" r="124" fill="#E9E4DA"/>
+<circle cx="195" cy="162" r="104" fill="#F4F1EA"/>
+<circle cx="140" cy="140" r="44" fill="#FBFAF6"/>
+<circle cx="126" cy="128" r="2" fill="#E6E1D6"/><circle cx="148" cy="122" r="2" fill="#E6E1D6"/><circle cx="138" cy="150" r="2" fill="#E6E1D6"/><circle cx="156" cy="146" r="2" fill="#E6E1D6"/>
+<g transform="rotate(-18 238 142)"><rect x="200" y="112" width="70" height="16" rx="8" fill="#6B3519"/><rect x="206" y="134" width="64" height="15" rx="7" fill="#7A3E22"/><rect x="198" y="155" width="72" height="16" rx="8" fill="#6B3519"/></g>
+<path d="M214 112 q14 -10 28 0" fill="none" stroke="#9B4A8C" stroke-width="5" stroke-linecap="round"/>
+<path d="M250 168 q14 -10 26 2" fill="none" stroke="#9B4A8C" stroke-width="5" stroke-linecap="round"/>
+<path d="M228 176 l18 -4 l-6 14 z" fill="#D9452B"/><path d="M262 128 l16 2 l-10 12 z" fill="#D9452B"/>
+<circle cx="236" cy="150" r="3" fill="#3F8A3A"/><circle cx="252" cy="136" r="3" fill="#3F8A3A"/><circle cx="220" cy="164" r="3" fill="#3F8A3A"/>
+<g transform="rotate(12 196 222)"><rect x="150" y="206" width="56" height="11" rx="4" fill="#E9B44C"/><rect x="160" y="220" width="64" height="11" rx="4" fill="#F0C060"/><rect x="146" y="234" width="52" height="11" rx="4" fill="#E2A93E"/><rect x="198" y="232" width="40" height="11" rx="4" fill="#E9B44C"/></g>
+</svg>
+<div style="position: absolute; left: 90px; top: 90px; width: 102px; height: 100px; border: 2px dashed rgba(255,255,255,0.95); border-radius: 12px"></div>
+<span style="position: absolute; left: 90px; top: 68px; padding: 3px 8px; border-radius: 8px; background: #FFFFFF; color: #14161A; font-size: 11px; font-weight: 700">Arroz · 98%</span>
+<div style="position: absolute; left: 196px; top: 96px; width: 104px; height: 96px; border: 2.5px solid {{brand}}; border-radius: 12px; box-shadow: 0 0 0 3px rgba(255,255,255,0.35)"></div>
+<span style="position: absolute; left: 196px; top: 72px; padding: 3px 8px; border-radius: 8px; background: {{brand}}; color: {{onBrand}}; font-size: 11px; font-weight: 700">{{boxLabel}}</span>
+<div style="position: absolute; left: 146px; top: 196px; width: 110px; height: 66px; border: 2px dashed rgba(255,255,255,0.95); border-radius: 12px"></div>
+<span style="position: absolute; left: 146px; top: 266px; padding: 3px 8px; border-radius: 8px; background: #FFFFFF; color: #14161A; font-size: 11px; font-weight: 700">Papas fritas · 95%</span>
+<button aria-label="Cerrar" style="position: absolute; left: 14px; top: 14px; width: 44px; height: 44px; border-radius: 22px; border: 0; background: rgba(0,0,0,0.45); color: #FFFFFF; display: flex; align-items: center; justify-content: center; cursor: pointer"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+<span style="position: absolute; right: 14px; top: 22px; padding: 5px 10px; border-radius: 12px; background: rgba(0,0,0,0.45); color: #FFFFFF; font-size: 12px; font-weight: 600">Almuerzo · 1:24 p. m.</span>
+</div>
+
+<div style="position: relative; margin-top: -24px; flex: 1; background: {{bg}}; border-radius: 28px 28px 0 0; padding: 10px 18px 0; display: flex; flex-direction: column; gap: 12px">
+<span style="align-self: center; width: 40px; height: 4px; border-radius: 2px; background: {{border}}"></span>
+<div style="display: flex; align-items: center; justify-content: space-between; gap: 8px">
+<h1 style="margin: 0; font-family: 'Space Grotesk', sans-serif; font-size: 26px; font-weight: 700; letter-spacing: -0.4px">{{dish}}</h1>
+<span style="display: flex; align-items: center; gap: 6px; padding: 5px 10px; border-radius: 12px; background: {{confBg}}; color: {{confFg}}; font-size: 12px; font-weight: 700; white-space: nowrap"><span style="width: 7px; height: 7px; border-radius: 4px; background: {{confFg}}"></span>{{confLabel}}</span>
+</div>
+<div style="display: flex; gap: 6px; align-items: center; flex-wrap: wrap">
+<span style="font-size: 12px; color: {{muted}}">¿Es otro?</span>
+<sc-for list="{{dishes}}" as="d" hint-placeholder-count="2">
+<button onClick="{{d.pick}}" aria-pressed="{{d.pressed}}" style="height: 34px; padding: 0 12px; border-radius: 17px; border: {{d.border}}; background: {{d.bg}}; color: {{d.fg}}; font-family: inherit; font-size: 13px; font-weight: 600; cursor: pointer">{{d.label}}</button>
+</sc-for>
+<button style="height: 34px; padding: 0 12px; border-radius: 17px; border: 1px dashed {{border}}; background: transparent; color: {{text}}; font-family: inherit; font-size: 13px; font-weight: 600; cursor: pointer">Buscar otro</button>
+</div>
+<div style="display: flex; flex-direction: column; gap: 8px">
+<span style="font-size: 13px; font-weight: 700">¿Cuánto comiste?</span>
+<div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px">
+<sc-for list="{{portions}}" as="p" hint-placeholder-count="3">
+<button onClick="{{p.pick}}" aria-pressed="{{p.pressed}}" style="height: 48px; border-radius: 14px; border: {{p.border}}; background: {{p.bg}}; color: {{p.fg}}; font-family: inherit; font-size: 14px; font-weight: 700; cursor: pointer">{{p.label}}</button>
+</sc-for>
+</div>
+</div>
+<div style="display: flex; align-items: center; gap: 14px; background: {{surface}}; border: 1px solid {{border}}; border-radius: 18px; padding: 12px 14px">
+<div style="display: flex; flex-direction: column; line-height: 1.05; min-width: 74px"><span style="font-family: 'Space Grotesk', sans-serif; font-size: 28px; font-weight: 700; color: {{brandText}}; font-variant-numeric: tabular-nums">{{kcal}}</span><span style="font-size: 12px; color: {{muted}}">kcal</span></div>
+<div style="flex: 1; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px">
+<div style="display: flex; flex-direction: column; gap: 4px"><span style="font-size: 15px; font-weight: 700">{{prot}} g</span><div style="height: 4px; border-radius: 2px; background: {{brand}}"></div><span style="font-size: 11px; color: {{muted}}">Proteína</span></div>
+<div style="display: flex; flex-direction: column; gap: 4px"><span style="font-size: 15px; font-weight: 700">{{carb}} g</span><div style="height: 4px; border-radius: 2px; background: {{brandMid}}"></div><span style="font-size: 11px; color: {{muted}}">Carbos</span></div>
+<div style="display: flex; flex-direction: column; gap: 4px"><span style="font-size: 15px; font-weight: 700">{{fat}} g</span><div style="height: 4px; border-radius: 2px; background: {{brandLow}}"></div><span style="font-size: 11px; color: {{muted}}">Grasas</span></div>
+</div>
+</div>
+<div style="display: flex; gap: 10px; background: {{brandSoft}}; border-radius: 18px; padding: 12px 14px">
+<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="{{brandText}}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex-shrink: 0; margin-top: 1px"><path d="M12 3l1.8 4.6L18 9l-4.2 1.4L12 15l-1.8-4.6L6 9l4.2-1.4z"/><path d="M19 15l.8 2 2 .8-2 .8-.8 2-.8-2-2-.8 2-.8z"/></svg>
+<p style="margin: 0; font-size: 13px; line-height: 1.5; color: {{text}}">{{message}}</p>
+</div>
+<span style="font-size: 11px; color: {{muted}}">Valores estimados con las Tablas Peruanas de Composición de Alimentos (INS/CENAN). Confírmalos antes de registrar.</span>
+<div style="margin-top: auto; padding: 4px 0 18px">
+<button style="width: 100%; height: 54px; border-radius: 16px; border: 0; background: {{brand}}; color: {{onBrand}}; font-family: inherit; font-size: 16px; font-weight: 700; display: flex; align-items: center; justify-content: center; gap: 8px; cursor: pointer"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg>Confirmar y registrar</button>
+</div>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"brand":{"editor":"color","default":"#1F6FEB","options":["#1F6FEB","#E4572E","#0E9F6E","#7C3AED"]},"theme":{"editor":"enum","options":["claro","oscuro"],"default":"claro"},"gymName":{"editor":null,"default":"Gym Titan"},"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = { portion: 1, dish: 0 };
+  }
+  renderVals() {
+    const brand = this.props.brand || '#1F6FEB';
+    const dark = this.props.theme === 'oscuro';
+    const h = brand.replace('#', '');
+    const r = parseInt(h.slice(0, 2), 16), g = parseInt(h.slice(2, 4), 16), b = parseInt(h.slice(4, 6), 16);
+    const lin = (v) => { v = v / 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); };
+    const lum = 0.2126 * lin(r) + 0.7152 * lin(g) + 0.0722 * lin(b);
+    const light = lum > 0.4;
+    const mix = (t, k) => 'rgb(' + Math.round(r + (t - r) * k) + ',' + Math.round(g + (t - g) * k) + ',' + Math.round(b + (t - b) * k) + ')';
+    const brandText = dark ? (lum < 0.2 ? mix(255, 0.45) : brand) : (light ? mix(0, 0.45) : brand);
+    const onBrand = light ? '#14161A' : '#FFFFFF';
+    const rgba = (a) => 'rgba(' + r + ',' + g + ',' + b + ',' + a + ')';
+    const T = dark
+      ? { bg: '#0E1014', surface: '#171A20', border: '#2C313B', text: '#F2F3F5', muted: '#A3A9B5' }
+      : { bg: '#F4F5F7', surface: '#FFFFFF', border: '#DDE0E6', text: '#14161A', muted: '#5B6270' };
+    const D = [
+      { name: 'Lomo saltado', conf: 91, k: 750, p: 38, c: 82, f: 28 },
+      { name: 'Tallarín saltado', conf: 6, k: 820, p: 34, c: 98, f: 30 }
+    ];
+    const di = this.state.dish, d = D[di];
+    const q = this.state.portion;
+    const kcal = Math.round(d.k * q), prot = Math.round(d.p * q), carb = Math.round(d.c * q), fat = Math.round(d.f * q);
+    const total = 700 + kcal, left = 2000 - total, protLeft = Math.max(140 - (54 + prot), 0);
+    const fmt = (n) => n.toLocaleString('en-US');
+    const message = left > 0
+      ? 'Con este plato llevas ' + fmt(total) + ' de 2,000 kcal. Te quedan ' + fmt(left) + ' para la cena: prioriza proteína, te faltan unos ' + protLeft + ' g.'
+      : 'Con este plato llegas a ' + fmt(total) + ' kcal, por encima de tu meta de 2,000. En la cena, algo ligero y con proteína.';
+    const high = d.conf >= 85;
+    const chip = (on) => ({ bg: on ? brand : T.surface, fg: on ? onBrand : T.text, border: on ? '0' : '1px solid ' + T.border, pressed: on ? 'true' : 'false' });
+    return Object.assign({}, T, {
+      brand, onBrand, brandText,
+      brandSoft: rgba(dark ? 0.2 : 0.1), brandMid: rgba(0.6), brandLow: rgba(0.32),
+      dish: d.name, conf: d.conf, boxLabel: high ? d.name + " · " + d.conf + "%" : d.name + " · elegido por ti",
+      confLabel: high ? 'Seguridad alta' : 'Elegido por ti',
+      confBg: high ? rgba(dark ? 0.2 : 0.12) : (dark ? '#2A2410' : '#FFF1DB'),
+      confFg: high ? brandText : (dark ? '#F5C66B' : '#8A4B00'),
+      kcal: fmt(kcal), prot, carb, fat, message,
+      dishes: D.map((x, i) => Object.assign(chip(i === di), { label: x.name, pick: () => this.setState({ dish: i }) })),
+      portions: [[0.5, 'Medio'], [1, '1 plato'], [1.5, 'Plato y medio']].map((o) => Object.assign(chip(o[0] === q), { label: o[1], pick: () => this.setState({ portion: o[0] }) }))
+    });
+  }
+}
+</script>
+</body>
+</html>

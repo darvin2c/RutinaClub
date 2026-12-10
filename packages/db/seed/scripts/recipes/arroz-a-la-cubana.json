@@ -1,0 +1,12 @@
+{
+  "key": "arroz-a-la-cubana",
+  "name": "Arroz a la cubana",
+  "group": "cereales",
+  "portion": { "label": "1 plato", "grams": 360 },
+  "ingredients": [
+    { "food": "arroz-pilado-o-pulido-cocido", "grams": 200 },
+    { "food": "huevo-de-gallina-entero-frito-en-aceite-vegetal-sin-sal", "grams": 55 },
+    { "food": "platano-bellaco-maduro-frito-en-aceite-vegetal", "grams": 100 },
+    { "food": "aceite-vegetal-de-soya", "grams": 5 }
+  ]
+}

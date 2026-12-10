@@ -1,0 +1,7194 @@
+[
+ {
+  "hex": "#2563eb",
+  "palette": {
+   "light": {
+    "primary": "#2461e6",
+    "primaryForeground": "#ffffff",
+    "fill": "#2563eb",
+    "fillForeground": "#ffffff",
+    "fillHover": "#2157cf",
+    "soft": "#e5ecfd",
+    "softForeground": "#2461e6",
+    "agentSoft": "#f2f6fe",
+    "agentBorder": "#cfddfb"
+   },
+   "dark": {
+    "primary": "#6b95f1",
+    "primaryForeground": "#131b2b",
+    "fill": "#2563eb",
+    "fillForeground": "#ffffff",
+    "fillHover": "#2157cf",
+    "soft": "#182d5b",
+    "softForeground": "#6b95f1",
+    "agentSoft": "#1f2a43",
+    "agentBorder": "#1a3571"
+   },
+   "paper": "#2461e6",
+   "lightened": false,
+   "nearWhite": false,
+   "reddish": false
+  }
+ },
+ {
+  "hex": "#1f6feb",
+  "palette": {
+   "light": {
+    "primary": "#1d66d8",
+    "primaryForeground": "#ffffff",
+    "fill": "#1f6feb",
+    "fillForeground": "#ffffff",
+    "fillHover": "#1b62cf",
+    "soft": "#e0ebfc",
+    "softForeground": "#1c64d4",
+    "agentSoft": "#f2f6fe",
+    "agentBorder": "#c9dcfa"
+   },
+   "dark": {
+    "primary": "#5e97f1",
+    "primaryForeground": "#111b2b",
+    "fill": "#1f6feb",
+    "fillForeground": "#ffffff",
+    "fillHover": "#1b62cf",
+    "soft": "#152f57",
+    "softForeground": "#5e97f1",
+    "agentSoft": "#1e2b3f",
+    "agentBorder": "#173768"
+   },
+   "paper": "#1d66d8",
+   "lightened": false,
+   "nearWhite": false,
+   "reddish": false
+  }
+ },
+ {
+  "hex": "#e4572e",
+  "palette": {
+   "light": {
+    "primary": "#b94625",
+    "primaryForeground": "#ffffff",
+    "fill": "#cb4d29",
+    "fillForeground": "#ffffff",
+    "fillHover": "#b34424",
+    "soft": "#fbe7e2",
+    "softForeground": "#b74525",
+    "agentSoft": "#fdf2ee",
+    "agentBorder": "#f8d3c9"
+   },
+   "dark": {
+    "primary": "#e97756",
+    "primaryForeground": "#2a150f",
+    "fill": "#cb4d29",
+    "fillForeground": "#ffffff",
+    "fillHover": "#b34424",
+    "soft": "#4c2519",
+    "softForeground": "#e97756",
+    "agentSoft": "#3a2620",
+    "agentBorder": "#5d2a1b"
+   },
+   "paper": "#b94625",
+   "lightened": true,
+   "nearWhite": false,
+   "reddish": true
+  }
+ },
+ {
+  "hex": "#0e9f6e",
+  "palette": {
+   "light": {
+    "primary": "#0b7a55",
+    "primaryForeground": "#ffffff",
+    "fill": "#0c875e",
+    "fillForeground": "#ffffff",
+    "fillHover": "#0b7753",
+    "soft": "#d8f0e8",
+    "softForeground": "#0b7954",
+    "agentSoft": "#ecf7f3",
+    "agentBorder": "#bce4d6"
+   },
+   "dark": {
+    "primary": "#2bab7f",
+    "primaryForeground": "#081f17",
+    "fill": "#0c875e",
+    "fillForeground": "#ffffff",
+    "fillHover": "#0b7753",
+    "soft": "#103629",
+    "softForeground": "#2bab7f",
+    "agentSoft": "#1c2d28",
+    "agentBorder": "#104131"
+   },
+   "paper": "#0b7a55",
+   "lightened": true,
+   "nearWhite": false,
+   "reddish": false
+  }
+ },
+ {
+  "hex": "#7c3aed",
+  "palette": {
+   "light": {
+    "primary": "#7c3aed",
+    "primaryForeground": "#ffffff",
+    "fill": "#7c3aed",
+    "fillForeground": "#ffffff",
+    "fillHover": "#6d33d1",
+    "soft": "#efe7fd",
+    "softForeground": "#7c3aed",
+    "agentSoft": "#f7f3fe",
+    "agentBorder": "#e5d8fb"
+   },
+   "dark": {
+    "primary": "#ab81f3",
+    "primaryForeground": "#1f172c",
+    "fill": "#7c3aed",
+    "fillForeground": "#ffffff",
+    "fillHover": "#6d33d1",
+    "soft": "#3a2165",
+    "softForeground": "#ab81f3",
+    "agentSoft": "#312447",
+    "agentBorder": "#44257b"
+   },
+   "paper": "#7c3aed",
+   "lightened": false,
+   "nearWhite": false,
+   "reddish": false
+  }
+ },
+ {
+  "hex": "#f5b700",
+  "palette": {
+   "light": {
+    "primary": "#896600",
+    "primaryForeground": "#ffffff",
+    "fill": "#f5b700",
+    "fillForeground": "#181818",
+    "fillHover": "#f7c42e",
+    "soft": "#fcebb8",
+    "softForeground": "#886500",
+    "agentSoft": "#fef5db",
+    "agentBorder": "#fadb7f"
+   },
+   "dark": {
+    "primary": "#f5b700",
+    "primaryForeground": "#2c2100",
+    "fill": "#f5b700",
+    "fillForeground": "#111111",
+    "fillHover": "#f7c42e",
+    "soft": "#3a2f0e",
+    "softForeground": "#f5b700",
+    "agentSoft": "#2f2a1c",
+    "agentBorder": "#48390d"
+   },
+   "paper": "#896600",
+   "lightened": true,
+   "nearWhite": false,
+   "reddish": false
+  }
+ },
+ {
+  "hex": "#00a3b4",
+  "palette": {
+   "light": {
+    "primary": "#007783",
+    "primaryForeground": "#ffffff",
+    "fill": "#008290",
+    "fillForeground": "#ffffff",
+    "fillHover": "#00727f",
+    "soft": "#d6f0f3",
+    "softForeground": "#007682",
+    "agentSoft": "#ebf8f9",
+    "agentBorder": "#b8e5ea"
+   },
+   "dark": {
+    "primary": "#0aa7b7",
+    "primaryForeground": "#021e21",
+    "fill": "#008290",
+    "fillForeground": "#ffffff",
+    "fillHover": "#00727f",
+    "soft": "#0d3438",
+    "softForeground": "#0aa7b7",
+    "agentSoft": "#1a2e30",
+    "agentBorder": "#0c4045"
+   },
+   "paper": "#007783",
+   "lightened": true,
+   "nearWhite": false,
+   "reddish": false
+  }
+ },
+ {
+  "hex": "#d6246e",
+  "palette": {
+   "light": {
+    "primary": "#cb2269",
+    "primaryForeground": "#ffffff",
+    "fill": "#d6246e",
+    "fillForeground": "#ffffff",
+    "fillHover": "#bc2061",
+    "soft": "#fae5ee",
+    "softForeground": "#c72167",
+    "agentSoft": "#fdf2f6",
+    "agentBorder": "#f7d3e2"
+   },
+   "dark": {
+    "primary": "#e471a1",
+    "primaryForeground": "#29141d",
+    "fill": "#d6246e",
+    "fillForeground": "#ffffff",
+    "fillHover": "#bc2061",
+    "soft": "#581832",
+    "softForeground": "#e471a1",
+    "agentSoft": "#431f2e",
+    "agentBorder": "#68193a"
+   },
+   "paper": "#cb2269",
+   "lightened": false,
+   "nearWhite": false,
+   "reddish": false
+  }
+ },
+ {
+  "hex": "#000000",
+  "palette": {
+   "light": {
+    "primary": "#000000",
+    "primaryForeground": "#ffffff",
+    "fill": "#000000",
+    "fillForeground": "#ffffff",
+    "fillHover": "#000000",
+    "soft": "#ebebeb",
+    "softForeground": "#000000",
+    "agentSoft": "#f0f0f0",
+    "agentBorder": "#dbdbdb"
+   },
+   "dark": {
+    "primary": "#999999",
+    "primaryForeground": "#1c1c1c",
+    "fill": "#999999",
+    "fillForeground": "#1c1c1c",
+    "fillHover": "#ababab",
+    "soft": "#050505",
+    "softForeground": "#999999",
+    "agentSoft": "#0e0e0e",
+    "agentBorder": "#050505"
+   },
+   "paper": "#000000",
+   "lightened": false,
+   "nearWhite": false,
+   "reddish": false
+  }
+ },
+ {
+  "hex": "#ffffff",
+  "palette": {
+   "light": {
+    "primary": "#6b6b6b",
+    "primaryForeground": "#ffffff",
+    "fill": "#6b6b6b",
+    "fillForeground": "#ffffff",
+    "fillHover": "#5e5e5e",
+    "soft": "#ffffff",
+    "softForeground": "#6b6b6b",
+    "agentSoft": "#ffffff",
+    "agentBorder": "#ffffff"
+   },
+   "dark": {
+    "primary": "#ffffff",
+    "primaryForeground": "#2e2e2e",
+    "fill": "#ffffff",
+    "fillForeground": "#111111",
+    "fillHover": "#ffffff",
+    "soft": "#323232",
+    "softForeground": "#ffffff",
+    "agentSoft": "#2c2c2c",
+    "agentBorder": "#3c3c3c"
+   },
+   "paper": "#6b6b6b",
+   "lightened": false,
+   "nearWhite": true,
+   "reddish": false
+  }
+ },
+ {
+  "hex": "#fefefe",
+  "palette": {
+   "light": {
+    "primary": "#6b6b6b",
+    "primaryForeground": "#ffffff",
+    "fill": "#6b6b6b",
+    "fillForeground": "#ffffff",
+    "fillHover": "#5e5e5e",
+    "soft": "#fefefe",
+    "softForeground": "#6b6b6b",
+    "agentSoft": "#fefefe",
+    "agentBorder": "#fefefe"
+   },
+   "dark": {
+    "primary": "#fefefe",
+    "primaryForeground": "#2e2e2e",
+    "fill": "#fefefe",
+    "fillForeground": "#111111",
+    "fillHover": "#fefefe",
+    "soft": "#323232",
+    "softForeground": "#fefefe",
+    "agentSoft": "#2b2b2b",
+    "agentBorder": "#3c3c3c"
+   },
+   "paper": "#6b6b6b",
+   "lightened": false,
+   "nearWhite": true,
+   "reddish": false
+  }
+ },
+ {
+  "hex": "#f0f0f0",
+  "palette": {
+   "light": {
+    "primary": "#6a6a6a",
+    "primaryForeground": "#ffffff",
+    "fill": "#6a6a6a",
+    "fillForeground": "#ffffff",
+    "fillHover": "#5d5d5d",
+    "soft": "#f5f5f5",
+    "softForeground": "#6a6a6a",
+    "agentSoft": "#f6f6f6",
+    "agentBorder": "#f5f5f5"
+   },
+   "dark": {
+    "primary": "#f0f0f0",
+    "primaryForeground": "#2b2b2b",
+    "fill": "#f0f0f0",
+    "fillForeground": "#111111",
+    "fillHover": "#f3f3f3",
+    "soft": "#303030",
+    "softForeground": "#f0f0f0",
+    "agentSoft": "#2b2b2b",
+    "agentBorder": "#393939"
+   },
+   "paper": "#6a6a6a",
+   "lightened": false,
+   "nearWhite": true,
+   "reddish": false
+  }
+ },
+ {
+  "hex": "#808080",
+  "palette": {
+   "light": {
+    "primary": "#6a6a6a",
+    "primaryForeground": "#ffffff",
+    "fill": "#767676",
+    "fillForeground": "#ffffff",
+    "fillHover": "#686868",
+    "soft": "#ebebeb",
+    "softForeground": "#6a6a6a",
+    "agentSoft": "#f5f5f5",
+    "agentBorder": "#dbdbdb"
+   },
+   "dark": {
+    "primary": "#979797",
+    "primaryForeground": "#1b1b1b",
+    "fill": "#767676",
+    "fillForeground": "#ffffff",
+    "fillHover": "#686868",
+    "soft": "#303030",
+    "softForeground": "#979797",
+    "agentSoft": "#2a2a2a",
+    "agentBorder": "#393939"
+   },
+   "paper": "#6a6a6a",
+   "lightened": true,
+   "nearWhite": false,
+   "reddish": false
+  }
+ },
+ {
+  "hex": "#ff0000",
+  "palette": {
+   "light": {
+    "primary": "#d90000",
+    "primaryForeground": "#ffffff",
+    "fill": "#ed0000",
+    "fillForeground": "#ffffff",
+    "fillHover": "#d10000",
+    "soft": "#ffe5e5",
+    "softForeground": "#d70000",
+    "agentSoft": "#fff0f0",
+    "agentBorder": "#ffd1d1"
+   },
+   "dark": {
+    "primary": "#ff6363",
+    "primaryForeground": "#2e1212",
+    "fill": "#ed0000",
+    "fillForeground": "#ffffff",
+    "fillHover": "#d10000",
+    "soft": "#620b0b",
+    "softForeground": "#ff6363",
+    "agentSoft": "#501717",
+    "agentBorder": "#750a0a"
+   },
+   "paper": "#d90000",
+   "lightened": true,
+   "nearWhite": false,
+   "reddish": true
+  }
+ },
+ {
+  "hex": "#00ff00",
+  "palette": {
+   "light": {
+    "primary": "#007d00",
+    "primaryForeground": "#ffffff",
+    "fill": "#00ff00",
+    "fillForeground": "#181818",
+    "fillHover": "#2eff2e",
+    "soft": "#adffad",
+    "softForeground": "#007c00",
+    "agentSoft": "#dbffdb",
+    "agentBorder": "#4dff4d"
+   },
+   "dark": {
+    "primary": "#00ff00",
+    "primaryForeground": "#002e00",
+    "fill": "#00ff00",
+    "fillForeground": "#111111",
+    "fillHover": "#2eff2e",
+    "soft": "#0e370e",
+    "softForeground": "#00ff00",
+    "agentSoft": "#1c301c",
+    "agentBorder": "#0e410e"
+   },
+   "paper": "#007d00",
+   "lightened": true,
+   "nearWhite": false,
+   "reddish": false
+  }
+ },
+ {
+  "hex": "#0000ff",
+  "palette": {
+   "light": {
+    "primary": "#0000ff",
+    "primaryForeground": "#ffffff",
+    "fill": "#0000ff",
+    "fillForeground": "#ffffff",
+    "fillHover": "#0000e0",
+    "soft": "#e5e5ff",
+    "softForeground": "#0000ff",
+    "agentSoft": "#f0f0ff",
+    "agentBorder": "#d6d6ff"
+   },
+   "dark": {
+    "primary": "#8c8cff",
+    "primaryForeground": "#19192e",
+    "fill": "#8c8cff",
+    "fillForeground": "#19192e",
+    "fillHover": "#a1a1ff",
+    "soft": "#0606a5",
+    "softForeground": "#8c8cff",
+    "agentSoft": "#10108a",
+    "agentBorder": "#0505b8"
+   },
+   "paper": "#0000ff",
+   "lightened": false,
+   "nearWhite": false,
+   "reddish": false
+  }
+ },
+ {
+  "hex": "#ffff00",
+  "palette": {
+   "light": {
+    "primary": "#6e6e00",
+    "primaryForeground": "#ffffff",
+    "fill": "#6e6e00",
+    "fillForeground": "#ffffff",
+    "fillHover": "#616100",
+    "soft": "#ffff4d",
+    "softForeground": "#6e6e00",
+    "agentSoft": "#ffff4d",
+    "agentBorder": "#ffff4d"
+   },
+   "dark": {
+    "primary": "#ffff00",
+    "primaryForeground": "#2e2e00",
+    "fill": "#ffff00",
+    "fillForeground": "#111111",
+    "fillHover": "#ffff2e",
+    "soft": "#32320f",
+    "softForeground": "#ffff00",
+    "agentSoft": "#2c2c1c",
+    "agentBorder": "#3c3c0e"
+   },
+   "paper": "#6e6e00",
+   "lightened": false,
+   "nearWhite": true,
+   "reddish": false
+  }
+ },
+ {
+  "hex": "#00ffff",
+  "palette": {
+   "light": {
+    "primary": "#007878",
+    "primaryForeground": "#ffffff",
+    "fill": "#00ffff",
+    "fillForeground": "#181818",
+    "fillHover": "#2effff",
+    "soft": "#85ffff",
+    "softForeground": "#007777",
+    "agentSoft": "#ccffff",
+    "agentBorder": "#4dffff"
+   },
+   "dark": {
+    "primary": "#00ffff",
+    "primaryForeground": "#002e2e",
+    "fill": "#00ffff",
+    "fillForeground": "#111111",
+    "fillHover": "#2effff",
+    "soft": "#0e3737",
+    "softForeground": "#00ffff",
+    "agentSoft": "#1c3030",
+    "agentBorder": "#0e4141"
+   },
+   "paper": "#007878",
+   "lightened": true,
+   "nearWhite": false,
+   "reddish": false
+  }
+ },
+ {
+  "hex": "#ff00ff",
+  "palette": {
+   "light": {
+    "primary": "#bf00bf",
+    "primaryForeground": "#ffffff",
+    "fill": "#d100d1",
+    "fillForeground": "#ffffff",
+    "fillHover": "#b800b8",
+    "soft": "#ffe0ff",
+    "softForeground": "#bb00bb",
+    "agentSoft": "#fff0ff",
+    "agentBorder": "#ffccff"
+   },
+   "dark": {
+    "primary": "#ff33ff",
+    "primaryForeground": "#2e092e",
+    "fill": "#d100d1",
+    "fillForeground": "#ffffff",
+    "fillHover": "#b800b8",
+    "soft": "#540c54",
+    "softForeground": "#ff33ff",
+    "agentSoft": "#421942",
+    "agentBorder": "#670b67"
+   },
+   "paper": "#bf00bf",
+   "lightened": true,
+   "nearWhite": false,
+   "reddish": false
+  }
+ },
+ {
+  "hex": "#fdf3df",
+  "palette": {
+   "light": {
+    "primary": "#6f6b62",
+    "primaryForeground": "#ffffff",
+    "fill": "#6f6b62",
+    "fillForeground": "#ffffff",
+    "fillHover": "#625e56",
+    "soft": "#fef7e9",
+    "softForeground": "#6f6b62",
+    "agentSoft": "#fef7e9",
+    "agentBorder": "#fef7e9"
+   },
+   "dark": {
+    "primary": "#fdf3df",
+    "primaryForeground": "#2e2c28",
+    "fill": "#fdf3df",
+    "fillForeground": "#111111",
+    "fillHover": "#fdf5e5",
+    "soft": "#32312e",
+    "softForeground": "#fdf3df",
+    "agentSoft": "#2b2b2a",
+    "agentBorder": "#3b3a36"
+   },
+   "paper": "#6f6b62",
+   "lightened": false,
+   "nearWhite": true,
+   "reddish": false
+  }
+ },
+ {
+  "hex": "#b42323",
+  "palette": {
+   "light": {
+    "primary": "#b42323",
+    "primaryForeground": "#ffffff",
+    "fill": "#b42323",
+    "fillForeground": "#ffffff",
+    "fillHover": "#9e1f1f",
+    "soft": "#f6e5e5",
+    "softForeground": "#b42323",
+    "agentSoft": "#fbf2f2",
+    "agentBorder": "#f2d7d7"
+   },
+   "dark": {
+    "primary": "#d48282",
+    "primaryForeground": "#261717",
+    "fill": "#d48282",
+    "fillForeground": "#261717",
+    "fillHover": "#dc9999",
+    "soft": "#591919",
+    "softForeground": "#d48282",
+    "agentSoft": "#451f1f",
+    "agentBorder": "#6c1b1b"
+   },
+   "paper": "#b42323",
+   "lightened": false,
+   "nearWhite": false,
+   "reddish": true
+  }
+ },
+ {
+  "hex": "#0891b2",
+  "palette": {
+   "light": {
+    "primary": "#067590",
+    "primaryForeground": "#ffffff",
+    "fill": "#07819e",
+    "fillForeground": "#ffffff",
+    "fillHover": "#06728b",
+    "soft": "#d7edf3",
+    "softForeground": "#06718c",
+    "agentSoft": "#ebf6f9",
+    "agentBorder": "#bfe2eb"
+   },
+   "dark": {
+    "primary": "#32a4bf",
+    "primaryForeground": "#091e22",
+    "fill": "#07819e",
+    "fillForeground": "#ffffff",
+    "fillHover": "#06728b",
+    "soft": "#0e353e",
+    "softForeground": "#32a4bf",
+    "agentSoft": "#1b2c30",
+    "agentBorder": "#0e3d48"
+   },
+   "paper": "#067590",
+   "lightened": true,
+   "nearWhite": false,
+   "reddish": false
+  }
+ },
+ {
+  "hex": "#181818",
+  "palette": {
+   "light": {
+    "primary": "#181818",
+    "primaryForeground": "#ffffff",
+    "fill": "#181818",
+    "fillForeground": "#ffffff",
+    "fillHover": "#151515",
+    "soft": "#e8e8e8",
+    "softForeground": "#181818",
+    "agentSoft": "#f1f1f1",
+    "agentBorder": "#dadada"
+   },
+   "dark": {
+    "primary": "#979797",
+    "primaryForeground": "#1b1b1b",
+    "fill": "#979797",
+    "fillForeground": "#1b1b1b",
+    "fillHover": "#aaaaaa",
+    "soft": "#161616",
+    "softForeground": "#979797",
+    "agentSoft": "#1a1a1a",
+    "agentBorder": "#161616"
+   },
+   "paper": "#181818",
+   "lightened": false,
+   "nearWhite": false,
+   "reddish": false
+  }
+ },
+ {
+  "hex": "#111111",
+  "palette": {
+   "light": {
+    "primary": "#111111",
+    "primaryForeground": "#ffffff",
+    "fill": "#111111",
+    "fillForeground": "#ffffff",
+    "fillHover": "#0f0f0f",
+    "soft": "#ececec",
+    "softForeground": "#111111",
+    "agentSoft": "#f1f1f1",
+    "agentBorder": "#d9d9d9"
+   },
+   "dark": {
+    "primary": "#999999",
+    "primaryForeground": "#1c1c1c",
+    "fill": "#999999",
+    "fillForeground": "#1c1c1c",
+    "fillHover": "#ababab",
+    "soft": "#111111",
+    "softForeground": "#999999",
+    "agentSoft": "#151515",
+    "agentBorder": "#111111"
+   },
+   "paper": "#111111",
+   "lightened": false,
+   "nearWhite": false,
+   "reddish": false
+  }
+ },
+ {
+  "hex": "#a3e635",
+  "palette": {
+   "light": {
+    "primary": "#53751b",
+    "primaryForeground": "#ffffff",
+    "fill": "#a3e635",
+    "fillForeground": "#181818",
+    "fillHover": "#b4eb59",
+    "soft": "#daf5ae",
+    "softForeground": "#52741b",
+    "agentSoft": "#edfad7",
+    "agentBorder": "#bfee72"
+   },
+   "dark": {
+    "primary": "#a3e635",
+    "primaryForeground": "#1d290a",
+    "fill": "#a3e635",
+    "fillForeground": "#111111",
+    "fillHover": "#b4eb59",
+    "soft": "#283317",
+    "softForeground": "#a3e635",
+    "agentSoft": "#292e20",
+    "agentBorder": "#314019"
+   },
+   "paper": "#53751b",
+   "lightened": true,
+   "nearWhite": false,
+   "reddish": false
+  }
+ },
+ {
+  "hex": "#fb923c",
+  "palette": {
+   "light": {
+    "primary": "#9c5b25",
+    "primaryForeground": "#ffffff",
+    "fill": "#fb923c",
+    "fillForeground": "#181818",
+    "fillHover": "#fca65f",
+    "soft": "#fee7d4",
+    "softForeground": "#9a5a25",
+    "agentSoft": "#fff4eb",
+    "agentBorder": "#fdd6b5"
+   },
+   "dark": {
+    "primary": "#fb923c",
+    "primaryForeground": "#2d1a0b",
+    "fill": "#fb923c",
+    "fillForeground": "#111111",
+    "fillHover": "#fca65f",
+    "soft": "#402b1a",
+    "softForeground": "#fb923c",
+    "agentSoft": "#342a21",
+    "agentBorder": "#4e331c"
+   },
+   "paper": "#9c5b25",
+   "lightened": true,
+   "nearWhite": false,
+   "reddish": false
+  }
+ },
+ {
+  "hex": "#facc15",
+  "palette": {
+   "light": {
+    "primary": "#80680b",
+    "primaryForeground": "#ffffff",
+    "fill": "#facc15",
+    "fillForeground": "#181818",
+    "fillHover": "#fbd53f",
+    "soft": "#fdeca6",
+    "softForeground": "#80680b",
+    "agentSoft": "#fef6d5",
+    "agentBorder": "#fcdc60"
+   },
+   "dark": {
+    "primary": "#facc15",
+    "primaryForeground": "#2d2504",
+    "fill": "#facc15",
+    "fillForeground": "#111111",
+    "fillHover": "#fbd53f",
+    "soft": "#362f12",
+    "softForeground": "#facc15",
+    "agentSoft": "#302c1d",
+    "agentBorder": "#443a12"
+   },
+   "paper": "#80680b",
+   "lightened": true,
+   "nearWhite": false,
+   "reddish": false
+  }
+ },
+ {
+  "hex": "#38bdf8",
+  "palette": {
+   "light": {
+    "primary": "#227397",
+    "primaryForeground": "#ffffff",
+    "fill": "#38bdf8",
+    "fillForeground": "#181818",
+    "fillHover": "#5cc9f9",
+    "soft": "#d3f0fd",
+    "softForeground": "#227295",
+    "agentSoft": "#ebf8fe",
+    "agentBorder": "#afe5fc"
+   },
+   "dark": {
+    "primary": "#38bdf8",
+    "primaryForeground": "#0a222d",
+    "fill": "#38bdf8",
+    "fillForeground": "#111111",
+    "fillHover": "#5cc9f9",
+    "soft": "#19333f",
+    "softForeground": "#38bdf8",
+    "agentSoft": "#212e34",
+    "agentBorder": "#1b3e4d"
+   },
+   "paper": "#227397",
+   "lightened": true,
+   "nearWhite": false,
+   "reddish": false
+  }
+ },
+ {
+  "hex": "#c084fc",
+  "palette": {
+   "light": {
+    "primary": "#8158a9",
+    "primaryForeground": "#ffffff",
+    "fill": "#c084fc",
+    "fillForeground": "#181818",
+    "fillHover": "#cb9afd",
+    "soft": "#f2e6fe",
+    "softForeground": "#8057a7",
+    "agentSoft": "#f9f3ff",
+    "agentBorder": "#ead5fe"
+   },
+   "dark": {
+    "primary": "#c084fc",
+    "primaryForeground": "#23182d",
+    "fill": "#c084fc",
+    "fillForeground": "#111111",
+    "fillHover": "#cb9afd",
+    "soft": "#382a45",
+    "softForeground": "#c084fc",
+    "agentSoft": "#2e2834",
+    "agentBorder": "#423153"
+   },
+   "paper": "#8158a9",
+   "lightened": true,
+   "nearWhite": false,
+   "reddish": false
+  }
+ },
+ {
+  "hex": "#14b8a6",
+  "palette": {
+   "light": {
+    "primary": "#0d796e",
+    "primaryForeground": "#ffffff",
+    "fill": "#14b8a6",
+    "fillForeground": "#181818",
+    "fillHover": "#3ec5b6",
+    "soft": "#d5f2ef",
+    "softForeground": "#0d786d",
+    "agentSoft": "#e7f8f6",
+    "agentBorder": "#afe7e1"
+   },
+   "dark": {
+    "primary": "#14b8a6",
+    "primaryForeground": "#04211e",
+    "fill": "#14b8a6",
+    "fillForeground": "#111111",
+    "fillHover": "#3ec5b6",
+    "soft": "#123632",
+    "softForeground": "#14b8a6",
+    "agentSoft": "#1d2d2c",
+    "agentBorder": "#12403b"
+   },
+   "paper": "#0d796e",
+   "lightened": true,
+   "nearWhite": false,
+   "reddish": false
+  }
+ },
+ {
+  "hex": "#7a4a00",
+  "palette": {
+   "light": {
+    "primary": "#7a4a00",
+    "primaryForeground": "#ffffff",
+    "fill": "#7a4a00",
+    "fillForeground": "#ffffff",
+    "fillHover": "#6b4100",
+    "soft": "#efe9e0",
+    "softForeground": "#7a4a00",
+    "agentSoft": "#f7f4f0",
+    "agentBorder": "#e4dbcc"
+   },
+   "dark": {
+    "primary": "#b19469",
+    "primaryForeground": "#201b13",
+    "fill": "#b19469",
+    "fillForeground": "#201b13",
+    "fillHover": "#bfa784",
+    "soft": "#412b09",
+    "softForeground": "#b19469",
+    "agentSoft": "#322817",
+    "agentBorder": "#4e3207"
+   },
+   "paper": "#7a4a00",
+   "lightened": false,
+   "nearWhite": false,
+   "reddish": false
+  }
+ },
+ {
+  "hex": "#e3f5ea",
+  "palette": {
+   "light": {
+    "primary": "#646c67",
+    "primaryForeground": "#ffffff",
+    "fill": "#646c67",
+    "fillForeground": "#ffffff",
+    "fillHover": "#585f5b",
+    "soft": "#ebf8f0",
+    "softForeground": "#646c67",
+    "agentSoft": "#edf9f2",
+    "agentBorder": "#ebf8f0"
+   },
+   "dark": {
+    "primary": "#e3f5ea",
+    "primaryForeground": "#292c2a",
+    "fill": "#e3f5ea",
+    "fillForeground": "#111111",
+    "fillHover": "#e8f7ee",
+    "soft": "#2e312f",
+    "softForeground": "#e3f5ea",
+    "agentSoft": "#2a2b2a",
+    "agentBorder": "#373a38"
+   },
+   "paper": "#646c67",
+   "lightened": false,
+   "nearWhite": true,
+   "reddish": false
+  }
+ },
+ {
+  "hex": "#4b9ab0",
+  "palette": {
+   "light": {
+    "primary": "#387282",
+    "primaryForeground": "#ffffff",
+    "fill": "#3e7e90",
+    "fillForeground": "#ffffff",
+    "fillHover": "#376f7f",
+    "soft": "#dfedf1",
+    "softForeground": "#377181",
+    "agentSoft": "#f1f7f9",
+    "agentBorder": "#c9e1e7"
+   },
+   "dark": {
+    "primary": "#58a1b6",
+    "primaryForeground": "#101d21",
+    "fill": "#3e7e90",
+    "fillForeground": "#ffffff",
+    "fillHover": "#376f7f",
+    "soft": "#1f3237",
+    "softForeground": "#58a1b6",
+    "agentSoft": "#232d30",
+    "agentBorder": "#243d44"
+   },
+   "paper": "#387282",
+   "lightened": true,
+   "nearWhite": false,
+   "reddish": false
+  }
+ },
+ {
+  "hex": "#72ad40",
+  "palette": {
+   "light": {
+    "primary": "#4e762c",
+    "primaryForeground": "#ffffff",
+    "fill": "#72ad40",
+    "fillForeground": "#181818",
+    "fillHover": "#8bbc62",
+    "soft": "#e3efd9",
+    "softForeground": "#4d752c",
+    "agentSoft": "#f1f7ec",
+    "agentBorder": "#cfe3be"
+   },
+   "dark": {
+    "primary": "#72ad40",
+    "primaryForeground": "#151f0c",
+    "fill": "#72ad40",
+    "fillForeground": "#111111",
+    "fillHover": "#8bbc62",
+    "soft": "#26331b",
+    "softForeground": "#72ad40",
+    "agentSoft": "#262c21",
+    "agentBorder": "#2c3d1e"
+   },
+   "paper": "#4e762c",
+   "lightened": true,
+   "nearWhite": false,
+   "reddish": false
+  }
+ },
+ {
+  "hex": "#1d7400",
+  "palette": {
+   "light": {
+    "primary": "#1d7400",
+    "primaryForeground": "#ffffff",
+    "fill": "#1d7400",
+    "fillForeground": "#ffffff",
+    "fillHover": "#1a6600",
+    "soft": "#e4eee0",
+    "softForeground": "#1d7400",
+    "agentSoft": "#f1f7f0",
+    "agentBorder": "#cde0c7"
+   },
+   "dark": {
+    "primary": "#6ca559",
+    "primaryForeground": "#131e10",
+    "fill": "#1d7400",
+    "fillForeground": "#ffffff",
+    "fillHover": "#1a6600",
+    "soft": "#16370b",
+    "softForeground": "#6ca559",
+    "agentSoft": "#1e2f18",
+    "agentBorder": "#174109"
+   },
+   "paper": "#1d7400",
+   "lightened": false,
+   "nearWhite": false,
+   "reddish": false
+  }
+ },
+ {
+  "hex": "#e29400",
+  "palette": {
+   "light": {
+    "primary": "#936000",
+    "primaryForeground": "#ffffff",
+    "fill": "#e29400",
+    "fillForeground": "#181818",
+    "fillHover": "#e7a72e",
+    "soft": "#f9eacc",
+    "softForeground": "#936000",
+    "agentSoft": "#fcf4e5",
+    "agentBorder": "#f5d8a3"
+   },
+   "dark": {
+    "primary": "#e29400",
+    "primaryForeground": "#291b00",
+    "fill": "#e29400",
+    "fillForeground": "#111111",
+    "fillHover": "#e7a72e",
+    "soft": "#3f2e0d",
+    "softForeground": "#e29400",
+    "agentSoft": "#322a1b",
+    "agentBorder": "#4c360c"
+   },
+   "paper": "#936000",
+   "lightened": true,
+   "nearWhite": false,
+   "reddish": false
+  }
+ },
+ {
+  "hex": "#913400",
+  "palette": {
+   "light": {
+    "primary": "#913400",
+    "primaryForeground": "#ffffff",
+    "fill": "#913400",
+    "fillForeground": "#ffffff",
+    "fillHover": "#802e00",
+    "soft": "#f2e7e0",
+    "softForeground": "#913400",
+    "agentSoft": "#f8f3f0",
+    "agentBorder": "#ebdad1"
+   },
+   "dark": {
+    "primary": "#c18d70",
+    "primaryForeground": "#231914",
+    "fill": "#c18d70",
+    "fillForeground": "#231914",
+    "fillHover": "#cca28a",
+    "soft": "#512308",
+    "softForeground": "#c18d70",
+    "agentSoft": "#3c2416",
+    "agentBorder": "#602706"
+   },
+   "paper": "#913400",
+   "lightened": false,
+   "nearWhite": false,
+   "reddish": false
+  }
+ },
+ {
+  "hex": "#ab5440",
+  "palette": {
+   "light": {
+    "primary": "#a8523f",
+    "primaryForeground": "#ffffff",
+    "fill": "#ab5440",
+    "fillForeground": "#ffffff",
+    "fillHover": "#964a38",
+    "soft": "#f3e7e4",
+    "softForeground": "#a5503e",
+    "agentSoft": "#faf5f4",
+    "agentBorder": "#edd9d5"
+   },
+   "dark": {
+    "primary": "#c5897b",
+    "primaryForeground": "#231916",
+    "fill": "#ab5440",
+    "fillForeground": "#ffffff",
+    "fillHover": "#964a38",
+    "soft": "#452821",
+    "softForeground": "#c5897b",
+    "agentSoft": "#352723",
+    "agentBorder": "#552e26"
+   },
+   "paper": "#a8523f",
+   "lightened": false,
+   "nearWhite": false,
+   "reddish": true
+  }
+ },
+ {
+  "hex": "#1e8f00",
+  "palette": {
+   "light": {
+    "primary": "#1a7c00",
+    "primaryForeground": "#ffffff",
+    "fill": "#1d8900",
+    "fillForeground": "#ffffff",
+    "fillHover": "#1a7900",
+    "soft": "#dfefdb",
+    "softForeground": "#1a7b00",
+    "agentSoft": "#edf6eb",
+    "agentBorder": "#c9e4c2"
+   },
+   "dark": {
+    "primary": "#54aa3d",
+    "primaryForeground": "#0f1f0b",
+    "fill": "#1d8900",
+    "fillForeground": "#ffffff",
+    "fillHover": "#1a7900",
+    "soft": "#15370c",
+    "softForeground": "#54aa3d",
+    "agentSoft": "#1e2e1a",
+    "agentBorder": "#16410b"
+   },
+   "paper": "#1a7c00",
+   "lightened": true,
+   "nearWhite": false,
+   "reddish": false
+  }
+ },
+ {
+  "hex": "#951340",
+  "palette": {
+   "light": {
+    "primary": "#951340",
+    "primaryForeground": "#ffffff",
+    "fill": "#951340",
+    "fillForeground": "#ffffff",
+    "fillHover": "#831138",
+    "soft": "#f4e7ec",
+    "softForeground": "#951340",
+    "agentSoft": "#f9f1f4",
+    "agentBorder": "#ecd5dd"
+   },
+   "dark": {
+    "primary": "#c8849c",
+    "primaryForeground": "#24181c",
+    "fill": "#c8849c",
+    "fillForeground": "#24181c",
+    "fillHover": "#d29aae",
+    "soft": "#5b122b",
+    "softForeground": "#c8849c",
+    "agentSoft": "#491a2a",
+    "agentBorder": "#6d1232"
+   },
+   "paper": "#951340",
+   "lightened": false,
+   "nearWhite": false,
+   "reddish": false
+  }
+ },
+ {
+  "hex": "#d6e200",
+  "palette": {
+   "light": {
+    "primary": "#696f00",
+    "primaryForeground": "#ffffff",
+    "fill": "#d6e200",
+    "fillForeground": "#181818",
+    "fillHover": "#dde72e",
+    "soft": "#edf28f",
+    "softForeground": "#696f00",
+    "agentSoft": "#f7f9cc",
+    "agentBorder": "#e2eb4d"
+   },
+   "dark": {
+    "primary": "#d6e200",
+    "primaryForeground": "#272900",
+    "fill": "#d6e200",
+    "fillForeground": "#111111",
+    "fillHover": "#dde72e",
+    "soft": "#31320e",
+    "softForeground": "#d6e200",
+    "agentSoft": "#2d2e1c",
+    "agentBorder": "#383b0e"
+   },
+   "paper": "#696f00",
+   "lightened": true,
+   "nearWhite": false,
+   "reddish": false
+  }
+ },
+ {
+  "hex": "#5a6a00",
+  "palette": {
+   "light": {
+    "primary": "#5a6a00",
+    "primaryForeground": "#ffffff",
+    "fill": "#5a6a00",
+    "fillForeground": "#ffffff",
+    "fillHover": "#4f5d00",
+    "soft": "#ebede0",
+    "softForeground": "#5a6a00",
+    "agentSoft": "#f5f6f0",
+    "agentBorder": "#dbdec7"
+   },
+   "dark": {
+    "primary": "#929d57",
+    "primaryForeground": "#1a1c10",
+    "fill": "#5a6a00",
+    "fillForeground": "#ffffff",
+    "fillHover": "#4f5d00",
+    "soft": "#2d330b",
+    "softForeground": "#929d57",
+    "agentSoft": "#292c19",
+    "agentBorder": "#343c09"
+   },
+   "paper": "#5a6a00",
+   "lightened": false,
+   "nearWhite": false,
+   "reddish": false
+  }
+ },
+ {
+  "hex": "#cb5240",
+  "palette": {
+   "light": {
+    "primary": "#b54939",
+    "primaryForeground": "#ffffff",
+    "fill": "#c7503f",
+    "fillForeground": "#ffffff",
+    "fillHover": "#af4637",
+    "soft": "#f8e7e4",
+    "softForeground": "#b14838",
+    "agentSoft": "#fbf1f0",
+    "agentBorder": "#f3d5d1"
+   },
+   "dark": {
+    "primary": "#d97f72",
+    "primaryForeground": "#271715",
+    "fill": "#c7503f",
+    "fillForeground": "#ffffff",
+    "fillHover": "#af4637",
+    "soft": "#49251f",
+    "softForeground": "#d97f72",
+    "agentSoft": "#3a2623",
+    "agentBorder": "#5b2b24"
+   },
+   "paper": "#b54939",
+   "lightened": true,
+   "nearWhite": false,
+   "reddish": true
+  }
+ },
+ {
+  "hex": "#21b500",
+  "palette": {
+   "light": {
+    "primary": "#177d00",
+    "primaryForeground": "#ffffff",
+    "fill": "#21b500",
+    "fillForeground": "#181818",
+    "fillHover": "#49c22e",
+    "soft": "#d7f2d1",
+    "softForeground": "#177b00",
+    "agentSoft": "#edf9eb",
+    "agentBorder": "#bce9b2"
+   },
+   "dark": {
+    "primary": "#21b500",
+    "primaryForeground": "#062100",
+    "fill": "#21b500",
+    "fillForeground": "#111111",
+    "fillHover": "#49c22e",
+    "soft": "#15380d",
+    "softForeground": "#21b500",
+    "agentSoft": "#1e301a",
+    "agentBorder": "#16420c"
+   },
+   "paper": "#177d00",
+   "lightened": true,
+   "nearWhite": false,
+   "reddish": false
+  }
+ },
+ {
+  "hex": "#804000",
+  "palette": {
+   "light": {
+    "primary": "#804000",
+    "primaryForeground": "#ffffff",
+    "fill": "#804000",
+    "fillForeground": "#ffffff",
+    "fillHover": "#713800",
+    "soft": "#f0e8e0",
+    "softForeground": "#804000",
+    "agentSoft": "#f7f4f0",
+    "agentBorder": "#e6d9cc"
+   },
+   "dark": {
+    "primary": "#b5906b",
+    "primaryForeground": "#211a13",
+    "fill": "#b5906b",
+    "fillForeground": "#211a13",
+    "fillHover": "#c2a486",
+    "soft": "#462809",
+    "softForeground": "#b5906b",
+    "agentSoft": "#372716",
+    "agentBorder": "#562e06"
+   },
+   "paper": "#804000",
+   "lightened": false,
+   "nearWhite": false,
+   "reddish": false
+  }
+ },
+ {
+  "hex": "#1b7000",
+  "palette": {
+   "light": {
+    "primary": "#1b7000",
+    "primaryForeground": "#ffffff",
+    "fill": "#1b7000",
+    "fillForeground": "#ffffff",
+    "fillHover": "#186300",
+    "soft": "#e4eee0",
+    "softForeground": "#1b7000",
+    "agentSoft": "#f1f6f0",
+    "agentBorder": "#d1e2cc"
+   },
+   "dark": {
+    "primary": "#6fa55e",
+    "primaryForeground": "#141e11",
+    "fill": "#1b7000",
+    "fillForeground": "#ffffff",
+    "fillHover": "#186300",
+    "soft": "#15370a",
+    "softForeground": "#6fa55e",
+    "agentSoft": "#1d2e18",
+    "agentBorder": "#164108"
+   },
+   "paper": "#1b7000",
+   "lightened": false,
+   "nearWhite": false,
+   "reddish": false
+  }
+ },
+ {
+  "hex": "#cee000",
+  "palette": {
+   "light": {
+    "primary": "#677000",
+    "primaryForeground": "#ffffff",
+    "fill": "#cee000",
+    "fillForeground": "#181818",
+    "fillHover": "#d7e62e",
+    "soft": "#eaf294",
+    "softForeground": "#677000",
+    "agentSoft": "#f6f9d1",
+    "agentBorder": "#dde94d"
+   },
+   "dark": {
+    "primary": "#cee000",
+    "primaryForeground": "#252800",
+    "fill": "#cee000",
+    "fillForeground": "#111111",
+    "fillHover": "#d7e62e",
+    "soft": "#2f320e",
+    "softForeground": "#cee000",
+    "agentSoft": "#2c2e1c",
+    "agentBorder": "#3b3f0d"
+   },
+   "paper": "#677000",
+   "lightened": true,
+   "nearWhite": false,
+   "reddish": false
+  }
+ },
+ {
+  "hex": "#559000",
+  "palette": {
+   "light": {
+    "primary": "#477800",
+    "primaryForeground": "#ffffff",
+    "fill": "#4e8400",
+    "fillForeground": "#ffffff",
+    "fillHover": "#457400",
+    "soft": "#e7efdb",
+    "softForeground": "#467700",
+    "agentSoft": "#f1f6eb",
+    "agentBorder": "#d3e2bd"
+   },
+   "dark": {
+    "primary": "#75a530",
+    "primaryForeground": "#151e09",
+    "fill": "#4e8400",
+    "fillForeground": "#ffffff",
+    "fillHover": "#457400",
+    "soft": "#24350c",
+    "softForeground": "#75a530",
+    "agentSoft": "#252c1a",
+    "agentBorder": "#293f0b"
+   },
+   "paper": "#477800",
+   "lightened": true,
+   "nearWhite": false,
+   "reddish": false
+  }
+ },
+ {
+  "hex": "#4e8040",
+  "palette": {
+   "light": {
+    "primary": "#48763b",
+    "primaryForeground": "#ffffff",
+    "fill": "#4e8040",
+    "fillForeground": "#ffffff",
+    "fillHover": "#457138",
+    "soft": "#e6ede4",
+    "softForeground": "#47753a",
+    "agentSoft": "#f1f5f0",
+    "agentBorder": "#d5e1d1"
+   },
+   "dark": {
+    "primary": "#7ca172",
+    "primaryForeground": "#161d15",
+    "fill": "#4e8040",
+    "fillForeground": "#ffffff",
+    "fillHover": "#457138",
+    "soft": "#253520",
+    "softForeground": "#7da273",
+    "agentSoft": "#252c23",
+    "agentBorder": "#293d24"
+   },
+   "paper": "#48763b",
+   "lightened": false,
+   "nearWhite": false,
+   "reddish": false
+  }
+ },
+ {
+  "hex": "#004b00",
+  "palette": {
+   "light": {
+    "primary": "#004b00",
+    "primaryForeground": "#ffffff",
+    "fill": "#004b00",
+    "fillForeground": "#ffffff",
+    "fillHover": "#004200",
+    "soft": "#e5ede5",
+    "softForeground": "#004b00",
+    "agentSoft": "#f0f4f0",
+    "agentBorder": "#d1dfd1"
+   },
+   "dark": {
+    "primary": "#7aa17a",
+    "primaryForeground": "#161d16",
+    "fill": "#7aa17a",
+    "fillForeground": "#161d16",
+    "fillHover": "#92b292",
+    "soft": "#053805",
+    "softForeground": "#7aa17a",
+    "agentSoft": "#123012",
+    "agentBorder": "#053a05"
+   },
+   "paper": "#004b00",
+   "lightened": false,
+   "nearWhite": false,
+   "reddish": false
+  }
+ },
+ {
+  "hex": "#fa1f00",
+  "palette": {
+   "light": {
+    "primary": "#d51a00",
+    "primaryForeground": "#ffffff",
+    "fill": "#e91d00",
+    "fillForeground": "#ffffff",
+    "fillHover": "#cd1a00",
+    "soft": "#fee4e0",
+    "softForeground": "#d11900",
+    "agentSoft": "#fff2f0",
+    "agentBorder": "#fed2cc"
+   },
+   "dark": {
+    "primary": "#fc6752",
+    "primaryForeground": "#2d130f",
+    "fill": "#e91d00",
+    "fillForeground": "#ffffff",
+    "fillHover": "#cd1a00",
+    "soft": "#5c150c",
+    "softForeground": "#fc6752",
+    "agentSoft": "#461e19",
+    "agentBorder": "#6e170a"
+   },
+   "paper": "#d51a00",
+   "lightened": true,
+   "nearWhite": false,
+   "reddish": true
+  }
+ },
+ {
+  "hex": "#f16300",
+  "palette": {
+   "light": {
+    "primary": "#b54a00",
+    "primaryForeground": "#ffffff",
+    "fill": "#c85200",
+    "fillForeground": "#ffffff",
+    "fillHover": "#b04800",
+    "soft": "#fde6d6",
+    "softForeground": "#b34900",
+    "agentSoft": "#fef3eb",
+    "agentBorder": "#fbd6bd"
+   },
+   "dark": {
+    "primary": "#f2731a",
+    "primaryForeground": "#2c1505",
+    "fill": "#c85200",
+    "fillForeground": "#ffffff",
+    "fillHover": "#b04800",
+    "soft": "#4b260d",
+    "softForeground": "#f2731a",
+    "agentSoft": "#37261a",
+    "agentBorder": "#5d2d0b"
+   },
+   "paper": "#b54a00",
+   "lightened": true,
+   "nearWhite": false,
+   "reddish": false
+  }
+ },
+ {
+  "hex": "#f15700",
+  "palette": {
+   "light": {
+    "primary": "#bc4400",
+    "primaryForeground": "#ffffff",
+    "fill": "#cf4b00",
+    "fillForeground": "#ffffff",
+    "fillHover": "#b64200",
+    "soft": "#fde7db",
+    "softForeground": "#ba4300",
+    "agentSoft": "#fef2eb",
+    "agentBorder": "#fbd3bd"
+   },
+   "dark": {
+    "primary": "#f37229",
+    "primaryForeground": "#2c1507",
+    "fill": "#cf4b00",
+    "fillForeground": "#ffffff",
+    "fillHover": "#b64200",
+    "soft": "#50250c",
+    "softForeground": "#f37229",
+    "agentSoft": "#3c261a",
+    "agentBorder": "#5d290b"
+   },
+   "paper": "#bc4400",
+   "lightened": true,
+   "nearWhite": false,
+   "reddish": false
+  }
+ },
+ {
+  "hex": "#443b00",
+  "palette": {
+   "light": {
+    "primary": "#443b00",
+    "primaryForeground": "#ffffff",
+    "fill": "#443b00",
+    "fillForeground": "#ffffff",
+    "fillHover": "#3c3400",
+    "soft": "#ecebe5",
+    "softForeground": "#443b00",
+    "agentSoft": "#f4f3f0",
+    "agentBorder": "#dddcd1"
+   },
+   "dark": {
+    "primary": "#9e997a",
+    "primaryForeground": "#1c1c16",
+    "fill": "#9e997a",
+    "fillForeground": "#1c1c16",
+    "fillHover": "#afab92",
+    "soft": "#352e05",
+    "softForeground": "#9e997a",
+    "agentSoft": "#2d2a12",
+    "agentBorder": "#352e05"
+   },
+   "paper": "#443b00",
+   "lightened": false,
+   "nearWhite": false,
+   "reddish": false
+  }
+ },
+ {
+  "hex": "#074f40",
+  "palette": {
+   "light": {
+    "primary": "#074f40",
+    "primaryForeground": "#ffffff",
+    "fill": "#074f40",
+    "fillForeground": "#ffffff",
+    "fillHover": "#064638",
+    "soft": "#e6edec",
+    "softForeground": "#074f40",
+    "agentSoft": "#f0f4f4",
+    "agentBorder": "#d2dfdd"
+   },
+   "dark": {
+    "primary": "#79a098",
+    "primaryForeground": "#161d1b",
+    "fill": "#79a098",
+    "fillForeground": "#161d1b",
+    "fillHover": "#91b1ab",
+    "soft": "#0b352c",
+    "softForeground": "#79a098",
+    "agentSoft": "#172e29",
+    "agentBorder": "#0a3c32"
+   },
+   "paper": "#074f40",
+   "lightened": false,
+   "nearWhite": false,
+   "reddish": false
+  }
+ },
+ {
+  "hex": "#c26e80",
+  "palette": {
+   "light": {
+    "primary": "#9b5866",
+    "primaryForeground": "#ffffff",
+    "fill": "#a9606f",
+    "fillForeground": "#ffffff",
+    "fillHover": "#955462",
+    "soft": "#f5e8eb",
+    "softForeground": "#995765",
+    "agentSoft": "#faf3f5",
+    "agentBorder": "#eed6db"
+   },
+   "dark": {
+    "primary": "#cb8493",
+    "primaryForeground": "#25181a",
+    "fill": "#a9606f",
+    "fillForeground": "#ffffff",
+    "fillHover": "#955462",
+    "soft": "#3f292e",
+    "softForeground": "#cb8493",
+    "agentSoft": "#32282a",
+    "agentBorder": "#4d3137"
+   },
+   "paper": "#9b5866",
+   "lightened": true,
+   "nearWhite": false,
+   "reddish": true
+  }
+ },
+ {
+  "hex": "#743c00",
+  "palette": {
+   "light": {
+    "primary": "#743c00",
+    "primaryForeground": "#ffffff",
+    "fill": "#743c00",
+    "fillForeground": "#ffffff",
+    "fillHover": "#663500",
+    "soft": "#f1ebe5",
+    "softForeground": "#743c00",
+    "agentSoft": "#f7f3f0",
+    "agentBorder": "#e6dcd1"
+   },
+   "dark": {
+    "primary": "#b19270",
+    "primaryForeground": "#201a14",
+    "fill": "#b19270",
+    "fillForeground": "#201a14",
+    "fillHover": "#bfa68a",
+    "soft": "#462808",
+    "softForeground": "#b19270",
+    "agentSoft": "#382715",
+    "agentBorder": "#562f05"
+   },
+   "paper": "#743c00",
+   "lightened": false,
+   "nearWhite": false,
+   "reddish": false
+  }
+ },
+ {
+  "hex": "#c5bc00",
+  "palette": {
+   "light": {
+    "primary": "#726d00",
+    "primaryForeground": "#ffffff",
+    "fill": "#c5bc00",
+    "fillForeground": "#181818",
+    "fillHover": "#cfc82e",
+    "soft": "#f0eebd",
+    "softForeground": "#726d00",
+    "agentSoft": "#f8f7e0",
+    "agentBorder": "#e4e08a"
+   },
+   "dark": {
+    "primary": "#c5bc00",
+    "primaryForeground": "#232200",
+    "fill": "#c5bc00",
+    "fillForeground": "#111111",
+    "fillHover": "#cfc82e",
+    "soft": "#31300e",
+    "softForeground": "#c5bc00",
+    "agentSoft": "#2b2b1c",
+    "agentBorder": "#3c3a0d"
+   },
+   "paper": "#726d00",
+   "lightened": true,
+   "nearWhite": false,
+   "reddish": false
+  }
+ },
+ {
+  "hex": "#793c40",
+  "palette": {
+   "light": {
+    "primary": "#793c40",
+    "primaryForeground": "#ffffff",
+    "fill": "#793c40",
+    "fillForeground": "#ffffff",
+    "fillHover": "#6a3538",
+    "soft": "#efe8e8",
+    "softForeground": "#793c40",
+    "agentSoft": "#f7f3f4",
+    "agentBorder": "#e4d8d9"
+   },
+   "dark": {
+    "primary": "#b39092",
+    "primaryForeground": "#201a1a",
+    "fill": "#b39092",
+    "fillForeground": "#201a1a",
+    "fillHover": "#c1a4a6",
+    "soft": "#452729",
+    "softForeground": "#b39092",
+    "agentSoft": "#362627",
+    "agentBorder": "#542d2f"
+   },
+   "paper": "#793c40",
+   "lightened": false,
+   "nearWhite": false,
+   "reddish": false
+  }
+ },
+ {
+  "hex": "#7a5700",
+  "palette": {
+   "light": {
+    "primary": "#7a5700",
+    "primaryForeground": "#ffffff",
+    "fill": "#7a5700",
+    "fillForeground": "#ffffff",
+    "fillHover": "#6b4d00",
+    "soft": "#efebe0",
+    "softForeground": "#7a5700",
+    "agentSoft": "#f7f5f0",
+    "agentBorder": "#e4ddcc"
+   },
+   "dark": {
+    "primary": "#ab955e",
+    "primaryForeground": "#1f1b11",
+    "fill": "#ab955e",
+    "fillForeground": "#1f1b11",
+    "fillHover": "#baa87b",
+    "soft": "#3b2d0a",
+    "softForeground": "#ab955e",
+    "agentSoft": "#302918",
+    "agentBorder": "#483508"
+   },
+   "paper": "#7a5700",
+   "lightened": false,
+   "nearWhite": false,
+   "reddish": false
+  }
+ },
+ {
+  "hex": "#993b00",
+  "palette": {
+   "light": {
+    "primary": "#993b00",
+    "primaryForeground": "#ffffff",
+    "fill": "#993b00",
+    "fillForeground": "#ffffff",
+    "fillHover": "#873400",
+    "soft": "#f3e7e0",
+    "softForeground": "#993b00",
+    "agentSoft": "#f9f3f0",
+    "agentBorder": "#ebd8cc"
+   },
+   "dark": {
+    "primary": "#c38b69",
+    "primaryForeground": "#231913",
+    "fill": "#c38b69",
+    "fillForeground": "#231913",
+    "fillHover": "#cea084",
+    "soft": "#4d230a",
+    "softForeground": "#c38b69",
+    "agentSoft": "#3c2517",
+    "agentBorder": "#5d2907"
+   },
+   "paper": "#993b00",
+   "lightened": false,
+   "nearWhite": false,
+   "reddish": false
+  }
+ },
+ {
+  "hex": "#384f00",
+  "palette": {
+   "light": {
+    "primary": "#384f00",
+    "primaryForeground": "#ffffff",
+    "fill": "#384f00",
+    "fillForeground": "#ffffff",
+    "fillHover": "#314600",
+    "soft": "#ebede5",
+    "softForeground": "#384f00",
+    "agentSoft": "#f3f4f0",
+    "agentBorder": "#dbdfd1"
+   },
+   "dark": {
+    "primary": "#909c70",
+    "primaryForeground": "#1a1c14",
+    "fill": "#909c70",
+    "fillForeground": "#1a1c14",
+    "fillHover": "#a4ae8a",
+    "soft": "#273407",
+    "softForeground": "#909c70",
+    "agentSoft": "#252c16",
+    "agentBorder": "#2c3c05"
+   },
+   "paper": "#384f00",
+   "lightened": false,
+   "nearWhite": false,
+   "reddish": false
+  }
+ },
+ {
+  "hex": "#0bd300",
+  "palette": {
+   "light": {
+    "primary": "#067c00",
+    "primaryForeground": "#ffffff",
+    "fill": "#0bd300",
+    "fillForeground": "#181818",
+    "fillHover": "#37db2e",
+    "soft": "#cef6cc",
+    "softForeground": "#067c00",
+    "agentSoft": "#e7fbe5",
+    "agentBorder": "#a7efa3"
+   },
+   "dark": {
+    "primary": "#0bd300",
+    "primaryForeground": "#022600",
+    "fill": "#0bd300",
+    "fillForeground": "#111111",
+    "fillHover": "#37db2e",
+    "soft": "#10380e",
+    "softForeground": "#0bd300",
+    "agentSoft": "#1c301b",
+    "agentBorder": "#0f430d"
+   },
+   "paper": "#067c00",
+   "lightened": true,
+   "nearWhite": false,
+   "reddish": false
+  }
+ },
+ {
+  "hex": "#530700",
+  "palette": {
+   "light": {
+    "primary": "#530700",
+    "primaryForeground": "#ffffff",
+    "fill": "#530700",
+    "fillForeground": "#ffffff",
+    "fillHover": "#490600",
+    "soft": "#eee6e5",
+    "softForeground": "#530700",
+    "agentSoft": "#f5f0f0",
+    "agentBorder": "#e3d7d6"
+   },
+   "dark": {
+    "primary": "#b28f8c",
+    "primaryForeground": "#201a19",
+    "fill": "#b28f8c",
+    "fillForeground": "#201a19",
+    "fillHover": "#c0a3a1",
+    "soft": "#3f0a05",
+    "softForeground": "#b28f8c",
+    "agentSoft": "#430e09",
+    "agentBorder": "#3f0a05"
+   },
+   "paper": "#530700",
+   "lightened": false,
+   "nearWhite": false,
+   "reddish": true
+  }
+ },
+ {
+  "hex": "#7c2b00",
+  "palette": {
+   "light": {
+    "primary": "#7c2b00",
+    "primaryForeground": "#ffffff",
+    "fill": "#7c2b00",
+    "fillForeground": "#ffffff",
+    "fillHover": "#6d2600",
+    "soft": "#f2eae5",
+    "softForeground": "#7c2b00",
+    "agentSoft": "#f7f2f0",
+    "agentBorder": "#e7d9d1"
+   },
+   "dark": {
+    "primary": "#ba8f78",
+    "primaryForeground": "#211a16",
+    "fill": "#ba8f78",
+    "fillForeground": "#211a16",
+    "fillHover": "#c6a390",
+    "soft": "#512107",
+    "softForeground": "#ba8f78",
+    "agentSoft": "#402313",
+    "agentBorder": "#5c2305"
+   },
+   "paper": "#7c2b00",
+   "lightened": false,
+   "nearWhite": false,
+   "reddish": false
+  }
+ },
+ {
+  "hex": "#f87f00",
+  "palette": {
+   "light": {
+    "primary": "#a65500",
+    "primaryForeground": "#ffffff",
+    "fill": "#f87f00",
+    "fillForeground": "#181818",
+    "fillHover": "#f9962e",
+    "soft": "#fee8d1",
+    "softForeground": "#a65500",
+    "agentSoft": "#fef2e5",
+    "agentBorder": "#fdd6ad"
+   },
+   "dark": {
+    "primary": "#f87f00",
+    "primaryForeground": "#2d1700",
+    "fill": "#f87f00",
+    "fillForeground": "#111111",
+    "fillHover": "#f9962e",
+    "soft": "#44290d",
+    "softForeground": "#f87f00",
+    "agentSoft": "#34281b",
+    "agentBorder": "#52300c"
+   },
+   "paper": "#a65500",
+   "lightened": true,
+   "nearWhite": false,
+   "reddish": false
+  }
+ },
+ {
+  "hex": "#804300",
+  "palette": {
+   "light": {
+    "primary": "#804300",
+    "primaryForeground": "#ffffff",
+    "fill": "#804300",
+    "fillForeground": "#ffffff",
+    "fillHover": "#713b00",
+    "soft": "#f0e8e0",
+    "softForeground": "#804300",
+    "agentSoft": "#f7f4f0",
+    "agentBorder": "#e6d9cc"
+   },
+   "dark": {
+    "primary": "#b5926b",
+    "primaryForeground": "#211a13",
+    "fill": "#b5926b",
+    "fillForeground": "#211a13",
+    "fillHover": "#c2a686",
+    "soft": "#462909",
+    "softForeground": "#b5926b",
+    "agentSoft": "#362717",
+    "agentBorder": "#542f07"
+   },
+   "paper": "#804300",
+   "lightened": false,
+   "nearWhite": false,
+   "reddish": false
+  }
+ },
+ {
+  "hex": "#06b700",
+  "palette": {
+   "light": {
+    "primary": "#047c00",
+    "primaryForeground": "#ffffff",
+    "fill": "#06b700",
+    "fillForeground": "#181818",
+    "fillHover": "#33c42e",
+    "soft": "#d7f3d6",
+    "softForeground": "#047c00",
+    "agentSoft": "#ebf9eb",
+    "agentBorder": "#b4e9b2"
+   },
+   "dark": {
+    "primary": "#06b700",
+    "primaryForeground": "#012100",
+    "fill": "#06b700",
+    "fillForeground": "#111111",
+    "fillHover": "#33c42e",
+    "soft": "#0e390d",
+    "softForeground": "#06b700",
+    "agentSoft": "#1b301a",
+    "agentBorder": "#0e430c"
+   },
+   "paper": "#047c00",
+   "lightened": true,
+   "nearWhite": false,
+   "reddish": false
+  }
+ },
+ {
+  "hex": "#9e1b00",
+  "palette": {
+   "light": {
+    "primary": "#9e1b00",
+    "primaryForeground": "#ffffff",
+    "fill": "#9e1b00",
+    "fillForeground": "#ffffff",
+    "fillHover": "#8b1800",
+    "soft": "#f5e8e5",
+    "softForeground": "#9e1b00",
+    "agentSoft": "#f9f1f0",
+    "agentBorder": "#eed6d1"
+   },
+   "dark": {
+    "primary": "#cc8678",
+    "primaryForeground": "#251816",
+    "fill": "#cc8678",
+    "fillForeground": "#251816",
+    "fillHover": "#d59c90",
+    "soft": "#5d1608",
+    "softForeground": "#cc8678",
+    "agentSoft": "#471d14",
+    "agentBorder": "#6e1806"
+   },
+   "paper": "#9e1b00",
+   "lightened": false,
+   "nearWhite": false,
+   "reddish": true
+  }
+ },
+ {
+  "hex": "#8baf40",
+  "palette": {
+   "light": {
+    "primary": "#5a722a",
+    "primaryForeground": "#ffffff",
+    "fill": "#8baf40",
+    "fillForeground": "#181818",
+    "fillHover": "#a0bd62",
+    "soft": "#e8efd9",
+    "softForeground": "#5a722a",
+    "agentSoft": "#f3f7ec",
+    "agentBorder": "#d5e2ba"
+   },
+   "dark": {
+    "primary": "#8baf40",
+    "primaryForeground": "#19200c",
+    "fill": "#8baf40",
+    "fillForeground": "#111111",
+    "fillHover": "#a0bd62",
+    "soft": "#2c341b",
+    "softForeground": "#8baf40",
+    "agentSoft": "#292d21",
+    "agentBorder": "#333d1e"
+   },
+   "paper": "#5a722a",
+   "lightened": true,
+   "nearWhite": false,
+   "reddish": false
+  }
+ },
+ {
+  "hex": "#5f4e00",
+  "palette": {
+   "light": {
+    "primary": "#5f4e00",
+    "primaryForeground": "#ffffff",
+    "fill": "#5f4e00",
+    "fillForeground": "#ffffff",
+    "fillHover": "#544500",
+    "soft": "#eceae0",
+    "softForeground": "#5f4e00",
+    "agentSoft": "#f5f4f0",
+    "agentBorder": "#dfdccc"
+   },
+   "dark": {
+    "primary": "#a2986b",
+    "primaryForeground": "#1d1b13",
+    "fill": "#a2986b",
+    "fillForeground": "#1d1b13",
+    "fillHover": "#b3ab86",
+    "soft": "#383008",
+    "softForeground": "#a2986b",
+    "agentSoft": "#2e2a17",
+    "agentBorder": "#433806"
+   },
+   "paper": "#5f4e00",
+   "lightened": false,
+   "nearWhite": false,
+   "reddish": false
+  }
+ },
+ {
+  "hex": "#586600",
+  "palette": {
+   "light": {
+    "primary": "#586600",
+    "primaryForeground": "#ffffff",
+    "fill": "#586600",
+    "fillForeground": "#ffffff",
+    "fillHover": "#4d5a00",
+    "soft": "#ebede0",
+    "softForeground": "#586600",
+    "agentSoft": "#f5f6f0",
+    "agentBorder": "#daddc7"
+   },
+   "dark": {
+    "primary": "#949d5c",
+    "primaryForeground": "#1b1c11",
+    "fill": "#949d5c",
+    "fillForeground": "#1b1c11",
+    "fillHover": "#a7af79",
+    "soft": "#2d330a",
+    "softForeground": "#949d5c",
+    "agentSoft": "#282b19",
+    "agentBorder": "#353c08"
+   },
+   "paper": "#586600",
+   "lightened": false,
+   "nearWhite": false,
+   "reddish": false
+  }
+ },
+ {
+  "hex": "#b79e00",
+  "palette": {
+   "light": {
+    "primary": "#7c6b00",
+    "primaryForeground": "#ffffff",
+    "fill": "#b79e00",
+    "fillForeground": "#181818",
+    "fillHover": "#c4af2e",
+    "soft": "#f1eccc",
+    "softForeground": "#7b6a00",
+    "agentSoft": "#f8f5e5",
+    "agentBorder": "#e7dea8"
+   },
+   "dark": {
+    "primary": "#b79e00",
+    "primaryForeground": "#211c00",
+    "fill": "#b79e00",
+    "fillForeground": "#111111",
+    "fillHover": "#c4af2e",
+    "soft": "#36300d",
+    "softForeground": "#b79e00",
+    "agentSoft": "#2d2b1b",
+    "agentBorder": "#3f380c"
+   },
+   "paper": "#7c6b00",
+   "lightened": true,
+   "nearWhite": false,
+   "reddish": false
+  }
+ },
+ {
+  "hex": "#527638",
+  "palette": {
+   "light": {
+    "primary": "#517537",
+    "primaryForeground": "#ffffff",
+    "fill": "#527638",
+    "fillForeground": "#ffffff",
+    "fillHover": "#486831",
+    "soft": "#e7ece3",
+    "softForeground": "#4f7336",
+    "agentSoft": "#f1f4ef",
+    "agentBorder": "#d5decf"
+   },
+   "dark": {
+    "primary": "#869f74",
+    "primaryForeground": "#181d15",
+    "fill": "#527638",
+    "fillForeground": "#ffffff",
+    "fillHover": "#486831",
+    "soft": "#27331e",
+    "softForeground": "#869f74",
+    "agentSoft": "#262c22",
+    "agentBorder": "#2e3d22"
+   },
+   "paper": "#517537",
+   "lightened": false,
+   "nearWhite": false,
+   "reddish": false
+  }
+ },
+ {
+  "hex": "#719600",
+  "palette": {
+   "light": {
+    "primary": "#587500",
+    "primaryForeground": "#ffffff",
+    "fill": "#618100",
+    "fillForeground": "#ffffff",
+    "fillHover": "#557200",
+    "soft": "#e8eed6",
+    "softForeground": "#577400",
+    "agentSoft": "#f4f7eb",
+    "agentBorder": "#d7e2b8"
+   },
+   "dark": {
+    "primary": "#82a31f",
+    "primaryForeground": "#171d06",
+    "fill": "#618100",
+    "fillForeground": "#ffffff",
+    "fillHover": "#557200",
+    "soft": "#2a340d",
+    "softForeground": "#82a31f",
+    "agentSoft": "#282c1a",
+    "agentBorder": "#323e0b"
+   },
+   "paper": "#587500",
+   "lightened": true,
+   "nearWhite": false,
+   "reddish": false
+  }
+ },
+ {
+  "hex": "#110e40",
+  "palette": {
+   "light": {
+    "primary": "#110e40",
+    "primaryForeground": "#ffffff",
+    "fill": "#110e40",
+    "fillForeground": "#ffffff",
+    "fillHover": "#0f0c38",
+    "soft": "#e7e7ec",
+    "softForeground": "#110e40",
+    "agentSoft": "#f1f1f4",
+    "agentBorder": "#d9d8e0"
+   },
+   "dark": {
+    "primary": "#9695ab",
+    "primaryForeground": "#1b1b1f",
+    "fill": "#9695ab",
+    "fillForeground": "#1b1b1f",
+    "fillHover": "#a9a8ba",
+    "soft": "#110f32",
+    "softForeground": "#9695ab",
+    "agentSoft": "#151336",
+    "agentBorder": "#110f32"
+   },
+   "paper": "#110e40",
+   "lightened": false,
+   "nearWhite": false,
+   "reddish": false
+  }
+ },
+ {
+  "hex": "#1ac100",
+  "palette": {
+   "light": {
+    "primary": "#117d00",
+    "primaryForeground": "#ffffff",
+    "fill": "#1ac100",
+    "fillForeground": "#181818",
+    "fillHover": "#43cc2e",
+    "soft": "#d6f4d1",
+    "softForeground": "#117c00",
+    "agentSoft": "#e8f9e5",
+    "agentBorder": "#b6ebad"
+   },
+   "dark": {
+    "primary": "#1ac100",
+    "primaryForeground": "#052300",
+    "fill": "#1ac100",
+    "fillForeground": "#111111",
+    "fillHover": "#43cc2e",
+    "soft": "#13380d",
+    "softForeground": "#1ac100",
+    "agentSoft": "#1e2e1b",
+    "agentBorder": "#14420c"
+   },
+   "paper": "#117d00",
+   "lightened": true,
+   "nearWhite": false,
+   "reddish": false
+  }
+ },
+ {
+  "hex": "#325d00",
+  "palette": {
+   "light": {
+    "primary": "#325d00",
+    "primaryForeground": "#ffffff",
+    "fill": "#325d00",
+    "fillForeground": "#ffffff",
+    "fillHover": "#2c5200",
+    "soft": "#e6ece0",
+    "softForeground": "#325d00",
+    "agentSoft": "#f3f5f0",
+    "agentBorder": "#d6dfcc"
+   },
+   "dark": {
+    "primary": "#869f69",
+    "primaryForeground": "#181d13",
+    "fill": "#869f69",
+    "fillForeground": "#181d13",
+    "fillHover": "#9cb084",
+    "soft": "#213509",
+    "softForeground": "#869f69",
+    "agentSoft": "#232d17",
+    "agentBorder": "#253f07"
+   },
+   "paper": "#325d00",
+   "lightened": false,
+   "nearWhite": false,
+   "reddish": false
+  }
+ },
+ {
+  "hex": "#c7c900",
+  "palette": {
+   "light": {
+    "primary": "#6d6f00",
+    "primaryForeground": "#ffffff",
+    "fill": "#c7c900",
+    "fillForeground": "#181818",
+    "fillHover": "#d1d32e",
+    "soft": "#eeefb2",
+    "softForeground": "#6c6e00",
+    "agentSoft": "#f7f7db",
+    "agentBorder": "#e2e37a"
+   },
+   "dark": {
+    "primary": "#c7c900",
+    "primaryForeground": "#242400",
+    "fill": "#c7c900",
+    "fillForeground": "#111111",
+    "fillHover": "#d1d32e",
+    "soft": "#32320e",
+    "softForeground": "#c7c900",
+    "agentSoft": "#2c2c1c",
+    "agentBorder": "#3d3d0d"
+   },
+   "paper": "#6d6f00",
+   "lightened": true,
+   "nearWhite": false,
+   "reddish": false
+  }
+ },
+ {
+  "hex": "#4ec500",
+  "palette": {
+   "light": {
+    "primary": "#307a00",
+    "primaryForeground": "#ffffff",
+    "fill": "#4ec500",
+    "fillForeground": "#181818",
+    "fillHover": "#6ecf2e",
+    "soft": "#dcf3cc",
+    "softForeground": "#307a00",
+    "agentSoft": "#edf9e5",
+    "agentBorder": "#bfeaa3"
+   },
+   "dark": {
+    "primary": "#4ec500",
+    "primaryForeground": "#0e2300",
+    "fill": "#4ec500",
+    "fillForeground": "#111111",
+    "fillHover": "#6ecf2e",
+    "soft": "#1d350e",
+    "softForeground": "#4ec500",
+    "agentSoft": "#232f1b",
+    "agentBorder": "#21400d"
+   },
+   "paper": "#307a00",
+   "lightened": true,
+   "nearWhite": false,
+   "reddish": false
+  }
+ },
+ {
+  "hex": "#901100",
+  "palette": {
+   "light": {
+    "primary": "#901100",
+    "primaryForeground": "#ffffff",
+    "fill": "#901100",
+    "fillForeground": "#ffffff",
+    "fillHover": "#7f0f00",
+    "soft": "#f4e7e5",
+    "softForeground": "#901100",
+    "agentSoft": "#f8f1f0",
+    "agentBorder": "#edd9d6"
+   },
+   "dark": {
+    "primary": "#c88880",
+    "primaryForeground": "#241817",
+    "fill": "#c88880",
+    "fillForeground": "#241817",
+    "fillHover": "#d29d97",
+    "soft": "#601106",
+    "softForeground": "#c88880",
+    "agentSoft": "#4c1912",
+    "agentBorder": "#6a1105"
+   },
+   "paper": "#901100",
+   "lightened": false,
+   "nearWhite": false,
+   "reddish": true
+  }
+ },
+ {
+  "hex": "#856d00",
+  "palette": {
+   "light": {
+    "primary": "#806900",
+    "primaryForeground": "#ffffff",
+    "fill": "#856d00",
+    "fillForeground": "#ffffff",
+    "fillHover": "#756000",
+    "soft": "#eeebdb",
+    "softForeground": "#7f6800",
+    "agentSoft": "#f8f6f0",
+    "agentBorder": "#e2dcc2"
+   },
+   "dark": {
+    "primary": "#a8974a",
+    "primaryForeground": "#1e1b0d",
+    "fill": "#856d00",
+    "fillForeground": "#ffffff",
+    "fillHover": "#756000",
+    "soft": "#38300b",
+    "softForeground": "#a8974a",
+    "agentSoft": "#2e2b19",
+    "agentBorder": "#42380a"
+   },
+   "paper": "#806900",
+   "lightened": false,
+   "nearWhite": false,
+   "reddish": false
+  }
+ },
+ {
+  "hex": "#059900",
+  "palette": {
+   "light": {
+    "primary": "#047d00",
+    "primaryForeground": "#ffffff",
+    "fill": "#058a00",
+    "fillForeground": "#ffffff",
+    "fillHover": "#047900",
+    "soft": "#dcf1db",
+    "softForeground": "#047c00",
+    "agentSoft": "#ebf7eb",
+    "agentBorder": "#c3e7c2"
+   },
+   "dark": {
+    "primary": "#37ad33",
+    "primaryForeground": "#0a1f09",
+    "fill": "#058a00",
+    "fillForeground": "#ffffff",
+    "fillHover": "#047900",
+    "soft": "#0e370c",
+    "softForeground": "#37ad33",
+    "agentSoft": "#1a2f1a",
+    "agentBorder": "#0d420b"
+   },
+   "paper": "#047d00",
+   "lightened": true,
+   "nearWhite": false,
+   "reddish": false
+  }
+ },
+ {
+  "hex": "#005538",
+  "palette": {
+   "light": {
+    "primary": "#005538",
+    "primaryForeground": "#ffffff",
+    "fill": "#005538",
+    "fillForeground": "#ffffff",
+    "fillHover": "#004b31",
+    "soft": "#e5eeeb",
+    "softForeground": "#005538",
+    "agentSoft": "#f0f5f3",
+    "agentBorder": "#d1e0db"
+   },
+   "dark": {
+    "primary": "#73a292",
+    "primaryForeground": "#151d1a",
+    "fill": "#73a292",
+    "fillForeground": "#151d1a",
+    "fillHover": "#8cb3a6",
+    "soft": "#083626",
+    "softForeground": "#73a292",
+    "agentSoft": "#152f26",
+    "agentBorder": "#05412c"
+   },
+   "paper": "#005538",
+   "lightened": false,
+   "nearWhite": false,
+   "reddish": false
+  }
+ },
+ {
+  "hex": "#6b8900",
+  "palette": {
+   "light": {
+    "primary": "#5b7400",
+    "primaryForeground": "#ffffff",
+    "fill": "#647f00",
+    "fillForeground": "#ffffff",
+    "fillHover": "#587000",
+    "soft": "#eaeedb",
+    "softForeground": "#5b7400",
+    "agentSoft": "#f3f6eb",
+    "agentBorder": "#d9e0bd"
+   },
+   "dark": {
+    "primary": "#89a133",
+    "primaryForeground": "#191d09",
+    "fill": "#647f00",
+    "fillForeground": "#ffffff",
+    "fillHover": "#587000",
+    "soft": "#2a330c",
+    "softForeground": "#89a133",
+    "agentSoft": "#292d1a",
+    "agentBorder": "#313c0b"
+   },
+   "paper": "#5b7400",
+   "lightened": true,
+   "nearWhite": false,
+   "reddish": false
+  }
+ },
+ {
+  "hex": "#878540",
+  "palette": {
+   "light": {
+    "primary": "#706e35",
+    "primaryForeground": "#ffffff",
+    "fill": "#7b793a",
+    "fillForeground": "#ffffff",
+    "fillHover": "#6c6a33",
+    "soft": "#ecebe0",
+    "softForeground": "#6e6c34",
+    "agentSoft": "#f5f5f0",
+    "agentBorder": "#ddddca"
+   },
+   "dark": {
+    "primary": "#9b9a60",
+    "primaryForeground": "#1c1c11",
+    "fill": "#7b793a",
+    "fillForeground": "#ffffff",
+    "fillHover": "#6c6a33",
+    "soft": "#32311e",
+    "softForeground": "#9b9a60",
+    "agentSoft": "#2b2a22",
+    "agentBorder": "#3b3b22"
+   },
+   "paper": "#706e35",
+   "lightened": true,
+   "nearWhite": false,
+   "reddish": false
+  }
+ },
+ {
+  "hex": "#cd6c00",
+  "palette": {
+   "light": {
+    "primary": "#a65700",
+    "primaryForeground": "#ffffff",
+    "fill": "#b66000",
+    "fillForeground": "#ffffff",
+    "fillHover": "#a05400",
+    "soft": "#f8eadb",
+    "softForeground": "#a45600",
+    "agentSoft": "#fbf3eb",
+    "agentBorder": "#f2d9bd"
+   },
+   "dark": {
+    "primary": "#d58429",
+    "primaryForeground": "#261807",
+    "fill": "#b66000",
+    "fillForeground": "#ffffff",
+    "fillHover": "#a05400",
+    "soft": "#462a0c",
+    "softForeground": "#d5852b",
+    "agentSoft": "#37291a",
+    "agentBorder": "#55320b"
+   },
+   "paper": "#a65700",
+   "lightened": true,
+   "nearWhite": false,
+   "reddish": false
+  }
+ },
+ {
+  "hex": "#5f2c00",
+  "palette": {
+   "light": {
+    "primary": "#5f2c00",
+    "primaryForeground": "#ffffff",
+    "fill": "#5f2c00",
+    "fillForeground": "#ffffff",
+    "fillHover": "#542700",
+    "soft": "#efeae5",
+    "softForeground": "#5f2c00",
+    "agentSoft": "#f5f2f0",
+    "agentBorder": "#e2d9d1"
+   },
+   "dark": {
+    "primary": "#ad937d",
+    "primaryForeground": "#1f1a17",
+    "fill": "#ad937d",
+    "fillForeground": "#1f1a17",
+    "fillHover": "#bca694",
+    "soft": "#482405",
+    "softForeground": "#ad937d",
+    "agentSoft": "#3c2410",
+    "agentBorder": "#482405"
+   },
+   "paper": "#5f2c00",
+   "lightened": false,
+   "nearWhite": false,
+   "reddish": false
+  }
+ },
+ {
+  "hex": "#edec40",
+  "palette": {
+   "light": {
+    "primary": "#6f6f1e",
+    "primaryForeground": "#ffffff",
+    "fill": "#edec40",
+    "fillForeground": "#181818",
+    "fillHover": "#f0ef62",
+    "soft": "#f2f279",
+    "softForeground": "#6e6e1e",
+    "agentSoft": "#faf9c6",
+    "agentBorder": "#f2f279"
+   },
+   "dark": {
+    "primary": "#edec40",
+    "primaryForeground": "#2b2a0c",
+    "fill": "#edec40",
+    "fillForeground": "#111111",
+    "fillHover": "#f0ef62",
+    "soft": "#303018",
+    "softForeground": "#edec40",
+    "agentSoft": "#2a2a20",
+    "agentBorder": "#3d3d1a"
+   },
+   "paper": "#6f6f1e",
+   "lightened": true,
+   "nearWhite": false,
+   "reddish": false
+  }
+ },
+ {
+  "hex": "#c94700",
+  "palette": {
+   "light": {
+    "primary": "#bd4300",
+    "primaryForeground": "#ffffff",
+    "fill": "#c94700",
+    "fillForeground": "#ffffff",
+    "fillHover": "#b13e00",
+    "soft": "#f9e9e0",
+    "softForeground": "#bb4200",
+    "agentSoft": "#fcf4f0",
+    "agentBorder": "#f3d7c7"
+   },
+   "dark": {
+    "primary": "#da804f",
+    "primaryForeground": "#27170e",
+    "fill": "#c94700",
+    "fillForeground": "#ffffff",
+    "fillHover": "#b13e00",
+    "soft": "#50230b",
+    "softForeground": "#da804f",
+    "agentSoft": "#392519",
+    "agentBorder": "#5e280a"
+   },
+   "paper": "#bd4300",
+   "lightened": false,
+   "nearWhite": false,
+   "reddish": false
+  }
+ },
+ {
+  "hex": "#556b40",
+  "palette": {
+   "light": {
+    "primary": "#556b40",
+    "primaryForeground": "#ffffff",
+    "fill": "#556b40",
+    "fillForeground": "#ffffff",
+    "fillHover": "#4b5e38",
+    "soft": "#e7eae4",
+    "softForeground": "#556b40",
+    "agentSoft": "#f5f6f4",
+    "agentBorder": "#daded5"
+   },
+   "dark": {
+    "primary": "#8d9c7f",
+    "primaryForeground": "#191c17",
+    "fill": "#556b40",
+    "fillForeground": "#ffffff",
+    "fillHover": "#4b5e38",
+    "soft": "#2b3323",
+    "softForeground": "#8e9d80",
+    "agentSoft": "#282c24",
+    "agentBorder": "#323c28"
+   },
+   "paper": "#556b40",
+   "lightened": false,
+   "nearWhite": false,
+   "reddish": false
+  }
+ },
+ {
+  "hex": "#8c5a00",
+  "palette": {
+   "light": {
+    "primary": "#8c5a00",
+    "primaryForeground": "#ffffff",
+    "fill": "#8c5a00",
+    "fillForeground": "#ffffff",
+    "fillHover": "#7b4f00",
+    "soft": "#f1ebe0",
+    "softForeground": "#8c5a00",
+    "agentSoft": "#f8f5f0",
+    "agentBorder": "#e6dbc7"
+   },
+   "dark": {
+    "primary": "#b39257",
+    "primaryForeground": "#201a10",
+    "fill": "#8c5a00",
+    "fillForeground": "#ffffff",
+    "fillHover": "#7b4f00",
+    "soft": "#402d0b",
+    "softForeground": "#b49359",
+    "agentSoft": "#322919",
+    "agentBorder": "#4c3409"
+   },
+   "paper": "#8c5a00",
+   "lightened": false,
+   "nearWhite": false,
+   "reddish": false
+  }
+ },
+ {
+  "hex": "#2e8200",
+  "palette": {
+   "light": {
+    "primary": "#2b7a00",
+    "primaryForeground": "#ffffff",
+    "fill": "#2e8200",
+    "fillForeground": "#ffffff",
+    "fillHover": "#287200",
+    "soft": "#e2eedb",
+    "softForeground": "#2b7900",
+    "agentSoft": "#eef5eb",
+    "agentBorder": "#d1e3c7"
+   },
+   "dark": {
+    "primary": "#6ba64a",
+    "primaryForeground": "#131e0d",
+    "fill": "#2e8200",
+    "fillForeground": "#ffffff",
+    "fillHover": "#287200",
+    "soft": "#1a350c",
+    "softForeground": "#6ba64a",
+    "agentSoft": "#212e19",
+    "agentBorder": "#1d400a"
+   },
+   "paper": "#2b7a00",
+   "lightened": false,
+   "nearWhite": false,
+   "reddish": false
+  }
+ },
+ {
+  "hex": "#698a00",
+  "palette": {
+   "light": {
+    "primary": "#597500",
+    "primaryForeground": "#ffffff",
+    "fill": "#628000",
+    "fillForeground": "#ffffff",
+    "fillHover": "#567100",
+    "soft": "#e7ecd6",
+    "softForeground": "#577300",
+    "agentSoft": "#f3f6eb",
+    "agentBorder": "#d8e1bd"
+   },
+   "dark": {
+    "primary": "#87a133",
+    "primaryForeground": "#181d09",
+    "fill": "#628000",
+    "fillForeground": "#ffffff",
+    "fillHover": "#567100",
+    "soft": "#2a330c",
+    "softForeground": "#87a133",
+    "agentSoft": "#292d1a",
+    "agentBorder": "#313d0b"
+   },
+   "paper": "#597500",
+   "lightened": true,
+   "nearWhite": false,
+   "reddish": false
+  }
+ },
+ {
+  "hex": "#fbf200",
+  "palette": {
+   "light": {
+    "primary": "#716d00",
+    "primaryForeground": "#ffffff",
+    "fill": "#716d00",
+    "fillForeground": "#ffffff",
+    "fillHover": "#636000",
+    "soft": "#fcf64d",
+    "softForeground": "#716d00",
+    "agentSoft": "#fefaa3",
+    "agentBorder": "#fcf64d"
+   },
+   "dark": {
+    "primary": "#fbf200",
+    "primaryForeground": "#2d2c00",
+    "fill": "#fbf200",
+    "fillForeground": "#111111",
+    "fillHover": "#fcf42e",
+    "soft": "#32310f",
+    "softForeground": "#fbf200",
+    "agentSoft": "#2b2b1c",
+    "agentBorder": "#3b3a0e"
+   },
+   "paper": "#716d00",
+   "lightened": false,
+   "nearWhite": true,
+   "reddish": false
+  }
+ },
+ {
+  "hex": "#023a00",
+  "palette": {
+   "light": {
+    "primary": "#023a00",
+    "primaryForeground": "#ffffff",
+    "fill": "#023a00",
+    "fillForeground": "#ffffff",
+    "fillHover": "#023300",
+    "soft": "#e6ebe5",
+    "softForeground": "#023a00",
+    "agentSoft": "#f0f3f0",
+    "agentBorder": "#d7dfd6"
+   },
+   "dark": {
+    "primary": "#839e82",
+    "primaryForeground": "#181c17",
+    "fill": "#839e82",
+    "fillForeground": "#181c17",
+    "fillHover": "#99af99",
+    "soft": "#072e05",
+    "softForeground": "#839e82",
+    "agentSoft": "#0b310a",
+    "agentBorder": "#072e05"
+   },
+   "paper": "#023a00",
+   "lightened": false,
+   "nearWhite": false,
+   "reddish": false
+  }
+ },
+ {
+  "hex": "#9ee240",
+  "palette": {
+   "light": {
+    "primary": "#527621",
+    "primaryForeground": "#ffffff",
+    "fill": "#9ee240",
+    "fillForeground": "#181818",
+    "fillHover": "#afe762",
+    "soft": "#daf4b6",
+    "softForeground": "#507420",
+    "agentSoft": "#effae0",
+    "agentBorder": "#bfec81"
+   },
+   "dark": {
+    "primary": "#9ee240",
+    "primaryForeground": "#1c290c",
+    "fill": "#9ee240",
+    "fillForeground": "#111111",
+    "fillHover": "#afe762",
+    "soft": "#283219",
+    "softForeground": "#9ee240",
+    "agentSoft": "#282e21",
+    "agentBorder": "#303f1b"
+   },
+   "paper": "#527621",
+   "lightened": true,
+   "nearWhite": false,
+   "reddish": false
+  }
+ },
+ {
+  "hex": "#160500",
+  "palette": {
+   "light": {
+    "primary": "#160500",
+    "primaryForeground": "#ffffff",
+    "fill": "#160500",
+    "fillForeground": "#ffffff",
+    "fillHover": "#130400",
+    "soft": "#ecebeb",
+    "softForeground": "#160500",
+    "agentSoft": "#f1f0f0",
+    "agentBorder": "#dedcdb"
+   },
+   "dark": {
+    "primary": "#9d9694",
+    "primaryForeground": "#1c1b1b",
+    "fill": "#9d9694",
+    "fillForeground": "#1c1b1b",
+    "fillHover": "#afa9a7",
+    "soft": "#150905",
+    "softForeground": "#9d9694",
+    "agentSoft": "#180d09",
+    "agentBorder": "#150905"
+   },
+   "paper": "#160500",
+   "lightened": false,
+   "nearWhite": false,
+   "reddish": true
+  }
+ },
+ {
+  "hex": "#e65100",
+  "palette": {
+   "light": {
+    "primary": "#bd4200",
+    "primaryForeground": "#ffffff",
+    "fill": "#cf4900",
+    "fillForeground": "#ffffff",
+    "fillHover": "#b64000",
+    "soft": "#fce7db",
+    "softForeground": "#bb4100",
+    "agentSoft": "#fdf1eb",
+    "agentBorder": "#f9d5c2"
+   },
+   "dark": {
+    "primary": "#eb7636",
+    "primaryForeground": "#2a150a",
+    "fill": "#cf4900",
+    "fillForeground": "#ffffff",
+    "fillHover": "#b64000",
+    "soft": "#4d230c",
+    "softForeground": "#eb7636",
+    "agentSoft": "#3a251a",
+    "agentBorder": "#5e280b"
+   },
+   "paper": "#bd4200",
+   "lightened": true,
+   "nearWhite": false,
+   "reddish": false
+  }
+ },
+ {
+  "hex": "#bead00",
+  "palette": {
+   "light": {
+    "primary": "#786d00",
+    "primaryForeground": "#ffffff",
+    "fill": "#bead00",
+    "fillForeground": "#181818",
+    "fillHover": "#cabc2e",
+    "soft": "#f1edc7",
+    "softForeground": "#766b00",
+    "agentSoft": "#f7f5e0",
+    "agentBorder": "#e6e09e"
+   },
+   "dark": {
+    "primary": "#bead00",
+    "primaryForeground": "#221f00",
+    "fill": "#bead00",
+    "fillForeground": "#111111",
+    "fillHover": "#cabc2e",
+    "soft": "#34300e",
+    "softForeground": "#bead00",
+    "agentSoft": "#2e2c1b",
+    "agentBorder": "#3e3a0d"
+   },
+   "paper": "#786d00",
+   "lightened": true,
+   "nearWhite": false,
+   "reddish": false
+  }
+ },
+ {
+  "hex": "#e5d900",
+  "palette": {
+   "light": {
+    "primary": "#736d00",
+    "primaryForeground": "#ffffff",
+    "fill": "#e5d900",
+    "fillForeground": "#181818",
+    "fillHover": "#eae02e",
+    "soft": "#f4ef94",
+    "softForeground": "#726c00",
+    "agentSoft": "#faf8d1",
+    "agentBorder": "#ede44d"
+   },
+   "dark": {
+    "primary": "#e5d900",
+    "primaryForeground": "#292700",
+    "fill": "#e5d900",
+    "fillForeground": "#111111",
+    "fillHover": "#eae02e",
+    "soft": "#33310e",
+    "softForeground": "#e5d900",
+    "agentSoft": "#2e2d1c",
+    "agentBorder": "#403d0d"
+   },
+   "paper": "#736d00",
+   "lightened": true,
+   "nearWhite": false,
+   "reddish": false
+  }
+ },
+ {
+  "hex": "#fb9540",
+  "palette": {
+   "light": {
+    "primary": "#9c5c28",
+    "primaryForeground": "#ffffff",
+    "fill": "#fb9540",
+    "fillForeground": "#181818",
+    "fillHover": "#fca862",
+    "soft": "#fee8d5",
+    "softForeground": "#9a5b28",
+    "agentSoft": "#fff4ec",
+    "agentBorder": "#fdd5b3"
+   },
+   "dark": {
+    "primary": "#fb9540",
+    "primaryForeground": "#2d1b0c",
+    "fill": "#fb9540",
+    "fillForeground": "#111111",
+    "fillHover": "#fca862",
+    "soft": "#402b1a",
+    "softForeground": "#fb9540",
+    "agentSoft": "#302821",
+    "agentBorder": "#4e331d"
+   },
+   "paper": "#9c5c28",
+   "lightened": true,
+   "nearWhite": false,
+   "reddish": false
+  }
+ },
+ {
+  "hex": "#183c00",
+  "palette": {
+   "light": {
+    "primary": "#183c00",
+    "primaryForeground": "#ffffff",
+    "fill": "#183c00",
+    "fillForeground": "#ffffff",
+    "fillHover": "#153500",
+    "soft": "#e8ebe5",
+    "softForeground": "#183c00",
+    "agentSoft": "#f1f3f0",
+    "agentBorder": "#d5dcd1"
+   },
+   "dark": {
+    "primary": "#8c9e80",
+    "primaryForeground": "#191c17",
+    "fill": "#8c9e80",
+    "fillForeground": "#191c17",
+    "fillHover": "#a1af97",
+    "soft": "#162f05",
+    "softForeground": "#8c9e80",
+    "agentSoft": "#1b2f0d",
+    "agentBorder": "#162f05"
+   },
+   "paper": "#183c00",
+   "lightened": false,
+   "nearWhite": false,
+   "reddish": false
+  }
+ },
+ {
+  "hex": "#99bc00",
+  "palette": {
+   "light": {
+    "primary": "#5d7300",
+    "primaryForeground": "#ffffff",
+    "fill": "#99bc00",
+    "fillForeground": "#181818",
+    "fillHover": "#abc82e",
+    "soft": "#e9f0c7",
+    "softForeground": "#5d7300",
+    "agentSoft": "#f5f8e5",
+    "agentBorder": "#d6e499"
+   },
+   "dark": {
+    "primary": "#99bc00",
+    "primaryForeground": "#1c2200",
+    "fill": "#99bc00",
+    "fillForeground": "#111111",
+    "fillHover": "#abc82e",
+    "soft": "#2c330e",
+    "softForeground": "#99bc00",
+    "agentSoft": "#282b1c",
+    "agentBorder": "#343d0d"
+   },
+   "paper": "#5d7300",
+   "lightened": true,
+   "nearWhite": false,
+   "reddish": false
+  }
+ },
+ {
+  "hex": "#bd3c00",
+  "palette": {
+   "light": {
+    "primary": "#bd3c00",
+    "primaryForeground": "#ffffff",
+    "fill": "#bd3c00",
+    "fillForeground": "#ffffff",
+    "fillHover": "#a63500",
+    "soft": "#f7e8e0",
+    "softForeground": "#bd3c00",
+    "agentSoft": "#fbf3f0",
+    "agentBorder": "#f2d8cc"
+   },
+   "dark": {
+    "primary": "#d5825c",
+    "primaryForeground": "#261711",
+    "fill": "#bd3c00",
+    "fillForeground": "#ffffff",
+    "fillHover": "#a63500",
+    "soft": "#52210b",
+    "softForeground": "#d5825c",
+    "agentSoft": "#3e2418",
+    "agentBorder": "#642609"
+   },
+   "paper": "#bd3c00",
+   "lightened": false,
+   "nearWhite": false,
+   "reddish": false
+  }
+ },
+ {
+  "hex": "#dabc40",
+  "palette": {
+   "light": {
+    "primary": "#7c6b24",
+    "primaryForeground": "#ffffff",
+    "fill": "#dabc40",
+    "fillForeground": "#181818",
+    "fillHover": "#e1c862",
+    "soft": "#f5ecca",
+    "softForeground": "#7b6a24",
+    "agentSoft": "#faf6e4",
+    "agentBorder": "#ecdd9f"
+   },
+   "dark": {
+    "primary": "#dabc40",
+    "primaryForeground": "#27220c",
+    "fill": "#dabc40",
+    "fillForeground": "#111111",
+    "fillHover": "#e1c862",
+    "soft": "#353019",
+    "softForeground": "#dabc40",
+    "agentSoft": "#2d2b21",
+    "agentBorder": "#413a1c"
+   },
+   "paper": "#7c6b24",
+   "lightened": true,
+   "nearWhite": false,
+   "reddish": false
+  }
+ },
+ {
+  "hex": "#fdd700",
+  "palette": {
+   "light": {
+    "primary": "#7c6900",
+    "primaryForeground": "#ffffff",
+    "fill": "#fdd700",
+    "fillForeground": "#181818",
+    "fillHover": "#fdde2e",
+    "soft": "#feed8f",
+    "softForeground": "#7c6900",
+    "agentSoft": "#fff7cc",
+    "agentBorder": "#fee34d"
+   },
+   "dark": {
+    "primary": "#fdd700",
+    "primaryForeground": "#2e2700",
+    "fill": "#fdd700",
+    "fillForeground": "#111111",
+    "fillHover": "#fdde2e",
+    "soft": "#37310e",
+    "softForeground": "#fdd700",
+    "agentSoft": "#302d1c",
+    "agentBorder": "#40390e"
+   },
+   "paper": "#7c6900",
+   "lightened": true,
+   "nearWhite": false,
+   "reddish": false
+  }
+ },
+ {
+  "hex": "#96bb40",
+  "palette": {
+   "light": {
+    "primary": "#5c7227",
+    "primaryForeground": "#ffffff",
+    "fill": "#96bb40",
+    "fillForeground": "#181818",
+    "fillHover": "#a9c762",
+    "soft": "#e6efd1",
+    "softForeground": "#5c7227",
+    "agentSoft": "#f2f7e8",
+    "agentBorder": "#d3e2af"
+   },
+   "dark": {
+    "primary": "#96bb40",
+    "primaryForeground": "#1b220c",
+    "fill": "#96bb40",
+    "fillForeground": "#111111",
+    "fillHover": "#a9c762",
+    "soft": "#2c331a",
+    "softForeground": "#96bb40",
+    "agentSoft": "#282b21",
+    "agentBorder": "#343d1d"
+   },
+   "paper": "#5c7227",
+   "lightened": true,
+   "nearWhite": false,
+   "reddish": false
+  }
+ },
+ {
+  "hex": "#bb6a80",
+  "palette": {
+   "light": {
+    "primary": "#995769",
+    "primaryForeground": "#ffffff",
+    "fill": "#aa6074",
+    "fillForeground": "#ffffff",
+    "fillHover": "#965466",
+    "soft": "#f4e7eb",
+    "softForeground": "#975668",
+    "agentSoft": "#faf3f5",
+    "agentBorder": "#edd8de"
+   },
+   "dark": {
+    "primary": "#c78597",
+    "primaryForeground": "#24181b",
+    "fill": "#aa6074",
+    "fillForeground": "#ffffff",
+    "fillHover": "#965466",
+    "soft": "#412a30",
+    "softForeground": "#c78597",
+    "agentSoft": "#31272a",
+    "agentBorder": "#4e3139"
+   },
+   "paper": "#995769",
+   "lightened": true,
+   "nearWhite": false,
+   "reddish": false
+  }
+ },
+ {
+  "hex": "#3f8800",
+  "palette": {
+   "light": {
+    "primary": "#397a00",
+    "primaryForeground": "#ffffff",
+    "fill": "#3e8500",
+    "fillForeground": "#ffffff",
+    "fillHover": "#377500",
+    "soft": "#e4eedb",
+    "softForeground": "#387800",
+    "agentSoft": "#f0f5eb",
+    "agentBorder": "#d1e2c2"
+   },
+   "dark": {
+    "primary": "#6fa640",
+    "primaryForeground": "#141e0c",
+    "fill": "#3e8500",
+    "fillForeground": "#ffffff",
+    "fillHover": "#377500",
+    "soft": "#1f350c",
+    "softForeground": "#6fa640",
+    "agentSoft": "#232d1a",
+    "agentBorder": "#23410a"
+   },
+   "paper": "#397a00",
+   "lightened": true,
+   "nearWhite": false,
+   "reddish": false
+  }
+ },
+ {
+  "hex": "#7d1840",
+  "palette": {
+   "light": {
+    "primary": "#7d1840",
+    "primaryForeground": "#ffffff",
+    "fill": "#7d1840",
+    "fillForeground": "#ffffff",
+    "fillHover": "#6e1538",
+    "soft": "#f2e8ec",
+    "softForeground": "#7d1840",
+    "agentSoft": "#f7f1f4",
+    "agentBorder": "#e8d5dd"
+   },
+   "dark": {
+    "primary": "#bd899e",
+    "primaryForeground": "#22191c",
+    "fill": "#bd899e",
+    "fillForeground": "#22191c",
+    "fillHover": "#c99eaf",
+    "soft": "#581630",
+    "softForeground": "#bd899e",
+    "agentSoft": "#461b2c",
+    "agentBorder": "#5d1632"
+   },
+   "paper": "#7d1840",
+   "lightened": false,
+   "nearWhite": false,
+   "reddish": false
+  }
+ },
+ {
+  "hex": "#270380",
+  "palette": {
+   "light": {
+    "primary": "#270380",
+    "primaryForeground": "#ffffff",
+    "fill": "#270380",
+    "fillForeground": "#ffffff",
+    "fillHover": "#220371",
+    "soft": "#e9e6f2",
+    "softForeground": "#270380",
+    "agentSoft": "#f2f0f7",
+    "agentBorder": "#dcd7eb"
+   },
+   "dark": {
+    "primary": "#a090c7",
+    "primaryForeground": "#1d1a24",
+    "fill": "#a090c7",
+    "fillForeground": "#1d1a24",
+    "fillHover": "#b1a4d1",
+    "soft": "#20075f",
+    "softForeground": "#a090c7",
+    "agentSoft": "#240b63",
+    "agentBorder": "#20075f"
+   },
+   "paper": "#270380",
+   "lightened": false,
+   "nearWhite": false,
+   "reddish": false
+  }
+ },
+ {
+  "hex": "#adae00",
+  "palette": {
+   "light": {
+    "primary": "#6f6f00",
+    "primaryForeground": "#ffffff",
+    "fill": "#adae00",
+    "fillForeground": "#181818",
+    "fillHover": "#bcbd2e",
+    "soft": "#ededc7",
+    "softForeground": "#6e6e00",
+    "agentSoft": "#f7f7e5",
+    "agentBorder": "#e0e09e"
+   },
+   "dark": {
+    "primary": "#adae00",
+    "primaryForeground": "#1f1f00",
+    "fill": "#adae00",
+    "fillForeground": "#111111",
+    "fillHover": "#bcbd2e",
+    "soft": "#33340d",
+    "softForeground": "#adae00",
+    "agentSoft": "#2c2c1b",
+    "agentBorder": "#3a3a0d"
+   },
+   "paper": "#6f6f00",
+   "lightened": true,
+   "nearWhite": false,
+   "reddish": false
+  }
+ },
+ {
+  "hex": "#f74600",
+  "palette": {
+   "light": {
+    "primary": "#c63800",
+    "primaryForeground": "#ffffff",
+    "fill": "#d93e00",
+    "fillForeground": "#ffffff",
+    "fillHover": "#bf3700",
+    "soft": "#fee5db",
+    "softForeground": "#c23700",
+    "agentSoft": "#fef0eb",
+    "agentBorder": "#fdd3c2"
+   },
+   "dark": {
+    "primary": "#f96b33",
+    "primaryForeground": "#2d1309",
+    "fill": "#d93e00",
+    "fillForeground": "#ffffff",
+    "fillHover": "#bf3700",
+    "soft": "#51200c",
+    "softForeground": "#f96b33",
+    "agentSoft": "#3c241a",
+    "agentBorder": "#64240b"
+   },
+   "paper": "#c63800",
+   "lightened": true,
+   "nearWhite": false,
+   "reddish": false
+  }
+ },
+ {
+  "hex": "#9cfe00",
+  "palette": {
+   "light": {
+    "primary": "#497700",
+    "primaryForeground": "#ffffff",
+    "fill": "#9cfe00",
+    "fillForeground": "#181818",
+    "fillHover": "#aefe2e",
+    "soft": "#c6fe6b",
+    "softForeground": "#497700",
+    "agentSoft": "#e5ffbd",
+    "agentBorder": "#bafe4d"
+   },
+   "dark": {
+    "primary": "#9cfe00",
+    "primaryForeground": "#1c2e00",
+    "fill": "#9cfe00",
+    "fillForeground": "#111111",
+    "fillHover": "#aefe2e",
+    "soft": "#27370e",
+    "softForeground": "#9cfe00",
+    "agentSoft": "#28301c",
+    "agentBorder": "#2d400e"
+   },
+   "paper": "#497700",
+   "lightened": true,
+   "nearWhite": false,
+   "reddish": false
+  }
+ },
+ {
+  "hex": "#3c5640",
+  "palette": {
+   "light": {
+    "primary": "#3c5640",
+    "primaryForeground": "#ffffff",
+    "fill": "#3c5640",
+    "fillForeground": "#ffffff",
+    "fillHover": "#354c38",
+    "soft": "#e8ebe8",
+    "softForeground": "#3c5640",
+    "agentSoft": "#f3f5f4",
+    "agentBorder": "#d8ddd9"
+   },
+   "dark": {
+    "primary": "#8c9b8e",
+    "primaryForeground": "#191c1a",
+    "fill": "#8c9b8e",
+    "fillForeground": "#191c1a",
+    "fillHover": "#a1ada2",
+    "soft": "#263228",
+    "softForeground": "#8c9b8e",
+    "agentSoft": "#252b26",
+    "agentBorder": "#2c3c2e"
+   },
+   "paper": "#3c5640",
+   "lightened": false,
+   "nearWhite": false,
+   "reddish": false
+  }
+ },
+ {
+  "hex": "#786900",
+  "palette": {
+   "light": {
+    "primary": "#786900",
+    "primaryForeground": "#ffffff",
+    "fill": "#786900",
+    "fillForeground": "#ffffff",
+    "fillHover": "#6a5c00",
+    "soft": "#eceadb",
+    "softForeground": "#786900",
+    "agentSoft": "#f7f6f0",
+    "agentBorder": "#e1dec7"
+   },
+   "dark": {
+    "primary": "#a39952",
+    "primaryForeground": "#1d1c0f",
+    "fill": "#786900",
+    "fillForeground": "#ffffff",
+    "fillHover": "#6a5c00",
+    "soft": "#342f0b",
+    "softForeground": "#a39952",
+    "agentSoft": "#2c2a19",
+    "agentBorder": "#403909"
+   },
+   "paper": "#786900",
+   "lightened": false,
+   "nearWhite": false,
+   "reddish": false
+  }
+ },
+ {
+  "hex": "#42e500",
+  "palette": {
+   "light": {
+    "primary": "#247c00",
+    "primaryForeground": "#ffffff",
+    "fill": "#42e500",
+    "fillForeground": "#181818",
+    "fillHover": "#64ea2e",
+    "soft": "#cef8bd",
+    "softForeground": "#247b00",
+    "agentSoft": "#e8fce0",
+    "agentBorder": "#a0f27f"
+   },
+   "dark": {
+    "primary": "#42e500",
+    "primaryForeground": "#0c2900",
+    "fill": "#42e500",
+    "fillForeground": "#111111",
+    "fillHover": "#64ea2e",
+    "soft": "#1a370e",
+    "softForeground": "#42e500",
+    "agentSoft": "#212e1c",
+    "agentBorder": "#1c400d"
+   },
+   "paper": "#247c00",
+   "lightened": true,
+   "nearWhite": false,
+   "reddish": false
+  }
+ },
+ {
+  "hex": "#41b100",
+  "palette": {
+   "light": {
+    "primary": "#2d7a00",
+    "primaryForeground": "#ffffff",
+    "fill": "#328800",
+    "fillForeground": "#ffffff",
+    "fillHover": "#2c7800",
+    "soft": "#ddf1d1",
+    "softForeground": "#2d7a00",
+    "agentSoft": "#ecf7e5",
+    "agentBorder": "#c2e6ad"
+   },
+   "dark": {
+    "primary": "#41b100",
+    "primaryForeground": "#0c2000",
+    "fill": "#328800",
+    "fillForeground": "#ffffff",
+    "fillHover": "#2c7800",
+    "soft": "#1d370d",
+    "softForeground": "#41b100",
+    "agentSoft": "#222d1b",
+    "agentBorder": "#1f410c"
+   },
+   "paper": "#2d7a00",
+   "lightened": true,
+   "nearWhite": false,
+   "reddish": false
+  }
+ },
+ {
+  "hex": "#e68d00",
+  "palette": {
+   "light": {
+    "primary": "#9a5e00",
+    "primaryForeground": "#ffffff",
+    "fill": "#e68d00",
+    "fillForeground": "#181818",
+    "fillHover": "#eba22e",
+    "soft": "#fbead1",
+    "softForeground": "#985d00",
+    "agentSoft": "#fdf4e5",
+    "agentBorder": "#f7d8a8"
+   },
+   "dark": {
+    "primary": "#e68d00",
+    "primaryForeground": "#291900",
+    "fill": "#e68d00",
+    "fillForeground": "#111111",
+    "fillHover": "#eba22e",
+    "soft": "#402c0d",
+    "softForeground": "#e68d00",
+    "agentSoft": "#32291b",
+    "agentBorder": "#4d340c"
+   },
+   "paper": "#9a5e00",
+   "lightened": true,
+   "nearWhite": false,
+   "reddish": false
+  }
+ },
+ {
+  "hex": "#203900",
+  "palette": {
+   "light": {
+    "primary": "#203900",
+    "primaryForeground": "#ffffff",
+    "fill": "#203900",
+    "fillForeground": "#ffffff",
+    "fillHover": "#1c3200",
+    "soft": "#e9ebe5",
+    "softForeground": "#203900",
+    "agentSoft": "#f2f3f0",
+    "agentBorder": "#dbdfd6"
+   },
+   "dark": {
+    "primary": "#909c80",
+    "primaryForeground": "#1a1c17",
+    "fill": "#909c80",
+    "fillForeground": "#1a1c17",
+    "fillHover": "#a4ae97",
+    "soft": "#1c2d05",
+    "softForeground": "#909c80",
+    "agentSoft": "#1f2e0d",
+    "agentBorder": "#1c2d05"
+   },
+   "paper": "#203900",
+   "lightened": false,
+   "nearWhite": false,
+   "reddish": false
+  }
+ },
+ {
+  "hex": "#167540",
+  "palette": {
+   "light": {
+    "primary": "#167540",
+    "primaryForeground": "#ffffff",
+    "fill": "#167540",
+    "fillForeground": "#ffffff",
+    "fillHover": "#136738",
+    "soft": "#e3eee8",
+    "softForeground": "#167540",
+    "agentSoft": "#f1f7f4",
+    "agentBorder": "#cce1d5"
+   },
+   "dark": {
+    "primary": "#65a481",
+    "primaryForeground": "#121e17",
+    "fill": "#167540",
+    "fillForeground": "#ffffff",
+    "fillHover": "#136738",
+    "soft": "#133522",
+    "softForeground": "#65a481",
+    "agentSoft": "#1d2e24",
+    "agentBorder": "#134128"
+   },
+   "paper": "#167540",
+   "lightened": false,
+   "nearWhite": false,
+   "reddish": false
+  }
+ },
+ {
+  "hex": "#c99c00",
+  "palette": {
+   "light": {
+    "primary": "#856700",
+    "primaryForeground": "#ffffff",
+    "fill": "#c99c00",
+    "fillForeground": "#181818",
+    "fillHover": "#d3ae2e",
+    "soft": "#f4ebcc",
+    "softForeground": "#846600",
+    "agentSoft": "#faf5e5",
+    "agentBorder": "#eddda8"
+   },
+   "dark": {
+    "primary": "#c99c00",
+    "primaryForeground": "#241c00",
+    "fill": "#c99c00",
+    "fillForeground": "#111111",
+    "fillHover": "#d3ae2e",
+    "soft": "#39300d",
+    "softForeground": "#c99c00",
+    "agentSoft": "#2f2b1b",
+    "agentBorder": "#45380c"
+   },
+   "paper": "#856700",
+   "lightened": true,
+   "nearWhite": false,
+   "reddish": false
+  }
+ },
+ {
+  "hex": "#5f9c00",
+  "palette": {
+   "light": {
+    "primary": "#497800",
+    "primaryForeground": "#ffffff",
+    "fill": "#508300",
+    "fillForeground": "#ffffff",
+    "fillHover": "#467300",
+    "soft": "#e5efd6",
+    "softForeground": "#487700",
+    "agentSoft": "#f2f7eb",
+    "agentBorder": "#d2e3b8"
+   },
+   "dark": {
+    "primary": "#71a71c",
+    "primaryForeground": "#141e05",
+    "fill": "#508300",
+    "fillForeground": "#ffffff",
+    "fillHover": "#467300",
+    "soft": "#25350d",
+    "softForeground": "#71a71c",
+    "agentSoft": "#262d1a",
+    "agentBorder": "#2c400b"
+   },
+   "paper": "#497800",
+   "lightened": true,
+   "nearWhite": false,
+   "reddish": false
+  }
+ },
+ {
+  "hex": "#3d9c00",
+  "palette": {
+   "light": {
+    "primary": "#307b00",
+    "primaryForeground": "#ffffff",
+    "fill": "#348600",
+    "fillForeground": "#ffffff",
+    "fillHover": "#2e7600",
+    "soft": "#e0efd6",
+    "softForeground": "#2f7900",
+    "agentSoft": "#eff7eb",
+    "agentBorder": "#cde5bd"
+   },
+   "dark": {
+    "primary": "#58aa24",
+    "primaryForeground": "#101f06",
+    "fill": "#348600",
+    "fillForeground": "#ffffff",
+    "fillHover": "#2e7600",
+    "soft": "#1c350d",
+    "softForeground": "#58aa24",
+    "agentSoft": "#222d1a",
+    "agentBorder": "#20400b"
+   },
+   "paper": "#307b00",
+   "lightened": true,
+   "nearWhite": false,
+   "reddish": false
+  }
+ },
+ {
+  "hex": "#c39c40",
+  "palette": {
+   "light": {
+    "primary": "#81672a",
+    "primaryForeground": "#ffffff",
+    "fill": "#c39c40",
+    "fillForeground": "#181818",
+    "fillHover": "#ceae62",
+    "soft": "#f3ebd9",
+    "softForeground": "#81672a",
+    "agentSoft": "#f9f5ec",
+    "agentBorder": "#e9dbba"
+   },
+   "dark": {
+    "primary": "#c39c40",
+    "primaryForeground": "#231c0c",
+    "fill": "#c39c40",
+    "fillForeground": "#111111",
+    "fillHover": "#ceae62",
+    "soft": "#38301b",
+    "softForeground": "#c39c40",
+    "agentSoft": "#2f2b21",
+    "agentBorder": "#43381e"
+   },
+   "paper": "#81672a",
+   "lightened": true,
+   "nearWhite": false,
+   "reddish": false
+  }
+ },
+ {
+  "hex": "#653780",
+  "palette": {
+   "light": {
+    "primary": "#653780",
+    "primaryForeground": "#ffffff",
+    "fill": "#653780",
+    "fillForeground": "#ffffff",
+    "fillHover": "#593071",
+    "soft": "#ede7f0",
+    "softForeground": "#653780",
+    "agentSoft": "#f6f3f7",
+    "agentBorder": "#e0d7e6"
+   },
+   "dark": {
+    "primary": "#a98fb8",
+    "primaryForeground": "#1e1a21",
+    "fill": "#a98fb8",
+    "fillForeground": "#1e1a21",
+    "fillHover": "#b8a3c5",
+    "soft": "#3d254b",
+    "softForeground": "#a98fb8",
+    "agentSoft": "#322539",
+    "agentBorder": "#4a2b5c"
+   },
+   "paper": "#653780",
+   "lightened": false,
+   "nearWhite": false,
+   "reddish": false
+  }
+ },
+ {
+  "hex": "#01d180",
+  "palette": {
+   "light": {
+    "primary": "#017b4c",
+    "primaryForeground": "#ffffff",
+    "fill": "#01d180",
+    "fillForeground": "#181818",
+    "fillHover": "#2fd997",
+    "soft": "#c7f5e3",
+    "softForeground": "#017a4b",
+    "agentSoft": "#e6faf2",
+    "agentBorder": "#99edcc"
+   },
+   "dark": {
+    "primary": "#01d180",
+    "primaryForeground": "#002617",
+    "fill": "#01d180",
+    "fillForeground": "#111111",
+    "fillHover": "#2fd997",
+    "soft": "#0e3727",
+    "softForeground": "#01d180",
+    "agentSoft": "#1b3028",
+    "agentBorder": "#0d432e"
+   },
+   "paper": "#017b4c",
+   "lightened": true,
+   "nearWhite": false,
+   "reddish": false
+  }
+ },
+ {
+  "hex": "#9b6380",
+  "palette": {
+   "light": {
+    "primary": "#905c77",
+    "primaryForeground": "#ffffff",
+    "fill": "#9b6380",
+    "fillForeground": "#ffffff",
+    "fillHover": "#885771",
+    "soft": "#f1e9ed",
+    "softForeground": "#8d5a75",
+    "agentSoft": "#f7f3f5",
+    "agentBorder": "#e7dae1"
+   },
+   "dark": {
+    "primary": "#b58ca1",
+    "primaryForeground": "#21191d",
+    "fill": "#9b6380",
+    "fillForeground": "#ffffff",
+    "fillHover": "#885771",
+    "soft": "#3a2a32",
+    "softForeground": "#b58ca1",
+    "agentSoft": "#30282c",
+    "agentBorder": "#48323d"
+   },
+   "paper": "#905c77",
+   "lightened": false,
+   "nearWhite": false,
+   "reddish": false
+  }
+ },
+ {
+  "hex": "#7a8e00",
+  "palette": {
+   "light": {
+    "primary": "#637300",
+    "primaryForeground": "#ffffff",
+    "fill": "#6d7e00",
+    "fillForeground": "#ffffff",
+    "fillHover": "#606f00",
+    "soft": "#eaedd6",
+    "softForeground": "#617100",
+    "agentSoft": "#f4f6eb",
+    "agentBorder": "#dadfb8"
+   },
+   "dark": {
+    "primary": "#8fa029",
+    "primaryForeground": "#1a1d07",
+    "fill": "#6d7e00",
+    "fillForeground": "#ffffff",
+    "fillHover": "#606f00",
+    "soft": "#2c320d",
+    "softForeground": "#8fa029",
+    "agentSoft": "#292b1a",
+    "agentBorder": "#353c0b"
+   },
+   "paper": "#637300",
+   "lightened": true,
+   "nearWhite": false,
+   "reddish": false
+  }
+ },
+ {
+  "hex": "#72a600",
+  "palette": {
+   "light": {
+    "primary": "#517600",
+    "primaryForeground": "#ffffff",
+    "fill": "#598100",
+    "fillForeground": "#ffffff",
+    "fillHover": "#4e7200",
+    "soft": "#e6efd1",
+    "softForeground": "#507500",
+    "agentSoft": "#f1f6e5",
+    "agentBorder": "#d2e3ad"
+   },
+   "dark": {
+    "primary": "#72a600",
+    "primaryForeground": "#151e00",
+    "fill": "#598100",
+    "fillForeground": "#ffffff",
+    "fillHover": "#4e7200",
+    "soft": "#28350d",
+    "softForeground": "#73a703",
+    "agentSoft": "#262c1b",
+    "agentBorder": "#2e3e0c"
+   },
+   "paper": "#517600",
+   "lightened": true,
+   "nearWhite": false,
+   "reddish": false
+  }
+ },
+ {
+  "hex": "#64de40",
+  "palette": {
+   "light": {
+    "primary": "#377a23",
+    "primaryForeground": "#ffffff",
+    "fill": "#64de40",
+    "fillForeground": "#181818",
+    "fillHover": "#80e462",
+    "soft": "#d0f5c6",
+    "softForeground": "#367822",
+    "agentSoft": "#e9fae4",
+    "agentBorder": "#aeee9c"
+   },
+   "dark": {
+    "primary": "#64de40",
+    "primaryForeground": "#12280c",
+    "fill": "#64de40",
+    "fillForeground": "#111111",
+    "fillHover": "#80e462",
+    "soft": "#203619",
+    "softForeground": "#64de40",
+    "agentSoft": "#242d21",
+    "agentBorder": "#25421c"
+   },
+   "paper": "#377a23",
+   "lightened": true,
+   "nearWhite": false,
+   "reddish": false
+  }
+ },
+ {
+  "hex": "#2a5200",
+  "palette": {
+   "light": {
+    "primary": "#2a5200",
+    "primaryForeground": "#ffffff",
+    "fill": "#2a5200",
+    "fillForeground": "#ffffff",
+    "fillHover": "#254800",
+    "soft": "#e5eae0",
+    "softForeground": "#2a5200",
+    "agentSoft": "#f2f5f0",
+    "agentBorder": "#d9e0d1"
+   },
+   "dark": {
+    "primary": "#889e70",
+    "primaryForeground": "#181c14",
+    "fill": "#889e70",
+    "fillForeground": "#181c14",
+    "fillHover": "#9daf8a",
+    "soft": "#1f3507",
+    "softForeground": "#889e70",
+    "agentSoft": "#212d16",
+    "agentBorder": "#233f05"
+   },
+   "paper": "#2a5200",
+   "lightened": false,
+   "nearWhite": false,
+   "reddish": false
+  }
+ },
+ {
+  "hex": "#011a00",
+  "palette": {
+   "light": {
+    "primary": "#011a00",
+    "primaryForeground": "#ffffff",
+    "fill": "#011a00",
+    "fillForeground": "#ffffff",
+    "fillHover": "#011700",
+    "soft": "#e6e8e5",
+    "softForeground": "#011a00",
+    "agentSoft": "#f0f1f0",
+    "agentBorder": "#d6dad6"
+   },
+   "dark": {
+    "primary": "#8f9a8f",
+    "primaryForeground": "#1a1c1a",
+    "fill": "#8f9a8f",
+    "fillForeground": "#1a1c1a",
+    "fillHover": "#a3aca3",
+    "soft": "#061705",
+    "softForeground": "#8f9a8f",
+    "agentSoft": "#0a1b09",
+    "agentBorder": "#061705"
+   },
+   "paper": "#011a00",
+   "lightened": false,
+   "nearWhite": false,
+   "reddish": false
+  }
+ },
+ {
+  "hex": "#644200",
+  "palette": {
+   "light": {
+    "primary": "#644200",
+    "primaryForeground": "#ffffff",
+    "fill": "#644200",
+    "fillForeground": "#ffffff",
+    "fillHover": "#583a00",
+    "soft": "#ece8e0",
+    "softForeground": "#644200",
+    "agentSoft": "#f6f4f0",
+    "agentBorder": "#e3ddd1"
+   },
+   "dark": {
+    "primary": "#a89570",
+    "primaryForeground": "#1e1b14",
+    "fill": "#a89570",
+    "fillForeground": "#1e1b14",
+    "fillHover": "#b8a88a",
+    "soft": "#3f2c07",
+    "softForeground": "#a89570",
+    "agentSoft": "#322816",
+    "agentBorder": "#4b3305"
+   },
+   "paper": "#644200",
+   "lightened": false,
+   "nearWhite": false,
+   "reddish": false
+  }
+ },
+ {
+  "hex": "#cc4a40",
+  "palette": {
+   "light": {
+    "primary": "#ba433a",
+    "primaryForeground": "#ffffff",
+    "fill": "#cc4a40",
+    "fillForeground": "#ffffff",
+    "fillHover": "#b44138",
+    "soft": "#f8e6e4",
+    "softForeground": "#b64239",
+    "agentSoft": "#fcf4f4",
+    "agentBorder": "#f4d7d5"
+   },
+   "dark": {
+    "primary": "#da7d75",
+    "primaryForeground": "#271715",
+    "fill": "#cc4a40",
+    "fillForeground": "#ffffff",
+    "fillHover": "#b44138",
+    "soft": "#4d2320",
+    "softForeground": "#da7d75",
+    "agentSoft": "#3a2523",
+    "agentBorder": "#5c2824"
+   },
+   "paper": "#ba433a",
+   "lightened": false,
+   "nearWhite": false,
+   "reddish": true
+  }
+ },
+ {
+  "hex": "#1b4d00",
+  "palette": {
+   "light": {
+    "primary": "#1b4d00",
+    "primaryForeground": "#ffffff",
+    "fill": "#1b4d00",
+    "fillForeground": "#ffffff",
+    "fillHover": "#184400",
+    "soft": "#e8ede5",
+    "softForeground": "#1b4d00",
+    "agentSoft": "#f1f4f0",
+    "agentBorder": "#d6dfd1"
+   },
+   "dark": {
+    "primary": "#849f75",
+    "primaryForeground": "#181d15",
+    "fill": "#849f75",
+    "fillForeground": "#181d15",
+    "fillHover": "#9ab08e",
+    "soft": "#173606",
+    "softForeground": "#849f75",
+    "agentSoft": "#1d2e14",
+    "agentBorder": "#183b05"
+   },
+   "paper": "#1b4d00",
+   "lightened": false,
+   "nearWhite": false,
+   "reddish": false
+  }
+ },
+ {
+  "hex": "#15f900",
+  "palette": {
+   "light": {
+    "primary": "#0b7d00",
+    "primaryForeground": "#ffffff",
+    "fill": "#15f900",
+    "fillForeground": "#181818",
+    "fillHover": "#3ffa2e",
+    "soft": "#b9fdb2",
+    "softForeground": "#0b7c00",
+    "agentSoft": "#defedb",
+    "agentBorder": "#69fb5c"
+   },
+   "dark": {
+    "primary": "#15f900",
+    "primaryForeground": "#042d00",
+    "fill": "#15f900",
+    "fillForeground": "#111111",
+    "fillHover": "#3ffa2e",
+    "soft": "#12360e",
+    "softForeground": "#15f900",
+    "agentSoft": "#1d301c",
+    "agentBorder": "#12440d"
+   },
+   "paper": "#0b7d00",
+   "lightened": true,
+   "nearWhite": false,
+   "reddish": false
+  }
+ },
+ {
+  "hex": "#393540",
+  "palette": {
+   "light": {
+    "primary": "#393540",
+    "primaryForeground": "#ffffff",
+    "fill": "#393540",
+    "fillForeground": "#ffffff",
+    "fillHover": "#322f38",
+    "soft": "#ebebec",
+    "softForeground": "#393540",
+    "agentSoft": "#f3f3f4",
+    "agentBorder": "#dbdbdd"
+   },
+   "dark": {
+    "primary": "#98969c",
+    "primaryForeground": "#1b1b1c",
+    "fill": "#98969c",
+    "fillForeground": "#1b1b1c",
+    "fillHover": "#aba9ae",
+    "soft": "#2d2a32",
+    "softForeground": "#98969c",
+    "agentSoft": "#2a292e",
+    "agentBorder": "#2d2a32"
+   },
+   "paper": "#393540",
+   "lightened": false,
+   "nearWhite": false,
+   "reddish": false
+  }
+ },
+ {
+  "hex": "#155c00",
+  "palette": {
+   "light": {
+    "primary": "#155c00",
+    "primaryForeground": "#ffffff",
+    "fill": "#155c00",
+    "fillForeground": "#ffffff",
+    "fillHover": "#125100",
+    "soft": "#e3ebe0",
+    "softForeground": "#155c00",
+    "agentSoft": "#f1f5f0",
+    "agentBorder": "#d0decc"
+   },
+   "dark": {
+    "primary": "#7aa26e",
+    "primaryForeground": "#161d14",
+    "fill": "#7aa26e",
+    "fillForeground": "#161d14",
+    "fillHover": "#92b388",
+    "soft": "#133708",
+    "softForeground": "#7aa26e",
+    "agentSoft": "#1c2e16",
+    "agentBorder": "#144106"
+   },
+   "paper": "#155c00",
+   "lightened": false,
+   "nearWhite": false,
+   "reddish": false
+  }
+ },
+ {
+  "hex": "#205c40",
+  "palette": {
+   "light": {
+    "primary": "#205c40",
+    "primaryForeground": "#ffffff",
+    "fill": "#205c40",
+    "fillForeground": "#ffffff",
+    "fillHover": "#1c5138",
+    "soft": "#e4ebe8",
+    "softForeground": "#205c40",
+    "agentSoft": "#f2f5f4",
+    "agentBorder": "#d2ded9"
+   },
+   "dark": {
+    "primary": "#7b9f8e",
+    "primaryForeground": "#161d1a",
+    "fill": "#7b9f8e",
+    "fillForeground": "#161d1a",
+    "fillHover": "#93b0a2",
+    "soft": "#183427",
+    "softForeground": "#7b9f8e",
+    "agentSoft": "#1e2d26",
+    "agentBorder": "#1a402e"
+   },
+   "paper": "#205c40",
+   "lightened": false,
+   "nearWhite": false,
+   "reddish": false
+  }
+ },
+ {
+  "hex": "#62f700",
+  "palette": {
+   "light": {
+    "primary": "#307900",
+    "primaryForeground": "#ffffff",
+    "fill": "#62f700",
+    "fillForeground": "#181818",
+    "fillHover": "#7ef82e",
+    "soft": "#c3fc9e",
+    "softForeground": "#307900",
+    "agentSoft": "#e3fed1",
+    "agentBorder": "#91f94d"
+   },
+   "dark": {
+    "primary": "#62f700",
+    "primaryForeground": "#122c00",
+    "fill": "#62f700",
+    "fillForeground": "#111111",
+    "fillHover": "#7ef82e",
+    "soft": "#1e360e",
+    "softForeground": "#62f700",
+    "agentSoft": "#232f1c",
+    "agentBorder": "#213f0e"
+   },
+   "paper": "#307900",
+   "lightened": true,
+   "nearWhite": false,
+   "reddish": false
+  }
+ },
+ {
+  "hex": "#655b00",
+  "palette": {
+   "light": {
+    "primary": "#655b00",
+    "primaryForeground": "#ffffff",
+    "fill": "#655b00",
+    "fillForeground": "#ffffff",
+    "fillHover": "#595000",
+    "soft": "#edebe0",
+    "softForeground": "#655b00",
+    "agentSoft": "#f6f5f0",
+    "agentBorder": "#e0decc"
+   },
+   "dark": {
+    "primary": "#a09961",
+    "primaryForeground": "#1d1c11",
+    "fill": "#a09961",
+    "fillForeground": "#1d1c11",
+    "fillHover": "#b1ab7d",
+    "soft": "#34300a",
+    "softForeground": "#a09961",
+    "agentSoft": "#2c2a18",
+    "agentBorder": "#3e3908"
+   },
+   "paper": "#655b00",
+   "lightened": false,
+   "nearWhite": false,
+   "reddish": false
+  }
+ },
+ {
+  "hex": "#e1ef00",
+  "palette": {
+   "light": {
+    "primary": "#6a7000",
+    "primaryForeground": "#ffffff",
+    "fill": "#e1ef00",
+    "fillForeground": "#181818",
+    "fillHover": "#e6f22e",
+    "soft": "#ecf55c",
+    "softForeground": "#6a7000",
+    "agentSoft": "#f6fab2",
+    "agentBorder": "#eaf44d"
+   },
+   "dark": {
+    "primary": "#e1ef00",
+    "primaryForeground": "#292b00",
+    "fill": "#e1ef00",
+    "fillForeground": "#111111",
+    "fillHover": "#e6f22e",
+    "soft": "#32350e",
+    "softForeground": "#e1ef00",
+    "agentSoft": "#2a2b1c",
+    "agentBorder": "#3b3d0e"
+   },
+   "paper": "#6a7000",
+   "lightened": true,
+   "nearWhite": false,
+   "reddish": false
+  }
+ },
+ {
+  "hex": "#04f300",
+  "palette": {
+   "light": {
+    "primary": "#027c00",
+    "primaryForeground": "#ffffff",
+    "fill": "#04f300",
+    "fillForeground": "#181818",
+    "fillHover": "#31f52e",
+    "soft": "#b9fcb8",
+    "softForeground": "#027c00",
+    "agentSoft": "#dcfddb",
+    "agentBorder": "#72f870"
+   },
+   "dark": {
+    "primary": "#04f300",
+    "primaryForeground": "#012c00",
+    "fill": "#04f300",
+    "fillForeground": "#111111",
+    "fillHover": "#31f52e",
+    "soft": "#0f3a0e",
+    "softForeground": "#04f300",
+    "agentSoft": "#1c2f1c",
+    "agentBorder": "#0e430d"
+   },
+   "paper": "#027c00",
+   "lightened": true,
+   "nearWhite": false,
+   "reddish": false
+  }
+ },
+ {
+  "hex": "#25a700",
+  "palette": {
+   "light": {
+    "primary": "#1c7d00",
+    "primaryForeground": "#ffffff",
+    "fill": "#1e8900",
+    "fillForeground": "#ffffff",
+    "fillHover": "#1a7900",
+    "soft": "#dcf1d6",
+    "softForeground": "#1b7b00",
+    "agentSoft": "#eef8eb",
+    "agentBorder": "#c2e6b8"
+   },
+   "dark": {
+    "primary": "#36ae14",
+    "primaryForeground": "#0a1f04",
+    "fill": "#1e8900",
+    "fillForeground": "#ffffff",
+    "fillHover": "#1a7900",
+    "soft": "#16380d",
+    "softForeground": "#38af16",
+    "agentSoft": "#1f2e1a",
+    "agentBorder": "#17410c"
+   },
+   "paper": "#1c7d00",
+   "lightened": true,
+   "nearWhite": false,
+   "reddish": false
+  }
+ },
+ {
+  "hex": "#ea4b00",
+  "palette": {
+   "light": {
+    "primary": "#c23e00",
+    "primaryForeground": "#ffffff",
+    "fill": "#d54400",
+    "fillForeground": "#ffffff",
+    "fillHover": "#bb3c00",
+    "soft": "#fce6db",
+    "softForeground": "#be3d00",
+    "agentSoft": "#fef4f0",
+    "agentBorder": "#fad4c2"
+   },
+   "dark": {
+    "primary": "#ef7338",
+    "primaryForeground": "#2b150a",
+    "fill": "#d54400",
+    "fillForeground": "#ffffff",
+    "fillHover": "#bb3c00",
+    "soft": "#52220c",
+    "softForeground": "#ef7338",
+    "agentSoft": "#3b241a",
+    "agentBorder": "#63270b"
+   },
+   "paper": "#c23e00",
+   "lightened": true,
+   "nearWhite": false,
+   "reddish": false
+  }
+ },
+ {
+  "hex": "#9c1f00",
+  "palette": {
+   "light": {
+    "primary": "#9c1f00",
+    "primaryForeground": "#ffffff",
+    "fill": "#9c1f00",
+    "fillForeground": "#ffffff",
+    "fillHover": "#891b00",
+    "soft": "#f5e9e5",
+    "softForeground": "#9c1f00",
+    "agentSoft": "#f9f2f0",
+    "agentBorder": "#edd7d1"
+   },
+   "dark": {
+    "primary": "#ca8675",
+    "primaryForeground": "#241815",
+    "fill": "#ca8675",
+    "fillForeground": "#241815",
+    "fillHover": "#d49c8e",
+    "soft": "#591808",
+    "softForeground": "#ca8675",
+    "agentSoft": "#461e14",
+    "agentBorder": "#6d1a06"
+   },
+   "paper": "#9c1f00",
+   "lightened": false,
+   "nearWhite": false,
+   "reddish": true
+  }
+ },
+ {
+  "hex": "#eb6300",
+  "palette": {
+   "light": {
+    "primary": "#b34b00",
+    "primaryForeground": "#ffffff",
+    "fill": "#c55300",
+    "fillForeground": "#ffffff",
+    "fillHover": "#ad4900",
+    "soft": "#fce6d6",
+    "softForeground": "#b14a00",
+    "agentSoft": "#fdf3eb",
+    "agentBorder": "#fad6bd"
+   },
+   "dark": {
+    "primary": "#ed761f",
+    "primaryForeground": "#2b1506",
+    "fill": "#c55300",
+    "fillForeground": "#ffffff",
+    "fillHover": "#ad4900",
+    "soft": "#4a260d",
+    "softForeground": "#ed761f",
+    "agentSoft": "#37261a",
+    "agentBorder": "#5b2d0b"
+   },
+   "paper": "#b34b00",
+   "lightened": true,
+   "nearWhite": false,
+   "reddish": false
+  }
+ },
+ {
+  "hex": "#635700",
+  "palette": {
+   "light": {
+    "primary": "#635700",
+    "primaryForeground": "#ffffff",
+    "fill": "#635700",
+    "fillForeground": "#ffffff",
+    "fillHover": "#574d00",
+    "soft": "#ecebe0",
+    "softForeground": "#635700",
+    "agentSoft": "#f6f5f0",
+    "agentBorder": "#e0ddcc"
+   },
+   "dark": {
+    "primary": "#a09963",
+    "primaryForeground": "#1d1c12",
+    "fill": "#a09963",
+    "fillForeground": "#1d1c12",
+    "fillHover": "#b1ab7f",
+    "soft": "#35300a",
+    "softForeground": "#a09963",
+    "agentSoft": "#2d2b17",
+    "agentBorder": "#3f3807"
+   },
+   "paper": "#635700",
+   "lightened": false,
+   "nearWhite": false,
+   "reddish": false
+  }
+ },
+ {
+  "hex": "#ce3b00",
+  "palette": {
+   "light": {
+    "primary": "#c43800",
+    "primaryForeground": "#ffffff",
+    "fill": "#ce3b00",
+    "fillForeground": "#ffffff",
+    "fillHover": "#b53400",
+    "soft": "#f9e7e0",
+    "softForeground": "#c23700",
+    "agentSoft": "#fcf3f0",
+    "agentBorder": "#f4d4c7"
+   },
+   "dark": {
+    "primary": "#df7e57",
+    "primaryForeground": "#281710",
+    "fill": "#ce3b00",
+    "fillForeground": "#ffffff",
+    "fillHover": "#b53400",
+    "soft": "#55200b",
+    "softForeground": "#df7e57",
+    "agentSoft": "#3e2319",
+    "agentBorder": "#64230a"
+   },
+   "paper": "#c43800",
+   "lightened": false,
+   "nearWhite": false,
+   "reddish": false
+  }
+ },
+ {
+  "hex": "#c94f40",
+  "palette": {
+   "light": {
+    "primary": "#b5473a",
+    "primaryForeground": "#ffffff",
+    "fill": "#c74e3f",
+    "fillForeground": "#ffffff",
+    "fillHover": "#af4537",
+    "soft": "#f7e6e4",
+    "softForeground": "#b34639",
+    "agentSoft": "#fcf4f4",
+    "agentBorder": "#f2d5d1"
+   },
+   "dark": {
+    "primary": "#d87f74",
+    "primaryForeground": "#271715",
+    "fill": "#c74e3f",
+    "fillForeground": "#ffffff",
+    "fillHover": "#af4537",
+    "soft": "#4c2520",
+    "softForeground": "#d87f74",
+    "agentSoft": "#392623",
+    "agentBorder": "#5b2a24"
+   },
+   "paper": "#b5473a",
+   "lightened": true,
+   "nearWhite": false,
+   "reddish": true
+  }
+ },
+ {
+  "hex": "#5c6e00",
+  "palette": {
+   "light": {
+    "primary": "#5c6e00",
+    "primaryForeground": "#ffffff",
+    "fill": "#5c6e00",
+    "fillForeground": "#ffffff",
+    "fillHover": "#516100",
+    "soft": "#e8ebdb",
+    "softForeground": "#5c6e00",
+    "agentSoft": "#f5f6f0",
+    "agentBorder": "#dbdfc7"
+   },
+   "dark": {
+    "primary": "#929e54",
+    "primaryForeground": "#1a1c0f",
+    "fill": "#5c6e00",
+    "fillForeground": "#ffffff",
+    "fillHover": "#516100",
+    "soft": "#2c320b",
+    "softForeground": "#929e54",
+    "agentSoft": "#282b19",
+    "agentBorder": "#343c09"
+   },
+   "paper": "#5c6e00",
+   "lightened": false,
+   "nearWhite": false,
+   "reddish": false
+  }
+ },
+ {
+  "hex": "#df0600",
+  "palette": {
+   "light": {
+    "primary": "#d80600",
+    "primaryForeground": "#ffffff",
+    "fill": "#df0600",
+    "fillForeground": "#ffffff",
+    "fillHover": "#c40500",
+    "soft": "#fce6e5",
+    "softForeground": "#d60600",
+    "agentSoft": "#fdf0f0",
+    "agentBorder": "#f9d2d1"
+   },
+   "dark": {
+    "primary": "#ed716e",
+    "primaryForeground": "#2b1414",
+    "fill": "#df0600",
+    "fillForeground": "#ffffff",
+    "fillHover": "#c40500",
+    "soft": "#630d0a",
+    "softForeground": "#ed716e",
+    "agentSoft": "#4c1817",
+    "agentBorder": "#740c09"
+   },
+   "paper": "#d80600",
+   "lightened": false,
+   "nearWhite": false,
+   "reddish": true
+  }
+ },
+ {
+  "hex": "#c9be40",
+  "palette": {
+   "light": {
+    "primary": "#736c24",
+    "primaryForeground": "#ffffff",
+    "fill": "#c9be40",
+    "fillForeground": "#181818",
+    "fillHover": "#d3ca62",
+    "soft": "#f0edca",
+    "softForeground": "#736c24",
+    "agentSoft": "#f7f6e4",
+    "agentBorder": "#e5e0a3"
+   },
+   "dark": {
+    "primary": "#c9be40",
+    "primaryForeground": "#24220c",
+    "fill": "#c9be40",
+    "fillForeground": "#111111",
+    "fillHover": "#d3ca62",
+    "soft": "#323019",
+    "softForeground": "#c9be40",
+    "agentSoft": "#2c2b21",
+    "agentBorder": "#3d3b1c"
+   },
+   "paper": "#736c24",
+   "lightened": true,
+   "nearWhite": false,
+   "reddish": false
+  }
+ },
+ {
+  "hex": "#5db100",
+  "palette": {
+   "light": {
+    "primary": "#3f7800",
+    "primaryForeground": "#ffffff",
+    "fill": "#5db100",
+    "fillForeground": "#181818",
+    "fillHover": "#7abf2e",
+    "soft": "#e2f1d1",
+    "softForeground": "#3f7800",
+    "agentSoft": "#eff7e5",
+    "agentBorder": "#cbe6ad"
+   },
+   "dark": {
+    "primary": "#5db100",
+    "primaryForeground": "#112000",
+    "fill": "#5db100",
+    "fillForeground": "#111111",
+    "fillHover": "#7abf2e",
+    "soft": "#22340d",
+    "softForeground": "#5db100",
+    "agentSoft": "#242d1b",
+    "agentBorder": "#28410c"
+   },
+   "paper": "#3f7800",
+   "lightened": true,
+   "nearWhite": false,
+   "reddish": false
+  }
+ },
+ {
+  "hex": "#d28d40",
+  "palette": {
+   "light": {
+    "primary": "#91612c",
+    "primaryForeground": "#ffffff",
+    "fill": "#a06b31",
+    "fillForeground": "#ffffff",
+    "fillHover": "#8d5e2b",
+    "soft": "#f7eadd",
+    "softForeground": "#90602c",
+    "agentSoft": "#fbf4ec",
+    "agentBorder": "#f0d8be"
+   },
+   "dark": {
+    "primary": "#d28d40",
+    "primaryForeground": "#26190c",
+    "fill": "#a06b31",
+    "fillForeground": "#ffffff",
+    "fillHover": "#8d5e2b",
+    "soft": "#3b2c1b",
+    "softForeground": "#d28d40",
+    "agentSoft": "#302921",
+    "agentBorder": "#4b361f"
+   },
+   "paper": "#91612c",
+   "lightened": true,
+   "nearWhite": false,
+   "reddish": false
+  }
+ },
+ {
+  "hex": "#2fd400",
+  "palette": {
+   "light": {
+    "primary": "#1c7d00",
+    "primaryForeground": "#ffffff",
+    "fill": "#2fd400",
+    "fillForeground": "#181818",
+    "fillHover": "#54dc2e",
+    "soft": "#d1f6c7",
+    "softForeground": "#1c7c00",
+    "agentSoft": "#eafbe5",
+    "agentBorder": "#acee99"
+   },
+   "dark": {
+    "primary": "#2fd400",
+    "primaryForeground": "#082600",
+    "fill": "#2fd400",
+    "fillForeground": "#111111",
+    "fillHover": "#54dc2e",
+    "soft": "#17380e",
+    "softForeground": "#2fd400",
+    "agentSoft": "#1f2d1c",
+    "agentBorder": "#19440d"
+   },
+   "paper": "#1c7d00",
+   "lightened": true,
+   "nearWhite": false,
+   "reddish": false
+  }
+ },
+ {
+  "hex": "#f57400",
+  "palette": {
+   "light": {
+    "primary": "#ac5100",
+    "primaryForeground": "#ffffff",
+    "fill": "#bd5900",
+    "fillForeground": "#ffffff",
+    "fillHover": "#a64e00",
+    "soft": "#fde6d1",
+    "softForeground": "#aa5000",
+    "agentSoft": "#fef4eb",
+    "agentBorder": "#fcd5b2"
+   },
+   "dark": {
+    "primary": "#f57400",
+    "primaryForeground": "#2c1500",
+    "fill": "#bd5900",
+    "fillForeground": "#ffffff",
+    "fillHover": "#a64e00",
+    "soft": "#48290d",
+    "softForeground": "#f57400",
+    "agentSoft": "#34271b",
+    "agentBorder": "#552f0c"
+   },
+   "paper": "#ac5100",
+   "lightened": true,
+   "nearWhite": false,
+   "reddish": false
+  }
+ },
+ {
+  "hex": "#da9400",
+  "palette": {
+   "light": {
+    "primary": "#906200",
+    "primaryForeground": "#ffffff",
+    "fill": "#da9400",
+    "fillForeground": "#181818",
+    "fillHover": "#e1a72e",
+    "soft": "#f8eacc",
+    "softForeground": "#8f6100",
+    "agentSoft": "#fbf4e5",
+    "agentBorder": "#f2dba8"
+   },
+   "dark": {
+    "primary": "#da9400",
+    "primaryForeground": "#271b00",
+    "fill": "#da9400",
+    "fillForeground": "#111111",
+    "fillHover": "#e1a72e",
+    "soft": "#3d2e0d",
+    "softForeground": "#da9400",
+    "agentSoft": "#312a1b",
+    "agentBorder": "#49360c"
+   },
+   "paper": "#906200",
+   "lightened": true,
+   "nearWhite": false,
+   "reddish": false
+  }
+ },
+ {
+  "hex": "#293400",
+  "palette": {
+   "light": {
+    "primary": "#293400",
+    "primaryForeground": "#ffffff",
+    "fill": "#293400",
+    "fillForeground": "#ffffff",
+    "fillHover": "#242e00",
+    "soft": "#eaebe5",
+    "softForeground": "#293400",
+    "agentSoft": "#f2f3f0",
+    "agentBorder": "#d8dad1"
+   },
+   "dark": {
+    "primary": "#949a80",
+    "primaryForeground": "#1b1c17",
+    "fill": "#949a80",
+    "fillForeground": "#1b1c17",
+    "fillHover": "#a7ac97",
+    "soft": "#222a05",
+    "softForeground": "#949a80",
+    "agentSoft": "#252d0a",
+    "agentBorder": "#222a05"
+   },
+   "paper": "#293400",
+   "lightened": false,
+   "nearWhite": false,
+   "reddish": false
+  }
+ },
+ {
+  "hex": "#635400",
+  "palette": {
+   "light": {
+    "primary": "#635400",
+    "primaryForeground": "#ffffff",
+    "fill": "#635400",
+    "fillForeground": "#ffffff",
+    "fillHover": "#574a00",
+    "soft": "#eceae0",
+    "softForeground": "#635400",
+    "agentSoft": "#f6f5f0",
+    "agentBorder": "#e0ddcc"
+   },
+   "dark": {
+    "primary": "#a19866",
+    "primaryForeground": "#1d1b12",
+    "fill": "#a19866",
+    "fillForeground": "#1d1b12",
+    "fillHover": "#b2ab82",
+    "soft": "#373009",
+    "softForeground": "#a19866",
+    "agentSoft": "#2d2a17",
+    "agentBorder": "#413807"
+   },
+   "paper": "#635400",
+   "lightened": false,
+   "nearWhite": false,
+   "reddish": false
+  }
+ },
+ {
+  "hex": "#e2f400",
+  "palette": {
+   "light": {
+    "primary": "#687000",
+    "primaryForeground": "#ffffff",
+    "fill": "#687000",
+    "fillForeground": "#ffffff",
+    "fillHover": "#5c6300",
+    "soft": "#ebf74d",
+    "softForeground": "#687000",
+    "agentSoft": "#f6fbad",
+    "agentBorder": "#ebf74d"
+   },
+   "dark": {
+    "primary": "#e2f400",
+    "primaryForeground": "#292c00",
+    "fill": "#e2f400",
+    "fillForeground": "#111111",
+    "fillHover": "#e7f62e",
+    "soft": "#2e310f",
+    "softForeground": "#e2f400",
+    "agentSoft": "#2a2b1c",
+    "agentBorder": "#3b3e0e"
+   },
+   "paper": "#687000",
+   "lightened": false,
+   "nearWhite": true,
+   "reddish": false
+  }
+ },
+ {
+  "hex": "#fa1440",
+  "palette": {
+   "light": {
+    "primary": "#d51136",
+    "primaryForeground": "#ffffff",
+    "fill": "#e9133c",
+    "fillForeground": "#ffffff",
+    "fillHover": "#cd1135",
+    "soft": "#fee3e8",
+    "softForeground": "#d11135",
+    "agentSoft": "#fff1f4",
+    "agentBorder": "#fed0d9"
+   },
+   "dark": {
+    "primary": "#fc627f",
+    "primaryForeground": "#2d1217",
+    "fill": "#e9133c",
+    "fillForeground": "#ffffff",
+    "fillHover": "#cd1135",
+    "soft": "#5c1220",
+    "softForeground": "#fc627f",
+    "agentSoft": "#461c24",
+    "agentBorder": "#731225"
+   },
+   "paper": "#d51136",
+   "lightened": true,
+   "nearWhite": false,
+   "reddish": true
+  }
+ },
+ {
+  "hex": "#264f00",
+  "palette": {
+   "light": {
+    "primary": "#264f00",
+    "primaryForeground": "#ffffff",
+    "fill": "#264f00",
+    "fillForeground": "#ffffff",
+    "fillHover": "#214600",
+    "soft": "#e9ede5",
+    "softForeground": "#264f00",
+    "agentSoft": "#f2f4f0",
+    "agentBorder": "#d8dfd1"
+   },
+   "dark": {
+    "primary": "#889e73",
+    "primaryForeground": "#181c15",
+    "fill": "#889e73",
+    "fillForeground": "#181c15",
+    "fillHover": "#9daf8c",
+    "soft": "#1d3507",
+    "softForeground": "#889e73",
+    "agentSoft": "#212e14",
+    "agentBorder": "#203c05"
+   },
+   "paper": "#264f00",
+   "lightened": false,
+   "nearWhite": false,
+   "reddish": false
+  }
+ },
+ {
+  "hex": "#61d300",
+  "palette": {
+   "light": {
+    "primary": "#387a00",
+    "primaryForeground": "#ffffff",
+    "fill": "#61d300",
+    "fillForeground": "#181818",
+    "fillHover": "#7ddb2e",
+    "soft": "#d9f4c2",
+    "softForeground": "#377900",
+    "agentSoft": "#ecfae0",
+    "agentBorder": "#b9ec8f"
+   },
+   "dark": {
+    "primary": "#61d300",
+    "primaryForeground": "#112600",
+    "fill": "#61d300",
+    "fillForeground": "#111111",
+    "fillHover": "#7ddb2e",
+    "soft": "#21380e",
+    "softForeground": "#61d300",
+    "agentSoft": "#25301b",
+    "agentBorder": "#24400d"
+   },
+   "paper": "#387a00",
+   "lightened": true,
+   "nearWhite": false,
+   "reddish": false
+  }
+ },
+ {
+  "hex": "#f10740",
+  "palette": {
+   "light": {
+    "primary": "#d60639",
+    "primaryForeground": "#ffffff",
+    "fill": "#ea073e",
+    "fillForeground": "#ffffff",
+    "fillHover": "#ce0637",
+    "soft": "#fee6ec",
+    "softForeground": "#d40638",
+    "agentSoft": "#fef0f4",
+    "agentBorder": "#fcd2dd"
+   },
+   "dark": {
+    "primary": "#f6688a",
+    "primaryForeground": "#2c1319",
+    "fill": "#ea073e",
+    "fillForeground": "#ffffff",
+    "fillHover": "#ce0637",
+    "soft": "#620d22",
+    "softForeground": "#f6688a",
+    "agentSoft": "#4c1925",
+    "agentBorder": "#740d26"
+   },
+   "paper": "#d60639",
+   "lightened": true,
+   "nearWhite": false,
+   "reddish": true
+  }
+ },
+ {
+  "hex": "#55c600",
+  "palette": {
+   "light": {
+    "primary": "#357b00",
+    "primaryForeground": "#ffffff",
+    "fill": "#55c600",
+    "fillForeground": "#181818",
+    "fillHover": "#74d02e",
+    "soft": "#daf2c7",
+    "softForeground": "#347900",
+    "agentSoft": "#eef9e5",
+    "agentBorder": "#bee99e"
+   },
+   "dark": {
+    "primary": "#55c600",
+    "primaryForeground": "#0f2400",
+    "fill": "#55c600",
+    "fillForeground": "#111111",
+    "fillHover": "#74d02e",
+    "soft": "#1f350e",
+    "softForeground": "#55c600",
+    "agentSoft": "#242f1b",
+    "agentBorder": "#23400d"
+   },
+   "paper": "#357b00",
+   "lightened": true,
+   "nearWhite": false,
+   "reddish": false
+  }
+ },
+ {
+  "hex": "#d97e40",
+  "palette": {
+   "light": {
+    "primary": "#9c5b2e",
+    "primaryForeground": "#ffffff",
+    "fill": "#ab6433",
+    "fillForeground": "#ffffff",
+    "fillHover": "#96582d",
+    "soft": "#f8e8dd",
+    "softForeground": "#9a5a2e",
+    "agentSoft": "#fbf2ec",
+    "agentBorder": "#f4d8c6"
+   },
+   "dark": {
+    "primary": "#da8144",
+    "primaryForeground": "#27170c",
+    "fill": "#ab6433",
+    "fillForeground": "#ffffff",
+    "fillHover": "#96582d",
+    "soft": "#412b1c",
+    "softForeground": "#da8144",
+    "agentSoft": "#312821",
+    "agentBorder": "#4d321f"
+   },
+   "paper": "#9c5b2e",
+   "lightened": true,
+   "nearWhite": false,
+   "reddish": false
+  }
+ },
+ {
+  "hex": "#927178",
+  "palette": {
+   "light": {
+    "primary": "#80636a",
+    "primaryForeground": "#ffffff",
+    "fill": "#8e6e74",
+    "fillForeground": "#ffffff",
+    "fillHover": "#7d6166",
+    "soft": "#eee8e9",
+    "softForeground": "#7f6269",
+    "agentSoft": "#f6f4f4",
+    "agentBorder": "#e3dadc"
+   },
+   "dark": {
+    "primary": "#ab9297",
+    "primaryForeground": "#1f1a1b",
+    "fill": "#8e6e74",
+    "fillForeground": "#ffffff",
+    "fillHover": "#7d6166",
+    "soft": "#382e30",
+    "softForeground": "#ab9297",
+    "agentSoft": "#2e2a2b",
+    "agentBorder": "#423538"
+   },
+   "paper": "#80636a",
+   "lightened": true,
+   "nearWhite": false,
+   "reddish": false
+  }
+ },
+ {
+  "hex": "#bd1000",
+  "palette": {
+   "light": {
+    "primary": "#bd1000",
+    "primaryForeground": "#ffffff",
+    "fill": "#bd1000",
+    "fillForeground": "#ffffff",
+    "fillHover": "#a60e00",
+    "soft": "#f8e7e5",
+    "softForeground": "#bd1000",
+    "agentSoft": "#fbf1f0",
+    "agentBorder": "#f3d4d1"
+   },
+   "dark": {
+    "primary": "#db7e75",
+    "primaryForeground": "#271715",
+    "fill": "#db7e75",
+    "fillForeground": "#271715",
+    "fillHover": "#e1958e",
+    "soft": "#601109",
+    "softForeground": "#db7e75",
+    "agentSoft": "#4b1a16",
+    "agentBorder": "#751007"
+   },
+   "paper": "#bd1000",
+   "lightened": false,
+   "nearWhite": false,
+   "reddish": true
+  }
+ },
+ {
+  "hex": "#600040",
+  "palette": {
+   "light": {
+    "primary": "#600040",
+    "primaryForeground": "#ffffff",
+    "fill": "#600040",
+    "fillForeground": "#ffffff",
+    "fillHover": "#540038",
+    "soft": "#efe5ec",
+    "softForeground": "#600040",
+    "agentSoft": "#f5f0f4",
+    "agentBorder": "#e6d6e0"
+   },
+   "dark": {
+    "primary": "#b68aa7",
+    "primaryForeground": "#21191e",
+    "fill": "#b68aa7",
+    "fillForeground": "#21191e",
+    "fillHover": "#c39fb7",
+    "soft": "#480532",
+    "softForeground": "#b68aa7",
+    "agentSoft": "#4c0936",
+    "agentBorder": "#480532"
+   },
+   "paper": "#600040",
+   "lightened": false,
+   "nearWhite": false,
+   "reddish": false
+  }
+ },
+ {
+  "hex": "#73cb00",
+  "palette": {
+   "light": {
+    "primary": "#447800",
+    "primaryForeground": "#ffffff",
+    "fill": "#73cb00",
+    "fillForeground": "#181818",
+    "fillHover": "#8cd42e",
+    "soft": "#ddf3c2",
+    "softForeground": "#437700",
+    "agentSoft": "#eef9e0",
+    "agentBorder": "#c4e994"
+   },
+   "dark": {
+    "primary": "#73cb00",
+    "primaryForeground": "#152500",
+    "fill": "#73cb00",
+    "fillForeground": "#111111",
+    "fillHover": "#8cd42e",
+    "soft": "#25360e",
+    "softForeground": "#73cb00",
+    "agentSoft": "#252c1c",
+    "agentBorder": "#293e0d"
+   },
+   "paper": "#447800",
+   "lightened": true,
+   "nearWhite": false,
+   "reddish": false
+  }
+ },
+ {
+  "hex": "#279f40",
+  "palette": {
+   "light": {
+    "primary": "#1e7c32",
+    "primaryForeground": "#ffffff",
+    "fill": "#218736",
+    "fillForeground": "#ffffff",
+    "fillHover": "#1d7730",
+    "soft": "#dcf0e0",
+    "softForeground": "#1d7a31",
+    "agentSoft": "#eef7f0",
+    "agentBorder": "#c3e4ca"
+   },
+   "dark": {
+    "primary": "#41ab57",
+    "primaryForeground": "#0c1f10",
+    "fill": "#218736",
+    "fillForeground": "#ffffff",
+    "fillHover": "#1d7730",
+    "soft": "#17361d",
+    "softForeground": "#41ab57",
+    "agentSoft": "#1f2d22",
+    "agentBorder": "#184121"
+   },
+   "paper": "#1e7c32",
+   "lightened": true,
+   "nearWhite": false,
+   "reddish": false
+  }
+ },
+ {
+  "hex": "#e47e00",
+  "palette": {
+   "light": {
+    "primary": "#a25900",
+    "primaryForeground": "#ffffff",
+    "fill": "#b26200",
+    "fillForeground": "#ffffff",
+    "fillHover": "#9d5600",
+    "soft": "#fae8d1",
+    "softForeground": "#a05800",
+    "agentSoft": "#fdf5eb",
+    "agentBorder": "#f7d8b2"
+   },
+   "dark": {
+    "primary": "#e47e00",
+    "primaryForeground": "#291700",
+    "fill": "#b26200",
+    "fillForeground": "#ffffff",
+    "fillHover": "#9d5600",
+    "soft": "#442b0d",
+    "softForeground": "#e47e00",
+    "agentSoft": "#32281b",
+    "agentBorder": "#50320c"
+   },
+   "paper": "#a25900",
+   "lightened": true,
+   "nearWhite": false,
+   "reddish": false
+  }
+ },
+ {
+  "hex": "#add600",
+  "palette": {
+   "light": {
+    "primary": "#5d7400",
+    "primaryForeground": "#ffffff",
+    "fill": "#add600",
+    "fillForeground": "#181818",
+    "fillHover": "#bcdd2e",
+    "soft": "#e5f2ad",
+    "softForeground": "#5c7300",
+    "agentSoft": "#f4f9db",
+    "agentBorder": "#d1e870"
+   },
+   "dark": {
+    "primary": "#add600",
+    "primaryForeground": "#1f2700",
+    "fill": "#add600",
+    "fillForeground": "#111111",
+    "fillHover": "#bcdd2e",
+    "soft": "#2d340e",
+    "softForeground": "#add600",
+    "agentSoft": "#292d1c",
+    "agentBorder": "#333c0d"
+   },
+   "paper": "#5d7400",
+   "lightened": true,
+   "nearWhite": false,
+   "reddish": false
+  }
+ },
+ {
+  "hex": "#384e00",
+  "palette": {
+   "light": {
+    "primary": "#384e00",
+    "primaryForeground": "#ffffff",
+    "fill": "#384e00",
+    "fillForeground": "#ffffff",
+    "fillHover": "#314500",
+    "soft": "#ebede5",
+    "softForeground": "#384e00",
+    "agentSoft": "#f3f4f0",
+    "agentBorder": "#dbdfd1"
+   },
+   "dark": {
+    "primary": "#909c70",
+    "primaryForeground": "#1a1c14",
+    "fill": "#909c70",
+    "fillForeground": "#1a1c14",
+    "fillHover": "#a4ae8a",
+    "soft": "#273307",
+    "softForeground": "#909c70",
+    "agentSoft": "#262c15",
+    "agentBorder": "#2c3c05"
+   },
+   "paper": "#384e00",
+   "lightened": false,
+   "nearWhite": false,
+   "reddish": false
+  }
+ },
+ {
+  "hex": "#bd6600",
+  "palette": {
+   "light": {
+    "primary": "#a35800",
+    "primaryForeground": "#ffffff",
+    "fill": "#b46100",
+    "fillForeground": "#ffffff",
+    "fillHover": "#9e5500",
+    "soft": "#f6eadb",
+    "softForeground": "#a15700",
+    "agentSoft": "#faf3eb",
+    "agentBorder": "#efdac2"
+   },
+   "dark": {
+    "primary": "#cc893b",
+    "primaryForeground": "#25190b",
+    "fill": "#b46100",
+    "fillForeground": "#ffffff",
+    "fillHover": "#9e5500",
+    "soft": "#452b0c",
+    "softForeground": "#cd8a3d",
+    "agentSoft": "#34281a",
+    "agentBorder": "#52310b"
+   },
+   "paper": "#a35800",
+   "lightened": true,
+   "nearWhite": false,
+   "reddish": false
+  }
+ },
+ {
+  "hex": "#b89e00",
+  "palette": {
+   "light": {
+    "primary": "#7d6b00",
+    "primaryForeground": "#ffffff",
+    "fill": "#b89e00",
+    "fillForeground": "#181818",
+    "fillHover": "#c5af2e",
+    "soft": "#f1eccc",
+    "softForeground": "#7b6900",
+    "agentSoft": "#f8f5e5",
+    "agentBorder": "#e7dea8"
+   },
+   "dark": {
+    "primary": "#b89e00",
+    "primaryForeground": "#211c00",
+    "fill": "#b89e00",
+    "fillForeground": "#111111",
+    "fillHover": "#c5af2e",
+    "soft": "#36300d",
+    "softForeground": "#b89e00",
+    "agentSoft": "#2d2b1b",
+    "agentBorder": "#40380c"
+   },
+   "paper": "#7d6b00",
+   "lightened": true,
+   "nearWhite": false,
+   "reddish": false
+  }
+ },
+ {
+  "hex": "#bf7600",
+  "palette": {
+   "light": {
+    "primary": "#995e00",
+    "primaryForeground": "#ffffff",
+    "fill": "#a86800",
+    "fillForeground": "#ffffff",
+    "fillHover": "#945c00",
+    "soft": "#f5e9d6",
+    "softForeground": "#975d00",
+    "agentSoft": "#faf4eb",
+    "agentBorder": "#eedbbd"
+   },
+   "dark": {
+    "primary": "#c98b26",
+    "primaryForeground": "#241907",
+    "fill": "#a86800",
+    "fillForeground": "#ffffff",
+    "fillHover": "#945c00",
+    "soft": "#422d0c",
+    "softForeground": "#ca8c28",
+    "agentSoft": "#31291a",
+    "agentBorder": "#4c330b"
+   },
+   "paper": "#995e00",
+   "lightened": true,
+   "nearWhite": false,
+   "reddish": false
+  }
+ },
+ {
+  "hex": "#796e00",
+  "palette": {
+   "light": {
+    "primary": "#786d00",
+    "primaryForeground": "#ffffff",
+    "fill": "#796e00",
+    "fillForeground": "#ffffff",
+    "fillHover": "#6a6100",
+    "soft": "#ecebdb",
+    "softForeground": "#766b00",
+    "agentSoft": "#f7f6f0",
+    "agentBorder": "#dfdcc2"
+   },
+   "dark": {
+    "primary": "#a19a4d",
+    "primaryForeground": "#1d1c0e",
+    "fill": "#796e00",
+    "fillForeground": "#ffffff",
+    "fillHover": "#6a6100",
+    "soft": "#34310b",
+    "softForeground": "#a19a4d",
+    "agentSoft": "#2d2b19",
+    "agentBorder": "#3f3a0a"
+   },
+   "paper": "#786d00",
+   "lightened": false,
+   "nearWhite": false,
+   "reddish": false
+  }
+ },
+ {
+  "hex": "#380600",
+  "palette": {
+   "light": {
+    "primary": "#380600",
+    "primaryForeground": "#ffffff",
+    "fill": "#380600",
+    "fillForeground": "#ffffff",
+    "fillHover": "#310500",
+    "soft": "#efebeb",
+    "softForeground": "#380600",
+    "agentSoft": "#f3f0f0",
+    "agentBorder": "#e3dcdb"
+   },
+   "dark": {
+    "primary": "#a99491",
+    "primaryForeground": "#1e1b1a",
+    "fill": "#a99491",
+    "fillForeground": "#1e1b1a",
+    "fillHover": "#b8a7a5",
+    "soft": "#2c0905",
+    "softForeground": "#a99491",
+    "agentSoft": "#300d09",
+    "agentBorder": "#2c0905"
+   },
+   "paper": "#380600",
+   "lightened": false,
+   "nearWhite": false,
+   "reddish": true
+  }
+ },
+ {
+  "hex": "#aebe00",
+  "palette": {
+   "light": {
+    "primary": "#677000",
+    "primaryForeground": "#ffffff",
+    "fill": "#aebe00",
+    "fillForeground": "#181818",
+    "fillHover": "#bdca2e",
+    "soft": "#ecefc2",
+    "softForeground": "#677000",
+    "agentSoft": "#f5f7e0",
+    "agentBorder": "#dbe28f"
+   },
+   "dark": {
+    "primary": "#aebe00",
+    "primaryForeground": "#1f2200",
+    "fill": "#aebe00",
+    "fillForeground": "#111111",
+    "fillHover": "#bdca2e",
+    "soft": "#30340e",
+    "softForeground": "#aebe00",
+    "agentSoft": "#2a2b1c",
+    "agentBorder": "#373b0d"
+   },
+   "paper": "#677000",
+   "lightened": true,
+   "nearWhite": false,
+   "reddish": false
+  }
+ },
+ {
+  "hex": "#4b1600",
+  "palette": {
+   "light": {
+    "primary": "#4b1600",
+    "primaryForeground": "#ffffff",
+    "fill": "#4b1600",
+    "fillForeground": "#ffffff",
+    "fillHover": "#421300",
+    "soft": "#ede8e5",
+    "softForeground": "#4b1600",
+    "agentSoft": "#f4f1f0",
+    "agentBorder": "#e2dad6"
+   },
+   "dark": {
+    "primary": "#ac948a",
+    "primaryForeground": "#1f1b19",
+    "fill": "#ac948a",
+    "fillForeground": "#1f1b19",
+    "fillHover": "#bba79f",
+    "soft": "#3a1505",
+    "softForeground": "#ac948a",
+    "agentSoft": "#3e1809",
+    "agentBorder": "#3a1505"
+   },
+   "paper": "#4b1600",
+   "lightened": false,
+   "nearWhite": false,
+   "reddish": false
+  }
+ },
+ {
+  "hex": "#ac8e00",
+  "palette": {
+   "light": {
+    "primary": "#7f6900",
+    "primaryForeground": "#ffffff",
+    "fill": "#8d7400",
+    "fillForeground": "#ffffff",
+    "fillHover": "#7c6600",
+    "soft": "#f0ebd1",
+    "softForeground": "#7e6800",
+    "agentSoft": "#f8f6eb",
+    "agentBorder": "#e6ddb2"
+   },
+   "dark": {
+    "primary": "#b1950f",
+    "primaryForeground": "#201b03",
+    "fill": "#8d7400",
+    "fillForeground": "#ffffff",
+    "fillHover": "#7c6600",
+    "soft": "#362f0d",
+    "softForeground": "#b1950f",
+    "agentSoft": "#2f2b1a",
+    "agentBorder": "#43390c"
+   },
+   "paper": "#7f6900",
+   "lightened": true,
+   "nearWhite": false,
+   "reddish": false
+  }
+ },
+ {
+  "hex": "#bca600",
+  "palette": {
+   "light": {
+    "primary": "#7a6c00",
+    "primaryForeground": "#ffffff",
+    "fill": "#bca600",
+    "fillForeground": "#181818",
+    "fillHover": "#c8b62e",
+    "soft": "#f2edcc",
+    "softForeground": "#796b00",
+    "agentSoft": "#f8f6e5",
+    "agentBorder": "#e7dfa3"
+   },
+   "dark": {
+    "primary": "#bca600",
+    "primaryForeground": "#221e00",
+    "fill": "#bca600",
+    "fillForeground": "#111111",
+    "fillHover": "#c8b62e",
+    "soft": "#37320d",
+    "softForeground": "#bca600",
+    "agentSoft": "#2e2c1b",
+    "agentBorder": "#413b0c"
+   },
+   "paper": "#7a6c00",
+   "lightened": true,
+   "nearWhite": false,
+   "reddish": false
+  }
+ },
+ {
+  "hex": "#e6de00",
+  "palette": {
+   "light": {
+    "primary": "#716d00",
+    "primaryForeground": "#ffffff",
+    "fill": "#e6de00",
+    "fillForeground": "#181818",
+    "fillHover": "#ebe42e",
+    "soft": "#f4f08f",
+    "softForeground": "#716d00",
+    "agentSoft": "#faf8cc",
+    "agentBorder": "#eee84d"
+   },
+   "dark": {
+    "primary": "#e6de00",
+    "primaryForeground": "#292800",
+    "fill": "#e6de00",
+    "fillForeground": "#111111",
+    "fillHover": "#ebe42e",
+    "soft": "#33320e",
+    "softForeground": "#e6de00",
+    "agentSoft": "#2e2d1c",
+    "agentBorder": "#3c3a0e"
+   },
+   "paper": "#716d00",
+   "lightened": true,
+   "nearWhite": false,
+   "reddish": false
+  }
+ },
+ {
+  "hex": "#f0b600",
+  "palette": {
+   "light": {
+    "primary": "#866600",
+    "primaryForeground": "#ffffff",
+    "fill": "#f0b600",
+    "fillForeground": "#181818",
+    "fillHover": "#f3c32e",
+    "soft": "#fbebb8",
+    "softForeground": "#866600",
+    "agentSoft": "#fdf6e0",
+    "agentBorder": "#f8da7f"
+   },
+   "dark": {
+    "primary": "#f0b600",
+    "primaryForeground": "#2b2100",
+    "fill": "#f0b600",
+    "fillForeground": "#111111",
+    "fillHover": "#f3c32e",
+    "soft": "#392f0e",
+    "softForeground": "#f0b600",
+    "agentSoft": "#2f2a1c",
+    "agentBorder": "#47390d"
+   },
+   "paper": "#866600",
+   "lightened": true,
+   "nearWhite": false,
+   "reddish": false
+  }
+ },
+ {
+  "hex": "#f1ae00",
+  "palette": {
+   "light": {
+    "primary": "#8c6500",
+    "primaryForeground": "#ffffff",
+    "fill": "#f1ae00",
+    "fillForeground": "#181818",
+    "fillHover": "#f4bd2e",
+    "soft": "#fbeabd",
+    "softForeground": "#896300",
+    "agentSoft": "#fdf5e0",
+    "agentBorder": "#f9da8a"
+   },
+   "dark": {
+    "primary": "#f1ae00",
+    "primaryForeground": "#2b1f00",
+    "fill": "#f1ae00",
+    "fillForeground": "#111111",
+    "fillHover": "#f4bd2e",
+    "soft": "#3e300e",
+    "softForeground": "#f1ae00",
+    "agentSoft": "#2f2a1c",
+    "agentBorder": "#47370d"
+   },
+   "paper": "#8c6500",
+   "lightened": true,
+   "nearWhite": false,
+   "reddish": false
+  }
+ },
+ {
+  "hex": "#eb4600",
+  "palette": {
+   "light": {
+    "primary": "#c33a00",
+    "primaryForeground": "#ffffff",
+    "fill": "#d84000",
+    "fillForeground": "#ffffff",
+    "fillHover": "#be3800",
+    "soft": "#fce5db",
+    "softForeground": "#c13900",
+    "agentSoft": "#fef4f0",
+    "agentBorder": "#fbd6c7"
+   },
+   "dark": {
+    "primary": "#f0723d",
+    "primaryForeground": "#2b150b",
+    "fill": "#d84000",
+    "fillForeground": "#ffffff",
+    "fillHover": "#be3800",
+    "soft": "#52210c",
+    "softForeground": "#f0723d",
+    "agentSoft": "#3b241a",
+    "agentBorder": "#64250b"
+   },
+   "paper": "#c33a00",
+   "lightened": true,
+   "nearWhite": false,
+   "reddish": false
+  }
+ },
+ {
+  "hex": "#80fe00",
+  "palette": {
+   "light": {
+    "primary": "#3d7a00",
+    "primaryForeground": "#ffffff",
+    "fill": "#80fe00",
+    "fillForeground": "#181818",
+    "fillHover": "#97fe2e",
+    "soft": "#bdfe7a",
+    "softForeground": "#3c7800",
+    "agentSoft": "#e3ffc7",
+    "agentBorder": "#a6fe4d"
+   },
+   "dark": {
+    "primary": "#80fe00",
+    "primaryForeground": "#172e00",
+    "fill": "#80fe00",
+    "fillForeground": "#111111",
+    "fillHover": "#97fe2e",
+    "soft": "#23370e",
+    "softForeground": "#80fe00",
+    "agentSoft": "#26301c",
+    "agentBorder": "#27400e"
+   },
+   "paper": "#3d7a00",
+   "lightened": true,
+   "nearWhite": false,
+   "reddish": false
+  }
+ },
+ {
+  "hex": "#505600",
+  "palette": {
+   "light": {
+    "primary": "#505600",
+    "primaryForeground": "#ffffff",
+    "fill": "#505600",
+    "fillForeground": "#ffffff",
+    "fillHover": "#464c00",
+    "soft": "#eaebe0",
+    "softForeground": "#505600",
+    "agentSoft": "#f5f5f0",
+    "agentBorder": "#dcddcc"
+   },
+   "dark": {
+    "primary": "#989b69",
+    "primaryForeground": "#1b1c13",
+    "fill": "#989b69",
+    "fillForeground": "#1b1c13",
+    "fillHover": "#abad84",
+    "soft": "#2e3109",
+    "softForeground": "#989b69",
+    "agentSoft": "#2a2b17",
+    "agentBorder": "#383c06"
+   },
+   "paper": "#505600",
+   "lightened": false,
+   "nearWhite": false,
+   "reddish": false
+  }
+ },
+ {
+  "hex": "#68ce40",
+  "palette": {
+   "light": {
+    "primary": "#3c7725",
+    "primaryForeground": "#ffffff",
+    "fill": "#68ce40",
+    "fillForeground": "#181818",
+    "fillHover": "#83d762",
+    "soft": "#dbf3d1",
+    "softForeground": "#3c7725",
+    "agentSoft": "#edf9e8",
+    "agentBorder": "#bde9ab"
+   },
+   "dark": {
+    "primary": "#68ce40",
+    "primaryForeground": "#13250c",
+    "fill": "#68ce40",
+    "fillForeground": "#111111",
+    "fillHover": "#83d762",
+    "soft": "#22371a",
+    "softForeground": "#68ce40",
+    "agentSoft": "#242c21",
+    "agentBorder": "#263e1c"
+   },
+   "paper": "#3c7725",
+   "lightened": true,
+   "nearWhite": false,
+   "reddish": false
+  }
+ },
+ {
+  "hex": "#f78100",
+  "palette": {
+   "light": {
+    "primary": "#a55600",
+    "primaryForeground": "#ffffff",
+    "fill": "#f78100",
+    "fillForeground": "#181818",
+    "fillHover": "#f8982e",
+    "soft": "#fee8d1",
+    "softForeground": "#a35500",
+    "agentSoft": "#fef2e5",
+    "agentBorder": "#fcd7ad"
+   },
+   "dark": {
+    "primary": "#f78100",
+    "primaryForeground": "#2c1700",
+    "fill": "#f78100",
+    "fillForeground": "#111111",
+    "fillHover": "#f8982e",
+    "soft": "#442a0d",
+    "softForeground": "#f78100",
+    "agentSoft": "#34281b",
+    "agentBorder": "#56330c"
+   },
+   "paper": "#a55600",
+   "lightened": true,
+   "nearWhite": false,
+   "reddish": false
+  }
+ },
+ {
+  "hex": "#b01d00",
+  "palette": {
+   "light": {
+    "primary": "#b01d00",
+    "primaryForeground": "#ffffff",
+    "fill": "#b01d00",
+    "fillForeground": "#ffffff",
+    "fillHover": "#9b1a00",
+    "soft": "#f7e8e5",
+    "softForeground": "#b01d00",
+    "agentSoft": "#faf1f0",
+    "agentBorder": "#f1d6d1"
+   },
+   "dark": {
+    "primary": "#d48373",
+    "primaryForeground": "#261815",
+    "fill": "#d48373",
+    "fillForeground": "#261815",
+    "fillHover": "#dc998c",
+    "soft": "#5a1709",
+    "softForeground": "#d48373",
+    "agentSoft": "#471e16",
+    "agentBorder": "#6d1807"
+   },
+   "paper": "#b01d00",
+   "lightened": false,
+   "nearWhite": false,
+   "reddish": true
+  }
+ },
+ {
+  "hex": "#d28900",
+  "palette": {
+   "light": {
+    "primary": "#936000",
+    "primaryForeground": "#ffffff",
+    "fill": "#a26900",
+    "fillForeground": "#ffffff",
+    "fillHover": "#8f5c00",
+    "soft": "#f7ead1",
+    "softForeground": "#936000",
+    "agentSoft": "#fbf3e5",
+    "agentBorder": "#f1d9ad"
+   },
+   "dark": {
+    "primary": "#d28900",
+    "primaryForeground": "#261900",
+    "fill": "#a26900",
+    "fillForeground": "#ffffff",
+    "fillHover": "#8f5c00",
+    "soft": "#3f2e0d",
+    "softForeground": "#d28900",
+    "agentSoft": "#30291b",
+    "agentBorder": "#4b350c"
+   },
+   "paper": "#936000",
+   "lightened": true,
+   "nearWhite": false,
+   "reddish": false
+  }
+ },
+ {
+  "hex": "#628500",
+  "palette": {
+   "light": {
+    "primary": "#567500",
+    "primaryForeground": "#ffffff",
+    "fill": "#5f8100",
+    "fillForeground": "#ffffff",
+    "fillHover": "#547200",
+    "soft": "#e9eedb",
+    "softForeground": "#557400",
+    "agentSoft": "#f2f5eb",
+    "agentBorder": "#d6dfbd"
+   },
+   "dark": {
+    "primary": "#86a13b",
+    "primaryForeground": "#181d0b",
+    "fill": "#5f8100",
+    "fillForeground": "#ffffff",
+    "fillHover": "#547200",
+    "soft": "#29340c",
+    "softForeground": "#86a13b",
+    "agentSoft": "#282c1a",
+    "agentBorder": "#303d0b"
+   },
+   "paper": "#567500",
+   "lightened": true,
+   "nearWhite": false,
+   "reddish": false
+  }
+ },
+ {
+  "hex": "#78d100",
+  "palette": {
+   "light": {
+    "primary": "#447700",
+    "primaryForeground": "#ffffff",
+    "fill": "#78d100",
+    "fillForeground": "#181818",
+    "fillHover": "#90d92e",
+    "soft": "#dcf3bd",
+    "softForeground": "#447700",
+    "agentSoft": "#eff9e0",
+    "agentBorder": "#c1ea8a"
+   },
+   "dark": {
+    "primary": "#78d100",
+    "primaryForeground": "#162600",
+    "fill": "#78d100",
+    "fillForeground": "#111111",
+    "fillHover": "#90d92e",
+    "soft": "#24340e",
+    "softForeground": "#78d100",
+    "agentSoft": "#252c1c",
+    "agentBorder": "#2a3f0d"
+   },
+   "paper": "#447700",
+   "lightened": true,
+   "nearWhite": false,
+   "reddish": false
+  }
+ },
+ {
+  "hex": "#1f2d00",
+  "palette": {
+   "light": {
+    "primary": "#1f2d00",
+    "primaryForeground": "#ffffff",
+    "fill": "#1f2d00",
+    "fillForeground": "#ffffff",
+    "fillHover": "#1b2800",
+    "soft": "#e9eae5",
+    "softForeground": "#1f2d00",
+    "agentSoft": "#f2f2f0",
+    "agentBorder": "#dbddd6"
+   },
+   "dark": {
+    "primary": "#939a85",
+    "primaryForeground": "#1a1c18",
+    "fill": "#939a85",
+    "fillForeground": "#1a1c18",
+    "fillHover": "#a6ac9b",
+    "soft": "#1b2505",
+    "softForeground": "#939a85",
+    "agentSoft": "#1f2909",
+    "agentBorder": "#1b2505"
+   },
+   "paper": "#1f2d00",
+   "lightened": false,
+   "nearWhite": false,
+   "reddish": false
+  }
+ },
+ {
+  "hex": "#fc5940",
+  "palette": {
+   "light": {
+    "primary": "#ba422f",
+    "primaryForeground": "#ffffff",
+    "fill": "#cf4934",
+    "fillForeground": "#ffffff",
+    "fillHover": "#b6402e",
+    "soft": "#ffe4e0",
+    "softForeground": "#b8412f",
+    "agentSoft": "#fff2f0",
+    "agentBorder": "#fed4cd"
+   },
+   "dark": {
+    "primary": "#fc6851",
+    "primaryForeground": "#2d130f",
+    "fill": "#cf4934",
+    "fillForeground": "#ffffff",
+    "fillHover": "#b6402e",
+    "soft": "#4e241d",
+    "softForeground": "#fc6851",
+    "agentSoft": "#392522",
+    "agentBorder": "#5c2820"
+   },
+   "paper": "#ba422f",
+   "lightened": true,
+   "nearWhite": false,
+   "reddish": true
+  }
+ },
+ {
+  "hex": "#23b000",
+  "palette": {
+   "light": {
+    "primary": "#197d00",
+    "primaryForeground": "#ffffff",
+    "fill": "#1b8900",
+    "fillForeground": "#ffffff",
+    "fillHover": "#187900",
+    "soft": "#dcf2d6",
+    "softForeground": "#197c00",
+    "agentSoft": "#edf9eb",
+    "agentBorder": "#bde7b2"
+   },
+   "dark": {
+    "primary": "#23b000",
+    "primaryForeground": "#062000",
+    "fill": "#1b8900",
+    "fillForeground": "#ffffff",
+    "fillHover": "#187900",
+    "soft": "#15370d",
+    "softForeground": "#23b000",
+    "agentSoft": "#1f2d1b",
+    "agentBorder": "#16410c"
+   },
+   "paper": "#197d00",
+   "lightened": true,
+   "nearWhite": false,
+   "reddish": false
+  }
+ },
+ {
+  "hex": "#d22000",
+  "palette": {
+   "light": {
+    "primary": "#d22000",
+    "primaryForeground": "#ffffff",
+    "fill": "#d22000",
+    "fillForeground": "#ffffff",
+    "fillHover": "#b91c00",
+    "soft": "#fae4e0",
+    "softForeground": "#ce1f00",
+    "agentSoft": "#fcf2f0",
+    "agentBorder": "#f6d2cc"
+   },
+   "dark": {
+    "primary": "#e47966",
+    "primaryForeground": "#291612",
+    "fill": "#d22000",
+    "fillForeground": "#ffffff",
+    "fillHover": "#b91c00",
+    "soft": "#5a170b",
+    "softForeground": "#e47966",
+    "agentSoft": "#461e17",
+    "agentBorder": "#6e1809"
+   },
+   "paper": "#d22000",
+   "lightened": false,
+   "nearWhite": false,
+   "reddish": true
+  }
+ },
+ {
+  "hex": "#37d000",
+  "palette": {
+   "light": {
+    "primary": "#207b00",
+    "primaryForeground": "#ffffff",
+    "fill": "#37d000",
+    "fillForeground": "#181818",
+    "fillHover": "#5bd82e",
+    "soft": "#d3f5c7",
+    "softForeground": "#207b00",
+    "agentSoft": "#ebfae5",
+    "agentBorder": "#b3ed9e"
+   },
+   "dark": {
+    "primary": "#37d000",
+    "primaryForeground": "#0a2500",
+    "fill": "#37d000",
+    "fillForeground": "#111111",
+    "fillHover": "#5bd82e",
+    "soft": "#19370e",
+    "softForeground": "#37d000",
+    "agentSoft": "#21301b",
+    "agentBorder": "#1b430d"
+   },
+   "paper": "#207b00",
+   "lightened": true,
+   "nearWhite": false,
+   "reddish": false
+  }
+ },
+ {
+  "hex": "#23c040",
+  "palette": {
+   "light": {
+    "primary": "#167b29",
+    "primaryForeground": "#ffffff",
+    "fill": "#23c040",
+    "fillForeground": "#181818",
+    "fillHover": "#4bcb62",
+    "soft": "#d3f2d9",
+    "softForeground": "#167a29",
+    "agentSoft": "#e9f9ec",
+    "agentBorder": "#b4eabe"
+   },
+   "dark": {
+    "primary": "#23c040",
+    "primaryForeground": "#06230c",
+    "fill": "#23c040",
+    "fillForeground": "#111111",
+    "fillHover": "#4bcb62",
+    "soft": "#15381b",
+    "softForeground": "#23c040",
+    "agentSoft": "#1f2e21",
+    "agentBorder": "#16421e"
+   },
+   "paper": "#167b29",
+   "lightened": true,
+   "nearWhite": false,
+   "reddish": false
+  }
+ },
+ {
+  "hex": "#4c8b80",
+  "palette": {
+   "light": {
+    "primary": "#40756c",
+    "primaryForeground": "#ffffff",
+    "fill": "#468076",
+    "fillForeground": "#ffffff",
+    "fillHover": "#3e7168",
+    "soft": "#e2eceb",
+    "softForeground": "#3f736a",
+    "agentSoft": "#f1f6f5",
+    "agentBorder": "#d0e1de"
+   },
+   "dark": {
+    "primary": "#6ea198",
+    "primaryForeground": "#141d1b",
+    "fill": "#468076",
+    "fillForeground": "#ffffff",
+    "fillHover": "#3e7168",
+    "soft": "#223330",
+    "softForeground": "#6ea198",
+    "agentSoft": "#242b2a",
+    "agentBorder": "#263d39"
+   },
+   "paper": "#40756c",
+   "lightened": true,
+   "nearWhite": false,
+   "reddish": false
+  }
+ },
+ {
+  "hex": "#189580",
+  "palette": {
+   "light": {
+    "primary": "#137968",
+    "primaryForeground": "#ffffff",
+    "fill": "#158572",
+    "fillForeground": "#ffffff",
+    "fillHover": "#127564",
+    "soft": "#daeeeb",
+    "softForeground": "#137766",
+    "agentSoft": "#edf7f5",
+    "agentBorder": "#c3e3de"
+   },
+   "dark": {
+    "primary": "#3fa796",
+    "primaryForeground": "#0b1e1b",
+    "fill": "#158572",
+    "fillForeground": "#ffffff",
+    "fillHover": "#127564",
+    "soft": "#133630",
+    "softForeground": "#41a897",
+    "agentSoft": "#1d2f2c",
+    "agentBorder": "#144139"
+   },
+   "paper": "#137968",
+   "lightened": true,
+   "nearWhite": false,
+   "reddish": false
+  }
+ },
+ {
+  "hex": "#04d780",
+  "palette": {
+   "light": {
+    "primary": "#027b49",
+    "primaryForeground": "#ffffff",
+    "fill": "#04d780",
+    "fillForeground": "#181818",
+    "fillHover": "#31de97",
+    "soft": "#c8f6e3",
+    "softForeground": "#027b49",
+    "agentSoft": "#e1faf0",
+    "agentBorder": "#96eeca"
+   },
+   "dark": {
+    "primary": "#04d780",
+    "primaryForeground": "#012717",
+    "fill": "#04d780",
+    "fillForeground": "#111111",
+    "fillHover": "#31de97",
+    "soft": "#0e3927",
+    "softForeground": "#04d780",
+    "agentSoft": "#1c2d26",
+    "agentBorder": "#0e412c"
+   },
+   "paper": "#027b49",
+   "lightened": true,
+   "nearWhite": false,
+   "reddish": false
+  }
+ },
+ {
+  "hex": "#b8f200",
+  "palette": {
+   "light": {
+    "primary": "#587400",
+    "primaryForeground": "#ffffff",
+    "fill": "#b8f200",
+    "fillForeground": "#181818",
+    "fillHover": "#c5f42e",
+    "soft": "#daf87a",
+    "softForeground": "#587400",
+    "agentSoft": "#effcc7",
+    "agentBorder": "#cdf64d"
+   },
+   "dark": {
+    "primary": "#b8f200",
+    "primaryForeground": "#212c00",
+    "fill": "#b8f200",
+    "fillForeground": "#111111",
+    "fillHover": "#c5f42e",
+    "soft": "#2c350e",
+    "softForeground": "#b8f200",
+    "agentSoft": "#2a2f1c",
+    "agentBorder": "#323e0e"
+   },
+   "paper": "#587400",
+   "lightened": true,
+   "nearWhite": false,
+   "reddish": false
+  }
+ },
+ {
+  "hex": "#7b3a40",
+  "palette": {
+   "light": {
+    "primary": "#7b3a40",
+    "primaryForeground": "#ffffff",
+    "fill": "#7b3a40",
+    "fillForeground": "#ffffff",
+    "fillHover": "#6c3338",
+    "soft": "#efe7e8",
+    "softForeground": "#7b3a40",
+    "agentSoft": "#f7f3f4",
+    "agentBorder": "#e5d8d9"
+   },
+   "dark": {
+    "primary": "#b48f92",
+    "primaryForeground": "#201a1a",
+    "fill": "#b48f92",
+    "fillForeground": "#201a1a",
+    "fillHover": "#c2a3a6",
+    "soft": "#462629",
+    "softForeground": "#b48f92",
+    "agentSoft": "#362527",
+    "agentBorder": "#572c30"
+   },
+   "paper": "#7b3a40",
+   "lightened": false,
+   "nearWhite": false,
+   "reddish": true
+  }
+ },
+ {
+  "hex": "#b77d00",
+  "palette": {
+   "light": {
+    "primary": "#8f6200",
+    "primaryForeground": "#ffffff",
+    "fill": "#9f6d00",
+    "fillForeground": "#ffffff",
+    "fillHover": "#8c6000",
+    "soft": "#f3ead6",
+    "softForeground": "#8e6100",
+    "agentSoft": "#f9f5eb",
+    "agentBorder": "#ebdbb8"
+   },
+   "dark": {
+    "primary": "#c18f24",
+    "primaryForeground": "#231a06",
+    "fill": "#9f6d00",
+    "fillForeground": "#ffffff",
+    "fillHover": "#8c6000",
+    "soft": "#3c2d0d",
+    "softForeground": "#c18f24",
+    "agentSoft": "#30291a",
+    "agentBorder": "#49360b"
+   },
+   "paper": "#8f6200",
+   "lightened": true,
+   "nearWhite": false,
+   "reddish": false
+  }
+ },
+ {
+  "hex": "#366900",
+  "palette": {
+   "light": {
+    "primary": "#366900",
+    "primaryForeground": "#ffffff",
+    "fill": "#366900",
+    "fillForeground": "#ffffff",
+    "fillHover": "#305c00",
+    "soft": "#e7ede0",
+    "softForeground": "#366900",
+    "agentSoft": "#f3f6f0",
+    "agentBorder": "#d7e1cc"
+   },
+   "dark": {
+    "primary": "#80a15e",
+    "primaryForeground": "#171d11",
+    "fill": "#80a15e",
+    "fillForeground": "#171d11",
+    "fillHover": "#97b27b",
+    "soft": "#20340a",
+    "softForeground": "#80a15e",
+    "agentSoft": "#232d18",
+    "agentBorder": "#243f08"
+   },
+   "paper": "#366900",
+   "lightened": false,
+   "nearWhite": false,
+   "reddish": false
+  }
+ },
+ {
+  "hex": "#28e500",
+  "palette": {
+   "light": {
+    "primary": "#167c00",
+    "primaryForeground": "#ffffff",
+    "fill": "#28e500",
+    "fillForeground": "#181818",
+    "fillHover": "#4fea2e",
+    "soft": "#c7f8bd",
+    "softForeground": "#167b00",
+    "agentSoft": "#e5fce0",
+    "agentBorder": "#98f385"
+   },
+   "dark": {
+    "primary": "#28e500",
+    "primaryForeground": "#072900",
+    "fill": "#28e500",
+    "fillForeground": "#111111",
+    "fillHover": "#4fea2e",
+    "soft": "#15370e",
+    "softForeground": "#28e500",
+    "agentSoft": "#1f2e1c",
+    "agentBorder": "#17440d"
+   },
+   "paper": "#167c00",
+   "lightened": true,
+   "nearWhite": false,
+   "reddish": false
+  }
+ },
+ {
+  "hex": "#2fb140",
+  "palette": {
+   "light": {
+    "primary": "#217c2d",
+    "primaryForeground": "#ffffff",
+    "fill": "#248831",
+    "fillForeground": "#ffffff",
+    "fillHover": "#20782b",
+    "soft": "#daf1dd",
+    "softForeground": "#207a2c",
+    "agentSoft": "#eef9f0",
+    "agentBorder": "#bce6c2"
+   },
+   "dark": {
+    "primary": "#2fb140",
+    "primaryForeground": "#08200c",
+    "fill": "#248831",
+    "fillForeground": "#ffffff",
+    "fillHover": "#20782b",
+    "soft": "#18371c",
+    "softForeground": "#2fb140",
+    "agentSoft": "#202d21",
+    "agentBorder": "#1a411f"
+   },
+   "paper": "#217c2d",
+   "lightened": true,
+   "nearWhite": false,
+   "reddish": false
+  }
+ },
+ {
+  "hex": "#d02800",
+  "palette": {
+   "light": {
+    "primary": "#d02800",
+    "primaryForeground": "#ffffff",
+    "fill": "#d02800",
+    "fillForeground": "#ffffff",
+    "fillHover": "#b72300",
+    "soft": "#f9e5e0",
+    "softForeground": "#ca2700",
+    "agentSoft": "#fcf2f0",
+    "agentBorder": "#f6d4cc"
+   },
+   "dark": {
+    "primary": "#e27a61",
+    "primaryForeground": "#291611",
+    "fill": "#d02800",
+    "fillForeground": "#ffffff",
+    "fillHover": "#b72300",
+    "soft": "#5a1a0b",
+    "softForeground": "#e27a61",
+    "agentSoft": "#422018",
+    "agentBorder": "#6d1c09"
+   },
+   "paper": "#d02800",
+   "lightened": false,
+   "nearWhite": false,
+   "reddish": true
+  }
+ },
+ {
+  "hex": "#d13800",
+  "palette": {
+   "light": {
+    "primary": "#c73500",
+    "primaryForeground": "#ffffff",
+    "fill": "#d13800",
+    "fillForeground": "#ffffff",
+    "fillHover": "#b83100",
+    "soft": "#f9e7e0",
+    "softForeground": "#c53400",
+    "agentSoft": "#fcf3f0",
+    "agentBorder": "#f6d7cc"
+   },
+   "dark": {
+    "primary": "#e17c57",
+    "primaryForeground": "#291610",
+    "fill": "#d13800",
+    "fillForeground": "#ffffff",
+    "fillHover": "#b83100",
+    "soft": "#561f0b",
+    "softForeground": "#e17c57",
+    "agentSoft": "#3e2319",
+    "agentBorder": "#65220a"
+   },
+   "paper": "#c73500",
+   "lightened": false,
+   "nearWhite": false,
+   "reddish": false
+  }
+ },
+ {
+  "hex": "#250800",
+  "palette": {
+   "light": {
+    "primary": "#250800",
+    "primaryForeground": "#ffffff",
+    "fill": "#250800",
+    "fillForeground": "#ffffff",
+    "fillHover": "#210700",
+    "soft": "#eeebeb",
+    "softForeground": "#250800",
+    "agentSoft": "#f2f0f0",
+    "agentBorder": "#e0dcdb"
+   },
+   "dark": {
+    "primary": "#a19591",
+    "primaryForeground": "#1d1b1a",
+    "fill": "#a19591",
+    "fillForeground": "#1d1b1a",
+    "fillHover": "#b2a8a5",
+    "soft": "#1f0b05",
+    "softForeground": "#a19591",
+    "agentSoft": "#230f09",
+    "agentBorder": "#1f0b05"
+   },
+   "paper": "#250800",
+   "lightened": false,
+   "nearWhite": false,
+   "reddish": true
+  }
+ },
+ {
+  "hex": "#349840",
+  "palette": {
+   "light": {
+    "primary": "#2a7b34",
+    "primaryForeground": "#ffffff",
+    "fill": "#2e8739",
+    "fillForeground": "#ffffff",
+    "fillHover": "#287732",
+    "soft": "#dfefe0",
+    "softForeground": "#297933",
+    "agentSoft": "#eff7f0",
+    "agentBorder": "#cae4cd"
+   },
+   "dark": {
+    "primary": "#57aa60",
+    "primaryForeground": "#101f11",
+    "fill": "#2e8739",
+    "fillForeground": "#ffffff",
+    "fillHover": "#287732",
+    "soft": "#1b371e",
+    "softForeground": "#57aa60",
+    "agentSoft": "#212d22",
+    "agentBorder": "#1d3f21"
+   },
+   "paper": "#2a7b34",
+   "lightened": true,
+   "nearWhite": false,
+   "reddish": false
+  }
+ },
+ {
+  "hex": "#488300",
+  "palette": {
+   "light": {
+    "primary": "#427900",
+    "primaryForeground": "#ffffff",
+    "fill": "#488300",
+    "fillForeground": "#ffffff",
+    "fillHover": "#3f7300",
+    "soft": "#e5eedb",
+    "softForeground": "#417700",
+    "agentSoft": "#f0f5eb",
+    "agentBorder": "#d3e1c2"
+   },
+   "dark": {
+    "primary": "#79a445",
+    "primaryForeground": "#161e0c",
+    "fill": "#488300",
+    "fillForeground": "#ffffff",
+    "fillHover": "#3f7300",
+    "soft": "#23350c",
+    "softForeground": "#79a445",
+    "agentSoft": "#242c1a",
+    "agentBorder": "#273f0a"
+   },
+   "paper": "#427900",
+   "lightened": false,
+   "nearWhite": false,
+   "reddish": false
+  }
+ },
+ {
+  "hex": "#c9f700",
+  "palette": {
+   "light": {
+    "primary": "#5e7400",
+    "primaryForeground": "#ffffff",
+    "fill": "#c9f700",
+    "fillForeground": "#181818",
+    "fillHover": "#d3f82e",
+    "soft": "#dafa52",
+    "softForeground": "#5d7300",
+    "agentSoft": "#effdb2",
+    "agentBorder": "#d9f94d"
+   },
+   "dark": {
+    "primary": "#c9f700",
+    "primaryForeground": "#242c00",
+    "fill": "#c9f700",
+    "fillForeground": "#111111",
+    "fillHover": "#d3f82e",
+    "soft": "#2e360e",
+    "softForeground": "#c9f700",
+    "agentSoft": "#282b1c",
+    "agentBorder": "#363f0e"
+   },
+   "paper": "#5e7400",
+   "lightened": true,
+   "nearWhite": false,
+   "reddish": false
+  }
+ },
+ {
+  "hex": "#405b00",
+  "palette": {
+   "light": {
+    "primary": "#405b00",
+    "primaryForeground": "#ffffff",
+    "fill": "#405b00",
+    "fillForeground": "#ffffff",
+    "fillHover": "#385000",
+    "soft": "#e8ebe0",
+    "softForeground": "#405b00",
+    "agentSoft": "#f4f5f0",
+    "agentBorder": "#d9decc"
+   },
+   "dark": {
+    "primary": "#8e9e69",
+    "primaryForeground": "#1a1c13",
+    "fill": "#8e9e69",
+    "fillForeground": "#1a1c13",
+    "fillHover": "#a2af84",
+    "soft": "#273309",
+    "softForeground": "#8e9e69",
+    "agentSoft": "#262d17",
+    "agentBorder": "#2d3d07"
+   },
+   "paper": "#405b00",
+   "lightened": false,
+   "nearWhite": false,
+   "reddish": false
+  }
+ },
+ {
+  "hex": "#20ef00",
+  "palette": {
+   "light": {
+    "primary": "#117c00",
+    "primaryForeground": "#ffffff",
+    "fill": "#20ef00",
+    "fillForeground": "#181818",
+    "fillHover": "#48f22e",
+    "soft": "#c1fbb8",
+    "softForeground": "#117c00",
+    "agentSoft": "#e4fde0",
+    "agentBorder": "#87f675"
+   },
+   "dark": {
+    "primary": "#20ef00",
+    "primaryForeground": "#062b00",
+    "fill": "#20ef00",
+    "fillForeground": "#111111",
+    "fillHover": "#48f22e",
+    "soft": "#14390e",
+    "softForeground": "#20ef00",
+    "agentSoft": "#1e2f1c",
+    "agentBorder": "#14420d"
+   },
+   "paper": "#117c00",
+   "lightened": true,
+   "nearWhite": false,
+   "reddish": false
+  }
+ },
+ {
+  "hex": "#d7f300",
+  "palette": {
+   "light": {
+    "primary": "#657200",
+    "primaryForeground": "#ffffff",
+    "fill": "#d7f300",
+    "fillForeground": "#181818",
+    "fillHover": "#def52e",
+    "soft": "#e5f75c",
+    "softForeground": "#647100",
+    "agentSoft": "#f3fbb2",
+    "agentBorder": "#e3f74d"
+   },
+   "dark": {
+    "primary": "#d7f300",
+    "primaryForeground": "#272c00",
+    "fill": "#d7f300",
+    "fillForeground": "#111111",
+    "fillHover": "#def52e",
+    "soft": "#2d310f",
+    "softForeground": "#d7f300",
+    "agentSoft": "#292b1c",
+    "agentBorder": "#393e0e"
+   },
+   "paper": "#657200",
+   "lightened": true,
+   "nearWhite": false,
+   "reddish": false
+  }
+ },
+ {
+  "hex": "#fca700",
+  "palette": {
+   "light": {
+    "primary": "#926100",
+    "primaryForeground": "#ffffff",
+    "fill": "#fca700",
+    "fillForeground": "#181818",
+    "fillHover": "#fdb72e",
+    "soft": "#feeac2",
+    "softForeground": "#926100",
+    "agentSoft": "#fff4e0",
+    "agentBorder": "#fed88f"
+   },
+   "dark": {
+    "primary": "#fca700",
+    "primaryForeground": "#2d1e00",
+    "fill": "#fca700",
+    "fillForeground": "#111111",
+    "fillHover": "#fdb72e",
+    "soft": "#402f0e",
+    "softForeground": "#fca700",
+    "agentSoft": "#30291c",
+    "agentBorder": "#49350d"
+   },
+   "paper": "#926100",
+   "lightened": true,
+   "nearWhite": false,
+   "reddish": false
+  }
+ },
+ {
+  "hex": "#754b00",
+  "palette": {
+   "light": {
+    "primary": "#754b00",
+    "primaryForeground": "#ffffff",
+    "fill": "#754b00",
+    "fillForeground": "#ffffff",
+    "fillHover": "#674200",
+    "soft": "#eee9e0",
+    "softForeground": "#754b00",
+    "agentSoft": "#f7f4f0",
+    "agentBorder": "#e3dbcc"
+   },
+   "dark": {
+    "primary": "#ae9569",
+    "primaryForeground": "#1f1b13",
+    "fill": "#ae9569",
+    "fillForeground": "#1f1b13",
+    "fillHover": "#bda884",
+    "soft": "#3f2c09",
+    "softForeground": "#ae9569",
+    "agentSoft": "#332917",
+    "agentBorder": "#4d3407"
+   },
+   "paper": "#754b00",
+   "lightened": false,
+   "nearWhite": false,
+   "reddish": false
+  }
+ },
+ {
+  "hex": "#cb1f00",
+  "palette": {
+   "light": {
+    "primary": "#cb1f00",
+    "primaryForeground": "#ffffff",
+    "fill": "#cb1f00",
+    "fillForeground": "#ffffff",
+    "fillHover": "#b31b00",
+    "soft": "#f9e4e0",
+    "softForeground": "#cb1f00",
+    "agentSoft": "#fcf2f0",
+    "agentBorder": "#f5d2cc"
+   },
+   "dark": {
+    "primary": "#e07b69",
+    "primaryForeground": "#281613",
+    "fill": "#cb1f00",
+    "fillForeground": "#ffffff",
+    "fillHover": "#b31b00",
+    "soft": "#5b170a",
+    "softForeground": "#e07b69",
+    "agentSoft": "#481e17",
+    "agentBorder": "#6e1808"
+   },
+   "paper": "#cb1f00",
+   "lightened": false,
+   "nearWhite": false,
+   "reddish": true
+  }
+ },
+ {
+  "hex": "#ee6300",
+  "palette": {
+   "light": {
+    "primary": "#b54b00",
+    "primaryForeground": "#ffffff",
+    "fill": "#c65200",
+    "fillForeground": "#ffffff",
+    "fillHover": "#ae4800",
+    "soft": "#fce6d6",
+    "softForeground": "#b14a00",
+    "agentSoft": "#fef3eb",
+    "agentBorder": "#fbd6bd"
+   },
+   "dark": {
+    "primary": "#f0731a",
+    "primaryForeground": "#2b1505",
+    "fill": "#c65200",
+    "fillForeground": "#ffffff",
+    "fillHover": "#ae4800",
+    "soft": "#4a260d",
+    "softForeground": "#f0731a",
+    "agentSoft": "#37261a",
+    "agentBorder": "#5c2d0b"
+   },
+   "paper": "#b54b00",
+   "lightened": true,
+   "nearWhite": false,
+   "reddish": false
+  }
+ },
+ {
+  "hex": "#aa5700",
+  "palette": {
+   "light": {
+    "primary": "#a75500",
+    "primaryForeground": "#ffffff",
+    "fill": "#aa5700",
+    "fillForeground": "#ffffff",
+    "fillHover": "#964d00",
+    "soft": "#f3e7db",
+    "softForeground": "#a45300",
+    "agentSoft": "#faf5f0",
+    "agentBorder": "#ecdac7"
+   },
+   "dark": {
+    "primary": "#c58d52",
+    "primaryForeground": "#23190f",
+    "fill": "#aa5700",
+    "fillForeground": "#ffffff",
+    "fillHover": "#964d00",
+    "soft": "#45290b",
+    "softForeground": "#c58d52",
+    "agentSoft": "#342719",
+    "agentBorder": "#54300a"
+   },
+   "paper": "#a75500",
+   "lightened": false,
+   "nearWhite": false,
+   "reddish": false
+  }
+ },
+ {
+  "hex": "#093b00",
+  "palette": {
+   "light": {
+    "primary": "#093b00",
+    "primaryForeground": "#ffffff",
+    "fill": "#093b00",
+    "fillForeground": "#ffffff",
+    "fillHover": "#083400",
+    "soft": "#e6ebe5",
+    "softForeground": "#093b00",
+    "agentSoft": "#f0f3f0",
+    "agentBorder": "#d8e0d6"
+   },
+   "dark": {
+    "primary": "#869f82",
+    "primaryForeground": "#181d17",
+    "fill": "#869f82",
+    "fillForeground": "#181d17",
+    "fillHover": "#9cb099",
+    "soft": "#0b2e05",
+    "softForeground": "#869f82",
+    "agentSoft": "#11300b",
+    "agentBorder": "#0b2e05"
+   },
+   "paper": "#093b00",
+   "lightened": false,
+   "nearWhite": false,
+   "reddish": false
+  }
+ },
+ {
+  "hex": "#e84f00",
+  "palette": {
+   "light": {
+    "primary": "#be4100",
+    "primaryForeground": "#ffffff",
+    "fill": "#d14700",
+    "fillForeground": "#ffffff",
+    "fillHover": "#b83e00",
+    "soft": "#fce6db",
+    "softForeground": "#bc4000",
+    "agentSoft": "#fef4f0",
+    "agentBorder": "#f9d5c2"
+   },
+   "dark": {
+    "primary": "#ed7638",
+    "primaryForeground": "#2b150a",
+    "fill": "#d14700",
+    "fillForeground": "#ffffff",
+    "fillHover": "#b83e00",
+    "soft": "#52240c",
+    "softForeground": "#ed773a",
+    "agentSoft": "#3a251a",
+    "agentBorder": "#63290b"
+   },
+   "paper": "#be4100",
+   "lightened": true,
+   "nearWhite": false,
+   "reddish": false
+  }
+ },
+ {
+  "hex": "#fbd338",
+  "palette": {
+   "light": {
+    "primary": "#7e6a1c",
+    "primaryForeground": "#ffffff",
+    "fill": "#fbd338",
+    "fillForeground": "#181818",
+    "fillHover": "#fcdb5c",
+    "soft": "#fdeca7",
+    "softForeground": "#7d691c",
+    "agentSoft": "#fef6d7",
+    "agentBorder": "#fce074"
+   },
+   "dark": {
+    "primary": "#fbd338",
+    "primaryForeground": "#2d260a",
+    "fill": "#fbd338",
+    "fillForeground": "#111111",
+    "fillHover": "#fcdb5c",
+    "soft": "#363017",
+    "softForeground": "#fbd338",
+    "agentSoft": "#302c20",
+    "agentBorder": "#403819"
+   },
+   "paper": "#7e6a1c",
+   "lightened": true,
+   "nearWhite": false,
+   "reddish": false
+  }
+ },
+ {
+  "hex": "#e42f00",
+  "palette": {
+   "light": {
+    "primary": "#cd2a00",
+    "primaryForeground": "#ffffff",
+    "fill": "#e22f00",
+    "fillForeground": "#ffffff",
+    "fillHover": "#c72900",
+    "soft": "#fce6e0",
+    "softForeground": "#cb2a00",
+    "agentSoft": "#fdf3f0",
+    "agentBorder": "#fad5cc"
+   },
+   "dark": {
+    "primary": "#ed7454",
+    "primaryForeground": "#2b150f",
+    "fill": "#e22f00",
+    "fillForeground": "#ffffff",
+    "fillHover": "#c72900",
+    "soft": "#591b0b",
+    "softForeground": "#ed7454",
+    "agentSoft": "#422119",
+    "agentBorder": "#6a1e0a"
+   },
+   "paper": "#cd2a00",
+   "lightened": true,
+   "nearWhite": false,
+   "reddish": true
+  }
+ },
+ {
+  "hex": "#7a3340",
+  "palette": {
+   "light": {
+    "primary": "#7a3340",
+    "primaryForeground": "#ffffff",
+    "fill": "#7a3340",
+    "fillForeground": "#ffffff",
+    "fillHover": "#6b2d38",
+    "soft": "#efe7e8",
+    "softForeground": "#7a3340",
+    "agentSoft": "#f7f3f4",
+    "agentBorder": "#e7dadd"
+   },
+   "dark": {
+    "primary": "#b58d94",
+    "primaryForeground": "#21191b",
+    "fill": "#b58d94",
+    "fillForeground": "#21191b",
+    "fillHover": "#c2a2a7",
+    "soft": "#4a232a",
+    "softForeground": "#b58d94",
+    "agentSoft": "#382428",
+    "agentBorder": "#5b2932"
+   },
+   "paper": "#7a3340",
+   "lightened": false,
+   "nearWhite": false,
+   "reddish": true
+  }
+ }
+]

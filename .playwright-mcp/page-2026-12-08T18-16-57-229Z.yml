@@ -1,0 +1,180 @@
+- generic [ref=f2e2]:
+  - generic [ref=f2e3]:
+    - generic [ref=f2e6]:
+      - generic [ref=f2e7]:
+        - generic [ref=f2e8]: easyGym
+        - button "Cambiar de organización" [ref=f2e15]:
+          - generic [ref=f2e16]: GT
+          - generic [ref=f2e17]:
+            - generic [ref=f2e18]: Gym Titan
+            - generic [ref=f2e19]: Gym
+      - navigation "Menú principal" [ref=f2e26]:
+        - list [ref=f2e27]:
+          - listitem [ref=f2e28]:
+            - link "Inicio" [ref=f2e29] [cursor=pointer]:
+              - /url: /
+          - listitem [ref=f2e34]:
+            - link "Clientes" [ref=f2e35] [cursor=pointer]:
+              - /url: /clientes
+          - listitem [ref=f2e41]:
+            - link "Rutinas" [ref=f2e42] [cursor=pointer]:
+              - /url: /rutinas
+          - listitem [ref=f2e50]:
+            - link "Ejercicios" [ref=f2e51] [cursor=pointer]:
+              - /url: /ejercicios
+          - listitem [ref=f2e55]:
+            - link "Dietas" [ref=f2e56] [cursor=pointer]:
+              - /url: /dietas
+          - listitem [ref=f2e62]:
+            - link "Alimentos" [ref=f2e63] [cursor=pointer]:
+              - /url: /alimentos
+          - listitem [ref=f2e68]:
+            - link "Mensajes" [ref=f2e69] [cursor=pointer]:
+              - /url: /mensajes
+            - generic:
+              - text: "8"
+              - generic: sin leer
+          - listitem [ref=f2e73]:
+            - link "Equipo" [ref=f2e74] [cursor=pointer]:
+              - /url: /equipo
+      - generic [ref=f2e79]:
+        - list [ref=f2e80]:
+          - listitem [ref=f2e81]:
+            - link "Marca" [ref=f2e82] [cursor=pointer]:
+              - /url: /marca
+          - listitem [ref=f2e90]:
+            - link "Ajustes" [ref=f2e91] [cursor=pointer]:
+              - /url: /ajustes
+        - separator
+        - generic [ref=f2e96]:
+          - generic [ref=f2e97]: MS
+          - generic [ref=f2e98]:
+            - generic [ref=f2e99]: Martín Salazar
+            - generic [ref=f2e100]: Dueño
+          - button "Salir" [ref=f2e101]
+    - main [ref=f2e105]:
+      - generic [ref=f2e106]:
+        - link "Clientes" [ref=f2e108] [cursor=pointer]:
+          - /url: /clientes
+        - generic [ref=f2e111]:
+          - generic [ref=f2e112]: LF
+          - generic [ref=f2e113]:
+            - heading "Lucía Fernández" [level=1] [ref=f2e114]
+            - generic [ref=f2e115]:
+              - generic [ref=f2e116]: Activo
+              - text: lucia@demo.pe
+          - button "Escribir" [ref=f2e118]
+        - tablist "Secciones del cliente" [ref=f2e119]:
+          - tab "Resumen" [selected] [ref=f2e120]
+          - tab "Rutina" [ref=f2e121]
+          - tab "Dieta" [ref=f2e122]
+          - tab "Entrenamientos" [ref=f2e123]
+          - tab "Comidas" [ref=f2e124]
+          - tab "Progreso" [ref=f2e125]
+          - tab "Check-ins" [ref=f2e126]
+          - tab "Mensajes" [ref=f2e127]
+        - tabpanel "Resumen" [ref=f2e128]:
+          - generic [ref=f2e129]:
+            - generic [ref=f2e130]:
+              - generic [ref=f2e131]:
+                - heading "Membresía" [level=2] [ref=f2e133]
+                - generic [ref=f2e134]:
+                  - generic [ref=f2e135]:
+                    - generic [ref=f2e136]: Estado
+                    - combobox "Estado" [ref=f2e138]:
+                      - option "Activo" [selected]
+                      - option "Inactivo"
+                  - generic [ref=f2e139]:
+                    - generic [ref=f2e140]: Su membresía vence
+                    - textbox "Su membresía vence" [ref=f2e141]: 2026-12-28
+                    - paragraph [ref=f2e142]: Para avisarte cuando falten 7 días.
+                  - generic [ref=f2e143]:
+                    - generic [ref=f2e144]: Entrenador
+                    - combobox "Entrenador" [ref=f2e146]:
+                      - option "Sin asignar"
+                      - option "Martín Salazar"
+                      - option "Diego Ramos"
+                      - option "Karla Mendoza" [selected]
+                  - generic [ref=f2e147]:
+                    - generic [ref=f2e148]: Nutricionista
+                    - combobox "Nutricionista" [ref=f2e150]:
+                      - option "Sin asignar"
+                      - option "Valeria Torres" [selected]
+              - generic [ref=f2e151]:
+                - heading "Datos" [level=2] [ref=f2e153]
+                - generic [ref=f2e154]:
+                  - generic [ref=f2e155]:
+                    - generic [ref=f2e156]: Objetivo
+                    - textbox "Objetivo" [ref=f2e157]:
+                      - /placeholder: Bajar 5 kg, ganar fuerza…
+                      - text: Bajar 5 kg y ganar fuerza
+                  - generic [ref=f2e158]:
+                    - generic [ref=f2e159]: Estatura (cm)
+                    - textbox "Estatura (cm)" [ref=f2e160]: "162"
+                  - generic [ref=f2e161]:
+                    - generic [ref=f2e162]: Fecha de nacimiento
+                    - textbox "Fecha de nacimiento" [ref=f2e163]: 1995-04-12
+                  - generic [ref=f2e164]:
+                    - generic [ref=f2e165]: Sexo
+                    - combobox "Sexo" [ref=f2e167]:
+                      - option "Sin indicar"
+                      - option "Mujer" [selected]
+                      - option "Hombre"
+                      - option "Otro"
+                  - generic [ref=f2e168]:
+                    - generic [ref=f2e169]: Notas del equipo
+                    - textbox "Notas del equipo" [ref=f2e170]:
+                      - /placeholder: Lesiones, horarios, preferencias…
+              - generic [ref=f2e171]:
+                - button "Guardar" [disabled]
+            - generic [ref=f2e172]:
+              - generic [ref=f2e173]:
+                - heading "Resumen" [level=2] [ref=f2e175]
+                - generic [ref=f2e176]:
+                  - generic [ref=f2e177]: Entrenador
+                  - generic [ref=f2e178]: Karla Mendoza
+                - generic [ref=f2e179]:
+                  - generic [ref=f2e180]: Nutricionista
+                  - generic [ref=f2e181]: Valeria Torres
+                - generic [ref=f2e182]:
+                  - generic [ref=f2e183]: Rutina
+                  - generic [ref=f2e184]: Torso / Pierna 4 días
+                - generic [ref=f2e185]:
+                  - generic [ref=f2e186]: Dieta
+                  - generic [ref=f2e187]: Déficit 1600 kcal
+                - generic [ref=f2e188]:
+                  - generic [ref=f2e189]: Último entrenamiento
+                  - generic [ref=f2e190]: Hoy
+                - generic [ref=f2e191]:
+                  - generic [ref=f2e192]: Última comida registrada
+                  - generic [ref=f2e193]: Hoy
+                - generic [ref=f2e194]:
+                  - generic [ref=f2e195]: Membresía vence
+                  - generic [ref=f2e196]: 28 dic. 2026
+                - generic [ref=f2e197]:
+                  - generic [ref=f2e198]: Teléfono
+                  - generic [ref=f2e199]: "+51911222333"
+              - generic [ref=f2e200]:
+                - heading "Últimos 7 días" [level=2] [ref=f2e202]
+                - generic [ref=f2e203]:
+                  - generic [ref=f2e204]: Rutina
+                  - generic [ref=f2e205]:
+                    - meter "Cumplimiento de rutina" [ref=f2e206]
+                    - generic [ref=f2e208]: 75%
+                - generic [ref=f2e209]:
+                  - generic [ref=f2e210]: Dieta
+                  - generic [ref=f2e211]:
+                    - meter "Cumplimiento de dieta" [ref=f2e212]
+                    - generic [ref=f2e214]: 57%
+              - generic [ref=f2e215]:
+                - heading "Último check-in" [level=2] [ref=f2e217]
+                - generic [ref=f2e218]:
+                  - generic [ref=f2e219]: Fecha
+                  - generic [ref=f2e220]: 8 dic. 2026
+                - generic [ref=f2e221]:
+                  - generic [ref=f2e222]: Peso
+                  - generic [ref=f2e223]: 66.5 kg
+                - generic [ref=f2e224]:
+                  - generic [ref=f2e225]: Revisado
+                  - generic [ref=f2e226]: Falta revisar
+  - region "Notifications alt+T"

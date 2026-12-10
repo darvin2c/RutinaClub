@@ -1,0 +1,1532 @@
+[
+  {
+    "key": "lomo-saltado-con-arroz",
+    "name": "Lomo saltado con arroz",
+    "isDish": true,
+    "group": "carnes"
+  },
+  {
+    "key": "arroz-con-pollo",
+    "name": "Arroz con pollo",
+    "isDish": true,
+    "group": "carnes"
+  },
+  {
+    "key": "cebiche-de-pescado",
+    "name": "Cebiche de pescado",
+    "isDish": true,
+    "group": "pescados"
+  },
+  {
+    "key": "cebiche-mixto",
+    "name": "Cebiche mixto",
+    "isDish": true,
+    "group": "pescados"
+  },
+  {
+    "key": "causa-rellena",
+    "name": "Causa rellena",
+    "isDish": true,
+    "group": "tuberculos"
+  },
+  {
+    "key": "causa",
+    "name": "Causa",
+    "isDish": true,
+    "group": "tuberculos"
+  },
+  {
+    "key": "papa-a-la-huancaina",
+    "name": "Papa a la huancaína",
+    "isDish": true,
+    "group": "tuberculos"
+  },
+  {
+    "key": "arroz-chaufa-de-pollo",
+    "name": "Arroz chaufa de pollo",
+    "isDish": true,
+    "group": "carnes"
+  },
+  {
+    "key": "tallarines-saltado",
+    "name": "Tallarines saltado",
+    "isDish": true,
+    "group": "cereales"
+  },
+  {
+    "key": "tallarines-saltados-con-pollo",
+    "name": "Tallarines saltados con pollo",
+    "isDish": true,
+    "group": "carnes"
+  },
+  {
+    "key": "tallarines-verdes-con-pollo",
+    "name": "Tallarines verdes con pollo",
+    "isDish": true,
+    "group": "carnes"
+  },
+  {
+    "key": "tallarines-rojos-con-pollo",
+    "name": "Tallarines rojos con pollo",
+    "isDish": true,
+    "group": "carnes"
+  },
+  {
+    "key": "seco-de-res-con-menestra-y-arroz",
+    "name": "Seco de res con menestra y arroz",
+    "isDish": true,
+    "group": "carnes"
+  },
+  {
+    "key": "arroz-con-frejol-y-seco-de-res",
+    "name": "Arroz con frejol y seco de res",
+    "isDish": true,
+    "group": "carnes"
+  },
+  {
+    "key": "pollo-a-la-brasa-con-papas-fritas",
+    "name": "Pollo a la brasa con papas fritas",
+    "isDish": true,
+    "group": "carnes"
+  },
+  {
+    "key": "aji-de-pollo-con-arroz",
+    "name": "Ají de pollo con arroz",
+    "isDish": true,
+    "group": "carnes"
+  },
+  {
+    "key": "aji-de-gallina-con-arroz",
+    "name": "Ají de gallina con arroz",
+    "isDish": true,
+    "group": "carnes"
+  },
+  {
+    "key": "rocoto-relleno",
+    "name": "Rocoto relleno",
+    "isDish": true,
+    "group": "verduras"
+  },
+  {
+    "key": "carapulcra-con-arroz",
+    "name": "Carapulcra con arroz",
+    "isDish": true,
+    "group": "cereales"
+  },
+  {
+    "key": "cau-cau-con-arroz",
+    "name": "Cau cau con arroz",
+    "isDish": true,
+    "group": "carnes"
+  },
+  {
+    "key": "tacu-tacu-con-lomito",
+    "name": "Tacu tacu con lomito",
+    "isDish": true,
+    "group": "carnes"
+  },
+  {
+    "key": "arroz-con-mariscos",
+    "name": "Arroz con mariscos",
+    "isDish": true,
+    "group": "pescados"
+  },
+  {
+    "key": "jalea-mixta",
+    "name": "Jalea mixta",
+    "isDish": true,
+    "group": "pescados"
+  },
+  {
+    "key": "sudado-de-pescado-con-arroz",
+    "name": "Sudado de pescado con arroz",
+    "isDish": true,
+    "group": "pescados"
+  },
+  {
+    "key": "escabeche-de-pollo-con-arroz",
+    "name": "Escabeche de pollo con arroz",
+    "isDish": true,
+    "group": "carnes"
+  },
+  {
+    "key": "papa-rellena",
+    "name": "Papa rellena",
+    "isDish": true,
+    "group": "tuberculos"
+  },
+  {
+    "key": "tamal-de-pollo",
+    "name": "Tamal de pollo",
+    "isDish": true,
+    "group": "carnes"
+  },
+  {
+    "key": "pachamanca-a-la-olla-con-arroz",
+    "name": "Pachamanca a la olla con arroz",
+    "isDish": true,
+    "group": "cereales"
+  },
+  {
+    "key": "olluquito-de-res-con-arroz",
+    "name": "Olluquito de res con arroz",
+    "isDish": true,
+    "group": "carnes"
+  },
+  {
+    "key": "pollo-broaster",
+    "name": "Pollo broaster",
+    "isDish": true,
+    "group": "carnes"
+  },
+  {
+    "key": "chicharron-mixto",
+    "name": "Chicharrón mixto",
+    "isDish": true,
+    "group": "carnes"
+  },
+  {
+    "key": "bisteck-de-res-a-lo-pobre-con-arroz",
+    "name": "Bisteck de res a lo pobre con arroz",
+    "isDish": true,
+    "group": "carnes"
+  },
+  {
+    "key": "anticucho-con-papa-y-arroz",
+    "name": "Anticucho con papa y arroz",
+    "isDish": true,
+    "group": "carnes"
+  },
+  {
+    "key": "caldo-de-gallina",
+    "name": "Caldo de gallina",
+    "isDish": true,
+    "group": "carnes"
+  },
+  {
+    "key": "sopa-wantan",
+    "name": "Sopa wantán",
+    "isDish": true,
+    "group": "cereales"
+  },
+  {
+    "key": "chupe-de-camaron",
+    "name": "Chupe de camarón",
+    "isDish": true,
+    "group": "pescados"
+  },
+  {
+    "key": "parihuela",
+    "name": "Parihuela",
+    "isDish": true,
+    "group": "pescados"
+  },
+  {
+    "key": "aguadito-de-pollo",
+    "name": "Aguadito de pollo",
+    "isDish": true,
+    "group": "carnes"
+  },
+  {
+    "key": "ensalada-de-verduras",
+    "name": "Ensalada de verduras",
+    "isDish": true,
+    "group": "verduras"
+  },
+  {
+    "key": "solterito",
+    "name": "Solterito",
+    "isDish": true,
+    "group": "verduras"
+  },
+  {
+    "key": "anticuchos-con-papa-y-choclo",
+    "name": "Anticuchos con papa y choclo",
+    "isDish": true,
+    "group": "carnes"
+  },
+  {
+    "key": "arroz-a-la-cubana",
+    "name": "Arroz a la cubana",
+    "isDish": true,
+    "group": "cereales"
+  },
+  {
+    "key": "avena-con-leche",
+    "name": "Avena con leche",
+    "isDish": false,
+    "group": "bebidas"
+  },
+  {
+    "key": "chicharron-de-cerdo-con-camote",
+    "name": "Chicharrón de cerdo con camote y sarsa",
+    "isDish": true,
+    "group": "carnes"
+  },
+  {
+    "key": "huevos-revueltos",
+    "name": "Huevos revueltos (2 huevos)",
+    "isDish": true,
+    "group": "huevos"
+  },
+  {
+    "key": "humita-dulce",
+    "name": "Humita dulce",
+    "isDish": true,
+    "group": "cereales"
+  },
+  {
+    "key": "juane-de-gallina",
+    "name": "Juane de gallina",
+    "isDish": true,
+    "group": "cereales"
+  },
+  {
+    "key": "pan-con-chicharron",
+    "name": "Pan con chicharrón",
+    "isDish": true,
+    "group": "cereales"
+  },
+  {
+    "key": "pan-con-huevo-frito",
+    "name": "Pan con huevo frito",
+    "isDish": true,
+    "group": "cereales"
+  },
+  {
+    "key": "pan-con-palta",
+    "name": "Pan con palta",
+    "isDish": true,
+    "group": "cereales"
+  },
+  {
+    "key": "pan-con-pollo",
+    "name": "Pan con pollo",
+    "isDish": true,
+    "group": "cereales"
+  },
+  {
+    "key": "pan-con-queso",
+    "name": "Pan con queso fresco",
+    "isDish": true,
+    "group": "cereales"
+  },
+  {
+    "key": "picarones",
+    "name": "Picarones con miel",
+    "isDish": true,
+    "group": "azucares"
+  },
+  {
+    "key": "salchipapa",
+    "name": "Salchipapa",
+    "isDish": true,
+    "group": "otros"
+  },
+  {
+    "key": "tortilla-de-verduras",
+    "name": "Tortilla de verduras",
+    "isDish": true,
+    "group": "huevos"
+  },
+  {
+    "key": "arroz-pilado-o-pulido-cocido",
+    "name": "Arroz pilado o pulido cocido",
+    "isDish": false,
+    "group": "cereales"
+  },
+  {
+    "key": "fideo-tallarin-sancochado-fortiticado-con-hierro",
+    "name": "Fideo tallarín sancochado fortiticado con hierro",
+    "isDish": false,
+    "group": "cereales"
+  },
+  {
+    "key": "quinua-cocida",
+    "name": "Quinua cocida",
+    "isDish": false,
+    "group": "cereales"
+  },
+  {
+    "key": "avena-hojuela-cocida",
+    "name": "Avena, hojuela cocida",
+    "isDish": false,
+    "group": "cereales"
+  },
+  {
+    "key": "maiz-grano-fresco-choclo",
+    "name": "Maíz, grano fresco (choclo)",
+    "isDish": false,
+    "group": "cereales"
+  },
+  {
+    "key": "maiz-cancha-tostada-de",
+    "name": "Maíz cancha tostada de",
+    "isDish": false,
+    "group": "cereales"
+  },
+  {
+    "key": "maiz-mote-de-sancochado",
+    "name": "Maíz, mote de, sancochado",
+    "isDish": false,
+    "group": "cereales"
+  },
+  {
+    "key": "pan-frances-fortificado-con-hierro",
+    "name": "Pan francés fortificado con hierro",
+    "isDish": false,
+    "group": "cereales"
+  },
+  {
+    "key": "pan-de-molde",
+    "name": "Pan de molde",
+    "isDish": false,
+    "group": "cereales"
+  },
+  {
+    "key": "pan-de-molde-integral",
+    "name": "Pan de molde integral",
+    "isDish": false,
+    "group": "cereales"
+  },
+  {
+    "key": "galleta-de-soda-salada",
+    "name": "Galleta de soda (salada)",
+    "isDish": false,
+    "group": "cereales"
+  },
+  {
+    "key": "papa-blanca",
+    "name": "Papa blanca",
+    "isDish": false,
+    "group": "tuberculos"
+  },
+  {
+    "key": "papa-amarilla-sin-cascara",
+    "name": "Papa amarilla sin cáscara",
+    "isDish": false,
+    "group": "tuberculos"
+  },
+  {
+    "key": "camote-amarillo-sin-cascara",
+    "name": "Camote amarillo sin cáscara",
+    "isDish": false,
+    "group": "tuberculos"
+  },
+  {
+    "key": "yuca-blanca-sancochada",
+    "name": "Yuca blanca sancochada",
+    "isDish": false,
+    "group": "tuberculos"
+  },
+  {
+    "key": "frejol-canario-cocido",
+    "name": "Frejol canario cocido",
+    "isDish": false,
+    "group": "leguminosas"
+  },
+  {
+    "key": "pollo-pechuga-de-sin-piel-sancochada-sin-sal",
+    "name": "Pollo, pechuga de, sin piel, sancochada sin sal",
+    "isDish": false,
+    "group": "carnes"
+  },
+  {
+    "key": "pollo-pechuga-de-sin-piel-frita-en-aceite-vegetal-sin-sal",
+    "name": "Pollo, pechuga de, sin piel, frita en aceite vegetal, sin sal",
+    "isDish": false,
+    "group": "carnes"
+  },
+  {
+    "key": "pollo-pierna-de-con-piel-frita-en-aceite-vegetal-sin-sal",
+    "name": "Pollo, pierna de, con piel, frita en aceite vegetal, sin sal",
+    "isDish": false,
+    "group": "carnes"
+  },
+  {
+    "key": "res-carne-molida-de-frita-en-aceite-vegetal-sin-sal",
+    "name": "Res, carne molida de, frita en aceite vegetal, sin sal",
+    "isDish": false,
+    "group": "carnes"
+  },
+  {
+    "key": "res-cuadril-churrasco",
+    "name": "Res, cuadril, churrasco",
+    "isDish": false,
+    "group": "carnes"
+  },
+  {
+    "key": "res-higado-de-frito-en-aceite-vegetal-sin-sal",
+    "name": "Res, hígado de, frito en aceite vegetal, sin sal",
+    "isDish": false,
+    "group": "carnes"
+  },
+  {
+    "key": "cerdo-chuleta-de-con-piel-frita-en-aceite-vegetal-sin-sal",
+    "name": "Cerdo, chuleta de, con piel, frita en aceite vegetal, sin sal",
+    "isDish": false,
+    "group": "carnes"
+  },
+  {
+    "key": "hot-dog-embutido-de-carne-de-pollo-cerdo-y-pavo-frito-en-aceite-vegetal",
+    "name": "Hot dog, embutido de carne de pollo, cerdo y pavo, frito en aceite vegetal",
+    "isDish": false,
+    "group": "carnes"
+  },
+  {
+    "key": "pescado-jurel-pulpa-con-piel-frita-en-aceite-vegetal-sin-sal",
+    "name": "Pescado jurel, pulpa con piel, frita en aceite vegetal, sin sal",
+    "isDish": false,
+    "group": "pescados"
+  },
+  {
+    "key": "pescado-bonito-pulpa-asada",
+    "name": "Pescado bonito, pulpa asada",
+    "isDish": false,
+    "group": "pescados"
+  },
+  {
+    "key": "pescado-trucha-fresca",
+    "name": "Pescado trucha, fresca",
+    "isDish": false,
+    "group": "pescados"
+  },
+  {
+    "key": "pescado-atun-fresco",
+    "name": "Pescado atún, fresco",
+    "isDish": false,
+    "group": "pescados"
+  },
+  {
+    "key": "huevo-de-gallina-entero-sancochado-en-agua",
+    "name": "Huevo de gallina entero, sancochado en agua",
+    "isDish": false,
+    "group": "huevos"
+  },
+  {
+    "key": "huevo-de-gallina-entero-frito-en-aceite-vegetal-sin-sal",
+    "name": "Huevo de gallina, entero, frito en aceite vegetal, sin sal",
+    "isDish": false,
+    "group": "huevos"
+  },
+  {
+    "key": "queso-fresco-de-vaca",
+    "name": "Queso fresco de vaca",
+    "isDish": false,
+    "group": "lacteos"
+  },
+  {
+    "key": "yogurt-de-leche-entera",
+    "name": "Yogurt de leche entera",
+    "isDish": false,
+    "group": "lacteos"
+  },
+  {
+    "key": "leche-fresca-de-vaca",
+    "name": "Leche fresca de vaca",
+    "isDish": false,
+    "group": "lacteos"
+  },
+  {
+    "key": "palta",
+    "name": "Palta",
+    "isDish": false,
+    "group": "grasas"
+  },
+  {
+    "key": "tomate",
+    "name": "Tomate",
+    "isDish": false,
+    "group": "verduras"
+  },
+  {
+    "key": "lechuga-americana",
+    "name": "Lechuga americana",
+    "isDish": false,
+    "group": "verduras"
+  },
+  {
+    "key": "zanahoria",
+    "name": "Zanahoria",
+    "isDish": false,
+    "group": "verduras"
+  },
+  {
+    "key": "cebolla-de-cabeza",
+    "name": "Cebolla de cabeza",
+    "isDish": false,
+    "group": "verduras"
+  },
+  {
+    "key": "pepinillo-sin-cascara",
+    "name": "Pepinillo sin cáscara",
+    "isDish": false,
+    "group": "verduras"
+  },
+  {
+    "key": "brocoli",
+    "name": "Brocoli",
+    "isDish": false,
+    "group": "verduras"
+  },
+  {
+    "key": "platano-maduro",
+    "name": "Plátano maduro",
+    "isDish": false,
+    "group": "frutas"
+  },
+  {
+    "key": "platano-bellaco-maduro-frito-en-aceite-vegetal",
+    "name": "Plátano bellaco maduro, frito en aceite vegetal",
+    "isDish": false,
+    "group": "frutas"
+  },
+  {
+    "key": "manzana-delicia-roja-con-cascara",
+    "name": "Manzana delicia roja con cáscara",
+    "isDish": false,
+    "group": "frutas"
+  },
+  {
+    "key": "papaya",
+    "name": "Papaya",
+    "isDish": false,
+    "group": "frutas"
+  },
+  {
+    "key": "mandarina",
+    "name": "Mandarina",
+    "isDish": false,
+    "group": "frutas"
+  },
+  {
+    "key": "naranja",
+    "name": "Naranja",
+    "isDish": false,
+    "group": "frutas"
+  },
+  {
+    "key": "pina",
+    "name": "Piña",
+    "isDish": false,
+    "group": "frutas"
+  },
+  {
+    "key": "sandia",
+    "name": "Sandia",
+    "isDish": false,
+    "group": "frutas"
+  },
+  {
+    "key": "fresa",
+    "name": "Fresa",
+    "isDish": false,
+    "group": "frutas"
+  },
+  {
+    "key": "uva-italia",
+    "name": "Uva italia",
+    "isDish": false,
+    "group": "frutas"
+  },
+  {
+    "key": "mani-tostado-sin-piel",
+    "name": "Maní tostado, sin piel",
+    "isDish": false,
+    "group": "grasas"
+  },
+  {
+    "key": "sopa-de-res",
+    "name": "Sopa de res",
+    "isDish": true,
+    "group": "carnes"
+  },
+  {
+    "key": "sopa-de-casa",
+    "name": "Sopa de casa",
+    "isDish": true,
+    "group": "otros"
+  },
+  {
+    "key": "sopa-de-pollo",
+    "name": "Sopa de pollo",
+    "isDish": true,
+    "group": "carnes"
+  },
+  {
+    "key": "caldo-de-pollo",
+    "name": "Caldo de pollo",
+    "isDish": true,
+    "group": "carnes"
+  },
+  {
+    "key": "causa-de-pollo",
+    "name": "Causa de pollo",
+    "isDish": true,
+    "group": "carnes"
+  },
+  {
+    "key": "sopa-a-la-minuta",
+    "name": "Sopa a la minuta",
+    "isDish": true,
+    "group": "otros"
+  },
+  {
+    "key": "menestron-con-res",
+    "name": "Menestrón con res",
+    "isDish": true,
+    "group": "carnes"
+  },
+  {
+    "key": "sancochado-con-res",
+    "name": "Sancochado con res",
+    "isDish": true,
+    "group": "carnes"
+  },
+  {
+    "key": "ocopa-a-la-arequipena",
+    "name": "Ocopa a la arequipeña",
+    "isDish": true,
+    "group": "tuberculos"
+  },
+  {
+    "key": "sopa-de-moron-con-res",
+    "name": "Sopa de morón con res",
+    "isDish": true,
+    "group": "carnes"
+  },
+  {
+    "key": "pollo-al-horno-con-arroz",
+    "name": "Pollo al horno con arroz",
+    "isDish": true,
+    "group": "carnes"
+  },
+  {
+    "key": "tallarines-verdes-con-res",
+    "name": "Tallarines verdes con res",
+    "isDish": true,
+    "group": "carnes"
+  },
+  {
+    "key": "arroz-con-frejoles-y-seco-de-pollo",
+    "name": "Arroz con frejoles y seco de pollo",
+    "isDish": true,
+    "group": "carnes"
+  },
+  {
+    "key": "seco-de-pollo-con-menestra-y-arroz",
+    "name": "Seco de pollo con menestra y arroz",
+    "isDish": true,
+    "group": "carnes"
+  },
+  {
+    "key": "pollo-al-horno-con-ensalada-rusa-y-arroz",
+    "name": "Pollo al horno con ensalada rusa y arroz",
+    "isDish": true,
+    "group": "carnes"
+  },
+  {
+    "key": "patasca",
+    "name": "Patasca",
+    "isDish": true,
+    "group": "otros"
+  },
+  {
+    "key": "ensalada",
+    "name": "Ensalada",
+    "isDish": true,
+    "group": "verduras"
+  },
+  {
+    "key": "caldo-de-mote",
+    "name": "Caldo de mote",
+    "isDish": true,
+    "group": "cereales"
+  },
+  {
+    "key": "sopa-de-choro",
+    "name": "Sopa de choro",
+    "isDish": true,
+    "group": "pescados"
+  },
+  {
+    "key": "sopa-de-trigo",
+    "name": "Sopa de trigo",
+    "isDish": true,
+    "group": "cereales"
+  },
+  {
+    "key": "cazuela-de-res",
+    "name": "Cazuela de res",
+    "isDish": true,
+    "group": "carnes"
+  },
+  {
+    "key": "sopa-de-semola",
+    "name": "Sopa de sémola",
+    "isDish": true,
+    "group": "cereales"
+  },
+  {
+    "key": "crema-de-arveja",
+    "name": "Crema de arveja",
+    "isDish": true,
+    "group": "leguminosas"
+  },
+  {
+    "key": "crema-de-rocoto",
+    "name": "Crema de rocoto",
+    "isDish": true,
+    "group": "verduras"
+  },
+  {
+    "key": "causa-de-pescado",
+    "name": "Causa de pescado",
+    "isDish": true,
+    "group": "pescados"
+  },
+  {
+    "key": "chupe-de-pescado",
+    "name": "Chupe de pescado",
+    "isDish": true,
+    "group": "pescados"
+  },
+  {
+    "key": "sustancia-de-res",
+    "name": "Sustancia de res",
+    "isDish": true,
+    "group": "carnes"
+  },
+  {
+    "key": "salpicon-de-pollo",
+    "name": "Salpicón de pollo",
+    "isDish": true,
+    "group": "carnes"
+  },
+  {
+    "key": "pescado-con-arroz",
+    "name": "Pescado con arroz",
+    "isDish": true,
+    "group": "pescados"
+  },
+  {
+    "key": "sopa-de-menudencia",
+    "name": "Sopa de menudencia",
+    "isDish": true,
+    "group": "carnes"
+  },
+  {
+    "key": "combinado-de-pollo",
+    "name": "Combinado de pollo",
+    "isDish": true,
+    "group": "carnes"
+  },
+  {
+    "key": "chilcano-de-pescado",
+    "name": "Chilcano de pescado",
+    "isDish": true,
+    "group": "pescados"
+  },
+  {
+    "key": "sopa-de-casa-con-res",
+    "name": "Sopa de casa con res",
+    "isDish": true,
+    "group": "carnes"
+  },
+  {
+    "key": "macarrones-con-pollo",
+    "name": "Macarrones con pollo",
+    "isDish": true,
+    "group": "carnes"
+  },
+  {
+    "key": "tequenos-con-guacamole",
+    "name": "Tequeños con guacamole",
+    "isDish": true,
+    "group": "cereales"
+  },
+  {
+    "key": "sopa-de-moron-con-pollo",
+    "name": "Sopa de morón con pollo",
+    "isDish": true,
+    "group": "carnes"
+  },
+  {
+    "key": "seco-de-pollo-con-arroz",
+    "name": "Seco de pollo con arroz",
+    "isDish": true,
+    "group": "carnes"
+  },
+  {
+    "key": "pure-con-asado-con-arroz",
+    "name": "Puré con asado con arroz",
+    "isDish": true,
+    "group": "carnes"
+  },
+  {
+    "key": "pollo-al-sillao-con-arroz",
+    "name": "Pollo al sillao con arroz",
+    "isDish": true,
+    "group": "carnes"
+  },
+  {
+    "key": "sopa-de-verduras-con-pollo",
+    "name": "Sopa de verduras con pollo",
+    "isDish": true,
+    "group": "carnes"
+  },
+  {
+    "key": "estofado-de-pollo-con-arroz",
+    "name": "Estofado de pollo con arroz",
+    "isDish": true,
+    "group": "carnes"
+  },
+  {
+    "key": "lenteja-con-pescado-y-arroz",
+    "name": "Lenteja con pescado y arroz",
+    "isDish": true,
+    "group": "pescados"
+  },
+  {
+    "key": "seco-a-la-nortena-con-arroz",
+    "name": "Seco a la norteña con arroz",
+    "isDish": true,
+    "group": "carnes"
+  },
+  {
+    "key": "cabrito-con-frejoles-y-arroz",
+    "name": "Cabrito con frejoles y arroz",
+    "isDish": true,
+    "group": "carnes"
+  },
+  {
+    "key": "pescado-con-menestra-y-arroz",
+    "name": "Pescado con menestra y arroz",
+    "isDish": true,
+    "group": "pescados"
+  },
+  {
+    "key": "pollo-al-horno-con-pure-y-arroz",
+    "name": "Pollo al horno con puré y arroz",
+    "isDish": true,
+    "group": "carnes"
+  },
+  {
+    "key": "pollo-frito-con-ensalada-y-arroz",
+    "name": "Pollo frito con ensalada y arroz",
+    "isDish": true,
+    "group": "carnes"
+  },
+  {
+    "key": "frejoles-con-seco-ensalada-y-arroz",
+    "name": "Frejoles con seco, ensalada y arroz",
+    "isDish": true,
+    "group": "carnes"
+  },
+  {
+    "key": "mondonguito-a-la-italiana-con-arroz",
+    "name": "Mondonguito a la italiana con arroz",
+    "isDish": true,
+    "group": "cereales"
+  },
+  {
+    "key": "pollo-al-horno-con-ensalada-y-arroz",
+    "name": "Pollo al horno con ensalada y arroz",
+    "isDish": true,
+    "group": "carnes"
+  },
+  {
+    "key": "pollo-al-horno-con-menestra-y-arroz",
+    "name": "Pollo al horno con menestra y arroz",
+    "isDish": true,
+    "group": "carnes"
+  },
+  {
+    "key": "frejoles-con-seco-a-la-nortena-y-arroz",
+    "name": "Frejoles con seco a la norteña y arroz",
+    "isDish": true,
+    "group": "carnes"
+  },
+  {
+    "key": "seco-a-la-nortena-con-menestra-y-arroz",
+    "name": "Seco a la norteña con menestra y arroz",
+    "isDish": true,
+    "group": "carnes"
+  },
+  {
+    "key": "seco-a-la-nortena-de-pollo-con-menestra-y-arroz",
+    "name": "Seco a la norteña de pollo con menestra y arroz",
+    "isDish": true,
+    "group": "carnes"
+  },
+  {
+    "key": "seco-de-res-con-menestra-sarsa-criolla-y-arroz",
+    "name": "Seco de res con menestra, sarsa criolla y arroz",
+    "isDish": true,
+    "group": "carnes"
+  },
+  {
+    "key": "shambar",
+    "name": "Shambar",
+    "isDish": true,
+    "group": "otros"
+  },
+  {
+    "key": "sopa-de-mote",
+    "name": "Sopa de mote",
+    "isDish": true,
+    "group": "cereales"
+  },
+  {
+    "key": "caldo-de-carne",
+    "name": "Caldo de carne",
+    "isDish": true,
+    "group": "carnes"
+  },
+  {
+    "key": "chupe-de-choro",
+    "name": "Chupe de choro",
+    "isDish": true,
+    "group": "pescados"
+  },
+  {
+    "key": "huevo-a-la-rusa",
+    "name": "Huevo a la rusa",
+    "isDish": true,
+    "group": "huevos"
+  },
+  {
+    "key": "caldo-de-cordero",
+    "name": "Caldo de cordero",
+    "isDish": true,
+    "group": "carnes"
+  },
+  {
+    "key": "choclo-con-queso",
+    "name": "Choclo con queso",
+    "isDish": true,
+    "group": "cereales"
+  },
+  {
+    "key": "crema-de-verdura",
+    "name": "Crema de verdura",
+    "isDish": true,
+    "group": "verduras"
+  },
+  {
+    "key": "chupe-de-cangrejo",
+    "name": "Chupe de cangrejo",
+    "isDish": true,
+    "group": "pescados"
+  },
+  {
+    "key": "chupe-de-mariscos",
+    "name": "Chupe de mariscos",
+    "isDish": true,
+    "group": "pescados"
+  },
+  {
+    "key": "tiradito-de-pejerrey",
+    "name": "Tiradito de pejerrey",
+    "isDish": true,
+    "group": "pescados"
+  },
+  {
+    "key": "sopa-de-arroz-con-res",
+    "name": "Sopa de arroz con res",
+    "isDish": true,
+    "group": "carnes"
+  },
+  {
+    "key": "sopa-de-trigo-con-res",
+    "name": "Sopa de trigo con res",
+    "isDish": true,
+    "group": "carnes"
+  },
+  {
+    "key": "seco-de-res-con-arroz",
+    "name": "Seco de res con arroz",
+    "isDish": true,
+    "group": "carnes"
+  },
+  {
+    "key": "sopa-de-fideos-con-res",
+    "name": "Sopa de fideos con res",
+    "isDish": true,
+    "group": "carnes"
+  },
+  {
+    "key": "pure-con-pollo-y-arroz",
+    "name": "Puré con pollo y arroz",
+    "isDish": true,
+    "group": "carnes"
+  },
+  {
+    "key": "sopa-de-semola-con-pollo",
+    "name": "Sopa de sémola con pollo",
+    "isDish": true,
+    "group": "carnes"
+  },
+  {
+    "key": "sopa-de-verduras-con-res",
+    "name": "Sopa de verduras con res",
+    "isDish": true,
+    "group": "carnes"
+  },
+  {
+    "key": "arroz-chaufa-de-mariscos",
+    "name": "Arroz chaufa de mariscos",
+    "isDish": true,
+    "group": "pescados"
+  },
+  {
+    "key": "pallares-con-pollo-y-arroz",
+    "name": "Pallares con pollo y arroz",
+    "isDish": true,
+    "group": "carnes"
+  },
+  {
+    "key": "lenteja-con-chuleta-y-arroz",
+    "name": "Lenteja con chuleta y arroz",
+    "isDish": true,
+    "group": "carnes"
+  },
+  {
+    "key": "frejoles-con-pescado-y-arroz",
+    "name": "Frejoles con pescado y arroz",
+    "isDish": true,
+    "group": "pescados"
+  },
+  {
+    "key": "lenteja-con-estofado-y-arroz",
+    "name": "Lenteja con estofado y arroz",
+    "isDish": true,
+    "group": "carnes"
+  },
+  {
+    "key": "pollo-a-la-nortena-con-arroz",
+    "name": "Pollo a la norteña con arroz",
+    "isDish": true,
+    "group": "carnes"
+  },
+  {
+    "key": "tallarines-verdes-con-higado",
+    "name": "Tallarines verdes con hígado",
+    "isDish": true,
+    "group": "carnes"
+  },
+  {
+    "key": "carapulcra-de-cerdo-con-arroz",
+    "name": "Carapulcra de cerdo con arroz",
+    "isDish": true,
+    "group": "carnes"
+  },
+  {
+    "key": "milanesa-con-ensalada-y-arroz",
+    "name": "Milanesa con ensalada y arroz",
+    "isDish": true,
+    "group": "carnes"
+  },
+  {
+    "key": "arroz-a-la-jardinera-con-pollo",
+    "name": "Arroz a la jardinera con pollo",
+    "isDish": true,
+    "group": "carnes"
+  },
+  {
+    "key": "escabeche-de-pescado-con-arroz",
+    "name": "Escabeche de pescado con arroz",
+    "isDish": true,
+    "group": "pescados"
+  },
+  {
+    "key": "kam-lu-wantan-con-arroz-chaufa",
+    "name": "Kam lu wantán con arroz chaufa",
+    "isDish": true,
+    "group": "cereales"
+  },
+  {
+    "key": "arroz-chaufa-con-pollo-chijaukay",
+    "name": "Arroz chaufa con pollo chijaukay",
+    "isDish": true,
+    "group": "carnes"
+  },
+  {
+    "key": "asado-de-res-con-menestra-y-arroz",
+    "name": "Asado de res con menestra y arroz",
+    "isDish": true,
+    "group": "carnes"
+  },
+  {
+    "key": "pollo-a-la-olla-con-menestra-y-arroz",
+    "name": "Pollo a la olla con menestra y arroz",
+    "isDish": true,
+    "group": "carnes"
+  },
+  {
+    "key": "pollo-frito-con-papas-fritas-y-arroz",
+    "name": "Pollo frito con papas fritas y arroz",
+    "isDish": true,
+    "group": "carnes"
+  },
+  {
+    "key": "seco-de-cabrito-con-menestra-y-arroz",
+    "name": "Seco de cabrito con menestra y arroz",
+    "isDish": true,
+    "group": "carnes"
+  },
+  {
+    "key": "seco-de-cordero-con-menestra-y-arroz",
+    "name": "Seco de cordero con menestra y arroz",
+    "isDish": true,
+    "group": "carnes"
+  },
+  {
+    "key": "estofado-de-pollo-con-menestra-y-arroz",
+    "name": "Estofado de pollo con menestra y arroz",
+    "isDish": true,
+    "group": "carnes"
+  },
+  {
+    "key": "filete-de-pescado-con-menestra-y-arroz",
+    "name": "Filete de pescado con menestra y arroz",
+    "isDish": true,
+    "group": "pescados"
+  },
+  {
+    "key": "frejoles-con-pescado-ensalada-y-arroz",
+    "name": "Frejoles con pescado, ensalada y arroz",
+    "isDish": true,
+    "group": "pescados"
+  },
+  {
+    "key": "pollo-a-la-nortena-con-menestra-y-arroz",
+    "name": "Pollo a la norteña con menestra y arroz",
+    "isDish": true,
+    "group": "carnes"
+  },
+  {
+    "key": "cordero-a-la-nortena-con-frejoles-y-arroz",
+    "name": "Cordero a la norteña con frejoles y arroz",
+    "isDish": true,
+    "group": "carnes"
+  },
+  {
+    "key": "seco-de-res-con-menestra-ensalada-y-arroz",
+    "name": "Seco de res con menestra, ensalada y arroz",
+    "isDish": true,
+    "group": "carnes"
+  },
+  {
+    "key": "seco-a-la-nortena-de-res-con-menestra-y-arroz",
+    "name": "Seco a la norteña de res con menestra y arroz",
+    "isDish": true,
+    "group": "carnes"
+  },
+  {
+    "key": "seco-de-res-a-la-nortena-con-menestra-y-arroz",
+    "name": "Seco de res a la norteña con menestra y arroz",
+    "isDish": true,
+    "group": "carnes"
+  },
+  {
+    "key": "seco-a-la-nortena-de-res-con-menestra-sarsa-criolla-y-arroz",
+    "name": "Seco a la norteña de res con menestra, sarsa criolla y arroz",
+    "isDish": true,
+    "group": "carnes"
+  },
+  {
+    "key": "tequenos",
+    "name": "Tequeños",
+    "isDish": true,
+    "group": "cereales"
+  },
+  {
+    "key": "pan-al-ajo",
+    "name": "Pan al ajo",
+    "isDish": true,
+    "group": "cereales"
+  },
+  {
+    "key": "sopa-de-papa",
+    "name": "Sopa de papa",
+    "isDish": true,
+    "group": "tuberculos"
+  },
+  {
+    "key": "wantan-frito",
+    "name": "Wantán frito",
+    "isDish": true,
+    "group": "cereales"
+  },
+  {
+    "key": "ensalada-rusa",
+    "name": "Ensalada rusa",
+    "isDish": true,
+    "group": "verduras"
+  },
+  {
+    "key": "palta-rellena",
+    "name": "Palta rellena",
+    "isDish": true,
+    "group": "grasas"
+  },
+  {
+    "key": "chupe-de-habas",
+    "name": "Chupe de habas",
+    "isDish": true,
+    "group": "leguminosas"
+  },
+  {
+    "key": "sopa-de-fideos",
+    "name": "Sopa de fideos",
+    "isDish": true,
+    "group": "cereales"
+  },
+  {
+    "key": "lasagna-de-res",
+    "name": "Lasagna de res",
+    "isDish": true,
+    "group": "carnes"
+  },
+  {
+    "key": "sopa-de-gallina",
+    "name": "Sopa de gallina",
+    "isDish": true,
+    "group": "carnes"
+  },
+  {
+    "key": "sopa-de-pescado",
+    "name": "Sopa de pescado",
+    "isDish": true,
+    "group": "pescados"
+  },
+  {
+    "key": "pollo-con-arroz",
+    "name": "Pollo con arroz",
+    "isDish": true,
+    "group": "carnes"
+  },
+  {
+    "key": "crema-de-zapallo",
+    "name": "Crema de zapallo",
+    "isDish": true,
+    "group": "verduras"
+  },
+  {
+    "key": "crema-de-pimiento",
+    "name": "Crema de pimiento",
+    "isDish": true,
+    "group": "verduras"
+  },
+  {
+    "key": "chicharron-de-pota",
+    "name": "Chicharron de pota",
+    "isDish": true,
+    "group": "pescados"
+  },
+  {
+    "key": "sustancia-de-pollo",
+    "name": "Sustancia de pollo",
+    "isDish": true,
+    "group": "carnes"
+  },
+  {
+    "key": "aguadito-de-pescado",
+    "name": "Aguadito de pescado",
+    "isDish": true,
+    "group": "pescados"
+  },
+  {
+    "key": "menestron-con-pollo",
+    "name": "Menestrón con pollo",
+    "isDish": true,
+    "group": "carnes"
+  },
+  {
+    "key": "arroz-chaufa-de-res",
+    "name": "Arroz chaufa de res",
+    "isDish": true,
+    "group": "carnes"
+  },
+  {
+    "key": "sancochado-con-pollo",
+    "name": "Sancochado con pollo",
+    "isDish": true,
+    "group": "carnes"
+  },
+  {
+    "key": "arroz-arabe-con-pollo",
+    "name": "Arroz arabe con pollo",
+    "isDish": true,
+    "group": "carnes"
+  },
+  {
+    "key": "chicharron-de-pescado",
+    "name": "Chicharrón de pescado",
+    "isDish": true,
+    "group": "pescados"
+  },
+  {
+    "key": "pollo-frito-con-arroz",
+    "name": "Pollo frito con arroz",
+    "isDish": true,
+    "group": "carnes"
+  },
+  {
+    "key": "tacu-tacu-con-pescado",
+    "name": "Tacu tacu con pescado",
+    "isDish": true,
+    "group": "pescados"
+  },
+  {
+    "key": "huevitos-en-salsa-golf",
+    "name": "Huevitos en salsa golf",
+    "isDish": true,
+    "group": "huevos"
+  },
+  {
+    "key": "sopa-de-semola-con-res",
+    "name": "Sopa de sémola con res",
+    "isDish": true,
+    "group": "carnes"
+  },
+  {
+    "key": "asado-de-res-con-arroz",
+    "name": "Asado de res con arroz",
+    "isDish": true,
+    "group": "carnes"
+  },
+  {
+    "key": "cebiche-con-chicharron",
+    "name": "Cebiche con chicharrón",
+    "isDish": true,
+    "group": "pescados"
+  },
+  {
+    "key": "seco-de-pato-con-arroz",
+    "name": "Seco de pato con arroz",
+    "isDish": true,
+    "group": "carnes"
+  },
+  {
+    "key": "sopa-de-trigo-con-pollo",
+    "name": "Sopa de trigo con pollo",
+    "isDish": true,
+    "group": "carnes"
+  },
+  {
+    "key": "adobo-de-pollo-con-arroz",
+    "name": "Adobo de pollo con arroz",
+    "isDish": true,
+    "group": "carnes"
+  },
+  {
+    "key": "asado-de-pollo-con-arroz",
+    "name": "Asado de pollo con arroz",
+    "isDish": true,
+    "group": "carnes"
+  },
+  {
+    "key": "bisteck-de-res-con-arroz",
+    "name": "Bisteck de res con arroz",
+    "isDish": true,
+    "group": "carnes"
+  },
+  {
+    "key": "lomito-de-atun-con-arroz",
+    "name": "Lomito de atún con arroz",
+    "isDish": true,
+    "group": "pescados"
+  },
+  {
+    "key": "picante-de-cuy-con-arroz",
+    "name": "Picante de cuy con arroz",
+    "isDish": true,
+    "group": "carnes"
+  },
+  {
+    "key": "estofado-de-res-con-arroz",
+    "name": "Estofado de res con arroz",
+    "isDish": true,
+    "group": "carnes"
+  },
+  {
+    "key": "frejoles-con-seco-y-arroz",
+    "name": "Frejoles con seco y arroz",
+    "isDish": true,
+    "group": "carnes"
+  },
+  {
+    "key": "pavita-al-horno-con-arroz",
+    "name": "Pavita al horno con arroz",
+    "isDish": true,
+    "group": "carnes"
+  },
+  {
+    "key": "jalea-de-pescado-con-arroz",
+    "name": "Jalea de pescado con arroz",
+    "isDish": true,
+    "group": "pescados"
+  },
+  {
+    "key": "pavita-con-menestra-y-arroz",
+    "name": "Pavita con menestra y arroz",
+    "isDish": true,
+    "group": "carnes"
+  },
+  {
+    "key": "frejoles-con-bisteck-y-arroz",
+    "name": "Frejoles con bisteck y arroz",
+    "isDish": true,
+    "group": "carnes"
+  },
+  {
+    "key": "garbanzo-con-pescado-y-arroz",
+    "name": "Garbanzo con pescado y arroz",
+    "isDish": true,
+    "group": "pescados"
+  },
+  {
+    "key": "lenteja-con-milanesa-y-arroz",
+    "name": "Lenteja con milanesa y arroz",
+    "isDish": true,
+    "group": "carnes"
+  },
+  {
+    "key": "pallares-con-pescado-y-arroz",
+    "name": "Pallares con pescado y arroz",
+    "isDish": true,
+    "group": "pescados"
+  },
+  {
+    "key": "pescado-a-lo-macho-con-arroz",
+    "name": "Pescado a lo macho con arroz",
+    "isDish": true,
+    "group": "pescados"
+  },
+  {
+    "key": "asado-de-res-con-pure-y-arroz",
+    "name": "Asado de res con puré y arroz",
+    "isDish": true,
+    "group": "carnes"
+  },
+  {
+    "key": "tacu-tacu-con-filete-de-pollo",
+    "name": "Tacu tacu con filete de pollo",
+    "isDish": true,
+    "group": "carnes"
+  },
+  {
+    "key": "cabrito-a-la-nortena-con-arroz",
+    "name": "Cabrito a la norteña con arroz",
+    "isDish": true,
+    "group": "carnes"
+  },
+  {
+    "key": "chicharron-de-pescado-con-arroz",
+    "name": "Chicharrón de pescado con arroz",
+    "isDish": true,
+    "group": "pescados"
+  }
+]

@@ -1,0 +1,19 @@
+{
+  "key": "aji-de-gallina-con-arroz",
+  "name": "Ají de gallina con arroz",
+  "group": "carnes",
+  "portion": { "label": "1 plato", "grams": 450 },
+  "ingredients": [
+    { "food": "gallina-pechuga-de-sin-piel", "grams": 100 },
+    { "food": "pan-frances-fortificado-con-hierro", "grams": 20 },
+    { "food": "leche-evaporada-entera", "grams": 40 },
+    { "food": "aji-amarillo-fresco-molido-sin-sal", "grams": 20 },
+    { "food": "cebolla-de-cabeza", "grams": 30 },
+    { "food": "aceite-vegetal-de-soya", "grams": 10 },
+    { "food": "queso-parmesano-duro", "grams": 5 },
+    { "food": "papa-amarilla-sin-cascara", "grams": 80 },
+    { "food": "arroz-pilado-o-pulido-cocido", "grams": 150 },
+    { "food": "huevo-de-gallina-entero-sancochado-en-agua", "grams": 25 },
+    { "food": "aceituna-de-botija", "grams": 5 }
+  ]
+}

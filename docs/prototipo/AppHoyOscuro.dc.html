@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>App · Hoy, otra marca en modo oscuro</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px">
+<dc-import name="AppHoy" brand="{{brand}}" theme="oscuro" gym-name="{{gymName}}" hint-size="390px,844px"></dc-import>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"brand":{"editor":"color","default":"#E4572E","options":["#E4572E","#F5B700","#00A3B4","#D6246E"]},"gymName":{"editor":"text","default":"Fuerza Barranco"},"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return { brand: this.props.brand || '#E4572E', gymName: this.props.gymName ?? 'Fuerza Barranco' };
+  }
+}
+</script>
+</body>
+</html>
