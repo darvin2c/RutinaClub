@@ -1,0 +1,328 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Panel de la organización</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#f8f8f8}
+a{color:#181818}a:hover{color:#000000}
+button,input{font-family:inherit}
+</style>
+</helmet>
+<div style="min-height: 100vh; display: flex; flex-wrap: wrap; background: #f8f8f8; font-family: Manrope, system-ui, sans-serif; color: #181818">
+
+<nav aria-label="Menú principal" style="flex: 1 1 216px; max-width: 100%; box-sizing: border-box; background: #ffffff; border-right: 1px solid #e7e7e7; padding: 12px 8px; display: flex; flex-direction: column; gap: 12px">
+<div style="display: flex; align-items: center; gap: 8px; height: 36px; padding: 0 10px; font-size: 15px; font-weight: 800; letter-spacing: -0.3px">
+<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#181818" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 7v10M18 7v10M3 9v6M21 9v6M6 12h12"/></svg>easyGym</div>
+<button aria-label="Cambiar de organización" style="display: flex; align-items: center; gap: 10px; height: 52px; padding: 0 10px; border-radius: 14px; border: 1px solid #e7e7e7; background: #ffffff; color: #181818; text-align: left; cursor: pointer">
+<span style="width: 32px; height: 32px; border-radius: 9px; flex-shrink: 0; background: {{fill}}; color: {{fillFg}}; display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 13px">{{initials}}</span>
+<span style="flex: 1; min-width: 0; display: flex; flex-direction: column; line-height: 1.25"><span style="font-weight: 700; font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{gymName}}</span><span style="font-size: 12px; color: #545454">Gym</span></span>
+<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#545454" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 9l4-4 4 4M8 15l4 4 4-4"/></svg>
+</button>
+<div style="display: flex; flex-direction: column; gap: 2px">
+<button onClick="{{goInicio}}" aria-current="{{curInicio}}" style="display: flex; align-items: center; gap: 8px; height: 36px; padding: 0 12px; border: 0; border-radius: 19px; font-size: 14px; text-align: left; cursor: pointer; background: {{navInicioBg}}; color: #181818; font-weight: {{navInicioW}}">
+<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>Inicio</button>
+<button onClick="{{goClientes}}" aria-current="{{curClientes}}" style="display: flex; align-items: center; gap: 8px; height: 36px; padding: 0 12px; border: 0; border-radius: 19px; font-size: 14px; text-align: left; cursor: pointer; background: {{navClientesBg}}; color: #181818; font-weight: {{navClientesW}}">
+<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="4"/><path d="M2 21c0-4 3-6 7-6s7 2 7 6"/><path d="M17 4a4 4 0 0 1 0 8M22 21c0-3-1.5-5-4-5.7"/></svg><span style="flex: 1">Clientes</span><span style="font-size: 12px; font-weight: 600; color: #545454">86</span></button>
+<button disabled="{{ true }}" style="display: flex; align-items: center; gap: 8px; height: 36px; padding: 0 12px; border: 0; border-radius: 19px; font-size: 14px; text-align: left; background: transparent; color: #545454; opacity: 0.6">
+<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 7v10M18 7v10M3 9v6M21 9v6M6 12h12"/></svg>Rutinas</button>
+<button disabled="{{ true }}" style="display: flex; align-items: center; gap: 8px; height: 36px; padding: 0 12px; border: 0; border-radius: 19px; font-size: 14px; text-align: left; background: transparent; color: #545454; opacity: 0.6">
+<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 3v8a3 3 0 0 0 6 0V3M10 3v18M17 3c-2 2-2 6 0 8v10"/></svg>Dietas</button>
+<button disabled="{{ true }}" style="display: flex; align-items: center; gap: 8px; height: 36px; padding: 0 12px; border: 0; border-radius: 19px; font-size: 14px; text-align: left; background: transparent; color: #545454; opacity: 0.6">
+<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="7" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/></svg>Equipo</button>
+</div>
+<div style="margin-top: auto; display: flex; flex-direction: column; gap: 2px">
+<button onClick="{{goMarca}}" aria-current="{{curMarca}}" style="display: flex; align-items: center; gap: 8px; height: 36px; padding: 0 12px; border: 0; border-radius: 19px; font-size: 14px; text-align: left; cursor: pointer; background: {{navMarcaBg}}; color: #181818; font-weight: {{navMarcaW}}">
+<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="8" cy="10" r="1.5"/><circle cx="12" cy="7.5" r="1.5"/><circle cx="16" cy="10" r="1.5"/><path d="M12 21a3 3 0 0 1 0-6h2"/></svg>Marca</button>
+<div style="height: 1px; background: #e7e7e7; margin: 6px 4px"></div>
+<div style="display: flex; align-items: center; gap: 10px; height: 48px; padding: 0 8px">
+<span style="width: 32px; height: 32px; border-radius: 16px; background: #ededed; color: #545454; display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 700">DC</span>
+<span style="display: flex; flex-direction: column; line-height: 1.25"><span style="font-size: 13px; font-weight: 700">Darvin C.</span><span style="font-size: 12px; color: #545454">Dueño</span></span>
+</div>
+</div>
+</nav>
+
+<main style="flex: 999 1 560px; min-width: 0; box-sizing: border-box; padding: 24px; display: flex; flex-direction: column; gap: 20px">
+<header style="display: flex; flex-direction: column; gap: 4px">
+<div style="display: flex; align-items: center; gap: 8px">
+<h1 style="margin: 0; flex: 1; min-width: 0; font-size: 24px; font-weight: 700; letter-spacing: -0.4px">{{title}}</h1>
+<button style="height: 36px; padding: 0 14px; border-radius: 11px; border: 0; background: {{fill}}; color: {{fillFg}}; font-size: 14px; font-weight: 600; display: flex; align-items: center; gap: 6px; cursor: pointer"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>{{primaryLabel}}</button>
+</div>
+<p style="margin: 0; font-size: 14px; color: #545454">{{subtitle}}</p>
+</header>
+
+<sc-if value="{{isInicio}}" hint-placeholder-val="{{ false }}">
+<div style="display: flex; flex-direction: column; gap: 16px">
+<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(min(210px, 100%), 1fr)); gap: 12px">
+<div style="background: #ffffff; border: 1px solid #e7e7e7; border-radius: 14px; padding: 16px; display: flex; flex-direction: column; gap: 6px">
+<span style="font-size: 13px; font-weight: 600; color: #545454">Clientes activos en diciembre</span>
+<span style="font-size: 30px; font-weight: 800; letter-spacing: -0.8px; font-variant-numeric: tabular-nums">86</span>
+<span style="font-size: 12px; color: #545454">6 más que en noviembre</span>
+</div>
+<div style="background: #ffffff; border: 1px solid #e7e7e7; border-radius: 14px; padding: 16px; display: flex; flex-direction: column; gap: 6px">
+<span style="font-size: 13px; font-weight: 600; color: #545454">Check-ins por revisar</span>
+<span style="font-size: 30px; font-weight: 800; letter-spacing: -0.8px; font-variant-numeric: tabular-nums">7</span>
+<span style="font-size: 12px; color: #545454">3 llegaron hoy</span>
+</div>
+<div style="background: #ffffff; border: 1px solid #e7e7e7; border-radius: 14px; padding: 16px; display: flex; flex-direction: column; gap: 6px">
+<span style="font-size: 13px; font-weight: 600; color: #545454">Cumplimiento de rutinas</span>
+<span style="font-size: 30px; font-weight: 800; letter-spacing: -0.8px; font-variant-numeric: tabular-nums">74%</span>
+<div style="height: 6px; border-radius: 3px; background: #ededed"><div style="width: 74%; height: 6px; border-radius: 3px; background: #0891b2"></div></div>
+</div>
+<div style="background: #ffffff; border: 1px solid #e7e7e7; border-radius: 14px; padding: 16px; display: flex; flex-direction: column; gap: 6px">
+<span style="font-size: 13px; font-weight: 600; color: #545454">Cumplimiento de dietas</span>
+<span style="font-size: 30px; font-weight: 800; letter-spacing: -0.8px; font-variant-numeric: tabular-nums">61%</span>
+<div style="height: 6px; border-radius: 3px; background: #ededed"><div style="width: 61%; height: 6px; border-radius: 3px; background: #0891b2"></div></div>
+</div>
+</div>
+<div style="display: flex; flex-wrap: wrap; gap: 12px; align-items: flex-start">
+<section style="flex: 2 1 440px; min-width: 0; background: #ffffff; border: 1px solid #e7e7e7; border-radius: 14px; padding: 16px; display: flex; flex-direction: column">
+<div style="display: flex; justify-content: space-between; align-items: center; padding-bottom: 8px"><h2 style="margin: 0; font-size: 15px; font-weight: 700">Necesitan atención</h2><span style="font-size: 13px; color: #545454">4 personas</span></div>
+<sc-for list="{{attention}}" as="a" hint-placeholder-count="4">
+<div style="display: flex; align-items: center; gap: 12px; padding: 10px 0; border-top: 1px solid #e7e7e7">
+<span style="width: 36px; height: 36px; border-radius: 18px; flex-shrink: 0; background: #ededed; color: #545454; display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 700">{{a.ini}}</span>
+<div style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px"><a href="#" style="font-size: 14px; font-weight: 700; text-decoration: none; color: #181818">{{a.name}}</a><span style="font-size: 13px; color: #545454">{{a.reason}} · {{a.coach}}</span></div>
+<button style="height: 32px; padding: 0 12px; border-radius: 11px; border: 1px solid #d4d4d4; background: #ffffff; font-size: 13px; font-weight: 600; color: {{primary}}; cursor: pointer">{{a.action}}</button>
+</div>
+</sc-for>
+</section>
+<section style="flex: 1 1 280px; min-width: 0; background: #ffffff; border: 1px solid #e7e7e7; border-radius: 14px; padding: 16px; display: flex; flex-direction: column; gap: 12px">
+<h2 style="margin: 0; font-size: 15px; font-weight: 700">Plan y pagos</h2>
+<div style="display: flex; justify-content: space-between; font-size: 14px"><span style="color: #545454">Clientes activos</span><span style="font-weight: 700">86</span></div>
+<div style="display: flex; justify-content: space-between; font-size: 14px"><span style="color: #545454">Precio por cliente</span><span style="font-weight: 700">[PRECIO]</span></div>
+<div style="display: flex; justify-content: space-between; font-size: 14px"><span style="color: #545454">Próximo cobro</span><span style="font-weight: 700">1 de enero</span></div>
+<a href="#" style="font-size: 14px; font-weight: 600; color: {{primary}}; text-decoration: none">Ver cargos y pagos</a>
+</section>
+</div>
+</div>
+</sc-if>
+
+<sc-if value="{{isClientes}}" hint-placeholder-val="{{ false }}">
+<div style="display: flex; flex-direction: column; gap: 12px">
+<div style="display: flex; flex-wrap: wrap; gap: 8px; align-items: center">
+<label for="buscar" style="position: relative; flex: 1 1 260px; display: flex">
+<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#545454" stroke-width="2" stroke-linecap="round" aria-hidden="true" style="position: absolute; left: 12px; top: 10px"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>
+<input id="buscar" aria-label="Buscar cliente" placeholder="Buscar por nombre" value="{{q}}" onChange="{{onSearch}}" style="width: 100%; height: 36px; border: 1px solid #868686; border-radius: 11px; padding: 0 12px 0 36px; font-size: 14px; box-sizing: border-box; background: #ffffff"></label>
+<div role="group" aria-label="Filtrar por estado" style="display: flex; flex-wrap: wrap; gap: 6px">
+<sc-for list="{{filters}}" as="f" hint-placeholder-count="4">
+<button onClick="{{f.pick}}" aria-pressed="{{f.pressed}}" style="height: 32px; padding: 0 12px; border-radius: 16px; border: {{f.border}}; background: {{f.bg}}; color: {{f.fg}}; font-size: 13px; font-weight: 600; cursor: pointer">{{f.label}}</button>
+</sc-for>
+</div>
+</div>
+<div style="background: #ffffff; border: 1px solid #e7e7e7; border-radius: 14px; overflow-x: auto">
+<table style="width: 100%; min-width: 780px; border-collapse: collapse; font-size: 14px">
+<thead>
+<tr style="text-align: left; color: #545454; font-size: 12px; background: #f4f4f4">
+<th style="padding: 10px 12px; font-weight: 700">Cliente</th>
+<th style="padding: 10px 12px; font-weight: 700">Entrenador</th>
+<th style="padding: 10px 12px; font-weight: 700">Rutina</th>
+<th style="padding: 10px 12px; font-weight: 700">Dieta</th>
+<th style="padding: 10px 12px; font-weight: 700; width: 150px">Cumplimiento</th>
+<th style="padding: 10px 12px; font-weight: 700">Estado</th>
+</tr>
+</thead>
+<tbody>
+<sc-for list="{{clients}}" as="c" hint-placeholder-count="6">
+<tr style="border-top: 1px solid #e7e7e7">
+<td style="padding: 10px 12px"><span style="display: flex; align-items: center; gap: 10px"><span style="width: 32px; height: 32px; border-radius: 16px; flex-shrink: 0; background: #ededed; color: #545454; display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 700">{{c.ini}}</span><a href="#" style="font-weight: 700; color: #181818; text-decoration: none">{{c.name}}</a></span></td>
+<td style="padding: 10px 12px">{{c.coach}}</td>
+<td style="padding: 10px 12px">{{c.plan}}</td>
+<td style="padding: 10px 12px">{{c.diet}}</td>
+<td style="padding: 10px 12px"><span style="display: flex; align-items: center; gap: 8px"><span style="flex: 1; height: 6px; border-radius: 3px; background: #ededed"><span style="display: block; width: {{c.pct}}; height: 6px; border-radius: 3px; background: #0891b2"></span></span><span style="font-size: 13px; font-weight: 600; width: 34px; text-align: right; font-variant-numeric: tabular-nums">{{c.pct}}</span></span></td>
+<td style="padding: 10px 12px"><span style="padding: 3px 9px; border-radius: 10px; font-size: 12px; font-weight: 700; white-space: nowrap; background: {{c.pillBg}}; color: {{c.pillFg}}">{{c.status}}</span></td>
+</tr>
+</sc-for>
+</tbody>
+</table>
+<sc-if value="{{noClients}}" hint-placeholder-val="{{ false }}"><p style="margin: 0; padding: 24px 12px; font-size: 14px; color: #545454">Ningún cliente coincide con la búsqueda.</p></sc-if>
+</div>
+</div>
+</sc-if>
+
+<sc-if value="{{isMarca}}" hint-placeholder-val="{{ true }}">
+<div style="display: flex; flex-wrap: wrap; gap: 24px; align-items: flex-start">
+<div style="flex: 1 1 380px; min-width: 0; max-width: 560px; display: flex; flex-direction: column; gap: 12px">
+<section style="background: #ffffff; border: 1px solid #e7e7e7; border-radius: 14px; padding: 20px; display: flex; flex-direction: column; gap: 18px">
+<div style="display: flex; flex-direction: column; gap: 6px">
+<label for="gymname" style="font-size: 14px; font-weight: 700">Nombre visible</label>
+<input id="gymname" value="{{gymName}}" onChange="{{onName}}" style="height: 40px; border: 1px solid #868686; border-radius: 11px; padding: 0 12px; font-size: 14px">
+</div>
+<div style="display: flex; flex-direction: column; gap: 6px">
+<span style="font-size: 14px; font-weight: 700">Logo</span>
+<div data-picture-slot="contain" style="width: 100%; height: 88px; border: 1px dashed #868686; border-radius: 14px; background: #f4f4f4; display: flex; align-items: center; justify-content: center; font-size: 13px; color: #545454">Suelta aquí el logo (PNG o SVG)</div>
+</div>
+<div style="display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 14px; font-weight: 700">Color de la marca</span>
+<div style="display: flex; flex-wrap: wrap; gap: 8px; align-items: center">
+<sc-for list="{{swatches}}" as="s" hint-placeholder-count="12">
+<button onClick="{{s.pick}}" aria-label="{{s.label}}" aria-pressed="{{s.pressed}}" style="width: 36px; height: 36px; border-radius: 18px; border: 2px solid #ffffff; cursor: pointer; background: {{s.hex}}; box-shadow: {{s.ring}}"></button>
+</sc-for>
+</div>
+<label style="display: flex; align-items: center; gap: 10px; font-size: 13px; color: #545454">
+<input type="color" value="{{brand}}" onChange="{{onColor}}" aria-label="Elegir otro color" style="width: 36px; height: 36px; border: 1px solid #868686; border-radius: 11px; padding: 2px; background: #ffffff; cursor: pointer">Otro color · <span style="font-weight: 700; color: #181818; font-variant-numeric: tabular-nums">{{brandUpper}}</span></label>
+<sc-if value="{{hasWarn}}" hint-placeholder-val="{{ false }}">
+<p style="margin: 0; padding: 10px 12px; border-radius: 11px; background: #fdf3df; color: #7a4a00; font-size: 13px; line-height: 1.45">{{warn}}</p>
+</sc-if>
+</div>
+<div style="display: flex; flex-direction: column; gap: 8px">
+<span style="font-size: 14px; font-weight: 700">Así queda</span>
+<div style="display: flex; flex-wrap: wrap; gap: 10px; align-items: center; padding: 14px; border-radius: 14px; background: #f8f8f8; border: 1px solid #e7e7e7">
+<span style="height: 36px; padding: 0 14px; border-radius: 11px; background: {{fill}}; color: {{fillFg}}; display: flex; align-items: center; font-size: 14px; font-weight: 600">Botón principal</span>
+<span style="height: 32px; padding: 0 12px; border-radius: 16px; background: {{soft}}; color: {{softFg}}; display: flex; align-items: center; font-size: 13px; font-weight: 700">Seleccionado</span>
+<a href="#" style="font-size: 14px; font-weight: 700; color: {{primary}}">Enlace de acción</a>
+</div>
+<p style="margin: 0; font-size: 12px; line-height: 1.5; color: #545454">Cualquier color vale: el texto se ajusta solo para que se lea. El color va en lo que se toca; los grises, los estados y los nombres no cambian.</p>
+</div>
+<div style="display: flex; flex-direction: column; gap: 8px">
+<span style="font-size: 14px; font-weight: 700">Fondo de la app de tus clientes</span>
+<div role="group" aria-label="Fondo de la app" style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px">
+<button onClick="{{setClaro}}" aria-pressed="{{claroPressed}}" style="height: 48px; border-radius: 11px; border: {{claroBorder}}; background: #ffffff; color: #181818; font-size: 14px; font-weight: 700; display: flex; align-items: center; justify-content: center; gap: 8px; cursor: pointer"><span style="width: 18px; height: 18px; border-radius: 6px; background: #f4f4f4; border: 1px solid #d4d4d4"></span>Claro</button>
+<button onClick="{{setOscuro}}" aria-pressed="{{oscuroPressed}}" style="height: 48px; border-radius: 11px; border: {{oscuroBorder}}; background: #ffffff; color: #181818; font-size: 14px; font-weight: 700; display: flex; align-items: center; justify-content: center; gap: 8px; cursor: pointer"><span style="width: 18px; height: 18px; border-radius: 6px; background: #111111; border: 1px solid #303030"></span>Oscuro</button>
+</div>
+</div>
+<div style="display: flex; gap: 8px; flex-wrap: wrap">
+<button style="height: 36px; padding: 0 14px; border-radius: 11px; border: 0; background: {{fill}}; color: {{fillFg}}; font-size: 14px; font-weight: 600; cursor: pointer">Usar este color</button>
+<button onClick="{{resetBrand}}" style="height: 36px; padding: 0 14px; border-radius: 11px; border: 1px solid #d4d4d4; background: #ffffff; color: #181818; font-size: 14px; font-weight: 600; cursor: pointer">Volver al de fábrica</button>
+</div>
+</section>
+</div>
+<section style="flex: 0 1 420px; display: flex; flex-direction: column; gap: 12px; align-items: center">
+<div role="group" aria-label="Pantalla de la vista previa" style="display: flex; gap: 2px; background: #ededed; border-radius: 13px; padding: 3px">
+<button onClick="{{showTabHoy}}" aria-pressed="{{pHoy}}" style="height: 32px; padding: 0 14px; border: 0; border-radius: 10px; font-size: 13px; font-weight: 600; cursor: pointer; background: {{tabHoyBg}}; color: #181818; box-shadow: {{tabHoySh}}">Hoy</button>
+<button onClick="{{showTabEntreno}}" aria-pressed="{{pEntreno}}" style="height: 32px; padding: 0 14px; border: 0; border-radius: 10px; font-size: 13px; font-weight: 600; cursor: pointer; background: {{tabEntrenoBg}}; color: #181818; box-shadow: {{tabEntrenoSh}}">Entrenamiento</button>
+<button onClick="{{showTabFoto}}" aria-pressed="{{pFoto}}" style="height: 32px; padding: 0 14px; border: 0; border-radius: 10px; font-size: 13px; font-weight: 600; cursor: pointer; background: {{tabFotoBg}}; color: #181818; box-shadow: {{tabFotoSh}}">Foto del plato</button>
+</div>
+<div style="width: 390px; height: 844px; border-radius: 44px; overflow: hidden; border: 10px solid #181818; box-shadow: 0 24px 48px rgba(0,0,0,0.16)">
+<sc-if value="{{showHoy}}" hint-placeholder-val="{{ true }}"><dc-import name="AppHoy" brand="{{brand}}" theme="{{theme}}" gym-name="{{gymName}}" hint-size="390px,844px"></dc-import></sc-if>
+<sc-if value="{{showEntreno}}" hint-placeholder-val="{{ false }}"><dc-import name="AppEntreno" brand="{{brand}}" theme="{{theme}}" gym-name="{{gymName}}" hint-size="390px,844px"></dc-import></sc-if>
+<sc-if value="{{showFoto}}" hint-placeholder-val="{{ false }}"><dc-import name="AppFoto" brand="{{brand}}" theme="{{theme}}" gym-name="{{gymName}}" hint-size="390px,844px"></dc-import></sc-if>
+</div>
+<span style="font-size: 12px; color: #545454">Vista previa de la app de tus clientes</span>
+</section>
+</div>
+</sc-if>
+</main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"brand":{"editor":"color","default":"#2563eb","options":["#2563eb","#0e7490","#ea580c","#7c3aed"]},"theme":{"editor":"enum","options":["claro","oscuro"],"default":"claro"},"gymName":{"editor":null,"default":"Gym Titan"},"$preview":{"width":1440,"height":1120}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = { section: 'marca', brand: null, gymName: null, theme: null, tab: 'hoy', filter: 'todos', q: '' };
+  }
+  palette(hex) {
+    const rgbOf = (h) => { const v = parseInt(h.slice(1), 16); return [(v >> 16) & 255, (v >> 8) & 255, v & 255]; };
+    const hexOf = (c) => '#' + c.map((x) => Math.round(x).toString(16).padStart(2, '0')).join('');
+    const lum = (c) => { const a = c.map((x) => { x = x / 255; return x <= 0.04045 ? x / 12.92 : Math.pow((x + 0.055) / 1.055, 2.4); }); return 0.2126 * a[0] + 0.7152 * a[1] + 0.0722 * a[2]; };
+    const cr = (a, b) => { const x = lum(a), y = lum(b); return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05); };
+    const mix = (a, b, k) => [0, 1, 2].map((i) => Math.round(a[i] + (b[i] - a[i]) * k));
+    const W = [255, 255, 255], K = [0, 0, 0], INK = rgbOf('#181818'), SEC = rgbOf('#ededed');
+    const shiftUntil = (c, to, against, r) => { if (cr(c, against) >= r) return c; for (let s = 1; s <= 100; s++) { const n = mix(c, to, s / 100); if (cr(n, against) >= r) return n; } return to; };
+    const tintUntil = (base, bg, r) => { for (let a = 0.94; a >= 0.3; a -= 0.02) { const t = mix(base, bg, a); if (cr(t, bg) >= r) return t; } return mix(base, bg, 0.3); };
+    const base = rgbOf(hex);
+    const nearWhite = cr(base, W) < 1.25;
+    const primary = shiftUntil(base, K, SEC, 4.5);
+    let fill = primary, fillFg = '#ffffff';
+    if (!nearWhite) {
+      if (cr(base, W) >= 4.5) { fill = base; }
+      else {
+        let found = null;
+        for (let s = 1; s <= 24; s++) { const d = mix(base, K, s / 100); if (cr(d, W) >= 4.5) { found = d; break; } }
+        if (found) fill = found; else if (cr(base, INK) >= 4.5) { fill = base; fillFg = '#181818'; }
+      }
+    }
+    const soft = tintUntil(base, W, 1.18);
+    const r = base[0] / 255, g = base[1] / 255, b = base[2] / 255, mx = Math.max(r, g, b), mn = Math.min(r, g, b), d = mx - mn;
+    let hue = 0; if (d) { hue = mx === r ? ((g - b) / d) % 6 : mx === g ? (b - r) / d + 2 : (r - g) / d + 4; hue *= 60; if (hue < 0) hue += 360; }
+    const sat = d ? d / (1 - Math.abs(mx + mn - 1)) : 0;
+    const reddish = sat > 0.45 && (hue < 14 || hue > 345);
+    return { primary: hexOf(primary), fill: hexOf(fill), fillFg, soft: hexOf(soft), softFg: hexOf(shiftUntil(primary, K, soft, 4.5)), nearWhite, reddish };
+  }
+  renderVals() {
+    const brand = this.state.brand || this.props.brand || '#2563eb';
+    const gymName = this.state.gymName ?? this.props.gymName ?? 'Gym Titan';
+    const theme = this.state.theme || this.props.theme || 'claro';
+    const P = this.palette(brand);
+    const s = this.state.section;
+    const nav = (k) => s === k ? '#ededed' : 'transparent';
+    const words = gymName.trim().split(/\s+/).filter(Boolean);
+    const initials = (words.length > 1 ? words[0][0] + words[1][0] : (words[0] || 'G').slice(0, 2)).toUpperCase();
+    const sw = [['#2563eb', 'Azul, de fábrica'], ['#0e7490', 'Turquesa'], ['#14b8a6', 'Aguamarina'], ['#38bdf8', 'Celeste'], ['#1e3a8a', 'Azul marino'], ['#15803d', 'Verde'], ['#6ee7b7', 'Menta'], ['#a78bfa', 'Lila'], ['#7c3aed', 'Morado'], ['#db2777', 'Rosa'], ['#ea580c', 'Naranja'], ['#334155', 'Pizarra']];
+    const stat = { activo: ['Activo', '#e3f5ea', '#0b6b39'], vence: ['Por vencer', '#fdf3df', '#7a4a00'], inactivo: ['Inactivo', '#ededed', '#545454'] };
+    const all = [
+      ['Lucía Paredes', 'Diego Rojas', 'Hipertrofia 4 días', 'Déficit 1,900 kcal', 92, 'activo'],
+      ['Marco Quispe', 'Diego Rojas', 'Fuerza 3 días', 'Mantenimiento', 81, 'activo'],
+      ['Andrea Salas', 'Karla Mendoza', 'Glúteo y pierna', 'Intercambios 1,700', 67, 'vence'],
+      ['José Huamán', 'Karla Mendoza', 'Full body 3 días', 'Volumen 2,800 kcal', 74, 'activo'],
+      ['Rosa Chávez', 'Luis Torres', 'Movilidad +55', 'Sin dieta', 58, 'activo'],
+      ['Valeria Ríos', 'Luis Torres', 'Funcional', 'Déficit 1,600 kcal', 49, 'vence'],
+      ['Piero Vargas', 'Luis Torres', 'Funcional', 'Déficit 2,100 kcal', 0, 'inactivo']
+    ];
+    const f = this.state.filter, q = this.state.q.trim().toLowerCase();
+    const clients = all.filter((c) => (f === 'todos' || c[5] === f) && (!q || c[0].toLowerCase().indexOf(q) >= 0)).map((c) => {
+      const st = stat[c[5]]; const n = c[0].split(' ');
+      return { ini: n[0][0] + n[1][0], name: c[0], coach: c[1], plan: c[2], diet: c[3], pct: c[4] + '%', status: st[0], pillBg: st[1], pillFg: st[2] };
+    });
+    const count = (k) => all.filter((c) => k === 'todos' || c[5] === k).length;
+    const filters = [['todos', 'Todos'], ['activo', 'Activos'], ['vence', 'Por vencer'], ['inactivo', 'Inactivos']].map((x) => ({
+      label: x[1] + ' · ' + count(x[0]), pressed: f === x[0] ? 'true' : 'false',
+      bg: f === x[0] ? P.soft : '#ffffff', fg: f === x[0] ? P.softFg : '#181818',
+      border: f === x[0] ? '1px solid ' + P.soft : '1px solid #d4d4d4',
+      pick: () => this.setState({ filter: x[0] })
+    }));
+    const go = (k) => () => this.setState({ section: k });
+    const tab = this.state.tab;
+    const meta = {
+      inicio: ['Inicio', 'Martes 8 de diciembre · ' + gymName, 'Invitar'],
+      clientes: ['Clientes', '86 activos este mes · lo que se cobra cada mes', 'Invitar cliente'],
+      marca: ['Marca', 'Tus clientes ven la app con tu nombre, tu logo y tu color.', 'Invitar']
+    };
+    const warn = P.nearWhite ? 'Es casi blanco: en botones y enlaces se usará un tono más oscuro para que se lea.' : (P.reddish ? 'Se parece al rojo de los avisos y errores. Puedes usarlo igual.' : '');
+    const tb = (k) => tab === k ? '#ffffff' : 'transparent';
+    const ts = (k) => tab === k ? '0 1px 2px rgba(0,0,0,0.12)' : 'none';
+    return {
+      brand, gymName, initials, theme,
+      primary: P.primary, fill: P.fill, fillFg: P.fillFg, soft: P.soft, softFg: P.softFg,
+      brandUpper: brand.toUpperCase(), hasWarn: !!warn, warn,
+      title: meta[s][0], subtitle: meta[s][1], primaryLabel: meta[s][2],
+      isInicio: s === 'inicio', isClientes: s === 'clientes', isMarca: s === 'marca',
+      curInicio: s === 'inicio' ? 'page' : 'false', curClientes: s === 'clientes' ? 'page' : 'false', curMarca: s === 'marca' ? 'page' : 'false',
+      goInicio: go('inicio'), goClientes: go('clientes'), goMarca: go('marca'),
+      navInicioBg: nav('inicio'), navClientesBg: nav('clientes'), navMarcaBg: nav('marca'),
+      navInicioW: s === 'inicio' ? 700 : 500, navClientesW: s === 'clientes' ? 700 : 500, navMarcaW: s === 'marca' ? 700 : 500,
+      attention: [
+        { ini: 'PV', name: 'Piero Vargas', reason: 'No entrena hace 9 días', coach: 'Luis T.', action: 'Escribir' },
+        { ini: 'AS', name: 'Andrea Salas', reason: 'Su membresía vence en 3 días', coach: 'Karla M.', action: 'Renovar' },
+        { ini: 'RC', name: 'Rosa Chávez', reason: 'No registra comidas hace 5 días', coach: 'Luis T.', action: 'Escribir' },
+        { ini: 'MQ', name: 'Marco Quispe', reason: 'Envió su check-in semanal', coach: 'Diego R.', action: 'Revisar' }
+      ],
+      clients, noClients: clients.length === 0, filters, q: this.state.q,
+      onSearch: (e) => this.setState({ q: e.target.value }),
+      swatches: sw.map((x) => {
+        const on = x[0].toLowerCase() === brand.toLowerCase();
+        return { hex: x[0], label: x[1], pressed: on ? 'true' : 'false', ring: on ? '0 0 0 2px #181818' : '0 0 0 1px #d4d4d4', pick: () => this.setState({ brand: x[0] }) };
+      }),
+      claroPressed: theme === 'claro' ? 'true' : 'false', oscuroPressed: theme === 'oscuro' ? 'true' : 'false',
+      claroBorder: theme === 'claro' ? '2px solid ' + P.primary : '1px solid #d4d4d4',
+      oscuroBorder: theme === 'oscuro' ? '2px solid ' + P.primary : '1px solid #d4d4d4',
+      setClaro: () => this.setState({ theme: 'claro' }), setOscuro: () => this.setState({ theme: 'oscuro' }),
+      onColor: (e) => this.setState({ brand: e.target.value }),
+      onName: (e) => this.setState({ gymName: e.target.value }),
+      resetBrand: () => this.setState({ brand: '#2563eb', theme: 'claro' }),
+      showHoy: tab === 'hoy', showEntreno: tab === 'entreno', showFoto: tab === 'foto',
+      pHoy: tab === 'hoy' ? 'true' : 'false', pEntreno: tab === 'entreno' ? 'true' : 'false', pFoto: tab === 'foto' ? 'true' : 'false',
+      showTabHoy: () => this.setState({ tab: 'hoy' }), showTabEntreno: () => this.setState({ tab: 'entreno' }), showTabFoto: () => this.setState({ tab: 'foto' }),
+      tabHoyBg: tb('hoy'), tabEntrenoBg: tb('entreno'), tabFotoBg: tb('foto'),
+      tabHoySh: ts('hoy'), tabEntrenoSh: ts('entreno'), tabFotoSh: ts('foto')
+    };
+  }
+}
+</script>
+</body>
+</html>

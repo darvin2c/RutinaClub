@@ -1,0 +1,40 @@
+import { join } from "node:path"
+import { createDbFromEnv, type DbHandle, dataDir } from "@easygym/db"
+import { aiFromEnv } from "./ai"
+import { createApp } from "./app"
+import { createAuth } from "./auth"
+import { configFromEnv } from "./config"
+import type { Deps } from "./deps"
+import { mailerFromEnv } from "./mailer"
+import { pusherFromEnv } from "./push"
+import { Realtime } from "./realtime"
+import { authLimitsFromEnv } from "./routes/auth"
+import { Notifier } from "./services/notify"
+import { LocalStorage } from "./storage"
+
+/** Arma todas las dependencias desde el entorno. */
+export function depsFromEnv(handle: DbHandle): Deps {
+  const config = configFromEnv()
+  const log = (m: string) => console.log(m)
+  const { classifier, writer } = aiFromEnv(log)
+  const mailer = mailerFromEnv(log)
+  const pusher = pusherFromEnv(log)
+  const realtime = new Realtime()
+  const storage = new LocalStorage(process.env.UPLOADS_DIR || join(dataDir(), "uploads"))
+  return {
+    db: handle.db,
+    auth: createAuth(handle.db, config, mailer, { storage, log }),
+    config,
+    storage,
+    mailer,
+    classifier,
+    writer,
+    pusher,
+    realtime,
+    notifier: new Notifier({ db: handle.db, pusher, realtime, log }),
+    authLimits: authLimitsFromEnv(process.env, log),
+    log,
+  }
+}
+
+export { createApp, createDbFromEnv }

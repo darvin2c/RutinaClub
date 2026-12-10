@@ -1,0 +1,12 @@
+[
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "com.rutinaclub.app",
+      "sha256_cert_fingerprints": [
+        "CA:5B:F9:2D:0A:50:4E:A6:3E:0C:EB:50:A7:9F:7C:21:6F:47:B2:17:57:D7:12:9E:32:DD:DF:96:27:50:FC:AE"
+      ]
+    }
+  }
+]

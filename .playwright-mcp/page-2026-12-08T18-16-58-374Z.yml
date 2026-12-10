@@ -1,0 +1,214 @@
+- generic [ref=f2e1]:
+  - generic [ref=f2e2]:
+    - generic [ref=f2e3]:
+      - generic [ref=f2e6]:
+        - generic [ref=f2e7]:
+          - generic [ref=f2e8]: easyGym
+          - button "Cambiar de organización" [ref=f2e15]:
+            - generic [ref=f2e16]: GT
+            - generic [ref=f2e17]:
+              - generic [ref=f2e18]: Gym Titan
+              - generic [ref=f2e19]: Gym
+        - navigation "Menú principal" [ref=f2e26]:
+          - list [ref=f2e27]:
+            - listitem [ref=f2e28]:
+              - link "Inicio" [ref=f2e29] [cursor=pointer]:
+                - /url: /
+            - listitem [ref=f2e34]:
+              - link "Clientes" [ref=f2e35] [cursor=pointer]:
+                - /url: /clientes
+            - listitem [ref=f2e41]:
+              - link "Rutinas" [ref=f2e42] [cursor=pointer]:
+                - /url: /rutinas
+            - listitem [ref=f2e50]:
+              - link "Ejercicios" [ref=f2e51] [cursor=pointer]:
+                - /url: /ejercicios
+            - listitem [ref=f2e55]:
+              - link "Dietas" [ref=f2e56] [cursor=pointer]:
+                - /url: /dietas
+            - listitem [ref=f2e62]:
+              - link "Alimentos" [ref=f2e63] [cursor=pointer]:
+                - /url: /alimentos
+            - listitem [ref=f2e68]:
+              - link "Mensajes" [ref=f2e69] [cursor=pointer]:
+                - /url: /mensajes
+              - generic:
+                - text: "8"
+                - generic: sin leer
+            - listitem [ref=f2e73]:
+              - link "Equipo" [ref=f2e74] [cursor=pointer]:
+                - /url: /equipo
+        - generic [ref=f2e79]:
+          - list [ref=f2e80]:
+            - listitem [ref=f2e81]:
+              - link "Marca" [ref=f2e82] [cursor=pointer]:
+                - /url: /marca
+            - listitem [ref=f2e90]:
+              - link "Ajustes" [ref=f2e91] [cursor=pointer]:
+                - /url: /ajustes
+          - separator
+          - generic [ref=f2e96]:
+            - generic [ref=f2e97]: MS
+            - generic [ref=f2e98]:
+              - generic [ref=f2e99]: Martín Salazar
+              - generic [ref=f2e100]: Dueño
+            - button "Salir" [ref=f2e101]
+      - main [ref=f2e105]:
+        - generic [ref=f2e106]:
+          - link "Clientes" [ref=f2e108] [cursor=pointer]:
+            - /url: /clientes
+          - generic [ref=f2e111]:
+            - generic [ref=f2e112]: LF
+            - generic [ref=f2e113]:
+              - heading "Lucía Fernández" [level=1] [ref=f2e114]
+              - generic [ref=f2e115]:
+                - generic [ref=f2e116]: Activo
+                - text: lucia@demo.pe
+            - button "Escribir" [ref=f2e118]
+          - tablist "Secciones del cliente" [ref=f2e119]:
+            - tab "Resumen" [ref=f2e120]
+            - tab "Rutina" [ref=f2e121]
+            - tab "Dieta" [ref=f2e122]
+            - tab "Entrenamientos" [ref=f2e123]
+            - tab "Comidas" [ref=f2e124]
+            - tab "Progreso" [active] [selected] [ref=f2e125]
+            - tab "Check-ins" [ref=f2e126]
+            - tab "Mensajes" [ref=f2e127]
+          - tabpanel "Progreso" [ref=f2e227]:
+            - generic [ref=f2e228]:
+              - generic [ref=f2e229]:
+                - generic [ref=f2e230]:
+                  - generic [ref=f2e231]:
+                    - heading "Peso" [level=2] [ref=f2e232]
+                    - generic [ref=f2e233]: 66.5 kg (-1.8)
+                  - img "Peso en el tiempo" [ref=f2e234]:
+                    - application [ref=f2e237]:
+                      - generic [ref=f2e252]:
+                        - generic [ref=f2e253]:
+                          - generic [ref=f2e254]: 10 nov.
+                          - generic [ref=f2e256]: 17 nov.
+                          - generic [ref=f2e258]: 24 nov.
+                          - generic [ref=f2e260]: 1 dic.
+                          - generic [ref=f2e262]: 8 dic.
+                        - generic [ref=f2e264]:
+                          - generic [ref=f2e265]: "66"
+                          - generic [ref=f2e267]: "66"
+                          - generic [ref=f2e269]: "67"
+                          - generic [ref=f2e271]: "68"
+                          - generic [ref=f2e273]: "69"
+                - generic [ref=f2e275]:
+                  - generic [ref=f2e276]:
+                    - heading "Medidas" [level=2] [ref=f2e277]
+                    - group "Medida" [ref=f2e278]:
+                      - button "Cintura" [pressed] [ref=f2e279]
+                      - button "Cadera" [ref=f2e280]
+                      - button "Brazo" [ref=f2e281]
+                  - img "Cintura en el tiempo" [ref=f2e282]:
+                    - application [ref=f2e285]:
+                      - generic [ref=f2e300]:
+                        - generic [ref=f2e301]:
+                          - generic [ref=f2e302]: 10 nov.
+                          - generic [ref=f2e304]: 17 nov.
+                          - generic [ref=f2e306]: 24 nov.
+                          - generic [ref=f2e308]: 1 dic.
+                          - generic [ref=f2e310]: 8 dic.
+                        - generic [ref=f2e312]:
+                          - generic [ref=f2e313]: "73"
+                          - generic [ref=f2e315]: "75"
+                          - generic [ref=f2e317]: "77"
+              - generic [ref=f2e319]:
+                - heading "Todas las medidas (cm)" [level=2] [ref=f2e321]
+                - table [ref=f2e323]:
+                  - rowgroup [ref=f2e324]:
+                    - row [ref=f2e325]:
+                      - columnheader "Fecha" [ref=f2e326]
+                      - columnheader "Cintura" [ref=f2e327]
+                      - columnheader "Cadera" [ref=f2e328]
+                      - columnheader "Brazo" [ref=f2e329]
+                  - rowgroup [ref=f2e330]:
+                    - row [ref=f2e331]:
+                      - cell "8 dic. 2026" [ref=f2e332]
+                      - cell "73.8" [ref=f2e333]
+                      - cell "98.6" [ref=f2e334]
+                      - cell "28" [ref=f2e335]
+                    - row [ref=f2e336]:
+                      - cell "1 dic. 2026" [ref=f2e337]
+                      - cell "74.4" [ref=f2e338]
+                      - cell "98.9" [ref=f2e339]
+                      - cell "28" [ref=f2e340]
+                    - row [ref=f2e341]:
+                      - cell "24 nov. 2026" [ref=f2e342]
+                      - cell "74.9" [ref=f2e343]
+                      - cell "99.3" [ref=f2e344]
+                      - cell "28" [ref=f2e345]
+                    - row [ref=f2e346]:
+                      - cell "17 nov. 2026" [ref=f2e347]
+                      - cell "75.5" [ref=f2e348]
+                      - cell "99.6" [ref=f2e349]
+                      - cell "28" [ref=f2e350]
+                    - row [ref=f2e351]:
+                      - cell "10 nov. 2026" [ref=f2e352]
+                      - cell "76" [ref=f2e353]
+                      - cell "100" [ref=f2e354]
+                      - cell "28" [ref=f2e355]
+              - generic [ref=f2e356]:
+                - generic [ref=f2e357]:
+                  - heading "Récords" [level=2] [ref=f2e359]
+                  - list [ref=f2e360]:
+                    - listitem [ref=f2e361]:
+                      - generic [ref=f2e368]: Curl de bíceps con barra
+                      - generic [ref=f2e369]: 15 kg × 12
+                      - generic [ref=f2e370]: 10 nov. 2026
+                    - listitem [ref=f2e371]:
+                      - generic [ref=f2e378]: Elevación de talones de pie en máquina
+                      - generic [ref=f2e379]: 32.5 kg × 15
+                      - generic [ref=f2e380]: 30 nov. 2026
+                    - listitem [ref=f2e381]:
+                      - generic [ref=f2e388]: Elevaciones laterales con mancuernas
+                      - generic [ref=f2e389]: 5 kg × 15
+                      - generic [ref=f2e390]: 1 dic. 2026
+                    - listitem [ref=f2e391]:
+                      - generic [ref=f2e398]: Extensión de tríceps en polea con cuerda
+                      - generic [ref=f2e399]: 15 kg × 12
+                      - generic [ref=f2e400]: 13 nov. 2026
+                    - listitem [ref=f2e401]:
+                      - generic [ref=f2e408]: Hip thrust con barra
+                      - generic [ref=f2e409]: 40 kg × 10
+                      - generic [ref=f2e410]: 3 dic. 2026
+                    - listitem [ref=f2e411]:
+                      - generic [ref=f2e418]: Jalón al pecho
+                      - generic [ref=f2e419]: 35 kg × 10
+                      - generic [ref=f2e420]: 1 dic. 2026
+                    - listitem [ref=f2e421]:
+                      - generic [ref=f2e428]: Peso muerto rumano
+                      - generic [ref=f2e429]: 37.5 kg × 9
+                      - generic [ref=f2e430]: 7 dic. 2026
+                    - listitem [ref=f2e431]:
+                      - generic [ref=f2e438]: Prensa de piernas
+                      - generic [ref=f2e439]: 80 kg × 11
+                      - generic [ref=f2e440]: 3 dic. 2026
+                    - listitem [ref=f2e441]:
+                      - generic [ref=f2e448]: Press de banca plano con barra
+                      - generic [ref=f2e449]: 32.5 kg × 7
+                      - generic [ref=f2e450]: 4 dic. 2026
+                    - listitem [ref=f2e451]:
+                      - generic [ref=f2e458]: Press de hombros con mancuernas sentado
+                      - generic [ref=f2e459]: 10 kg × 10
+                      - generic [ref=f2e460]: 4 dic. 2026
+                    - listitem [ref=f2e461]:
+                      - generic [ref=f2e468]: Press inclinado con mancuernas
+                      - generic [ref=f2e469]: 12.5 kg × 10
+                      - generic [ref=f2e470]: 13 nov. 2026
+                    - listitem [ref=f2e471]:
+                      - generic [ref=f2e478]: Remo con barra inclinado
+                      - generic [ref=f2e479]: 32.5 kg × 10
+                      - generic [ref=f2e480]: 4 dic. 2026
+                    - listitem [ref=f2e481]:
+                      - generic [ref=f2e488]: Sentadilla con barra
+                      - generic [ref=f2e489]: 40 kg × 8
+                      - generic [ref=f2e490]: 30 nov. 2026
+                - generic [ref=f2e491]:
+                  - heading "Fotos" [level=2] [ref=f2e493]
+                  - paragraph [ref=f2e494]: Sin fotos todavía.
+    - region "Notifications alt+T"
+  - generic [ref=f2e495]: "73"

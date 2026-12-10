@@ -1,0 +1,24 @@
+{
+  "name": "easygym",
+  "private": true,
+  "type": "module",
+  "packageManager": "pnpm@12.16.1",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "dev": "turbo dev",
+    "build": "turbo build",
+    "test": "turbo test",
+    "typecheck": "turbo typecheck",
+    "check": "biome check .",
+    "check:write": "biome check --write .",
+    "db:migrate": "pnpm --filter @easygym/db migrate",
+    "db:seed": "pnpm --filter @easygym/db seed"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "~2.2.7",
+    "turbo": "^2.11.14",
+    "typescript": "^7.0.2"
+  }
+}

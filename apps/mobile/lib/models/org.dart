@@ -1,0 +1,211 @@
+import 'json.dart';
+
+enum Role { owner, admin, trainer, nutritionist, client }
+
+Role roleOf(Object? v) => Role.values.firstWhere((r) => r.name == v, orElse: () => Role.client);
+
+class Person {
+  const Person({required this.id, required this.name, required this.email, this.phone, this.image, this.emailVerified});
+
+  factory Person.fromJson(Json j) => Person(
+        id: str(j['id']) ?? '',
+        name: str(j['name']) ?? '',
+        email: str(j['email']) ?? '',
+        phone: str(j['phone']),
+        image: str(j['image']),
+        emailVerified: j['emailVerified'] is bool ? j['emailVerified'] as bool : null,
+      );
+
+  final String id;
+  final String name;
+  final String email;
+  final String? phone;
+  final String? image;
+
+  /// Solo viene en `GET /api/me`; null si no se sabe.
+  final bool? emailVerified;
+
+  Json toJson() => {
+        'id': id,
+        'name': name,
+        'email': email,
+        'phone': phone,
+        'image': image,
+        'emailVerified': ?emailVerified,
+      };
+
+  String get firstName => name.trim().split(RegExp(r'\s+')).first;
+}
+
+class Brand {
+  const Brand({required this.color, required this.appTheme, this.logoUrl});
+
+  factory Brand.fromJson(Json j) => Brand(
+        color: str(j['color']) ?? defaultColor,
+        appTheme: j['appTheme'] == 'dark' ? 'dark' : 'light',
+        logoUrl: str(j['logoUrl']),
+      );
+
+  static const defaultColor = '#2563eb';
+  static const fallback = Brand(color: defaultColor, appTheme: 'light');
+
+  final String color;
+  final String appTheme;
+  final String? logoUrl;
+  bool get dark => appTheme == 'dark';
+
+  Json toJson() => {'color': color, 'appTheme': appTheme, 'logoUrl': logoUrl};
+}
+
+class Org {
+  const Org({
+    required this.id,
+    required this.name,
+    required this.kind,
+    required this.timezone,
+    required this.dailyPhotoLimit,
+    required this.brand,
+  });
+
+  factory Org.fromJson(Json j) => Org(
+        id: str(j['id']) ?? '',
+        name: str(j['name']) ?? '',
+        kind: str(j['kind']) ?? 'gym',
+        timezone: str(j['timezone']) ?? 'America/Lima',
+        dailyPhotoLimit: toInt(j['dailyPhotoLimit']) ?? 6,
+        brand: Brand.fromJson(asJson(j['brand'])),
+      );
+
+  final String id;
+  final String name;
+  final String kind;
+  final String timezone;
+  final int dailyPhotoLimit;
+  final Brand brand;
+
+  String get initials {
+    final words = name.trim().split(RegExp(r'\s+')).where((w) => w.isNotEmpty).toList();
+    if (words.isEmpty) return 'G';
+    if (words.length > 1) return (words[0][0] + words[1][0]).toUpperCase();
+    return words[0].substring(0, words[0].length < 2 ? words[0].length : 2).toUpperCase();
+  }
+
+  Json toJson() => {
+        'id': id,
+        'name': name,
+        'kind': kind,
+        'timezone': timezone,
+        'dailyPhotoLimit': dailyPhotoLimit,
+        'brand': brand.toJson(),
+      };
+}
+
+class Membership {
+  const Membership({required this.org, required this.role, this.clientStatus});
+
+  factory Membership.fromJson(Json j) => Membership(
+        org: Org.fromJson(asJson(j['org'])),
+        role: roleOf(j['role']),
+        clientStatus: str(j['clientStatus']),
+      );
+
+  final Org org;
+  final Role role;
+  final String? clientStatus;
+  bool get isClient => role == Role.client;
+  bool get inactive => clientStatus == 'inactive';
+
+  Json toJson() => {'org': org.toJson(), 'role': role.name, 'clientStatus': clientStatus};
+}
+
+class Me {
+  const Me({required this.user, required this.memberships});
+
+  factory Me.fromJson(Json j) => Me(
+        user: Person.fromJson(asJson(j['user'])),
+        memberships: listOf(j['memberships'], Membership.fromJson),
+      );
+
+  final Person user;
+  final List<Membership> memberships;
+
+  /// La app es para el rol cliente: solo esas organizaciones se eligen aquí.
+  List<Membership> get clientMemberships => memberships.where((m) => m.isClient).toList();
+
+  Json toJson() => {'user': user.toJson(), 'memberships': memberships.map((m) => m.toJson()).toList()};
+}
+
+class StaffRef {
+  const StaffRef({required this.id, required this.name, this.phone});
+
+  factory StaffRef.fromJson(Json j) =>
+      StaffRef(id: str(j['id']) ?? '', name: str(j['name']) ?? '', phone: str(j['phone']));
+
+  final String id;
+  final String name;
+  final String? phone;
+}
+
+/// Lo que la app usa de `ClientDetail`: su equipo (con teléfono para WhatsApp).
+class ClientTeam {
+  const ClientTeam({this.trainer, this.nutritionist});
+
+  factory ClientTeam.fromJson(Json j) => ClientTeam(
+        trainer: j['trainer'] is Map ? StaffRef.fromJson(asJson(j['trainer'])) : null,
+        nutritionist: j['nutritionist'] is Map ? StaffRef.fromJson(asJson(j['nutritionist'])) : null,
+      );
+
+  final StaffRef? trainer;
+  final StaffRef? nutritionist;
+
+  List<StaffRef> get withPhone =>
+      [trainer, nutritionist].whereType<StaffRef>().where((s) => (s.phone ?? '').isNotEmpty).toList();
+}
+
+class PublicInvitation {
+  const PublicInvitation({
+    required this.id,
+    required this.email,
+    required this.role,
+    required this.status,
+    required this.expiresAt,
+    required this.orgName,
+    required this.brand,
+    this.orgKind = 'gym',
+    this.inviterName,
+    this.inviterImage,
+  });
+
+  factory PublicInvitation.fromJson(Json j) {
+    final org = asJson(j['org']);
+    final by = j['invitedBy'] is Map ? asJson(j['invitedBy']) : null;
+    return PublicInvitation(
+      id: str(j['id']) ?? '',
+      email: str(j['email']) ?? '',
+      role: roleOf(j['role']),
+      status: str(j['status']) ?? 'pending',
+      expiresAt: parseDate(j['expiresAt']),
+      orgName: str(org['name']) ?? '',
+      orgKind: str(org['kind']) ?? 'gym',
+      brand: Brand.fromJson(asJson(org['brand'])),
+      inviterName: by == null ? null : str(by['name']),
+      inviterImage: by == null ? null : str(by['image']),
+    );
+  }
+
+  final String id;
+  final String email;
+  final Role role;
+  final String status;
+  final DateTime? expiresAt;
+  final String orgName;
+  final String orgKind;
+  final Brand brand;
+
+  /// Quién invita (solo mientras está pendiente); la foto es una URL pública de corta vida.
+  final String? inviterName;
+  final String? inviterImage;
+
+  /// La organización que invita, para mostrarla con su avatar y su marca.
+  Org get org => Org(id: '', name: orgName, kind: orgKind, timezone: 'America/Lima', dailyPhotoLimit: 0, brand: brand);
+}

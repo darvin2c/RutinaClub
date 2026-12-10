@@ -1,0 +1,21 @@
+{
+  "date": "2026-12-09",
+  "designMd": null,
+  "brand": ".hallmark/brand-spec.md",
+  "palette": {
+    "brand": "#2563eb",
+    "source": "apps/web/src/lib/brand.ts:3",
+    "derived": "packages/shared/src/brand-color.ts:253 brandPalette"
+  },
+  "product": {
+    "panel": "apps/web/docs/revision/dueno-demo/1440-claro-clara/*.jpg",
+    "app": "apps/mobile/docs/ux/capturas/**/*.png"
+  },
+  "preserved": ["color de marca #2563eb y su paleta derivada"],
+  "introduced": ["tema Sport: papel frío, tinta azul negra, Saira Condensed + Albert Sans"],
+  "constraints": [
+    "sin precio (supervisor)",
+    "sin botón de tienda: app solo Android, aún no en Google Play",
+    "capturas recortadas sin el nombre anterior"
+  ]
+}

@@ -1,0 +1,154 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>App · Entrenamiento</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; box-sizing: border-box; background: {{bg}}; font-family: Inter, system-ui, sans-serif; color: {{text}}; display: flex; flex-direction: column">
+<div style="display: flex; align-items: center; gap: 10px; padding: 16px 16px 8px">
+<button aria-label="Volver" style="width: 48px; height: 48px; border-radius: 24px; border: 1px solid {{border}}; background: {{surface}}; display: flex; align-items: center; justify-content: center; color: {{text}}; cursor: pointer">
+<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg></button>
+<div style="flex: 1; display: flex; flex-direction: column; line-height: 1.25"><span style="font-size: 16px; font-weight: 700">Pierna · Día 1</span><span style="font-size: 12px; color: {{muted}}">{{gymName}} · ejercicio 2 de 6</span></div>
+<span style="height: 34px; padding: 0 12px; border-radius: 17px; background: {{brandSoft}}; color: {{brandText}}; display: flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 700; font-variant-numeric: tabular-nums">
+<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2 2M9 2h6"/></svg>18:42</span>
+</div>
+<div style="display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 4px; padding: 0 16px 10px">
+<span style="height: 5px; border-radius: 3px; background: {{brand}}"></span>
+<span style="height: 5px; border-radius: 3px; background: {{brandMid}}"></span>
+<span style="height: 5px; border-radius: 3px; background: {{track}}"></span>
+<span style="height: 5px; border-radius: 3px; background: {{track}}"></span>
+<span style="height: 5px; border-radius: 3px; background: {{track}}"></span>
+<span style="height: 5px; border-radius: 3px; background: {{track}}"></span>
+</div>
+
+<div style="margin: 0 16px; height: 250px; border-radius: 24px; background: {{stage}}; border: 1px solid {{border}}; position: relative; overflow: hidden">
+<div style="position: absolute; left: 50%; top: 18px; width: 240px; height: 240px; margin-left: -120px; border-radius: 120px; background: {{spot}}"></div>
+<svg width="356" height="248" viewBox="0 0 358 250" role="img" aria-label="Avatar 3D en sentadilla con barra. Músculo seleccionado: {{selName}}" style="position: relative">
+<ellipse cx="179" cy="234" rx="96" ry="9" fill="{{shadow}}"/>
+<rect x="56" y="58" width="12" height="40" rx="3" fill="{{metal}}"/><rect x="70" y="64" width="8" height="28" rx="2" fill="{{metal}}"/>
+<rect x="290" y="58" width="12" height="40" rx="3" fill="{{metal}}"/><rect x="280" y="64" width="8" height="28" rx="2" fill="{{metal}}"/>
+<line x1="60" y1="78" x2="298" y2="78" stroke="{{metal}}" stroke-width="5" stroke-linecap="round"/>
+<path d="M152 80 L126 80 M206 80 L232 80" stroke="{{skin}}" stroke-width="13" stroke-linecap="round"/>
+<circle cx="179" cy="44" r="17" fill="{{skin}}"/>
+<path d="M150 70 Q179 60 208 70 L202 128 Q179 136 156 128 Z" fill="{{shirt}}"/>
+<path d="M166 96 Q179 92 192 96 L190 126 Q179 130 168 126 Z" fill="{{coreFill}}"/>
+<path d="M156 124 Q179 140 202 124 L206 144 Q179 156 152 144 Z" fill="{{glutFill}}"/>
+<path d="M154 138 Q140 160 112 172 Q118 186 128 188 Q156 172 172 148 Z" fill="{{cuadFill}}"/>
+<path d="M204 138 Q218 160 246 172 Q240 186 230 188 Q202 172 186 148 Z" fill="{{cuadFill}}"/>
+<path d="M120 182 L128 226 M238 182 L230 226" stroke="{{skin}}" stroke-width="15" stroke-linecap="round"/>
+<path d="M114 230 h30 M214 230 h30" stroke="{{shoe}}" stroke-width="9" stroke-linecap="round"/>
+</svg>
+<span style="position: absolute; top: 12px; left: 12px; display: flex; align-items: center; gap: 6px; padding: 5px 10px; border-radius: 12px; background: {{pill}}; color: {{pillText}}; font-size: 11px; font-weight: 700; letter-spacing: 0.5px">
+<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2l9 5v10l-9 5-9-5V7z"/><path d="M12 12l9-5M12 12v10M12 12L3 7"/></svg>3D</span>
+<div style="position: absolute; right: 10px; top: 10px; display: flex; flex-direction: column; gap: 8px">
+<button aria-label="Girar 360 grados" style="width: 44px; height: 44px; border-radius: 22px; border: 1px solid {{border}}; background: {{surface}}; display: flex; align-items: center; justify-content: center; color: {{text}}; cursor: pointer"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-3-6.7"/><path d="M21 3v6h-6"/></svg></button>
+<button aria-label="Cámara lenta" style="width: 44px; height: 44px; border-radius: 22px; border: 1px solid {{border}}; background: {{surface}}; font-family: inherit; font-size: 12px; font-weight: 800; color: {{text}}; cursor: pointer">0.5×</button>
+</div>
+<div style="position: absolute; left: 10px; right: 10px; bottom: 10px; display: flex; gap: 6px">
+<sc-for list="{{muscles}}" as="m" hint-placeholder-count="3">
+<button onClick="{{m.pick}}" aria-pressed="{{m.pressed}}" style="height: 34px; padding: 0 12px; border-radius: 17px; border: {{m.border}}; background: {{m.bg}}; color: {{m.fg}}; font-family: inherit; font-size: 12px; font-weight: 700; cursor: pointer">{{m.label}}</button>
+</sc-for>
+</div>
+</div>
+
+<div style="padding: 12px 18px 0; display: flex; align-items: flex-end; justify-content: space-between; gap: 10px">
+<div style="display: flex; flex-direction: column; gap: 2px">
+<h1 style="margin: 0; font-family: 'Space Grotesk', sans-serif; font-size: 24px; font-weight: 700; letter-spacing: -0.3px">Sentadilla con barra</h1>
+<span style="font-size: 13px; color: {{muted}}">4 × 8–10 reps · descanso 90 s</span>
+</div>
+<span style="font-size: 12px; font-weight: 700; color: {{brandText}}; white-space: nowrap">Récord 65 kg</span>
+</div>
+
+<div style="margin: 10px 16px 0; background: {{surface}}; border: 1px solid {{border}}; border-radius: 20px; padding: 4px 12px">
+<div style="display: grid; grid-template-columns: 34px 1fr 62px 52px 48px; gap: 6px; padding: 8px 0 6px; font-size: 11px; font-weight: 600; letter-spacing: 0.4px; text-transform: uppercase; color: {{muted}}"><span>Serie</span><span>Anterior</span><span>kg</span><span>Reps</span><span></span></div>
+<sc-for list="{{sets}}" as="s" hint-placeholder-count="4">
+<div style="display: grid; grid-template-columns: 34px 1fr 62px 52px 48px; gap: 6px; align-items: center; padding: 3px 0; border-top: 1px solid {{border}}; font-size: 15px; font-variant-numeric: tabular-nums">
+<span style="width: 26px; height: 26px; border-radius: 13px; display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 700; background: {{s.numBg}}; color: {{s.numFg}}">{{s.n}}</span>
+<span style="font-size: 13px; color: {{muted}}">{{s.prev}}</span>
+<span style="font-weight: 700">{{s.kg}}</span>
+<span style="font-weight: 700">{{s.reps}}</span>
+<button onClick="{{s.toggle}}" aria-label="{{s.label}}" aria-pressed="{{s.pressed}}" style="width: 46px; height: 46px; border-radius: 14px; border: {{s.border}}; background: {{s.btnBg}}; color: {{s.btnFg}}; display: flex; align-items: center; justify-content: center; cursor: pointer"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg></button>
+</div>
+</sc-for>
+</div>
+
+<div style="margin: 10px 16px 0; display: flex; gap: 10px; align-items: flex-start; padding: 10px 12px; border-radius: 16px; background: {{surface}}; border: 1px solid {{border}}">
+<span style="width: 30px; height: 30px; border-radius: 15px; flex-shrink: 0; background: {{brandSoft}}; color: {{brandText}}; display: flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 800">DR</span>
+<p style="margin: 0; font-size: 13px; line-height: 1.45; color: {{text}}"><b>Diego:</b> baja en 3 segundos y empuja con todo el pie.</p>
+</div>
+
+<div style="margin-top: auto; padding: 10px 16px 18px; display: flex; gap: 10px">
+<div style="flex: 1; height: 54px; border-radius: 16px; background: {{brandSoft}}; color: {{brandText}}; display: flex; align-items: center; justify-content: center; gap: 10px">
+<svg width="28" height="28" viewBox="0 0 28 28" aria-hidden="true"><circle cx="14" cy="14" r="11" fill="none" stroke="{{track}}" stroke-width="4"/><circle cx="14" cy="14" r="11" fill="none" stroke="{{brand}}" stroke-width="4" stroke-linecap="round" stroke-dasharray="55 70" transform="rotate(-90 14 14)"/></svg>
+<span style="display: flex; flex-direction: column; line-height: 1.1"><span style="font-size: 11px; font-weight: 600">Descanso</span><span style="font-size: 17px; font-weight: 800; font-variant-numeric: tabular-nums">1:12</span></span>
+</div>
+<button style="flex: 1; height: 54px; border-radius: 16px; border: 0; background: {{brand}}; color: {{onBrand}}; font-family: inherit; font-size: 15px; font-weight: 700; display: flex; align-items: center; justify-content: center; gap: 6px; cursor: pointer">Siguiente<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"brand":{"editor":"color","default":"#1F6FEB","options":["#1F6FEB","#E4572E","#0E9F6E","#7C3AED"]},"theme":{"editor":"enum","options":["claro","oscuro"],"default":"claro"},"gymName":{"editor":null,"default":"Gym Titan"},"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = { done: [true, true, false, false], sel: 'cuad' };
+  }
+  renderVals() {
+    const brand = this.props.brand || '#1F6FEB';
+    const gymName = this.props.gymName ?? 'Gym Titan';
+    const dark = this.props.theme === 'oscuro';
+    const h = brand.replace('#', '');
+    const r = parseInt(h.slice(0, 2), 16), g = parseInt(h.slice(2, 4), 16), b = parseInt(h.slice(4, 6), 16);
+    const lin = (v) => { v = v / 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); };
+    const lum = 0.2126 * lin(r) + 0.7152 * lin(g) + 0.0722 * lin(b);
+    const light = lum > 0.4;
+    const mix = (t, k) => 'rgb(' + Math.round(r + (t - r) * k) + ',' + Math.round(g + (t - g) * k) + ',' + Math.round(b + (t - b) * k) + ')';
+    const brandText = dark ? (lum < 0.2 ? mix(255, 0.45) : brand) : (light ? mix(0, 0.45) : brand);
+    const onBrand = light ? '#14161A' : '#FFFFFF';
+    const rgba = (a) => 'rgba(' + r + ',' + g + ',' + b + ',' + a + ')';
+    const T = dark
+      ? { bg: '#0E1014', surface: '#171A20', border: '#262A33', text: '#F2F3F5', muted: '#A3A9B5', track: '#262A33', stage: '#14171D', spot: 'rgba(255,255,255,0.04)', shadow: 'rgba(0,0,0,0.45)', skin: '#4A5160', shirt: '#3A404C', metal: '#8A919E', shoe: '#C9CDD5', pill: '#F2F3F5', pillText: '#14161A' }
+      : { bg: '#F4F5F7', surface: '#FFFFFF', border: '#E4E6EB', text: '#14161A', muted: '#5B6270', track: '#EEF0F3', stage: '#ECEEF2', spot: 'rgba(255,255,255,0.75)', shadow: 'rgba(20,22,26,0.12)', skin: '#C9CDD5', shirt: '#B4B9C3', metal: '#3A4150', shoe: '#3A4150', pill: '#14161A', pillText: '#FFFFFF' };
+    const sel = this.state.sel;
+    const fill = (k, base) => sel === k ? brand : base;
+    const done = this.state.done;
+    const names = { cuad: 'cuádriceps', glut: 'glúteos', core: 'core' };
+    const muscles = [['cuad', 'Cuádriceps'], ['glut', 'Glúteos'], ['core', 'Core']].map((m) => ({
+      label: m[1], pressed: sel === m[0] ? 'true' : 'false',
+      bg: sel === m[0] ? brand : T.surface,
+      fg: sel === m[0] ? onBrand : T.text,
+      border: sel === m[0] ? '0' : '1px solid ' + T.border,
+      pick: () => this.setState({ sel: m[0] })
+    }));
+    const rows = [['1', '60 × 10', '62.5', '10'], ['2', '60 × 10', '62.5', '9'], ['3', '60 × 9', '62.5', '9'], ['4', '60 × 8', '62.5', '8']];
+    return Object.assign({}, T, {
+      brand, gymName, brandText, onBrand,
+      brandSoft: rgba(dark ? 0.22 : 0.12), brandMid: rgba(0.45),
+      selName: names[sel],
+      cuadFill: fill('cuad', rgba(0.35)), glutFill: fill('glut', rgba(0.35)), coreFill: fill('core', T.shirt),
+      muscles,
+      sets: rows.map((x, i) => ({
+        n: x[0], prev: x[1], kg: x[2], reps: x[3],
+        pressed: done[i] ? 'true' : 'false',
+        label: done[i] ? 'Serie ' + x[0] + ' hecha' : 'Marcar serie ' + x[0] + ' como hecha',
+        numBg: done[i] ? rgba(dark ? 0.22 : 0.12) : T.track,
+        numFg: done[i] ? brandText : T.muted,
+        btnBg: done[i] ? brand : T.surface,
+        btnFg: done[i] ? onBrand : T.muted,
+        border: done[i] ? '0' : '1.5px solid ' + T.border,
+        toggle: () => { const d = this.state.done.slice(); d[i] = !d[i]; this.setState({ done: d }); }
+      }))
+    });
+  }
+}
+</script>
+</body>
+</html>

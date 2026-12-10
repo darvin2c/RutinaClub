@@ -1,0 +1,10 @@
+{
+  "key": "huevos-revueltos",
+  "name": "Huevos revueltos (2 huevos)",
+  "group": "huevos",
+  "portion": { "label": "1 porción", "grams": 115 },
+  "ingredients": [
+    { "food": "huevo-de-gallina-entero-crudo", "grams": 110 },
+    { "food": "aceite-vegetal-de-soya", "grams": 5 }
+  ]
+}

@@ -1,0 +1,10 @@
+{
+  "key": "pan-con-huevo-frito",
+  "name": "Pan con huevo frito",
+  "group": "cereales",
+  "portion": { "label": "1 unidad", "grams": 125 },
+  "ingredients": [
+    { "food": "pan-frances-fortificado-con-hierro", "grams": 70 },
+    { "food": "huevo-de-gallina-entero-frito-en-aceite-vegetal-sin-sal", "grams": 55 }
+  ]
+}
