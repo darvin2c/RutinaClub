@@ -1,0 +1,577 @@
+---
+/* Dirección A · "Producto sobre naranja"
+   type: software · marca Check (@easygym/brand)
+   deal: hero collage, nav nav-centre, close close-word, footer footer-columns, buttons solid; moment liquid-hover (#nutricion)
+   orden de venta: oferta → lo que gana tu negocio → el panel → la app → foto del plato → para quién → tu marca → objeciones → pasos → cierre */
+import { Picture } from "astro:assets"
+import Browser from "../components/Browser.astro"
+import Closing from "../components/Closing.astro"
+import Nav from "../components/Nav.astro"
+import Phone from "../components/Phone.astro"
+import Base from "../layouts/Base.astro"
+import { foto, panel } from "../lib/img"
+import { aplicacion, faq } from "../lib/schema"
+import { CREAR, DEMO, preguntas } from "../lib/site"
+
+const tabs = [
+  {
+    id: "clientes",
+    label: "Clientes",
+    linea: "Todos tus clientes con su plan, su cumplimiento y su estado.",
+    shot: "panel-clientes",
+    url: "app.rutinaclub.com/clientes",
+    alt: "Lista de clientes de Gym Titan con su entrenador, rutina, dieta y cumplimiento",
+  },
+  {
+    id: "rutina",
+    label: "Rutinas",
+    linea: "Series, repeticiones, descanso, peso y una nota por ejercicio.",
+    shot: "panel-rutina",
+    url: "app.rutinaclub.com/rutinas",
+    alt: "Editor de la rutina Fuerza para correr de Coach Karla, con series, repeticiones, descanso y notas",
+  },
+  {
+    id: "dieta",
+    label: "Dietas",
+    linea: "Metas de macros y comidas del día por grupos de intercambio.",
+    shot: "panel-dieta",
+    url: "app.rutinaclub.com/dietas",
+    alt: "Editor de la dieta Déficit 1600 kcal con metas de macros y comidas del día",
+  },
+  {
+    id: "progreso",
+    label: "Progreso",
+    linea: "Peso, medidas y récords de cada cliente, en curvas.",
+    shot: "panel-progreso",
+    url: "app.rutinaclub.com/clientes",
+    alt: "Ficha de Lucía Fernández con la curva de peso y la tabla de medidas",
+  },
+  {
+    id: "mensajes",
+    label: "Mensajes",
+    linea: "Un chat por cliente con su entrenador y su nutricionista.",
+    shot: "panel-mensajes",
+    url: "app.rutinaclub.com/mensajes",
+    alt: "Conversación entre Karla y Lucía en el panel",
+  },
+]
+
+const beneficios = [
+  {
+    titulo: "Tu marca en su teléfono",
+    texto: "Tus clientes abren una app con tu nombre, tu logo y tu color. No la de otra empresa.",
+    shot: "mensajes-oscuro",
+    alt: "La app de Coach Karla en rosado y fondo oscuro, con el chat de Lucía",
+  },
+  {
+    titulo: "Sabes quién cumple",
+    texto: "El inicio del panel te muestra quién entrenó, quién se atrasó y a quién escribirle hoy.",
+    panel: "panel-inicio",
+    recorte: "--w:1150px;--x:-160px;--y:-205px",
+    alt: "Inicio del panel con los clientes que necesitan atención",
+  },
+  {
+    titulo: "Todo el seguimiento junto",
+    texto: "Rutina, dieta, progreso y chat del mismo cliente en una sola ficha, no en diez chats.",
+    panel: "panel-cliente",
+    recorte: "--w:1000px;--x:-680px;--y:-140px",
+    alt: "Ficha de Lucía con su rutina, su dieta y su progreso",
+  },
+  {
+    titulo: "Tu equipo, ordenado",
+    texto: "Cada entrenador y nutricionista ve solo a sus clientes. Tú ves a todos.",
+    panel: "panel-equipo",
+    recorte: "--w:1000px;--x:-160px;--y:-90px",
+    alt: "Pantalla Equipo con dueño, entrenadores y nutricionista",
+  },
+]
+
+const lasPreguntas = preguntas(
+  "¿Necesito saber de tecnología?",
+  "¿Funciona en iPhone?",
+  "¿Sirve si soy entrenador sin gimnasio?",
+  "¿Cuánto cuesta?",
+  "¿De dónde salen las calorías?",
+)
+---
+
+<Base
+  title="App con tu marca para gimnasios y entrenadores personales | Rutina Club"
+  description="Rutina Club le da a tu gym una app Android con tu nombre y tu color. Armas rutinas y dietas en el panel web; tus clientes las siguen en su teléfono."
+  path="/"
+  buttons="solid"
+  moments={["letters-assemble", "liquid-hover"]}
+  schema={[aplicacion, faq(lasPreguntas)]}
+>
+  <Nav variant="centre" />
+  <main id="top">
+    <section class="hero hero--collage ground-naranja" data-enter aria-labelledby="hero-h">
+      <div class="wrap">
+        <div class="hero-text grid hero__grid">
+          <div class="hero__text span-5">
+            <p class="hero__claim">Tus clientes entrenan con tu app.</p>
+            <h1 id="hero-h">App con tu marca para gimnasios y entrenadores personales</h1>
+            <p class="hero__lead">Armas rutinas y dietas en el panel web. Ellos las siguen en Android, con tu nombre y tu color.</p>
+            <div class="btn-row">
+              <a class="btn btn--primary" href={CREAR}>Crear mi cuenta</a>
+              <a class="btn btn--secondary" href={DEMO}>Pide una demo</a>
+            </div>
+            <p class="hero__proof">Calorías de las Tablas Peruanas del INS/CENAN.</p>
+          </div>
+          <div class="hero__art span-7 start-6">
+            <div class="hero__panel">
+              <Browser
+                shot="panel-clientes"
+                url="app.rutinaclub.com/clientes"
+                alt="El panel con la lista de clientes, su entrenador, su rutina, su dieta y su cumplimiento"
+                eager
+                sizes="(min-width: 1024px) 1120px, 160vw"
+              />
+            </div>
+            <div class="hero__phone">
+              <Phone shot="hoy-oscuro" alt="La app de Coach Karla, en rosado: el día de Lucía con su primer check-in" eager sizes="(min-width: 1024px) 300px, 150px" />
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="beneficios" aria-labelledby="beneficios-h">
+      <div class="wrap">
+        <div class="grid grid--top">
+          <h2 id="beneficios-h" class="span-5">Lo que gana tu gym con su propia app</h2>
+          <p class="span-6 start-7 t-lead muted">
+            Tus clientes saben qué les toca cada día y tú ves, sin preguntar, quién lo está cumpliendo.
+          </p>
+        </div>
+        <div class="grid beneficios rail-movil">
+          {
+            beneficios.map((b) => (
+              <article class="card card--open span-3">
+                <div class="panel beneficio__vista" style={b.recorte}>
+                  {b.shot ? (
+                    <Phone shot={b.shot} alt={b.alt} sizes="200px" />
+                  ) : (
+                    <Picture
+                      src={panel(b.panel!)}
+                      alt={b.alt}
+                      formats={["avif", "webp"]}
+                      widths={[1200, 1800, 2400]}
+                      sizes="1200px"
+                      loading="lazy"
+                      class="beneficio__panel"
+                    />
+                  )}
+                </div>
+                <h3>{b.titulo}</h3>
+                <p>{b.texto}</p>
+              </article>
+            ))
+          }
+        </div>
+      </div>
+    </section>
+
+    <section class="section ground-naranja banda" id="bolsillo" data-moment="letters-assemble" aria-labelledby="bolsillo-h">
+      <div class="wrap">
+        <h2 id="bolsillo-h" class="mo-la__type">Tu gym, en el bolsillo de cada cliente</h2>
+        <p class="mo-la__sub">
+          Subes tu logo y eliges tu color en el panel. Tus clientes abren una app con tu nombre, no con el nuestro.
+        </p>
+      </div>
+    </section>
+
+    <section class="section ground-surface" id="panel" aria-labelledby="panel-h">
+      <div class="wrap">
+        <div class="grid grid--top">
+          <h2 id="panel-h" class="span-5">El panel donde armas cada plan</h2>
+          <p class="span-6 start-7 t-lead muted">
+            Armas la rutina o la dieta una vez, la guardas como plantilla y se la asignas a cada cliente en un clic.
+          </p>
+        </div>
+        <div class="grid grid--top panel-demo">
+          <div class="span-4">
+            <div class="tabs panel-tabs" role="tablist" aria-orientation="vertical" aria-label="Partes del panel">
+              {
+                tabs.map((t, i) => (
+                  <button
+                    class="tab panel-tab"
+                    type="button"
+                    role="tab"
+                    id={`tab-${t.id}`}
+                    aria-controls={`screen-${t.id}`}
+                    aria-selected={i === 0 ? "true" : "false"}
+                  >
+                    <span class="panel-tab__nombre">{t.label}</span>
+                    <span class="panel-tab__linea">{t.linea}</span>
+                  </button>
+                ))
+              }
+            </div>
+          </div>
+          <div class="panel-stage span-8 start-5">
+            {
+              tabs.map((t, i) => (
+                <div class="panel-screen" id={`screen-${t.id}`} role="tabpanel" aria-labelledby={`tab-${t.id}`} hidden={i > 0}>
+                  <Browser shot={t.shot} url={t.url} alt={t.alt} sizes="(min-width: 1024px) 860px, 92vw" />
+                </div>
+              ))
+            }
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="app" aria-labelledby="app-h">
+      <div class="wrap">
+        <div class="grid grid--top">
+          <div class="span-4 stack-5">
+            <h2 id="app-h">La app que tu cliente abre cada día</h2>
+            <p class="muted">Al abrirla ve qué le toca hoy y entrena guiado, serie por serie.</p>
+            <dl class="facts">
+              <div><dt>Hoy</dt><dd>Su rutina y su dieta del día, con la semana a la vista.</dd></div>
+              <div><dt>Sesión guiada</dt><dd>Cada serie con el peso de la vez anterior y tu nota.</dd></div>
+              <div><dt>Descanso</dt><dd>Cuenta regresiva y la serie que sigue.</dd></div>
+            </dl>
+            <a class="link" href="/funciones/rutinas">Ver cómo funciona la sesión</a>
+          </div>
+          <div class="span-8 phones-row rail-movil">
+            <Phone shot="hoy-abajo" alt="Pantalla Hoy con la rutina Torso 2 y la dieta del día" />
+            <Phone shot="sesion" alt="Sesión guiada del press inclinado con mancuernas, serie 1 de 3" />
+            <Phone shot="descanso" alt="Descanso con cuenta regresiva de 1:25 y la serie que sigue" />
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="nutricion" aria-labelledby="nutricion-h">
+      <div class="wrap">
+        <div class="grid grid--top">
+          <div class="span-4 stack-5">
+            <h2 id="nutricion-h">Foto del plato con calorías de tabla</h2>
+            <p>
+              Tu cliente fotografía su almuerzo, confirma el plato y la porción, y la app suma calorías, proteína,
+              carbohidratos y grasas.
+            </p>
+            <p class="muted">Los valores salen de las Tablas Peruanas de Composición de Alimentos del INS/CENAN.</p>
+            <a class="link" href="/funciones/nutricion">Ver dietas y foto del plato</a>
+          </div>
+          <figure class="span-4 nutri-photo" data-moment="liquid-hover" data-moment-opts='{"strength": 0.7}'>
+            <Picture
+              src={foto("plato")}
+              alt="Un lomo saltado servido con arroz"
+              formats={["avif", "webp"]}
+              widths={[420, 640, 840]}
+              sizes="(min-width: 1024px) 410px, 92vw"
+              loading="lazy"
+              data-source="stand-in"
+              data-subject="plato de comida"
+            />
+          </figure>
+          <div class="span-4 nutri-phone">
+            <Phone shot="cajas" alt="La app reconoce arroz, carne y papas en la foto de un lomo saltado" />
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="para-quien" aria-labelledby="para-h">
+      <div class="wrap">
+        <div class="grid grid--top">
+          <h2 id="para-h" class="span-5">Para gimnasios y para entrenadores personales</h2>
+          <p class="span-6 start-7 t-lead muted">Sirve igual al gym con todo un equipo y al entrenador que trabaja solo.</p>
+        </div>
+        <div class="grid audiencias">
+          <a class="card card--open card--link span-6" href="/gimnasios">
+            <div class="panel audience">
+              <Picture
+                src={foto("entrenador-correccion")}
+                alt="Una entrenadora corrige las flexiones de su cliente"
+                formats={["avif", "webp"]}
+                widths={[640, 960, 1280]}
+                sizes="(min-width: 1024px) 628px, 92vw"
+                loading="lazy"
+                data-source="stand-in"
+                data-subject="entrenadora con su cliente"
+              />
+            </div>
+            <h3>Software para gimnasios</h3>
+            <p>Dueño, administradores, entrenadores y nutricionistas, cada uno con sus clientes.</p>
+          </a>
+          <a class="card card--open card--link span-6" href="/entrenadores">
+            <div class="panel audience">
+              <Picture
+                src={foto("entrenador-jalon")}
+                alt="Un entrenador guía a su clienta en la máquina de jalón"
+                formats={["avif", "webp"]}
+                widths={[640, 960, 1280]}
+                sizes="(min-width: 1024px) 628px, 92vw"
+                loading="lazy"
+                data-source="stand-in"
+                data-subject="entrenador personal"
+              />
+            </div>
+            <h3>App para entrenadores personales</h3>
+            <p>Tu propia app con tus clientes, sus planes y el chat, sin gimnasio de por medio.</p>
+          </a>
+        </div>
+      </div>
+    </section>
+
+    <section class="section ground-surface" id="marca" aria-labelledby="marca-h">
+      <div class="wrap">
+        <div class="grid grid--top">
+          <h2 id="marca-h" class="span-5">Tu nombre, tu logo y tu color en la app</h2>
+          <p class="span-6 start-7 t-lead muted">
+            Subes tu logo y eliges tu color en el panel. Si tu cliente entrena en dos lugares, cada uno le aparece con su
+            propia marca.
+          </p>
+        </div>
+        <div class="grid grid--top brand-row">
+          <div class="span-7">
+            <Browser shot="panel-marca" url="app.rutinaclub.com/marca" alt="Pantalla Marca del panel con el nombre, el logo y la paleta de colores" sizes="(min-width: 1024px) 737px, 92vw" />
+          </div>
+          <div class="span-5 brand-phones">
+            <Phone shot="hoy-verde" alt="La app de un gym de prueba en verde y fondo claro" sizes="240px" />
+            <Phone shot="comer-oscuro" alt="La app de Coach Karla en rosado y fondo oscuro" sizes="240px" />
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="preguntas" aria-labelledby="faq-h">
+      <div class="wrap">
+        <div class="grid grid--top">
+          <div class="span-5 stack-4">
+            <h2 id="faq-h">Lo que nos preguntan antes de empezar</h2>
+            <p class="muted">Respuestas cortas a las dudas de los dueños y entrenadores.</p>
+            <a class="link" href="/preguntas">Ver todas las preguntas</a>
+          </div>
+          <div class="faq span-6 start-7">
+            {
+              lasPreguntas.map((p) => (
+                <div class="faq__item">
+                  <h3>{p.q}</h3>
+                  <p>{p.a}</p>
+                </div>
+              ))
+            }
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section ground-surface" id="empezar" aria-labelledby="empezar-h">
+      <div class="wrap">
+        <div class="grid grid--top">
+          <h2 id="empezar-h" class="span-5">Empieza hoy, en 3 pasos</h2>
+          <p class="span-6 start-7 t-lead muted">Creas tu cuenta, pones tu marca e invitas a tus clientes desde el panel.</p>
+        </div>
+        <ol class="grid pasos rail-movil">
+          <li class="card card--open span-4">
+            <div class="panel paso__vista"><Browser shot="panel-marca" url="app.rutinaclub.com/marca" alt="Pantalla Marca del panel" sizes="410px" /></div>
+            <h3>Crea tu cuenta y pon tu marca</h3>
+            <p>Tu nombre, tu logo y tu color, en un minuto.</p>
+          </li>
+          <li class="card card--open span-4">
+            <div class="panel paso__vista"><Browser shot="panel-clientes" url="app.rutinaclub.com/clientes" alt="Lista de clientes con el botón Invitar cliente" sizes="410px" /></div>
+            <h3>Invita a tus clientes</h3>
+            <p>Les llega un enlace y con él crean su cuenta en la app.</p>
+          </li>
+          <li class="card card--open span-4">
+            <div class="panel paso__vista paso__vista--tel"><Phone shot="hoy" alt="La app de Gym Titan con la rutina del día" sizes="220px" /></div>
+            <h3>Entrenan con tu app</h3>
+            <p>Ven su rutina, su dieta y tus mensajes en Android.</p>
+          </li>
+        </ol>
+      </div>
+    </section>
+  </main>
+  <Closing naranja title="Crea la app de tu gym" line="El plan lo acordamos contigo. Si prefieres verla antes, te hacemos una demo." />
+</Base>
+
+<style is:global>
+  .beneficios {
+    margin-top: var(--s-7);
+    row-gap: var(--s-6);
+  }
+  .beneficio__vista {
+    --p-h: 300px;
+    flex: none;
+    height: 300px;
+    overflow: hidden;
+    padding: var(--s-5) var(--s-5) 0;
+    display: flex;
+    justify-content: center;
+  }
+  .beneficio__vista .phone {
+    width: 180px;
+    flex: none;
+  }
+  .beneficio__vista:has(.beneficio__panel) {
+    padding: 0;
+    display: block;
+    background: var(--rc-superficie);
+  }
+  .beneficio__vista picture {
+    display: block;
+  }
+  .beneficio__panel {
+    display: block;
+    width: var(--w);
+    max-width: none;
+    height: auto;
+    margin: var(--y) 0 0 var(--x);
+  }
+  .panel-demo {
+    margin-top: var(--s-7);
+  }
+  .panel-tabs {
+    flex-direction: column;
+    flex-wrap: nowrap;
+    gap: var(--s-1);
+  }
+  .panel-tab {
+    display: grid;
+    gap: 2px;
+    height: auto;
+    padding: var(--s-3) var(--s-4);
+    border-color: transparent;
+    border-radius: var(--r-md, 12px);
+    text-align: left;
+  }
+  .panel-tabs .m-tab-ind {
+    border-radius: var(--r-md, 12px);
+  }
+  .panel-tab__nombre {
+    font-size: var(--t-body, 17px);
+    font-weight: 600;
+  }
+  .panel-tab__linea {
+    font-weight: 400;
+    line-height: 1.4;
+  }
+  .panel-stage {
+    position: relative;
+    min-height: 0;
+  }
+  @media (max-width: 1023px) {
+    .panel-tabs {
+      flex-direction: row;
+      flex-wrap: wrap;
+      gap: var(--s-2);
+    }
+    .panel-tab {
+      padding: 0 var(--s-4);
+      height: var(--btn-h-sm);
+      border-color: var(--line);
+    }
+    .panel-tab__nombre {
+      font-size: var(--t-small);
+      font-weight: 500;
+    }
+    .panel-tab__linea {
+      display: none;
+    }
+    .panel-stage {
+      margin-top: var(--s-5);
+    }
+  }
+  .phones-row {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: var(--s-5);
+    align-items: start;
+  }
+  .facts {
+    margin: 0;
+  }
+  .facts > div {
+    padding-block: var(--s-3);
+    border-bottom: 1px solid var(--line);
+  }
+  .facts dt {
+    font-weight: 600;
+  }
+  .facts dd {
+    margin: var(--s-1) 0 0;
+    color: var(--muted);
+  }
+  .nutri-photo {
+    margin: 0;
+    overflow: hidden;
+    border-radius: var(--r-lg);
+    aspect-ratio: 4 / 5;
+  }
+  .nutri-photo img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+  }
+  .nutri-phone .phone {
+    width: min(100%, 300px);
+    margin-inline: auto;
+  }
+  .audiencias {
+    margin-top: var(--s-7);
+  }
+  .audience {
+    aspect-ratio: 16 / 10;
+    overflow: hidden;
+  }
+  .audience img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+  }
+  .brand-row {
+    margin-top: var(--s-7);
+  }
+  .brand-phones {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--s-5);
+  }
+  .pasos {
+    list-style: none;
+    padding: 0;
+    margin: var(--s-7) 0 0;
+    counter-reset: paso;
+  }
+  .pasos > li {
+    counter-increment: paso;
+  }
+  .pasos h3::before {
+    content: counter(paso) ". ";
+    color: var(--accent);
+  }
+  .paso__vista {
+    height: 300px;
+    overflow: hidden;
+    padding: var(--s-5) var(--s-5) 0;
+  }
+  .paso__vista .browser {
+    width: 760px;
+  }
+  .paso__vista--tel .phone {
+    width: 210px;
+    margin-inline: auto;
+  }
+  @media (max-width: 1023px) {
+    .phones-row,
+    .brand-phones {
+      margin-top: var(--s-6);
+    }
+  }
+  @media (max-width: 639px) {
+    .phones-row.rail-movil {
+      grid-auto-columns: 62%;
+    }
+    .beneficio__vista,
+    .paso__vista {
+      height: 240px;
+    }
+  }
+</style>

@@ -1,0 +1,95 @@
+---
+import Bloque from "../components/Bloque.astro"
+import Browser from "../components/Browser.astro"
+import Closing from "../components/Closing.astro"
+import Faq from "../components/Faq.astro"
+import Nav from "../components/Nav.astro"
+import PageHero from "../components/PageHero.astro"
+import Phone from "../components/Phone.astro"
+import Base from "../layouts/Base.astro"
+import { faq } from "../lib/schema"
+import { preguntas } from "../lib/site"
+
+const migas = [{ nombre: "Gimnasios", href: "/gimnasios" }]
+const lasPreguntas = preguntas(
+  "¿Cada entrenador ve a todos los clientes?",
+  "¿Qué pasa con los datos si un cliente se va?",
+  "¿Cómo entran mis clientes a la app?",
+  "¿Cuánto cuesta?",
+)
+---
+
+<Base
+  title="Software para gimnasios con app propia | Rutina Club"
+  description="Software para gimnasios: tu equipo arma rutinas y dietas en el panel web y tus clientes las siguen en una app Android con la marca de tu gym."
+  path="/gimnasios"
+  migas={migas}
+  schema={[faq(lasPreguntas)]}
+>
+  <Nav current="/gimnasios" />
+  <main id="top">
+    <PageHero
+      titulo="Software para gimnasios con app propia"
+      lead="Tu gym tiene su app Android con tu nombre y tu color. Tu equipo arma rutinas y dietas en el panel; tus clientes las siguen en su teléfono."
+      migas={migas}
+    >
+      <div class="hero__panel">
+        <Browser shot="panel-inicio" url="app.rutinaclub.com" alt="Inicio del panel con los clientes que necesitan atención y el cumplimiento de rutinas y dietas" eager sizes="(min-width: 1024px) 1120px, 160vw" />
+      </div>
+      <div class="hero__phone">
+        <Phone shot="mensajes-oscuro" alt="La app de un gym en rosado, con el chat entre la entrenadora y Lucía" eager sizes="(min-width: 1024px) 300px, 150px" />
+      </div>
+    </PageHero>
+
+    <Bloque
+      id="atencion"
+      titulo="Sabes a quién escribirle hoy"
+      respuesta="El inicio del panel junta a los clientes que necesitan atención, para que tu equipo actúe antes de que alguien deje de venir."
+      enlace={{ href: "/funciones/progreso", texto: "Ver seguimiento y progreso" }}
+    >
+      <ul class="lista-check">
+        <li>Quien no entrena hace 7 días o más.</li>
+        <li>Quien no registra comidas hace 5 días, si tiene dieta.</li>
+        <li>La membresía que vence en los próximos 7 días.</li>
+        <li>El check-in que nadie revisó.</li>
+      </ul>
+      <Browser slot="visual" shot="panel-inicio" url="app.rutinaclub.com" alt="La lista Necesitan atención con cinco clientes y lo que le pasa a cada uno" sizes="(min-width: 1024px) 870px, 92vw" />
+    </Bloque>
+
+    <Bloque
+      id="equipo"
+      titulo="Cada entrenador con sus clientes"
+      respuesta="Invitas a tus entrenadores y nutricionistas, y cada uno ve solo a los clientes que tiene asignados. Tú y tus administradores ven a todos."
+      fondo="surface"
+      invertir
+      enlace={{ href: "/funciones/equipo", texto: "Ver roles y permisos" }}
+    >
+      <p class="muted">Si alguien deja el equipo, pierde el acceso. Las rutinas, las dietas y los clientes se quedan en tu gym.</p>
+      <Browser slot="visual" shot="panel-equipo" url="app.rutinaclub.com/equipo" alt="La pantalla Equipo con el dueño, dos entrenadores y una nutricionista" sizes="(min-width: 1024px) 870px, 92vw" />
+    </Bloque>
+
+    <Bloque
+      id="ficha"
+      titulo="Toda la historia del cliente en una ficha"
+      respuesta="Rutina, dieta, entrenamientos, comidas, progreso, check-ins y mensajes del mismo cliente, en una sola pantalla del panel."
+      enlace={{ href: "/funciones/rutinas", texto: "Ver rutinas y sesión guiada" }}
+    >
+      <p class="muted">Si un cliente se va, lo marcas inactivo y su historial se queda en tu gym.</p>
+      <Browser slot="visual" shot="panel-cliente" url="app.rutinaclub.com/clientes" alt="La ficha de Lucía Fernández con su membresía, su entrenador, su nutricionista y su resumen" sizes="(min-width: 1024px) 870px, 92vw" />
+    </Bloque>
+
+    <Bloque
+      id="marca"
+      titulo="La app lleva la marca de tu gym"
+      respuesta="Subes tu logo y eliges tu color en el panel. Tus clientes abren una app con el nombre de tu gym, no con el nuestro."
+      fondo="surface"
+      invertir
+      enlace={{ href: "/funciones/tu-marca", texto: "Ver cómo pones tu marca" }}
+    >
+      <Browser slot="visual" shot="panel-marca" url="app.rutinaclub.com/marca" alt="La pantalla Marca del panel con el nombre, el logo, el color y la vista previa de la app" sizes="(min-width: 1024px) 870px, 92vw" />
+    </Bloque>
+
+    <Faq preguntas={lasPreguntas} titulo="Preguntas de dueños de gimnasio" fondo="base" />
+  </main>
+  <Closing naranja title="Crea la app de tu gym" line="El plan lo acordamos contigo, según cuántos clientes y entrenadores tienes." />
+</Base>

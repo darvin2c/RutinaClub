@@ -1,0 +1,24 @@
+{
+  "name": "@easygym/site",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "predev": "node scripts/marca.mjs",
+    "dev": "astro dev",
+    "prebuild": "node scripts/marca.mjs",
+    "build": "astro build",
+    "preview": "astro preview",
+    "check:links": "node scripts/check.mjs",
+    "og": "node scripts/og.mjs"
+  },
+  "dependencies": {
+    "@astrojs/sitemap": "^3.6.0",
+    "@easygym/brand": "workspace:*",
+    "@fontsource-variable/bricolage-grotesque": "^5.3.1",
+    "@fontsource-variable/figtree": "^5.3.1",
+    "astro": "^7.5.0"
+  },
+  "devDependencies": {
+    "playwright-core": "1.65.2"
+  }
+}

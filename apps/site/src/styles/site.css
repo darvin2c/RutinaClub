@@ -1,0 +1,526 @@
+/* Rutina Club: la marca Check sobre el kit de la web.
+   Los colores salen de @easygym/brand (tokens --rc-*); aquí solo se reparten en los papeles del kit.
+   Papeles: el botón principal es naranja con texto grafito (5,2:1); enlaces, íconos y foco en claro usan
+   el naranja para texto (#C2410C), porque el naranja de marca no llega a 3:1 sobre el fondo claro. */
+@import "@easygym/brand/tokens.css";
+@import "@fontsource-variable/bricolage-grotesque";
+@import "@fontsource-variable/figtree";
+
+:root[data-type][data-direction] {
+  --p-bg: var(--rc-fondo);
+  --p-surface: var(--rc-superficie);
+  --p-ink: var(--rc-texto);
+  --p-muted: var(--rc-texto-suave);
+  --p-accent: var(--rc-primario-texto);
+  --p-accent-ink: var(--rc-superficie);
+  --p-action: var(--rc-primario);
+  --p-action-ink: var(--rc-sobre-primario);
+  --p-inv-bg: var(--rc-color-grafito);
+  --p-inv-surface: var(--rc-neutro-800);
+  --p-inv-ink: var(--rc-neutro-50);
+  --p-inv-muted: var(--rc-neutro-400);
+  --p-inv-accent: var(--rc-color-naranja-texto-oscuro);
+  --p-inv-accent-ink: var(--rc-color-grafito);
+  --p-inv-action: var(--rc-color-naranja);
+  --p-inv-action-ink: var(--rc-color-grafito);
+  /* el suelo iluminado detrás de la interfaz: neutros de la marca */
+  --ground-bg: var(--rc-neutro-200);
+  --ground-surface: var(--rc-neutro-100);
+  --ground-ink: var(--rc-color-grafito);
+  --ground-muted: var(--rc-neutro-600);
+  --ground-accent: var(--rc-color-naranja-texto);
+  --font-display: var(--rc-fuente-titulos);
+  --font-text: var(--rc-fuente-texto);
+  --font-mono: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+  --display-weight: 800;
+  --display-tracking: var(--rc-interletrado-display);
+  --display-tracking-xl: -0.04em;
+  --rc-fuente-titulos: "Bricolage Grotesque Variable", "Bricolage Grotesque", ui-sans-serif, system-ui, sans-serif;
+  --rc-fuente-texto: "Figtree Variable", "Figtree", ui-sans-serif, system-ui, sans-serif;
+}
+:root[data-type][data-direction][data-scheme="oscuro"] {
+  color-scheme: dark;
+  --p-accent-ink: var(--rc-fondo);
+  --ground-bg: var(--rc-neutro-800);
+  --ground-surface: var(--rc-superficie);
+  --ground-ink: var(--rc-texto);
+  --ground-muted: var(--rc-texto-suave);
+  --ground-accent: var(--rc-primario-texto);
+}
+
+/* la franja naranja de la marca: texto y botón en grafito */
+.ground-naranja {
+  --bg: var(--rc-color-naranja);
+  --surface: color-mix(in oklab, var(--rc-color-naranja) 86%, var(--rc-color-grafito));
+  --card: var(--surface);
+  --ink: var(--rc-color-grafito);
+  --muted: var(--rc-color-grafito);
+  --accent: var(--rc-color-grafito);
+  --accent-ink: var(--rc-color-naranja);
+  --action: var(--rc-color-grafito);
+  --action-ink: var(--rc-neutro-50);
+  --line: color-mix(in oklab, var(--rc-color-grafito) 18%, transparent);
+  --line-strong: color-mix(in oklab, var(--rc-color-grafito) 32%, transparent);
+  background: var(--bg);
+  color: var(--ink);
+}
+:focus-visible {
+  outline-color: var(--rc-foco);
+}
+[data-scheme="oscuro"] {
+  --logo-check: var(--rc-color-naranja-claro);
+}
+.ground-naranja {
+  --logo-check: var(--rc-color-blanco);
+}
+.logo {
+  display: block;
+  height: 1em;
+  width: auto;
+}
+.nav__logo .logo {
+  height: 26px;
+}
+.close__logo {
+  margin-top: auto;
+}
+.close__logo .logo {
+  height: clamp(40px, 6.5vw, 96px);
+  width: auto;
+  max-width: 100%;
+}
+:root[data-type] .btn {
+  font-weight: 600;
+}
+
+/* ---------- marco de navegador: la captura real del panel, grande ---------- */
+.browser {
+  margin: 0;
+  overflow: hidden;
+  border: 1px solid color-mix(in oklab, var(--ink) 14%, transparent);
+  border-radius: var(--r-lg);
+  background: var(--p-bg);
+  box-shadow:
+    0 1px 2px rgb(0 0 0 / 0.06),
+    0 24px 60px -28px rgb(15 23 42 / 0.35);
+}
+.browser__bar {
+  display: flex;
+  align-items: center;
+  gap: var(--s-3);
+  height: 40px;
+  padding-inline: var(--s-4);
+  border-bottom: 1px solid color-mix(in oklab, var(--ink) 10%, transparent);
+  background: var(--p-surface);
+}
+.browser__dots {
+  display: inline-flex;
+  gap: 6px;
+}
+.browser__dots i {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: color-mix(in oklab, var(--ink) 22%, transparent);
+}
+.browser__url {
+  flex: 0 1 360px;
+  margin-inline: auto;
+  padding: 4px 12px;
+  border-radius: 999px;
+  background: var(--p-bg);
+  color: var(--muted);
+  font: 500 13px / 18px var(--font-text);
+  text-align: center;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: clip;
+}
+.browser img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+/* ---------- marco de teléfono: la captura real de la app ---------- */
+.phone {
+  position: relative;
+  margin: 0;
+  aspect-ratio: 1080 / 2340;
+  padding: 2.6%;
+  border-radius: 13% / 6%;
+  background: #0d0f14;
+  box-shadow:
+    inset 0 0 0 1px rgb(255 255 255 / 0.12),
+    0 1px 2px rgb(0 0 0 / 0.1),
+    0 30px 60px -30px rgb(15 23 42 / 0.55);
+}
+.phone > img,
+.phone > picture > img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: top;
+  border-radius: 11% / 5.1%;
+}
+.phone--cut {
+  aspect-ratio: auto;
+  border-bottom-left-radius: 0;
+  border-bottom-right-radius: 0;
+  padding-bottom: 0;
+}
+
+/* ---------- interruptor de modo, en el pie ---------- */
+.mode-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--s-2);
+  min-height: 44px;
+  padding: 0 var(--s-4);
+  border: 1px solid var(--line);
+  border-radius: var(--r-btn, 8px);
+  background: transparent;
+  color: var(--ink);
+  font: 500 var(--t-small) / 1 var(--font-text);
+  cursor: pointer;
+}
+.mode-toggle:focus-visible {
+  outline: 2px solid var(--action);
+  outline-offset: 2px;
+}
+html[data-scheme="oscuro"] .mode-toggle [data-when="claro"],
+html:not([data-scheme="oscuro"]) .mode-toggle [data-when="oscuro"] {
+  display: none;
+}
+
+/* capturas del panel según el modo */
+html:not([data-scheme="oscuro"]) .solo-oscuro,
+html[data-scheme="oscuro"] .solo-claro {
+  display: none !important;
+}
+@media (max-width: 419px) {
+  .nav__actions .btn--primary {
+    padding-inline: var(--s-3, 12px);
+  }
+  .nav__logo .logo {
+    height: 22px;
+  }
+}
+
+/* En el teléfono, una fila de tarjetas o teléfonos se desliza de lado en vez de apilarse:
+   ninguna sección pasa de dos pantallas. Sin JavaScript: scroll con imán. */
+@media (max-width: 639px) {
+  .rail-movil {
+    display: grid;
+    grid-template-columns: none;
+    grid-auto-flow: column;
+    grid-auto-columns: 82%;
+    gap: var(--s-4);
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scroll-snap-type: x mandatory;
+    scroll-padding-inline: var(--pad, 24px);
+    margin-inline: calc(-1 * var(--pad, 24px));
+    padding: 0 var(--pad, 24px) var(--s-3);
+    scrollbar-width: thin;
+  }
+  .rail-movil > * {
+    grid-column: auto;
+    scroll-snap-align: start;
+    min-width: 0;
+  }
+}
+
+/* La franja naranja con la frase grande (momento letters-assemble). */
+.banda .mo-la__type {
+  color: var(--ink);
+}
+
+/* El héroe de todas las páginas: texto a la izquierda y, a la derecha, una caja naranja con el producto
+   grande (el panel recortado y el teléfono encima). */
+.hero__claim {
+  font: var(--display-weight) clamp(22px, 1.9vw, 28px) / 1.15 var(--font-display);
+  letter-spacing: -0.02em;
+}
+.hero--collage .hero__text h1 {
+  font-size: clamp(36px, 3.7vw, 56px);
+}
+.hero__text > .hero__claim + h1 {
+  margin-top: var(--s-3);
+}
+.hero__proof {
+  color: var(--ink);
+  font-size: var(--t-small);
+}
+.hero__art {
+  position: relative;
+  min-height: 0;
+  border-radius: var(--r-lg);
+  background: color-mix(in oklab, var(--rc-color-naranja) 82%, var(--rc-color-grafito));
+  overflow: hidden;
+}
+.hero__panel {
+  position: absolute;
+  top: var(--s-7);
+  left: var(--s-6);
+  width: 1120px;
+}
+.hero__panel .browser {
+  box-shadow: 0 40px 80px -40px rgb(29 32 38 / 0.6);
+}
+/* el teléfono va a la derecha, sobre la parte del panel que la caja ya corta */
+.hero__phone {
+  position: absolute;
+  right: var(--s-6);
+  bottom: calc(-1 * var(--s-8, 96px));
+  width: 300px;
+  z-index: 2;
+  filter: drop-shadow(0 30px 40px rgb(29 32 38 / 0.45));
+}
+.hero__foto {
+  position: absolute;
+  inset: 0;
+}
+.hero__foto img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+.hero__art .hero__phone--centro {
+  right: auto;
+  left: 50%;
+  translate: -50% 0;
+  bottom: calc(-1 * var(--s-9, 128px));
+  width: 300px;
+}
+.hero__art .hero__phone--derecha {
+  right: var(--s-6);
+}
+@media (max-width: 1023px) {
+  .hero__art {
+    flex: 1 1 0;
+    min-height: 260px;
+    margin-top: var(--s-6);
+  }
+  .hero__panel {
+    top: var(--s-5);
+    left: var(--s-4);
+    width: 640px;
+  }
+  .hero__phone {
+    right: var(--s-4);
+    bottom: -120px;
+    width: 150px;
+  }
+  .hero__art .hero__phone--centro {
+    width: 170px;
+    bottom: -160px;
+  }
+}
+
+/* Migas de pan */
+.migas ol {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: var(--t-small);
+  color: var(--muted);
+}
+.migas li + li::before {
+  content: "/";
+  margin-right: var(--s-2);
+  color: var(--muted);
+}
+.migas a {
+  color: var(--muted);
+  text-decoration: none;
+}
+.migas a:hover {
+  color: var(--ink);
+}
+.hero__text > .migas + h1 {
+  margin-top: var(--s-5);
+}
+
+/* Bloque: texto y visual; invertido pone el visual a la izquierda */
+@media (min-width: 1024px) {
+  .bloque--invertir .bloque__texto {
+    grid-column: 9 / span 4;
+    grid-row: 1;
+  }
+  .bloque--invertir .bloque__visual {
+    grid-column: 1 / span 8;
+    grid-row: 1;
+  }
+}
+/* páginas internas: cada bloque mide lo que tiene, con menos aire entre secciones */
+main > section:is(.bloque, .seccion-auto, .pagina-grupo):not(.hero) {
+  height: auto;
+  min-height: 0;
+  padding-block: calc(var(--padt) * 0.65);
+}
+main > section:is(.bloque, .seccion-auto, .pagina-grupo):not(.hero) > .wrap {
+  height: auto;
+}
+@media (max-width: 1023px) {
+  .bloque__visual {
+    margin-top: var(--s-6);
+  }
+}
+.bloque__visual .phone {
+  width: min(100%, 300px);
+  margin-inline: auto;
+}
+.bloque__visual > .phones {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--s-5);
+  max-width: 560px;
+  margin-inline: auto;
+}
+.bloque__visual > .phones .phone {
+  width: 100%;
+}
+.bloque__visual > .phones--3 {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--s-4);
+  max-width: 640px;
+}
+.foto-marco {
+  margin: 0;
+  overflow: hidden;
+  border-radius: var(--r-lg);
+  aspect-ratio: 4 / 3;
+}
+.foto-marco img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+.lista-check {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: var(--s-3);
+}
+.lista-check li {
+  padding-left: var(--s-5);
+  position: relative;
+}
+.lista-check li::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 0.45em;
+  width: 10px;
+  height: 6px;
+  border-left: 2px solid var(--accent);
+  border-bottom: 2px solid var(--accent);
+  rotate: -45deg;
+}
+/* texto largo (legal, créditos, guías) */
+.prosa {
+  max-width: 68ch;
+}
+.prosa > * + * {
+  margin-top: var(--s-4);
+}
+.prosa h2 {
+  margin-top: var(--s-8, 64px);
+  font-size: var(--t-h3, 28px);
+}
+.prosa h3 {
+  margin-top: var(--s-6);
+}
+.prosa ul,
+.prosa ol {
+  padding-left: 1.2em;
+  display: grid;
+  gap: var(--s-2);
+}
+.prosa a {
+  color: var(--accent);
+}
+.prosa code {
+  overflow-wrap: anywhere;
+}
+.prosa table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--t-small);
+}
+.prosa th,
+.prosa td {
+  text-align: left;
+  padding: var(--s-2) var(--s-3) var(--s-2) 0;
+  border-bottom: 1px solid var(--line);
+  vertical-align: top;
+}
+.aviso-borrador {
+  padding: var(--s-4) var(--s-5);
+  border-radius: var(--r-md);
+  background: color-mix(in oklab, var(--rc-color-amarillo) 22%, var(--bg));
+  border: 1px solid color-mix(in oklab, var(--rc-color-amarillo) 60%, var(--bg));
+}
+
+/* Páginas de texto (preguntas, guías, legal) */
+/* el texto largo crece con su contenido: no es una sección de una pantalla */
+main > .pagina-texto {
+  height: auto;
+  min-height: 0;
+  padding-top: calc(var(--nav) + var(--padt) * 0.65);
+  padding-bottom: calc(var(--padt) * 0.65);
+}
+main > .pagina-texto > .wrap {
+  height: auto;
+}
+.pagina-texto h1 {
+  font-size: clamp(36px, 4vw, 60px);
+  line-height: 1.02;
+}
+.indice {
+  align-self: start;
+}
+@media (min-width: 1024px) {
+  .indice {
+    position: sticky;
+    top: calc(var(--nav) + var(--s-6));
+  }
+}
+.indice__lista {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: var(--s-2);
+}
+.indice__lista a {
+  color: var(--ink);
+  text-decoration: none;
+}
+.indice__lista a:hover {
+  color: var(--accent);
+}
+.indice__lista--grande {
+  gap: var(--s-3);
+  font-size: var(--t-lead, 20px);
+}
+.faq-grupo + .faq-grupo {
+  margin-top: var(--s-8, 64px);
+}
+.faq-grupo > h2 {
+  font-size: var(--t-h3, 28px);
+  margin-bottom: var(--s-4);
+}
+@media (max-width: 1023px) {
+  .pagina-texto .span-7 {
+    margin-top: var(--s-7);
+  }
+}

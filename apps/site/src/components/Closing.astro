@@ -1,0 +1,81 @@
+---
+import { CREAR, DEMO, funciones } from "../lib/site"
+import Logo from "./Logo.astro"
+
+export interface Props {
+  title?: string
+  line?: string
+  naranja?: boolean
+}
+const {
+  naranja = false,
+  title = "Crea la app de tu gym",
+  line = "El plan lo acordamos contigo, según lo que necesita tu gym o tu práctica.",
+} = Astro.props
+const year = 2026
+---
+
+<footer class:list={["footer closing", naranja && "ground-naranja"]} id="contact" aria-labelledby="close-h">
+  <div class="wrap">
+    <div class="closing__cta close--word">
+      <div class="section-head--split">
+        <div>
+          <h2 id="close-h">{title}</h2>
+          <p class="t-lead">{line}</p>
+        </div>
+        <div class="btn-row">
+          <a class="btn btn--primary" href={CREAR}
+            >Crear mi cuenta<svg class="m-arrow" viewBox="0 0 12 12" aria-hidden="true"
+              ><path class="m-arrow__stem" d="M1 6h8"></path><path class="m-arrow__head" d="M4.5 2.5 8 6l-3.5 3.5"></path></svg
+            ></a
+          >
+          <a class="btn btn--secondary" href={DEMO}>Pide una demo</a>
+        </div>
+      </div>
+      <div class="close__logo" aria-hidden="true"><Logo etiqueta="" /></div>
+    </div>
+    <div class="closing__links">
+      <div class="grid">
+        <div class="span-4 stack-4">
+          <a class="nav__logo" href="/" aria-label="Rutina Club, inicio"><Logo /></a>
+          <p class="footer__lede">La app de tu gym, con tu marca.</p>
+        </div>
+        <div class="span-2 footer__col">
+          <h3>Funciones</h3>
+          <ul>{funciones.map((f) => <li><a href={f.href}>{f.nombre}</a></li>)}</ul>
+        </div>
+        <div class="span-2 footer__col">
+          <h3>Para quién</h3>
+          <ul>
+            <li><a href="/gimnasios">Gimnasios</a></li>
+            <li><a href="/entrenadores">Entrenadores</a></li>
+            <li><a href="/planes">Planes</a></li>
+          </ul>
+        </div>
+        <div class="span-2 footer__col">
+          <h3>Recursos</h3>
+          <ul>
+            <li><a href="/guias">Guías</a></li>
+            <li><a href="/preguntas">Preguntas</a></li>
+            <li><a href="/contacto">Contacto</a></li>
+          </ul>
+        </div>
+        <div class="span-2 footer__col">
+          <h3>Legal</h3>
+          <ul>
+            <li><a href="/terminos">Términos</a></li>
+            <li><a href="/privacidad">Privacidad</a></li>
+            <li><a href="/creditos">Créditos</a></li>
+          </ul>
+        </div>
+      </div>
+      <div class="footer__legal">
+        <span>&copy; {year} Rutina Club</span>
+        <button class="mode-toggle" type="button" data-mode-toggle
+          ><span data-when="claro">Modo oscuro</span><span data-when="oscuro">Modo claro</span></button
+        >
+        <a class="credits" href="/creditos">Fotos: Unsplash, Pexels y Wikimedia Commons</a>
+      </div>
+    </div>
+  </div>
+</footer>

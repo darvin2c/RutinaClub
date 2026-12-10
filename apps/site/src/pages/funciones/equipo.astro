@@ -1,0 +1,83 @@
+---
+import Bloque from "../../components/Bloque.astro"
+import Browser from "../../components/Browser.astro"
+import Closing from "../../components/Closing.astro"
+import Faq from "../../components/Faq.astro"
+import Nav from "../../components/Nav.astro"
+import PageHero from "../../components/PageHero.astro"
+import Base from "../../layouts/Base.astro"
+import { faq } from "../../lib/schema"
+import { type Pregunta, preguntas } from "../../lib/site"
+
+const migas = [
+  { nombre: "Funciones", href: "/funciones" },
+  { nombre: "Equipo", href: "/funciones/equipo" },
+]
+const lasPreguntas: Pregunta[] = [
+  ...preguntas("¿Cada entrenador ve a todos los clientes?"),
+  {
+    q: "¿Qué pasa si un entrenador deja el gym?",
+    a: "Le quitas el acceso y deja de ver todo. Sus rutinas, sus dietas y sus clientes se quedan en el gym, y los clientes pasan a otro entrenador.",
+  },
+  {
+    q: "¿Un entrenador puede invitar clientes?",
+    a: "Sí. Los entrenadores y nutricionistas pueden invitar clientes, que quedan asignados a quien los invitó. Al equipo lo invitan el dueño y los administradores.",
+  },
+]
+---
+
+<Base
+  title="Roles para tu equipo de entrenadores y nutricionistas | Rutina Club"
+  description="Dueño, administradores, entrenadores y nutricionistas, cada uno con su acceso. Cada entrenador ve solo a sus clientes; tú ves a todos."
+  path="/funciones/equipo"
+  migas={migas}
+  schema={[faq(lasPreguntas)]}
+>
+  <Nav current="/funciones" />
+  <main id="top">
+    <PageHero
+      titulo="Tu equipo, cada uno con sus clientes"
+      lead="Invitas a tus entrenadores y nutricionistas. Cada uno ve a los clientes que tiene asignados; tú y tus administradores ven a todos."
+      migas={migas}
+    >
+      <div class="hero__panel">
+        <Browser shot="panel-equipo" url="app.rutinaclub.com/equipo" alt="La pantalla Equipo con el dueño, dos entrenadores y una nutricionista" eager sizes="(min-width: 1024px) 1120px, 160vw" />
+      </div>
+    </PageHero>
+
+    <Bloque
+      id="roles"
+      titulo="Cuatro roles, cada uno con lo suyo"
+      respuesta="El dueño maneja todo; el administrador, casi todo; el entrenador arma rutinas y sigue a sus clientes; el nutricionista arma dietas y sigue a los suyos."
+    >
+      <ul class="lista-check">
+        <li>Dueño: marca, equipo, plan y todos los clientes.</li>
+        <li>Administrador: como el dueño, sin borrar el gym ni cambiar al dueño.</li>
+        <li>Entrenador: rutinas, ejercicios y seguimiento de sus clientes.</li>
+        <li>Nutricionista: dietas, alimentos y seguimiento de sus clientes.</li>
+      </ul>
+      <Browser slot="visual" shot="panel-equipo" url="app.rutinaclub.com/equipo" alt="Los miembros del equipo con su rol y sus clientes" sizes="(min-width: 1024px) 870px, 92vw" />
+    </Bloque>
+
+    <Bloque
+      id="asignar"
+      titulo="Cada cliente con su entrenador y su nutricionista"
+      respuesta="En la ficha de cada cliente eliges a su entrenador y a su nutricionista. Ellos lo ven en su lista y en su bandeja de mensajes."
+      fondo="surface"
+      invertir
+    >
+      <Browser slot="visual" shot="panel-cliente" url="app.rutinaclub.com/clientes" alt="La ficha de Lucía con su entrenadora Karla Mendoza y su nutricionista Valeria Torres" sizes="(min-width: 1024px) 870px, 92vw" />
+    </Bloque>
+
+    <Bloque
+      id="clientes"
+      titulo="La lista de clientes de todo el gym"
+      respuesta="Tú ves a todos tus clientes con su entrenador, su rutina, su dieta, su cumplimiento y su estado, y puedes filtrar los activos y los que están por vencer."
+    >
+      <Browser slot="visual" shot="panel-clientes" url="app.rutinaclub.com/clientes" alt="La lista de clientes con su entrenador, rutina, dieta, cumplimiento y estado" sizes="(min-width: 1024px) 870px, 92vw" />
+    </Bloque>
+
+    <Faq preguntas={lasPreguntas} titulo="Preguntas sobre el equipo" fondo="surface" />
+  </main>
+  <Closing naranja />
+</Base>

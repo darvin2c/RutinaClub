@@ -1,0 +1,102 @@
+---
+import { getCollection, render } from "astro:content"
+import Closing from "../../components/Closing.astro"
+import Migas from "../../components/Migas.astro"
+import Nav from "../../components/Nav.astro"
+import Base from "../../layouts/Base.astro"
+import { articulo } from "../../lib/schema"
+import { CREAR, DEMO } from "../../lib/site"
+
+export async function getStaticPaths() {
+  const guias = await getCollection("guias")
+  return guias.map((g) => ({ params: { slug: g.id }, props: { guia: g } }))
+}
+
+const { guia } = Astro.props
+const { Content } = await render(guia)
+const path = `/guias/${guia.id}`
+const migas = [
+  { nombre: "Guías", href: "/guias" },
+  { nombre: guia.data.titulo, href: path },
+]
+const iso = (d: Date) => d.toISOString().slice(0, 10)
+const fecha = new Intl.DateTimeFormat("es", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" }).format(
+  guia.data.actualizado,
+)
+---
+
+<Base
+  title={`${guia.data.titulo} | Rutina Club`}
+  description={guia.data.descripcion}
+  path={path}
+  migas={migas}
+  tipo="article"
+  schema={[
+    articulo({
+      titulo: guia.data.titulo,
+      descripcion: guia.data.descripcion,
+      path,
+      fecha: iso(guia.data.fecha),
+      actualizado: iso(guia.data.actualizado),
+      imagen: `/og/guias-${guia.id}.png`,
+    }),
+  ]}
+>
+  <Nav current="/guias" />
+  <main id="top">
+    <article class="section pagina-texto" aria-labelledby="hero-h">
+      <div class="wrap">
+        <div class="grid grid--top">
+          <header class="span-8 stack-5">
+            <Migas migas={migas} />
+            <h1 id="hero-h">{guia.data.titulo}</h1>
+            <p class="muted">Por el equipo de Rutina Club. Actualizada el {fecha}. {guia.data.lectura} min de lectura.</p>
+          </header>
+        </div>
+        <div class="grid grid--top guia-cuerpo">
+          <div class="span-8 prosa">
+            <p class="resumen t-lead">{guia.data.resumen}</p>
+            <Content />
+          </div>
+          <aside class="span-3 start-10 guia-cta" aria-label="Rutina Club">
+            <p><b>Rutina Club</b> es la app con tu marca para gimnasios y entrenadores personales.</p>
+            <a class="btn btn--primary" href={CREAR}>Crear mi cuenta</a>
+            <a class="btn btn--secondary" href={DEMO}>Pide una demo</a>
+          </aside>
+        </div>
+      </div>
+    </article>
+  </main>
+  <Closing naranja />
+</Base>
+
+<style is:global>
+  .guia-cuerpo {
+    margin-top: var(--s-7);
+  }
+  .resumen {
+    padding: var(--s-5);
+    border-left: 3px solid var(--action);
+    background: var(--surface);
+    border-radius: 0 var(--r-md) var(--r-md) 0;
+  }
+  .guia-cta {
+    display: grid;
+    gap: var(--s-3);
+    align-self: start;
+    padding: var(--s-5);
+    border: 1px solid var(--line);
+    border-radius: var(--r-lg);
+  }
+  @media (min-width: 1024px) {
+    .guia-cta {
+      position: sticky;
+      top: calc(var(--nav) + var(--s-6));
+    }
+  }
+  @media (max-width: 1023px) {
+    .guia-cta {
+      margin-top: var(--s-7);
+    }
+  }
+</style>

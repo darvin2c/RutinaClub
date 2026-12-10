@@ -1,0 +1,38 @@
+---
+import Closing from "../components/Closing.astro"
+import Nav from "../components/Nav.astro"
+import Base from "../layouts/Base.astro"
+import { funciones } from "../lib/site"
+---
+
+<Base title="Página no encontrada | Rutina Club" description="Esta página no existe. Vuelve al inicio de Rutina Club o revisa sus funciones." path="/404" noindex ligera>
+  <Nav />
+  <main id="top">
+    <section class="section pagina-texto" aria-labelledby="hero-h">
+      <div class="wrap">
+        <div class="grid grid--top">
+          <div class="span-6 stack-5">
+            <h1 id="hero-h">No encontramos esta página</h1>
+            <p class="t-lead">Puede que el enlace esté mal escrito o que la página ya no exista.</p>
+            <div class="btn-row">
+              <a class="btn btn--primary" href="/">Ir al inicio</a>
+              <a class="btn btn--secondary" href="/funciones">Ver funciones</a>
+            </div>
+          </div>
+          <nav class="span-5 start-8" aria-label="Funciones">
+            <ul class="indice__lista">
+              {
+                funciones.map((f) => (
+                  <li>
+                    <a href={f.href}>{f.nombre}</a>
+                  </li>
+                ))
+              }
+            </ul>
+          </nav>
+        </div>
+      </div>
+    </section>
+  </main>
+  <Closing />
+</Base>

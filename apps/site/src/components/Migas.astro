@@ -1,0 +1,20 @@
+---
+// Migas de pan visibles (el BreadcrumbList va en el JSON-LD del layout, con las mismas migas).
+import type { Miga } from "../lib/schema"
+
+export interface Props {
+  migas: Miga[]
+}
+const { migas } = Astro.props
+---
+
+<nav class="migas" aria-label="Estás en">
+  <ol>
+    <li><a href="/">Inicio</a></li>
+    {
+      migas.map((m, i) => (
+        <li>{i === migas.length - 1 ? <span aria-current="page">{m.nombre}</span> : <a href={m.href}>{m.nombre}</a>}</li>
+      ))
+    }
+  </ol>
+</nav>

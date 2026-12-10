@@ -1,0 +1,102 @@
+---
+import Bloque from "../../components/Bloque.astro"
+import Browser from "../../components/Browser.astro"
+import Closing from "../../components/Closing.astro"
+import Faq from "../../components/Faq.astro"
+import Nav from "../../components/Nav.astro"
+import PageHero from "../../components/PageHero.astro"
+import Phone from "../../components/Phone.astro"
+import Base from "../../layouts/Base.astro"
+import { faq } from "../../lib/schema"
+import type { Pregunta } from "../../lib/site"
+
+const migas = [
+  { nombre: "Funciones", href: "/funciones" },
+  { nombre: "Rutinas", href: "/funciones/rutinas" },
+]
+const lasPreguntas: Pregunta[] = [
+  {
+    q: "¿Puedo usar la misma rutina con varios clientes?",
+    a: "Sí. La guardas como plantilla y se la asignas a cada cliente. Cada uno recibe su copia, que puedes ajustar sin tocar la plantilla.",
+  },
+  {
+    q: "¿Qué pasa si mi cliente cierra la app a mitad del entrenamiento?",
+    a: "La sesión queda guardada. Al volver, retoma las series donde las dejó.",
+  },
+  {
+    q: "¿Cómo se calcula un récord?",
+    a: "Es el mayor peso con el que tu cliente hizo al menos una repetición de ese ejercicio. La app se lo marca en la sesión y lo ves en su progreso.",
+  },
+]
+---
+
+<Base
+  title="Rutinas de gimnasio en la app de tus clientes | Rutina Club"
+  description="Arma rutinas con días, series, repeticiones, descanso y notas en el panel web. Tus clientes entrenan guiados, serie por serie, en la app Android."
+  path="/funciones/rutinas"
+  migas={migas}
+  schema={[faq(lasPreguntas)]}
+>
+  <Nav current="/funciones" />
+  <main id="top">
+    <PageHero
+      titulo="Rutinas que tus clientes siguen serie por serie"
+      lead="Armas la rutina en el panel web y tu cliente la entrena en la app, con el peso de la vez anterior y tu nota en cada ejercicio."
+      migas={migas}
+    >
+      <div class="hero__panel">
+        <Browser shot="panel-rutina" url="app.rutinaclub.com/rutinas" alt="El editor de la rutina Fuerza para correr de Coach Karla" eager sizes="(min-width: 1024px) 1120px, 160vw" />
+      </div>
+      <div class="hero__phone">
+        <Phone shot="sesion" alt="La sesión guiada del press inclinado con mancuernas, serie 1 de 3" eager sizes="(min-width: 1024px) 300px, 150px" />
+      </div>
+    </PageHero>
+
+    <Bloque
+      id="editor"
+      titulo="El editor de rutinas"
+      respuesta="Cada rutina tiene días, y cada día sus ejercicios en orden con series, rango de repeticiones, descanso en segundos, peso objetivo y una nota."
+    >
+      <ul class="lista-check">
+        <li>La nota le llega a tu cliente en el ejercicio, durante la sesión.</li>
+        <li>Le asignas la rutina con una fecha de inicio.</li>
+      </ul>
+      <Browser slot="visual" shot="panel-rutina" url="app.rutinaclub.com/rutinas" alt="Un día de la rutina con sus ejercicios, series, repeticiones y descanso" sizes="(min-width: 1024px) 870px, 92vw" />
+    </Bloque>
+
+    <Bloque
+      id="plantillas"
+      titulo="Plantillas para no empezar de cero"
+      respuesta="Guardas tus rutinas como plantillas y asignas una copia a cada cliente. Si le cambias algo a un cliente, la plantilla queda igual."
+      fondo="surface"
+      invertir
+    >
+      <Browser slot="visual" shot="panel-rutinas" url="app.rutinaclub.com/rutinas" alt="La lista de rutinas del gym con sus plantillas" sizes="(min-width: 1024px) 870px, 92vw" />
+    </Bloque>
+
+    <Bloque
+      id="sesion"
+      titulo="La sesión guiada en la app"
+      respuesta="Tu cliente elige el día, ve cada serie con el peso y las repeticiones de la vez anterior, la marca hecha y descansa con una cuenta regresiva."
+    >
+      <p class="muted">Al terminar, ve sus récords y tú ves la sesión completa en el panel.</p>
+      <div slot="visual" class="phones">
+        <Phone shot="sesion" alt="La sesión guiada con el récord de 12,5 kg y las tres series del press inclinado" sizes="(min-width: 1024px) 270px, 45vw" />
+        <Phone shot="descanso" alt="El descanso con cuenta regresiva de 1:25 y la serie que sigue" sizes="(min-width: 1024px) 270px, 45vw" />
+      </div>
+    </Bloque>
+
+    <Bloque
+      id="ejercicios"
+      titulo="Ejercicios con pasos y consejos"
+      respuesta="La biblioteca de ejercicios trae el músculo principal y los secundarios, el equipo, los pasos y consejos, escritos en español. También puedes crear los tuyos."
+      fondo="surface"
+      invertir
+    >
+      <Browser slot="visual" shot="panel-ejercicios" url="app.rutinaclub.com/ejercicios" alt="La biblioteca de ejercicios del panel" sizes="(min-width: 1024px) 870px, 92vw" />
+    </Bloque>
+
+    <Faq preguntas={lasPreguntas} titulo="Preguntas sobre rutinas" fondo="base" />
+  </main>
+  <Closing naranja />
+</Base>

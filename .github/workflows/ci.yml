@@ -16,7 +16,9 @@ jobs:
       - run: pnpm typecheck
       - run: pnpm test
   site:
-    # La web de marketing (apps/site): formato y lint de Biome, y enlaces, anclas e imágenes rotas.
+    # La web de marketing (apps/site, Astro): Biome, build, revisión del build (una H1, metadatos
+    # únicos, canonical, og:image, JSON-LD, enlaces, anclas e imágenes) y Lighthouse móvil en todas
+    # las páginas (apps/site/lighthouserc.json). Los reportes quedan como artefacto.
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -25,7 +27,17 @@ jobs:
         with: { node-version: 24, cache: pnpm }
       - run: pnpm install --frozen-lockfile
       - run: pnpm biome check apps/site
+      - run: pnpm --filter @easygym/site build
       - run: node apps/site/scripts/check.mjs
+      - name: Lighthouse
+        working-directory: apps/site
+        run: npx -y @lhci/cli@0.15 autorun
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: lighthouse
+          path: apps/site/.lighthouseci
+          retention-days: 14
   web-e2e:
     # El panel de punta a punta contra la API real (PGlite con la semilla demo).
     runs-on: ubuntu-latest
@@ -213,9 +225,7 @@ jobs:
         run: pnpm dlx wrangler@4 pages deploy apps/web/dist --project-name rutinaclub-panel --branch main --commit-hash "$GITHUB_SHA"
       - if: steps.listo.outputs.si == 'true'
         name: Publicar la web (rutinaclub-site)
-        # Solo lo que se sirve: sin README, scripts, capturas de revisión ni .hallmark.
+        # El build estático de Astro: apps/site/dist es exactamente lo que se sirve.
         run: |
-          mkdir -p site-dist
-          cp apps/site/*.html apps/site/*.css apps/site/site.js apps/site/favicon.svg site-dist/
-          cp -r apps/site/fonts apps/site/img site-dist/
-          pnpm dlx wrangler@4 pages deploy site-dist --project-name rutinaclub-site --branch main --commit-hash "$GITHUB_SHA"
+          pnpm --filter @easygym/site build
+          pnpm dlx wrangler@4 pages deploy apps/site/dist --project-name rutinaclub-site --branch main --commit-hash "$GITHUB_SHA"

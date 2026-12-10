@@ -1,0 +1,66 @@
+---
+import Closing from "../components/Closing.astro"
+import Migas from "../components/Migas.astro"
+import Nav from "../components/Nav.astro"
+import Base from "../layouts/Base.astro"
+import { faq } from "../lib/schema"
+import { DEMO, PREGUNTAS } from "../lib/site"
+
+const migas = [{ nombre: "Preguntas", href: "/preguntas" }]
+const todas = PREGUNTAS.flatMap((g) => g.preguntas)
+---
+
+<Base
+  title="Preguntas frecuentes sobre Rutina Club"
+  description="Respuestas cortas sobre la app con tu marca, el panel, la foto del plato, el equipo, los datos de tus clientes y los planes de Rutina Club."
+  path="/preguntas"
+  migas={migas}
+  schema={[faq(todas)]}
+>
+  <Nav />
+  <main id="top">
+    <section class="section pagina-texto" aria-labelledby="hero-h">
+      <div class="wrap">
+        <div class="grid grid--top">
+          <div class="span-5 stack-5">
+            <Migas migas={migas} />
+            <h1 id="hero-h">Preguntas frecuentes</h1>
+            <p class="t-lead">Respuestas cortas a lo que nos preguntan dueños de gimnasio y entrenadores.</p>
+            <a class="btn btn--secondary" href={DEMO}>¿Otra duda? Escríbenos</a>
+          </div>
+          <nav class="span-5 start-8 indice" aria-label="Temas">
+            <ul class="indice__lista indice__lista--grande">
+              {
+                PREGUNTAS.map((g) => (
+                  <li>
+                    <a href={`#${g.id}`}>{g.titulo}</a>
+                  </li>
+                ))
+              }
+            </ul>
+          </nav>
+        </div>
+      </div>
+    </section>
+    {
+      PREGUNTAS.map((g, i) => (
+        <section class:list={["section pagina-grupo", i % 2 === 0 && "ground-surface"]} id={g.id} aria-labelledby={`${g.id}-h`}>
+          <div class="wrap">
+            <div class="grid grid--top">
+              <h2 id={`${g.id}-h`} class="span-4">{g.titulo}</h2>
+              <div class="span-7 start-6 faq">
+                {g.preguntas.map((p) => (
+                  <div class="faq__item">
+                    <h3>{p.q}</h3>
+                    <p>{p.a}</p>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </div>
+        </section>
+      ))
+    }
+  </main>
+  <Closing naranja />
+</Base>
