@@ -1,0 +1,410 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dirección A · Bandeja y asistente · Rutina Club</title>
+<link rel="stylesheet" href="assets/proto.css">
+<style>
+  /* Dirección A: la bandeja (tarjetas apiladas) y un asistente por pasos que termina en un documento. */
+  .espacio { display: flex; align-items: center; gap: 10px; }
+  .espacio__logo { width: 38px; height: 38px; border-radius: 11px; background: var(--naranja); color: #fff; display: grid; place-items: center; font: 800 15px/1 var(--titulos); }
+  .espacio b { font-size: 15.5px; display: flex; align-items: center; gap: 4px; }
+  .espacio small { display: block; font-size: 12.5px; color: var(--n600); }
+  .resumen { padding: 16px 16px 16px; }
+  .prop { padding: 16px; }
+  .prop + .prop { margin-top: 12px; }
+  .prop__cab { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; }
+  .prop__quien { display: flex; align-items: center; gap: 10px; }
+  .prop__quien b { font-size: 15.5px; display: block; }
+  .prop__quien .t span { display: block; font-size: 13px; color: var(--n600); }
+  .prop__motivo { font: 600 16px/1.4 var(--texto); margin: 12px 0 14px; }
+  .prop__acc { display: flex; gap: 8px; }
+  .prop__acc .btn--naranja { flex: 1; }
+  .descartar { width: 40px; height: 40px; border-radius: 12px; display: grid; place-items: center; background: var(--n100); color: var(--n700); font-size: 19px; }
+  .mas { display: flex; align-items: center; gap: 10px; padding: 12px 14px; margin-top: 10px; border-radius: 16px; background: var(--n100); font-size: 14px; color: var(--n700); }
+  /* asistente */
+  .pasos { display: flex; gap: 6px; padding: 0 20px 6px; }
+  .pasos span { flex: 1; height: 4px; border-radius: 4px; background: var(--n200); }
+  .pasos span.is-on { background: var(--grafito); }
+  .pasos__t { display: flex; justify-content: space-between; padding: 0 20px 14px; font: 600 12.5px/1 var(--texto); color: var(--n600); }
+  .pasos__t b { color: var(--grafito); }
+  .opcion { display: flex; align-items: center; gap: 12px; padding: 14px 16px; border-radius: 18px; background: var(--blanco); border: 1.5px solid var(--n200); }
+  .opcion + .opcion { margin-top: 10px; }
+  .opcion.is-on { border-color: var(--grafito); box-shadow: 0 0 0 1px var(--grafito); }
+  .radio { width: 22px; height: 22px; border-radius: 50%; border: 2px solid var(--n300); flex: none; display: grid; place-items: center; }
+  .opcion.is-on .radio { border-color: var(--grafito); background: var(--grafito); color: #fff; font-size: 13px; }
+  .que { display: grid; gap: 12px; }
+  .que .opcion { align-items: flex-start; padding: 18px; }
+  .que__ic { width: 46px; height: 46px; border-radius: 14px; display: grid; place-items: center; font-size: 22px; background: var(--n100); flex: none; }
+  .que .opcion.is-on .que__ic { background: var(--naranja); color: #fff; }
+  .que .flex-1 > b { display: block; font: 700 18px/1.2 var(--titulos); }
+  .que .flex-1 > span { display: block; font-size: 14px; color: var(--n600); margin-top: 4px; line-height: 1.4; }
+  .dato { display: flex; gap: 10px; align-items: flex-start; padding: 9px 0; font-size: 14.5px; line-height: 1.35; }
+  .dato + .dato { border-top: 1px solid var(--n100); }
+  .dato .i { font-size: 17px; margin-top: 1px; color: var(--ok); }
+  .dato--falta .i { color: var(--aviso); }
+  .dato small { display: block; color: var(--n600); font-size: 13px; }
+  .area { min-height: 132px; padding: 14px 16px 54px; border-radius: 18px; background: var(--blanco); border: 1.5px solid var(--n200); font-size: 16px; line-height: 1.5; position: relative; }
+  .area--foco { border-color: var(--grafito); }
+  .area__mic { position: absolute; right: 10px; bottom: 10px; display: inline-flex; align-items: center; gap: 6px; height: 38px; padding: 0 14px; border-radius: 999px; background: var(--grafito); color: #fff; font: 700 14px/1 var(--texto); }
+  .area__mic--on { background: var(--naranja); }
+  .onda { display: inline-flex; align-items: center; gap: 3px; height: 18px; }
+  .onda i { display: block; width: 3px; border-radius: 3px; background: #fff; animation: onda 0.9s ease-in-out infinite; }
+  .onda i:nth-child(1) { height: 6px; } .onda i:nth-child(2) { height: 14px; animation-delay: .1s; } .onda i:nth-child(3) { height: 18px; animation-delay: .2s; } .onda i:nth-child(4) { height: 10px; animation-delay: .3s; } .onda i:nth-child(5) { height: 7px; animation-delay: .4s; }
+  @keyframes onda { 50% { transform: scaleY(0.45); } }
+  .vivo { color: var(--n500); }
+  /* generando */
+  .gen { padding: 70px 24px 0; }
+  .gen__paso { display: flex; gap: 12px; align-items: flex-start; padding: 11px 0; font-size: 15.5px; line-height: 1.4; }
+  .gen__paso small { display: block; font-size: 13.5px; color: var(--n600); margin-top: 2px; }
+  .gen__m { width: 24px; height: 24px; flex: none; border-radius: 50%; display: grid; place-items: center; font-size: 14px; }
+  .gen__m--ok { background: var(--grafito); color: #fff; }
+  .gen__m--va { border: 2.5px solid var(--n200); border-top-color: var(--naranja); animation: gira 0.9s linear infinite; }
+  .gen__m--no { border: 2px solid var(--n200); }
+  .gen__paso--no { color: var(--n500); }
+  @keyframes gira { to { transform: rotate(360deg); } }
+  .esq { border-radius: 18px; background: var(--blanco); padding: 16px; margin-top: 26px; box-shadow: var(--sombra); }
+  .esq i { display: block; height: 12px; border-radius: 6px; background: linear-gradient(90deg, var(--n100), #f7f8f9, var(--n100)); background-size: 200% 100%; animation: brillo 1.4s linear infinite; }
+  .esq i + i { margin-top: 12px; }
+  @keyframes brillo { to { background-position: -200% 0; } }
+  /* borrador */
+  .tabs { display: flex; gap: 6px; padding: 4px; background: var(--n100); border-radius: 14px; }
+  .tabs a { flex: 1; text-align: center; padding: 10px 0; border-radius: 11px; font: 700 14.5px/1 var(--texto); color: var(--n600); }
+  .tabs a.is-on { background: var(--blanco); color: var(--grafito); box-shadow: 0 1px 3px rgb(0 0 0 / .08); }
+  .ej { display: flex; align-items: center; gap: 12px; padding: 12px 14px; }
+  .ej + .ej { border-top: 1px solid var(--n100); }
+  .ej__n { width: 28px; height: 28px; border-radius: 9px; background: var(--n100); display: grid; place-items: center; font: 700 13px/1 var(--texto); flex: none; }
+  .ej__t { flex: 1; min-width: 0; }
+  .ej__t b { display: block; font-size: 15px; line-height: 1.25; }
+  .ej__t span { display: block; font-size: 13px; color: var(--n600); margin-top: 3px; }
+  .ej__sr { font: 700 15px/1 var(--texto); text-align: right; white-space: nowrap; }
+  .ej__sr small { display: block; font: 500 12px/1 var(--texto); color: var(--n600); margin-top: 4px; }
+  .compositor { display: flex; align-items: center; gap: 8px; padding: 6px 6px 6px 16px; min-height: 52px; border-radius: 16px; background: var(--n50); border: 1.5px solid var(--n200); font-size: 15px; color: var(--n500); }
+  .compositor span { flex: 1; }
+  .compositor .icono-btn { width: 40px; height: 40px; font-size: 19px; }
+  .burbuja { max-width: 86%; padding: 10px 14px; border-radius: 18px; font-size: 14.5px; line-height: 1.4; }
+  .burbuja--yo { align-self: flex-end; background: var(--grafito); color: #fff; font-weight: 600; border-bottom-right-radius: 6px; }
+  .burbuja--ia { align-self: flex-start; background: var(--n100); border-bottom-left-radius: 6px; }
+  .burbuja--ia .ia { margin-bottom: 6px; }
+  .paso-ed { display: flex; align-items: center; justify-content: space-between; padding: 14px 0; border-bottom: 1px solid var(--n100); }
+  .paso-ed b { font-size: 15.5px; }
+  .stepper { display: flex; align-items: center; gap: 14px; }
+  .stepper button { width: 40px; height: 40px; border-radius: 12px; background: var(--n100); font: 700 20px/1 var(--texto); }
+  .stepper output { min-width: 44px; text-align: center; font: 800 22px/1 var(--titulos); }
+  .alt { display: flex; align-items: center; gap: 10px; padding: 11px 0; font-size: 14.5px; }
+  .alt + .alt { border-top: 1px solid var(--n100); }
+  .listo { display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 60px 30px 0; flex: 1; }
+  .listo__check { width: 108px; height: 108px; border-radius: 34px; background: var(--naranja); display: grid; place-items: center; margin-bottom: 26px; }
+  .listo__check svg { width: 64px; height: 64px; }
+  .listo__check path { stroke-dasharray: 60; stroke-dashoffset: 60; animation: traza 0.7s 0.15s cubic-bezier(.6,0,.2,1) forwards; }
+  @keyframes traza { to { stroke-dashoffset: 0; } }
+  body.captura .listo__check path { stroke-dashoffset: 0; }
+  .recibo { width: 100%; text-align: left; margin-top: 26px; }
+</style>
+</head>
+<body>
+<div class="mesa">
+  <aside class="nota">
+    <a class="nota__volver" href="index.html">← Todo el prototipo</a>
+    <span class="nota__dir">Dirección A · Bandeja</span>
+    <h1>Inicio y Crear con IA</h1>
+    <p>La IA trabaja en una <b>bandeja</b>: lo que propone llega como tarjetas apiladas, cada una con su motivo en una línea. Crear es un <b>asistente por pasos</b> que termina en un documento que se corrige conversando abajo o tocando cada fila.</p>
+    <p>Karla Mendoza, entrenadora de Gym Titan, arma la primera rutina de Sofía Rojas.</p>
+    <ol class="nota__pasos">
+      <li><a href="#inicio">Inicio: Por aprobar y Necesitan atención</a></li>
+      <li><a href="#para">1 · Para quién</a></li>
+      <li><a href="#que">2 · Qué</a></li>
+      <li><a href="#contexto">3 · Contexto y datos de la ficha</a></li>
+      <li><a href="#dictando">3 · Dictando</a></li>
+      <li><a href="#generando">La IA arma el borrador</a></li>
+      <li><a href="#borrador">Borrador con su porqué</a></li>
+      <li><a href="#conversando">Editar conversando</a></li>
+      <li><a href="#tocando">Editar tocando</a></li>
+      <li><a href="#aprobar">Aprobar y asignar</a></li>
+      <li><a href="#listo">Confirmación</a></li>
+      <li><a href="#biblioteca">Biblioteca</a></li>
+    </ol>
+  </aside>
+
+  <div class="phone"><div class="viewport">
+
+    <!-- ============ INICIO ============ -->
+    <section class="screen" id="inicio" data-nav="pro:inicio">
+      <div class="scroll">
+        <div class="fila-h entre">
+          <a class="espacio" href="#inicio"><span class="espacio__logo">GT</span><span><b>Gym Titan <i data-i="down"></i></b><small>Karla Mendoza · entrenadora</small></span></a>
+          <a class="icono-btn" href="#inicio" aria-label="Avisos"><i data-i="bell"></i></a>
+        </div>
+        <h1 class="t-h1 mt-20">Hola, Karla</h1>
+        <p class="suave cuerpo" style="margin:4px 0 0">Jueves 10 de diciembre</p>
+
+        <div class="card resumen mt-14">
+          <span class="ia">Resumen del día</span>
+          <p class="porque mt-10" style="margin-bottom:0">Hoy entrenan 6 de tus 9 clientes; Lucía y Diego tienen pierna. Llegaron 2 check-ins y la membresía de Piero vence el sábado.</p>
+        </div>
+
+        <h2 class="t-sec">Por aprobar · 3 <a href="#inicio">Ver todo</a></h2>
+        <article class="card prop">
+          <div class="prop__cab"><span class="ia ia--chip">Ajuste</span><span class="chico suave">hace 2 h</span></div>
+          <a class="prop__quien" href="ajuste.html#propuesta"><span class="av" data-c="1">LF</span><span class="t"><b>Lucía Fernández</b><span>Torso / Pierna 4 días · Pierna 1</span></span></a>
+          <p class="prop__motivo">No completó la sentadilla 2 semanas y reportó dolor de rodilla: cambiar a prensa 3&nbsp;×&nbsp;10.</p>
+          <div class="prop__acc">
+            <a class="btn btn--naranja btn--chico" href="ajuste.html#aprobado"><i data-i="check"></i>Aprobar</a>
+            <a class="btn btn--claro btn--chico" href="ajuste.html#propuesta">Revisar</a>
+            <a class="descartar" href="#inicio" aria-label="Descartar"><i data-i="x"></i></a>
+          </div>
+        </article>
+        <article class="card prop">
+          <div class="prop__cab"><span class="ia ia--chip">Pedido de cambio</span><span class="chico suave">hace 12 min</span></div>
+          <a class="prop__quien" href="ajuste.html#pedido"><span class="av" data-c="1">LF</span><span class="t"><b>Lucía Fernández</b><span>Pidió desde la app</span></span></a>
+          <p class="prop__motivo">«Hoy entreno en casa, no tengo barra»: Torso 2 con mancuernas, mismas series.</p>
+          <div class="prop__acc">
+            <a class="btn btn--naranja btn--chico" href="ajuste.html#pedido-ok"><i data-i="check"></i>Aprobar</a>
+            <a class="btn btn--claro btn--chico" href="ajuste.html#pedido">Revisar</a>
+            <a class="descartar" href="#inicio" aria-label="Descartar"><i data-i="x"></i></a>
+          </div>
+        </article>
+        <div class="mas"><span class="av av--s" data-c="2">RC</span><span class="flex-1"><b style="color:var(--grafito)">Renzo Castillo</b> · dieta: subir a 2800 kcal, va lento con su meta</span><i data-i="right"></i></div>
+
+        <h2 class="t-sec">Solicitudes · 1</h2>
+        <div class="lista">
+          <a class="fila" href="clientes.html#solicitud"><span class="av" data-c="4">AQ</span><span class="fila__t"><b>Andrea Quispe quiere entrenar contigo</b><span>Del catálogo · bajar grasa · Surco</span></span><i data-i="right" class="chev"></i></a>
+        </div>
+
+        <h2 class="t-sec">Necesitan atención · 4</h2>
+        <div class="lista">
+          <a class="fila" href="clientes.html#lista"><span class="av" data-c="6">CH</span><span class="fila__t"><b>Carlos Huamán</b><span>No entrena hace 9 días</span></span><span class="estado estado--error">9 días</span></a>
+          <a class="fila" href="clientes.html#lista"><span class="av" data-c="3">AP</span><span class="fila__t"><b>Ana Paredes</b><span>No registra comidas desde el lunes</span></span><span class="estado estado--aviso">Comidas</span></a>
+          <a class="fila" href="clientes.html#lista"><span class="av" data-c="5">MC</span><span class="fila__t"><b>Milagros Chávez</b><span>Check-in del martes sin revisar</span></span><span class="estado estado--naranja">Check-in</span></a>
+          <a class="fila" href="clientes.html#lista"><span class="av" data-c="2">PG</span><span class="fila__t"><b>Piero Gutiérrez</b><span>Membresía vence el sábado 12</span></span><span class="estado estado--neutro">Membresía</span></a>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ 1 · PARA QUIÉN ============ -->
+    <section class="screen blanco" id="para">
+      <div class="barra" style="background:#fff"><a class="icono-btn" href="#inicio" aria-label="Cerrar"><i data-i="x"></i></a><span class="barra__t">Crear con IA</span></div>
+      <div class="pasos"><span class="is-on"></span><span></span><span></span></div>
+      <div class="pasos__t"><b>Para quién</b><span>Qué</span><span>Contexto</span></div>
+      <div class="scroll" style="padding-top:4px;background:#fff">
+        <h2 class="t-h1">¿Para quién es?</h2>
+        <div class="input mt-14"><i data-i="search" style="color:var(--n500)"></i><span class="ph">Buscar cliente</span></div>
+        <div class="chips mt-14"><span class="chip"><i data-i="file"></i>Plantilla</span><span class="chip"><i data-i="users"></i>Varios clientes</span></div>
+        <h3 class="t-sec">Sin plan</h3>
+        <a class="opcion is-on" href="#que"><span class="av" data-c="4">SR</span><span class="fila__t flex-1"><b style="font-size:15.5px">Sofía Rojas</b><span class="chico suave" style="display:block">Entró el lunes · ficha completa al 80 %</span></span><span class="radio"><i data-i="check"></i></span></a>
+        <h3 class="t-sec">Con plan</h3>
+        <a class="opcion" href="#que"><span class="av" data-c="1">LF</span><span class="flex-1"><b style="font-size:15.5px">Lucía Fernández</b><span class="chico suave" style="display:block">Torso / Pierna 4 días</span></span><span class="radio"></span></a>
+        <a class="opcion" href="#que"><span class="av" data-c="2">JV</span><span class="flex-1"><b style="font-size:15.5px">Jorge Vásquez</b><span class="chico suave" style="display:block">Empuje / Jalón / Pierna</span></span><span class="radio"></span></a>
+        <a class="opcion" href="#que"><span class="av" data-c="6">CH</span><span class="flex-1"><b style="font-size:15.5px">Carlos Huamán</b><span class="chico suave" style="display:block">Cuerpo completo 3 días</span></span><span class="radio"></span></a>
+      </div>
+      <div class="pie" style="background:#fff"><a class="btn btn--naranja btn--ancho" href="#que">Continuar con Sofía</a></div>
+    </section>
+
+    <!-- ============ 2 · QUÉ ============ -->
+    <section class="screen blanco" id="que">
+      <div class="barra" style="background:#fff"><a class="icono-btn" href="#para" aria-label="Atrás"><i data-i="back"></i></a><span class="barra__t">Crear con IA<small>Para Sofía Rojas</small></span></div>
+      <div class="pasos"><span class="is-on"></span><span class="is-on"></span><span></span></div>
+      <div class="pasos__t"><span>Para quién</span><b>Qué</b><span>Contexto</span></div>
+      <div class="scroll" style="padding-top:4px;background:#fff">
+        <h2 class="t-h1">¿Qué armamos?</h2>
+        <div class="que mt-20">
+          <a class="opcion is-on" href="#contexto"><span class="que__ic"><i data-i="dumbbell"></i></span><span class="flex-1"><b>Rutina</b><span>Días, ejercicios del catálogo, series, repeticiones, descanso y progresión.</span></span><span class="radio"><i data-i="check"></i></span></a>
+          <a class="opcion" href="dieta.html#contexto"><span class="que__ic"><i data-i="food"></i></span><span class="flex-1"><b>Dieta</b><span>Comidas y porciones de las Tablas Peruanas, con calorías y macros.</span></span><span class="radio"></span></a>
+          <a class="opcion" href="ajuste.html#propuesta"><span class="que__ic"><i data-i="refresh"></i></span><span class="flex-1"><b>Ajuste de un plan</b><span>Cambia lo que ya tiene según cómo le va.</span></span><span class="radio"></span></a>
+        </div>
+      </div>
+      <div class="pie" style="background:#fff"><a class="btn btn--naranja btn--ancho" href="#contexto">Continuar</a></div>
+    </section>
+
+    <!-- ============ 3 · CONTEXTO ============ -->
+    <section class="screen blanco" id="contexto">
+      <div class="barra" style="background:#fff"><a class="icono-btn" href="#que" aria-label="Atrás"><i data-i="back"></i></a><span class="barra__t">Crear con IA<small>Rutina para Sofía Rojas</small></span></div>
+      <div class="pasos"><span class="is-on"></span><span class="is-on"></span><span class="is-on"></span></div>
+      <div class="pasos__t"><span>Para quién</span><span>Qué</span><b>Contexto</b></div>
+      <div class="scroll" style="padding-top:4px;background:#fff">
+        <h2 class="t-h1">Cuéntale lo que sabes</h2>
+        <p class="suave cuerpo mt-6" style="margin-bottom:14px">Opcional. Escribe o dicta; la IA suma lo de su ficha.</p>
+        <div class="area area--foco">Trabaja de pie todo el día en una farmacia. Quiere ganar fuerza para cargar a su hija. Al inicio prefiere máquinas.<span class="caret"></span>
+          <a class="area__mic" href="#dictando"><i data-i="mic"></i>Dictar</a></div>
+        <h3 class="t-sec">Usará de su ficha</h3>
+        <div>
+          <div class="dato"><i data-i="check"></i><span>34 años · 68 kg · 1,63 m</span></div>
+          <div class="dato"><i data-i="check"></i><span>Ganar fuerza · principiante, nunca entrenó</span></div>
+          <div class="dato"><i data-i="check"></i><span>3 días por semana · 45 min por sesión</span></div>
+          <div class="dato"><i data-i="check"></i><span>Gym completo (Gym Titan)</span></div>
+        </div>
+        <h3 class="t-sec">Falta en la ficha</h3>
+        <div class="dato dato--falta"><i data-i="alert"></i><span class="flex-1">Lesiones o molestias<small>Sin esto, la IA evita lo que cargue rodillas y espalda.</small>
+          <span class="chips mt-10"><span class="chip is-on" data-toggle>Ninguna</span><span class="chip" data-toggle>Preguntarle a Sofía</span></span></span></div>
+      </div>
+      <div class="pie" style="background:#fff">
+        <a class="btn btn--naranja btn--ancho" href="#generando">Armar el borrador</a>
+        <span class="no-lo-ve" style="justify-content:center"><i data-i="eyeoff"></i>Sofía no verá nada hasta que lo apruebes</span>
+      </div>
+    </section>
+
+    <!-- ============ 3 · DICTANDO ============ -->
+    <section class="screen blanco" id="dictando">
+      <div class="barra" style="background:#fff"><a class="icono-btn" href="#contexto" aria-label="Atrás"><i data-i="back"></i></a><span class="barra__t">Crear con IA<small>Rutina para Sofía Rojas</small></span></div>
+      <div class="pasos"><span class="is-on"></span><span class="is-on"></span><span class="is-on"></span></div>
+      <div class="pasos__t"><span>Para quién</span><span>Qué</span><b>Contexto</b></div>
+      <div class="scroll" style="padding-top:4px;background:#fff">
+        <h2 class="t-h1">Cuéntale lo que sabes</h2>
+        <p class="suave cuerpo mt-6" style="margin-bottom:14px">Te escucho. Habla normal, como a un colega.</p>
+        <div class="area area--foco">Trabaja de pie todo el día en una farmacia. Quiere ganar fuerza para cargar a su hija. Al inicio prefiere máquinas. <span class="vivo">Y los sábados no puede, solo lunes, miércoles y</span><span class="caret"></span>
+          <a class="area__mic area__mic--on" href="#contexto"><span class="onda"><i></i><i></i><i></i><i></i><i></i></span>Listo</a></div>
+        <p class="chico suave mt-14">Lo gris se está transcribiendo. Toca <b>Listo</b> para terminar.</p>
+      </div>
+      <div class="pie" style="background:#fff">
+        <a class="btn btn--naranja btn--ancho" href="#generando">Armar el borrador</a>
+        <span class="no-lo-ve" style="justify-content:center"><i data-i="eyeoff"></i>Sofía no verá nada hasta que lo apruebes</span>
+      </div>
+    </section>
+
+    <!-- ============ GENERANDO ============ -->
+    <section class="screen blanco" id="generando" data-auto="borrador" data-ms="3600">
+      <div class="scroll gen" style="background:#fff">
+        <span class="ia">Armando el borrador</span>
+        <h2 class="t-h1 mt-10">La rutina de Sofía</h2>
+        <div class="mt-20">
+          <div class="gen__paso"><span class="gen__m gen__m--ok"><i data-i="check"></i></span><span>Leí su ficha y lo que me contaste<small>Principiante, de pie todo el día, prefiere máquinas</small></span></div>
+          <div class="gen__paso"><span class="gen__m gen__m--ok"><i data-i="check"></i></span><span>Filtré el catálogo<small>61 de 194 ejercicios sirven para empezar con gym completo</small></span></div>
+          <div class="gen__paso"><span class="gen__m gen__m--va"></span><span>Repartiendo 3 días de cuerpo completo<small>Lunes, miércoles y viernes · 45 min</small></span></div>
+          <div class="gen__paso gen__paso--no"><span class="gen__m gen__m--no"></span><span>Escribiendo por qué</span></div>
+        </div>
+        <div class="esq"><i style="width:40%"></i><i style="width:88%"></i><i style="width:72%"></i><i style="width:80%"></i><i style="width:56%"></i></div>
+      </div>
+      <div class="pie" style="background:#fff"><a class="btn btn--claro btn--ancho" href="#contexto">Cancelar</a></div>
+    </section>
+
+    <!-- ============ BORRADOR ============ -->
+    <section class="screen" id="borrador">
+      <div class="barra barra--blanca"><a class="icono-btn" href="#contexto" aria-label="Atrás"><i data-i="back"></i></a><span class="barra__t">Cuerpo completo 3 días<small>Borrador para Sofía Rojas</small></span><a class="icono-btn" href="#borrador" aria-label="Más"><i data-i="more"></i></a></div>
+      <div class="scroll" style="padding-top:16px">
+        <span class="no-lo-ve"><i data-i="eyeoff"></i>Sofía aún no lo ve</span>
+        <div class="card card--pad mt-10">
+          <span class="ia">Por qué así</span>
+          <p class="porque mt-10" style="margin:10px 0 0">Cuerpo completo porque empieza de cero: aprende pocos movimientos y los repite 3 veces por semana. Máquinas y mancuernas, sin saltos, y menos carga de pie porque ya pasa el día parada.</p>
+        </div>
+        <div class="tabs mt-14"><a class="is-on" href="#borrador">Día A · lun</a><a href="#borrador">Día B · mié</a><a href="#borrador">Día C · vie</a></div>
+        <div class="borrador mt-10">
+          <a class="ej" href="#tocando"><span class="ej__n">1</span><span class="ej__t"><b>Sentadilla goblet con kettlebell</b><span>Cuádriceps · kettlebell</span></span><span class="ej__sr">3&nbsp;×&nbsp;10<small>90 s</small></span></a>
+          <a class="ej" href="#tocando"><span class="ej__n">2</span><span class="ej__t"><b>Press de pecho en máquina</b><span>Pecho · máquina</span></span><span class="ej__sr">3&nbsp;×&nbsp;10<small>90 s</small></span></a>
+          <a class="ej" href="#tocando"><span class="ej__n">3</span><span class="ej__t"><b>Remo sentado en polea baja</b><span>Espalda · polea</span></span><span class="ej__sr">3&nbsp;×&nbsp;12<small>75 s</small></span></a>
+          <a class="ej" href="#tocando"><span class="ej__n">4</span><span class="ej__t"><b>Peso muerto rumano con mancuernas</b><span>Isquiotibiales · mancuernas</span></span><span class="ej__sr">3&nbsp;×&nbsp;10<small>90 s</small></span></a>
+          <a class="ej" href="#tocando"><span class="ej__n">5</span><span class="ej__t"><b>Plancha</b><span>Abdomen · peso corporal</span></span><span class="ej__sr">3&nbsp;×&nbsp;30 s<small>45 s</small></span></a>
+        </div>
+        <div class="card card--pad mt-10 fila-h" style="align-items:flex-start"><i data-i="trend" style="font-size:20px;color:var(--naranja-texto);margin-top:2px"></i><span class="chico"><b style="font-size:14.5px">Progresión</b><br>Semanas 1 y 2, técnica con 3 repeticiones en reserva. Desde la 3, +2,5 kg cuando complete todas las series.</span></div>
+      </div>
+      <div class="pie pie--blanco">
+        <a class="compositor" href="#conversando"><span>Pide un cambio…</span><span class="icono-btn"><i data-i="mic"></i></span></a>
+        <a class="btn btn--naranja btn--ancho" href="#aprobar">Aprobar y asignar</a>
+      </div>
+    </section>
+
+    <!-- ============ CONVERSANDO ============ -->
+    <section class="screen" id="conversando">
+      <div class="barra barra--blanca"><a class="icono-btn" href="#contexto" aria-label="Atrás"><i data-i="back"></i></a><span class="barra__t">Cuerpo completo 3 días<small>Borrador para Sofía Rojas · 1 cambio</small></span><a class="icono-btn" href="#borrador" aria-label="Deshacer"><i data-i="refresh"></i></a></div>
+      <div class="scroll" style="padding-top:16px">
+        <span class="no-lo-ve"><i data-i="eyeoff"></i>Sofía aún no lo ve</span>
+        <div class="tabs mt-10"><a class="is-on" href="#conversando">Día A · lun</a><a href="#conversando">Día B · mié</a><a href="#conversando">Día C · vie</a></div>
+        <div class="borrador mt-10">
+          <a class="ej cambio" href="#tocando"><span class="ej__n">1</span><span class="ej__t"><span class="nuevo">Cambiado</span><b>Prensa de piernas</b><span><span class="tachado">Sentadilla goblet con kettlebell</span></span></span><span class="ej__sr">3&nbsp;×&nbsp;10<small>90 s</small></span></a>
+          <a class="ej" href="#tocando"><span class="ej__n">2</span><span class="ej__t"><b>Press de pecho en máquina</b><span>Pecho · máquina</span></span><span class="ej__sr">3&nbsp;×&nbsp;10<small>90 s</small></span></a>
+          <a class="ej" href="#tocando"><span class="ej__n">3</span><span class="ej__t"><b>Remo sentado en polea baja</b><span>Espalda · polea</span></span><span class="ej__sr">3&nbsp;×&nbsp;12<small>75 s</small></span></a>
+          <a class="ej" href="#tocando"><span class="ej__n">4</span><span class="ej__t"><b>Peso muerto rumano con mancuernas</b><span>Isquiotibiales · mancuernas</span></span><span class="ej__sr">3&nbsp;×&nbsp;10<small>90 s</small></span></a>
+          <a class="ej" href="#tocando"><span class="ej__n">5</span><span class="ej__t"><b>Plancha</b><span>Abdomen · peso corporal</span></span><span class="ej__sr">3&nbsp;×&nbsp;30 s<small>45 s</small></span></a>
+        </div>
+      </div>
+      <div class="pie pie--blanco">
+        <div class="col gap-6">
+          <span class="burbuja burbuja--yo">cambia la sentadilla por prensa</span>
+          <span class="burbuja burbuja--ia"><span class="ia">IA</span><br>Hecho: <b>Prensa de piernas 3&nbsp;×&nbsp;10</b> en el Día A. Es más fácil de aprender y no carga la espalda. Los días B y C no la tenían.</span>
+        </div>
+        <span class="compositor"><span>Pide otro cambio…</span><span class="icono-btn"><i data-i="mic"></i></span></span>
+        <a class="btn btn--naranja btn--ancho" href="#aprobar">Aprobar y asignar</a>
+      </div>
+    </section>
+
+    <!-- ============ TOCANDO ============ -->
+    <section class="screen" id="tocando" data-sin-fondo>
+      <div class="barra barra--blanca"><a class="icono-btn" href="#contexto" aria-label="Atrás"><i data-i="back"></i></a><span class="barra__t">Cuerpo completo 3 días<small>Borrador para Sofía Rojas</small></span></div>
+      <div class="scroll" style="padding-top:16px">
+        <div class="borrador">
+          <div class="ej"><span class="ej__n">1</span><span class="ej__t"><b>Prensa de piernas</b><span>Cuádriceps · máquina</span></span><span class="ej__sr">3&nbsp;×&nbsp;10</span></div>
+          <div class="ej"><span class="ej__n">2</span><span class="ej__t"><b>Press de pecho en máquina</b><span>Pecho · máquina</span></span><span class="ej__sr">3&nbsp;×&nbsp;10</span></div>
+          <div class="ej"><span class="ej__n">3</span><span class="ej__t"><b>Remo sentado en polea baja</b><span>Espalda · polea</span></span><span class="ej__sr">3&nbsp;×&nbsp;12</span></div>
+        </div>
+      </div>
+      <div class="velo"></div>
+      <div class="hoja">
+        <div class="fila-h entre"><span><b style="font:700 19px/1.2 var(--titulos)">Remo sentado en polea baja</b><span class="chico suave" style="display:block">Día A · ejercicio 3</span></span><a class="icono-btn" href="#conversando" aria-label="Cerrar"><i data-i="x"></i></a></div>
+        <div class="paso-ed mt-10"><b>Series</b><span class="stepper"><button type="button">−</button><output>3</output><button type="button">+</button></span></div>
+        <div class="paso-ed"><b>Repeticiones</b><span class="stepper"><button type="button">−</button><output>12</output><button type="button">+</button></span></div>
+        <div class="paso-ed"><b>Descanso</b><span class="stepper"><button type="button">−</button><output>75 s</output><button type="button">+</button></span></div>
+        <h3 class="t-sec">Cambiar por, del catálogo</h3>
+        <div class="alt"><i data-i="swap" style="color:var(--n600)"></i><span class="flex-1">Remo en máquina</span><span class="chico suave">máquina</span></div>
+        <div class="alt"><i data-i="swap" style="color:var(--n600)"></i><span class="flex-1">Remo con mancuerna a una mano</span><span class="chico suave">mancuernas</span></div>
+        <a class="btn btn--grafito btn--ancho mt-14" href="#conversando">Guardar</a>
+      </div>
+    </section>
+
+    <!-- ============ APROBAR ============ -->
+    <section class="screen" id="aprobar" data-sin-fondo>
+      <div class="barra barra--blanca"><span class="barra__t" style="padding-left:6px">Cuerpo completo 3 días<small>Borrador para Sofía Rojas</small></span></div>
+      <div class="scroll" style="padding-top:16px"><div class="borrador" style="height:420px"></div></div>
+      <div class="velo"></div>
+      <div class="hoja">
+        <h2 class="t-h1">Asignar a Sofía</h2>
+        <div class="lista mt-14" style="box-shadow:none;border:1.5px solid var(--n100)">
+          <div class="fila"><i data-i="calendar" style="font-size:20px;color:var(--n600)"></i><span class="fila__t"><b>Empieza el lunes 14 de diciembre</b><span>Lunes, miércoles y viernes</span></span><i data-i="right" class="chev"></i></div>
+          <div class="fila"><i data-i="bell" style="font-size:20px;color:var(--n600)"></i><span class="fila__t"><b>Le llega un aviso</b><span>Y la verá en Hoy desde el lunes</span></span></div>
+        </div>
+        <h3 class="t-sec">Nota para Sofía <span class="ia" style="letter-spacing:.07em">Redactada por la IA</span></h3>
+        <div class="area" style="min-height:0;padding-bottom:14px;font-size:15px">Sofía, empezamos con 3 días de cuerpo completo. Las dos primeras semanas son para aprender la técnica: sin apuro y sin llegar al límite. Cualquier molestia, escríbeme.</div>
+        <a class="btn btn--naranja btn--ancho mt-14" href="#listo">Aprobar y asignar</a>
+        <a class="btn btn--ancho mt-6" href="#conversando" style="color:var(--n700)">Seguir editando</a>
+      </div>
+    </section>
+
+    <!-- ============ LISTO ============ -->
+    <section class="screen blanco" id="listo">
+      <div class="listo">
+        <div class="listo__check"><svg viewBox="0 0 48 48" fill="none" stroke="#fff" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 25l8 9 16-20"/></svg></div>
+        <h2 class="t-display">Rutina asignada</h2>
+        <p class="cuerpo suave mt-10" style="max-width:290px">Sofía la verá en Hoy desde el lunes 14. Si no completa una sesión o algo le molesta, te lo traigo para que decidas.</p>
+        <div class="lista recibo">
+          <div class="fila"><span class="av" data-c="4">SR</span><span class="fila__t"><b>Sofía Rojas</b><span>Cuerpo completo 3 días · 15 ejercicios</span></span><span class="estado estado--ok">Aprobada</span></div>
+        </div>
+      </div>
+      <div class="pie" style="background:#fff">
+        <a class="btn btn--grafito btn--ancho" href="dieta.html#contexto">Armar también su dieta</a>
+        <a class="btn btn--claro btn--ancho" href="#inicio">Volver al inicio</a>
+      </div>
+    </section>
+
+    <!-- ============ BIBLIOTECA ============ -->
+    <section class="screen" id="biblioteca" data-nav="pro:biblioteca">
+      <div class="scroll">
+        <h1 class="t-h1">Biblioteca</h1>
+        <p class="suave chico mt-6">La IA solo elige de aquí: no inventa ejercicios ni alimentos.</p>
+        <div class="tabs mt-14"><a class="is-on" href="#biblioteca">Ejercicios · 194</a><a href="#biblioteca">Alimentos · 1631</a><a href="#biblioteca">Plantillas · 4</a></div>
+        <div class="input mt-14"><i data-i="search" style="color:var(--n500)"></i><span class="ph">Buscar ejercicio</span></div>
+        <div class="chips mt-10"><span class="chip is-on">Pierna</span><span class="chip">Máquina</span><span class="chip">Principiante</span></div>
+        <div class="lista mt-14">
+          <div class="fila"><span class="ej__n"><i data-i="dumbbell"></i></span><span class="fila__t"><b>Prensa de piernas</b><span>Cuádriceps · máquina · principiante</span></span></div>
+          <div class="fila"><span class="ej__n"><i data-i="dumbbell"></i></span><span class="fila__t"><b>Sentadilla goblet con kettlebell</b><span>Cuádriceps · kettlebell · principiante</span></span></div>
+          <div class="fila"><span class="ej__n"><i data-i="dumbbell"></i></span><span class="fila__t"><b>Hip thrust en máquina</b><span>Glúteos · máquina · principiante</span></span></div>
+          <div class="fila"><span class="ej__n"><i data-i="dumbbell"></i></span><span class="fila__t"><b>Peso muerto rumano con mancuernas</b><span>Isquiotibiales · mancuernas · intermedio</span></span></div>
+          <div class="fila"><span class="ej__n"><i data-i="dumbbell"></i></span><span class="fila__t"><b>Curl femoral sentado</b><span>Isquiotibiales · máquina · principiante</span></span></div>
+          <div class="fila"><span class="ej__n"><i data-i="dumbbell"></i></span><span class="fila__t"><b>Zancada reversa con mancuernas</b><span>Glúteos · mancuernas · intermedio</span></span></div>
+        </div>
+      </div>
+    </section>
+
+  </div></div>
+</div>
+<script src="assets/proto.js"></script>
+</body>
+</html>

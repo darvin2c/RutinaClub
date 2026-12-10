@@ -1,0 +1,346 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dirección B · Mesa de trabajo · Rutina Club</title>
+<link rel="stylesheet" href="assets/proto.css">
+<style>
+  /* Dirección B: se le habla a la IA desde arriba del inicio; lo pendiente es un mazo de a uno; crear es un hilo
+     con el documento fijado arriba, que se corrige en el mismo hilo o abriendo la fila en su lugar. */
+  .cab { display: flex; align-items: center; justify-content: space-between; }
+  .cab__gym { display: flex; align-items: center; gap: 8px; font: 700 15px/1 var(--texto); }
+  .cab__gym i, .cab__gym .lg { width: 28px; height: 28px; border-radius: 8px; background: var(--naranja); color: #fff; display: grid; place-items: center; font: 800 12px/1 var(--titulos); font-style: normal; }
+  .pedir { margin-top: 18px; padding: 18px; border-radius: 26px; background: var(--blanco); box-shadow: var(--sombra); }
+  .pedir h1 { font: 800 28px/1.08 var(--titulos); letter-spacing: -0.03em; margin: 0 0 14px; }
+  .pedir__caja { display: flex; align-items: flex-end; gap: 8px; min-height: 92px; padding: 14px 10px 10px 16px; border-radius: 18px; background: var(--n50); font-size: 16px; line-height: 1.45; color: var(--n500); }
+  .pedir__caja > span:first-child { flex: 1; align-self: flex-start; }
+  .redondo { width: 44px; height: 44px; flex: none; border-radius: 50%; display: grid; place-items: center; font-size: 20px; background: var(--grafito); color: #fff; }
+  .redondo--n { background: var(--naranja); }
+  .redondo--claro { background: var(--blanco); color: var(--grafito); border: 1.5px solid var(--n200); }
+  .ideas { margin-top: 12px; display: grid; gap: 2px; }
+  .idea { display: flex; align-items: center; gap: 10px; padding: 10px 4px; font-size: 14.5px; line-height: 1.3; }
+  .idea + .idea { border-top: 1px solid var(--n100); }
+  .idea b { font-weight: 700; }
+  .idea__ir { margin-left: auto; font: 700 14px/1 var(--texto); color: var(--naranja-texto); white-space: nowrap; }
+  .mazo { position: relative; margin-top: 10px; padding-bottom: 14px; }
+  .mazo::before, .mazo::after { content: ""; position: absolute; left: 14px; right: 14px; bottom: 6px; height: 30px; border-radius: 0 0 26px 26px; background: #2b2f37; }
+  .mazo::after { left: 28px; right: 28px; bottom: 0; background: #3a3f4a; }
+  .carta { position: relative; z-index: 1; padding: 20px; border-radius: 26px; background: var(--grafito); color: #fff; }
+  .carta .ia { color: #c3c7ce; }
+  .carta__quien { display: flex; align-items: center; gap: 10px; margin-top: 14px; font-size: 14px; color: #c3c7ce; }
+  .carta__quien b { color: #fff; font-size: 15px; display: block; }
+  .carta__motivo { font: 700 21px/1.22 var(--titulos); letter-spacing: -0.015em; margin: 14px 0 16px; }
+  .antes { display: grid; grid-template-columns: 1fr auto 1fr; gap: 10px; align-items: center; padding: 12px; border-radius: 16px; background: #2b2f37; font-size: 13.5px; line-height: 1.3; }
+  .antes small { display: block; color: #a3a9b5; font-size: 11.5px; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; margin-bottom: 3px; }
+  .antes s { color: #a3a9b5; }
+  .carta__acc { display: flex; gap: 10px; margin-top: 16px; }
+  .carta__acc .btn { flex: 1; height: 50px; }
+  .btn--borde { border: 1.5px solid #5b616e; color: #fff; }
+  .puntos { display: flex; gap: 5px; justify-content: center; margin-top: 4px; }
+  .puntos i { width: 6px; height: 6px; border-radius: 50%; background: var(--n300); }
+  .puntos i:first-child { width: 18px; border-radius: 3px; background: var(--grafito); }
+  .linea { position: relative; margin-top: 6px; }
+  .hito { position: relative; display: grid; grid-template-columns: 48px 1fr; gap: 10px; padding: 10px 0; }
+  .hito::before { content: ""; position: absolute; left: 58px; top: 0; bottom: 0; width: 2px; background: var(--n200); }
+  .hito:first-child::before { top: 22px; } .hito:last-child::before { bottom: calc(100% - 22px); }
+  .hito__h { font: 700 13px/1 var(--texto); color: var(--n600); padding-top: 6px; text-align: right; padding-right: 14px; }
+  .hito__c { position: relative; padding-left: 18px; }
+  .hito__c::before { content: ""; position: absolute; left: -4px; top: 6px; width: 10px; height: 10px; border-radius: 50%; background: var(--blanco); border: 2.5px solid var(--n400); }
+  .hito--ok .hito__c::before { background: var(--grafito); border-color: var(--grafito); }
+  .hito--va .hito__c::before { border-color: var(--naranja); background: var(--naranja); box-shadow: 0 0 0 4px var(--naranja-suave); }
+  .hito--mal .hito__c::before { border-color: var(--error); }
+  .hito__c b { display: block; font-size: 15px; }
+  .hito__c span { display: block; font-size: 13.5px; color: var(--n600); margin-top: 2px; }
+  /* escribiendo */
+  .entendi { margin-top: 16px; border-radius: 20px; background: var(--blanco); box-shadow: var(--sombra); overflow: hidden; }
+  .entendi__f { display: grid; grid-template-columns: 78px 1fr auto; gap: 10px; align-items: center; padding: 12px 16px; font-size: 15px; }
+  .entendi__f + .entendi__f { border-top: 1px solid var(--n100); }
+  .entendi__f > small { font: 700 12px/1 var(--texto); letter-spacing: .05em; text-transform: uppercase; color: var(--n600); }
+  .entendi__f a { font: 700 13.5px/1 var(--texto); color: var(--naranja-texto); }
+  .pill { display: inline-flex; align-items: center; gap: 6px; font-weight: 700; }
+  .pill .av { --av: 24px; }
+  /* hilo */
+  .hilo { display: flex; flex-direction: column; gap: 12px; }
+  .msg-yo { align-self: flex-end; max-width: 84%; padding: 11px 15px; border-radius: 20px 20px 6px 20px; background: var(--grafito); color: #fff; font-size: 15px; font-weight: 600; line-height: 1.4; }
+  .msg-ia { align-self: stretch; font-size: 15px; line-height: 1.5; }
+  .msg-ia > .ia { margin-bottom: 8px; }
+  .mini-ficha { display: flex; flex-wrap: wrap; gap: 6px; margin: 10px 0; }
+  .mini-ficha span { padding: 6px 10px; border-radius: 10px; background: var(--blanco); border: 1px solid var(--n200); font-size: 13.5px; font-weight: 600; }
+  .pregunta { margin-top: 6px; padding: 14px; border-radius: 18px; background: var(--aviso-suave); }
+  .pregunta b { display: block; font-size: 15px; margin-bottom: 10px; }
+  .barra-hilo { padding: 10px 14px 24px; background: var(--blanco); border-top: 1px solid var(--n100); display: flex; align-items: center; gap: 8px; position: relative; z-index: 3; }
+  .barra-hilo .caja { flex: 1; min-height: 48px; display: flex; align-items: center; padding: 0 16px; border-radius: 24px; background: var(--n50); border: 1.5px solid var(--n200); font-size: 15px; color: var(--n500); }
+  .voz { flex: 1; height: 56px; display: flex; align-items: center; gap: 12px; padding: 0 8px 0 16px; border-radius: 28px; background: var(--grafito); color: #fff; }
+  .voz__onda { flex: 1; display: flex; align-items: center; justify-content: space-between; height: 28px; }
+  .voz__onda i { width: 3px; flex: none; border-radius: 2px; background: #fff; opacity: .9; animation: onda 1s ease-in-out infinite; }
+  @keyframes onda { 50% { transform: scaleY(.35); } }
+  .voz__t { font: 700 14px/1 var(--texto); }
+  /* documento fijado */
+  .doc { border-radius: 22px; background: var(--blanco); border: 1.5px dashed var(--n300); overflow: hidden; }
+  .doc__cab { padding: 16px 16px 12px; }
+  .doc__cab h2 { font: 800 22px/1.1 var(--titulos); letter-spacing: -0.02em; margin: 6px 0 4px; }
+  .doc__dia { padding: 4px 16px 10px; }
+  .doc__dia + .doc__dia { border-top: 1px solid var(--n100); padding-top: 10px; }
+  .doc__dia h3 { display: flex; justify-content: space-between; font: 700 13px/1 var(--texto); letter-spacing: .05em; text-transform: uppercase; color: var(--n600); margin: 8px 0 6px; }
+  .r { display: grid; grid-template-columns: 1fr auto; gap: 8px; align-items: baseline; padding: 7px 0; font-size: 14.5px; line-height: 1.3; }
+  .r b { font-weight: 600; }
+  .r span { font: 700 14px/1 var(--texto); white-space: nowrap; }
+  .r--cambio { margin: 0 -16px; padding: 9px 16px; background: #fff6f1; box-shadow: inset 3px 0 0 var(--naranja); }
+  .r--abierta { margin: 4px -8px; padding: 12px; border-radius: 16px; background: var(--n50); grid-template-columns: 1fr; }
+  .mini-st { display: flex; gap: 8px; margin-top: 10px; }
+  .mini-st div { flex: 1; text-align: center; padding: 8px 4px; border-radius: 12px; background: var(--blanco); border: 1px solid var(--n200); }
+  .mini-st small { display: block; font: 600 11.5px/1 var(--texto); color: var(--n600); margin-bottom: 6px; }
+  .mini-st b { display: flex; align-items: center; justify-content: space-between; font: 800 17px/1 var(--titulos); padding: 0 4px; }
+  .mini-st b em { font-style: normal; color: var(--n500); font-weight: 600; }
+  .esq i { display: block; height: 11px; border-radius: 6px; margin: 11px 0; background: linear-gradient(90deg, var(--n100), #f7f8f9, var(--n100)); background-size: 200% 100%; animation: brillo 1.4s linear infinite; }
+  @keyframes brillo { to { background-position: -200% 0; } }
+  .estado-gen { display: flex; align-items: center; gap: 10px; padding: 12px 16px; background: var(--n50); font-size: 13.5px; color: var(--n700); }
+  .giro { width: 16px; height: 16px; border-radius: 50%; border: 2.5px solid var(--n200); border-top-color: var(--naranja); animation: gira .9s linear infinite; }
+  @keyframes gira { to { transform: rotate(360deg); } }
+  .aviso-cambio { display: flex; align-items: center; gap: 10px; padding: 10px 14px; border-radius: 14px; background: var(--grafito); color: #fff; font-size: 14px; font-weight: 600; }
+  .aviso-cambio a { margin-left: auto; color: #ffd2bf; font-weight: 700; }
+  /* deslizar para asignar */
+  .deslizar { position: relative; height: 62px; border-radius: 31px; background: var(--naranja); display: flex; align-items: center; justify-content: center; color: #fff; font: 700 17px/1 var(--texto); }
+  .deslizar__bola { position: absolute; left: 6px; top: 6px; width: 50px; height: 50px; border-radius: 50%; background: #fff; color: var(--grafito); display: grid; place-items: center; font-size: 22px; }
+  .recibo-b { padding: 14px 16px; border-radius: 18px; background: var(--blanco); border: 1.5px solid var(--n200); display: flex; gap: 12px; align-items: center; }
+</style>
+</head>
+<body>
+<div class="mesa">
+  <aside class="nota">
+    <a class="nota__volver" href="index.html">← Todo el prototipo</a>
+    <span class="nota__dir">Dirección B · Mesa de trabajo</span>
+    <h1>Inicio y Crear con IA</h1>
+    <p>Aquí la IA es <b>a quien le hablas</b>: el inicio empieza con un pedido libre que la IA entiende y desarma en para quién, qué y contexto. Lo pendiente es un <b>mazo de a una propuesta</b> y el día es una <b>línea de tiempo</b>.</p>
+    <p>Crear es un <b>hilo</b>: la IA pregunta solo lo que falta y el borrador queda <b>fijado arriba</b>. Se corrige en el mismo hilo o abriendo la fila en su sitio, y se asigna deslizando.</p>
+    <ol class="nota__pasos">
+      <li><a href="#inicio">Inicio: pedido, mazo y día</a></li>
+      <li><a href="#escribiendo">Pedido entendido (para quién, qué, contexto)</a></li>
+      <li><a href="#hilo">La IA pregunta lo que falta</a></li>
+      <li><a href="#dictando">Responder dictando</a></li>
+      <li><a href="#generando">El borrador se arma en el hilo</a></li>
+      <li><a href="#borrador">Borrador fijado con su porqué</a></li>
+      <li><a href="#conversando">Editar conversando</a></li>
+      <li><a href="#tocando">Editar tocando la fila</a></li>
+      <li><a href="#asignar">Deslizar para asignar</a></li>
+      <li><a href="#listo">Confirmación en el hilo</a></li>
+    </ol>
+  </aside>
+
+  <div class="phone"><div class="viewport">
+
+    <!-- ============ INICIO ============ -->
+    <section class="screen" id="inicio" data-nav="b:inicio">
+      <div class="scroll">
+        <div class="cab"><span class="cab__gym"><span class="lg">GT</span>Gym Titan <i data-i="down" style="background:none;color:var(--n600);width:auto;height:auto"></i></span><span class="av av--s" data-c="5">KM</span></div>
+        <div class="pedir">
+          <h1>¿Qué armamos hoy, Karla?</h1>
+          <a class="pedir__caja" href="#escribiendo"><span>Rutina para Sofía, 3 días, empieza de cero…</span><span class="redondo"><i data-i="mic"></i></span></a>
+          <div class="ideas">
+            <a class="idea" href="#escribiendo"><span class="av av--s" data-c="4">SR</span><span><b>Sofía Rojas</b> no tiene plan</span><span class="idea__ir">Armar rutina</span></a>
+            <a class="idea" href="clientes.html#progreso"><span class="av av--s" data-c="5">MC</span><span><b>Milagros</b> envió su check-in</span><span class="idea__ir">Revisar</span></a>
+          </div>
+        </div>
+
+        <h2 class="t-sec">Por aprobar <span class="suave" style="letter-spacing:0;text-transform:none;font-weight:600">1 de 3</span></h2>
+        <div class="mazo">
+          <article class="carta">
+            <span class="ia">Ajuste · hace 2 h</span>
+            <div class="carta__quien"><span class="av av--s" data-c="1">LF</span><span><b>Lucía Fernández</b>Torso / Pierna 4 días</span></div>
+            <p class="carta__motivo">No completó la sentadilla 2 semanas y reportó dolor de rodilla.</p>
+            <div class="antes"><span><small>Ahora</small><s>Sentadilla con barra 4&nbsp;×&nbsp;8</s></span><i data-i="right" style="color:#a3a9b5"></i><span><small>Propuesta</small><b>Prensa de piernas 3&nbsp;×&nbsp;10</b></span></div>
+            <div class="carta__acc"><a class="btn btn--borde" href="#inicio">Descartar</a><a class="btn btn--naranja" href="ajuste.html#aprobado">Aprobar</a></div>
+          </article>
+        </div>
+        <div class="puntos"><i></i><i></i><i></i></div>
+
+        <h2 class="t-sec">Tu día <a href="clientes.html#lista">Clientes</a></h2>
+        <div class="linea">
+          <div class="hito hito--ok"><span class="hito__h">7:00</span><span class="hito__c"><b>Lucía · Pierna 1</b><span>Completó 4 de 5 ejercicios</span></span></div>
+          <div class="hito hito--va"><span class="hito__h">9:30</span><span class="hito__c"><b>Diego · Torso 2</b><span>Entrenando ahora · serie 2 de press</span></span></div>
+          <div class="hito"><span class="hito__h">11:00</span><span class="hito__c"><b>Revisar check-in de Milagros</b><span>Bajó 0,6 kg en dos semanas</span></span></div>
+          <div class="hito hito--mal"><span class="hito__h">18:00</span><span class="hito__c"><b>Carlos · Cuerpo completo</b><span>No viene hace 9 días: ¿le escribo?</span></span></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ ESCRIBIENDO ============ -->
+    <section class="screen" id="escribiendo">
+      <div class="barra"><a class="icono-btn" href="#inicio" aria-label="Cerrar"><i data-i="x"></i></a><span class="barra__t">Nuevo pedido</span></div>
+      <div class="scroll" style="padding-top:6px">
+        <div class="pedir" style="margin-top:0">
+          <div class="pedir__caja" style="color:var(--grafito);min-height:120px"><span>rutina para sofía, 3 días, empieza de cero. trabaja de pie todo el día en una farmacia y prefiere máquinas<span class="caret"></span></span><span class="redondo redondo--claro"><i data-i="mic"></i></span></div>
+        </div>
+        <div class="entendi">
+          <div class="entendi__f"><small>Para</small><span class="pill"><span class="av" data-c="4">SR</span>Sofía Rojas</span><a href="#escribiendo">Cambiar</a></div>
+          <div class="entendi__f"><small>Qué</small><span class="pill"><i data-i="dumbbell"></i>Rutina nueva</span><a href="#escribiendo">Cambiar</a></div>
+          <div class="entendi__f"><small>Días</small><span class="pill">3 · lun, mié, vie</span><a href="#escribiendo">Cambiar</a></div>
+          <div class="entendi__f"><small>Contexto</small><span style="font-size:14px">De pie todo el día · prefiere máquinas</span><span></span></div>
+        </div>
+        <p class="chico suave mt-14" style="padding:0 4px">La IA sumará su ficha: 34 años, 68 kg, principiante, gym completo, 45 min.</p>
+      </div>
+      <div class="pie"><a class="btn btn--naranja btn--ancho" href="#hilo">Empezar</a></div>
+    </section>
+
+    <!-- ============ HILO: PREGUNTA LO QUE FALTA ============ -->
+    <section class="screen" id="hilo">
+      <div class="barra barra--blanca"><a class="icono-btn" href="#inicio" aria-label="Atrás"><i data-i="back"></i></a><span class="barra__t">Rutina para Sofía<small>Con la IA · nada se envía sin tu visto bueno</small></span></div>
+      <div class="scroll" style="padding-top:18px">
+        <div class="hilo">
+          <div class="msg-yo">Rutina para Sofía, 3 días, empieza de cero. Trabaja de pie todo el día y prefiere máquinas.</div>
+          <div class="msg-ia"><span class="ia">IA</span><br>Voy a usar esto de su ficha:
+            <div class="mini-ficha"><span>34 años</span><span>68 kg · 1,63 m</span><span>Principiante</span><span>Gym completo</span><span>45 min</span><span>Ganar fuerza</span></div>
+            <div class="pregunta"><b>Me falta una cosa: ¿tiene lesiones o molestias?</b>
+              <div class="chips"><a class="chip" href="#generando">Ninguna</a><a class="chip" href="#hilo">Rodilla</a><a class="chip" href="#hilo">Espalda</a><a class="chip" href="#hilo">Le pregunto</a></div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="barra-hilo"><span class="caja">Responde o pide algo…</span><a class="redondo" href="#dictando" aria-label="Dictar"><i data-i="mic"></i></a></div>
+    </section>
+
+    <!-- ============ DICTANDO ============ -->
+    <section class="screen" id="dictando">
+      <div class="barra barra--blanca"><a class="icono-btn" href="#inicio" aria-label="Atrás"><i data-i="back"></i></a><span class="barra__t">Rutina para Sofía<small>Con la IA · nada se envía sin tu visto bueno</small></span></div>
+      <div class="scroll" style="padding-top:18px">
+        <div class="hilo">
+          <div class="msg-yo">Rutina para Sofía, 3 días, empieza de cero. Trabaja de pie todo el día y prefiere máquinas.</div>
+          <div class="msg-ia"><span class="ia">IA</span><br>Voy a usar esto de su ficha:
+            <div class="mini-ficha"><span>34 años</span><span>68 kg · 1,63 m</span><span>Principiante</span><span>Gym completo</span><span>45 min</span><span>Ganar fuerza</span></div>
+            <div class="pregunta"><b>Me falta una cosa: ¿tiene lesiones o molestias?</b></div>
+          </div>
+          <div class="msg-yo" style="background:var(--n100);color:var(--n700);font-weight:500">Ninguna, pero se cansa rápido de pie, así que nada muy<span class="caret"></span></div>
+        </div>
+      </div>
+      <div class="barra-hilo"><span class="voz"><span class="voz__onda"><i style="height:30%"></i><i style="height:55%"></i><i style="height:80%"></i><i style="height:100%"></i><i style="height:65%"></i><i style="height:40%"></i><i style="height:85%"></i><i style="height:95%"></i><i style="height:50%"></i><i style="height:30%"></i><i style="height:70%"></i><i style="height:90%"></i><i style="height:60%"></i><i style="height:35%"></i><i style="height:75%"></i><i style="height:100%"></i><i style="height:45%"></i><i style="height:25%"></i><i style="height:60%"></i><i style="height:80%"></i><i style="height:40%"></i><i style="height:30%"></i></span><span class="voz__t">0:06</span><a class="redondo redondo--n" href="#generando" aria-label="Enviar"><i data-i="check"></i></a></span></div>
+    </section>
+
+    <!-- ============ GENERANDO ============ -->
+    <section class="screen" id="generando" data-auto="borrador" data-ms="3600">
+      <div class="barra barra--blanca"><a class="icono-btn" href="#inicio" aria-label="Atrás"><i data-i="back"></i></a><span class="barra__t">Rutina para Sofía<small>Con la IA · nada se envía sin tu visto bueno</small></span></div>
+      <div class="scroll" style="padding-top:18px">
+        <div class="hilo">
+          <div class="msg-yo">Ninguna, pero se cansa rápido de pie, así que nada muy largo parada.</div>
+          <div class="doc">
+            <div class="doc__cab"><span class="ia">Borrador</span><h2>Cuerpo completo 3 días</h2><span class="no-lo-ve"><i data-i="eyeoff"></i>Sofía aún no lo ve</span></div>
+            <div class="doc__dia"><h3>Día A · lunes <span>5</span></h3>
+              <div class="r"><b>Sentadilla goblet con kettlebell</b><span>3&nbsp;×&nbsp;10</span></div>
+              <div class="r"><b>Press de pecho en máquina</b><span>3&nbsp;×&nbsp;10</span></div>
+              <div class="r"><b>Remo sentado en polea baja</b><span>3&nbsp;×&nbsp;12</span></div>
+              <div class="r"><b>Peso muerto rumano con mancuernas</b><span>3&nbsp;×&nbsp;10</span></div>
+              <div class="r"><b>Plancha</b><span>3&nbsp;×&nbsp;30 s</span></div>
+            </div>
+            <div class="doc__dia esq"><h3>Día B · miércoles</h3><i style="width:70%"></i><i style="width:84%"></i><i style="width:60%"></i></div>
+            <div class="estado-gen"><span class="giro"></span>Armando el Día B · 61 de 194 ejercicios sirven</div>
+          </div>
+        </div>
+      </div>
+      <div class="barra-hilo"><span class="caja">Espera o pide algo…</span><span class="redondo"><i data-i="mic"></i></span></div>
+    </section>
+
+    <!-- ============ BORRADOR FIJADO ============ -->
+    <section class="screen" id="borrador">
+      <div class="barra barra--blanca"><a class="icono-btn" href="#inicio" aria-label="Atrás"><i data-i="back"></i></a><span class="barra__t">Rutina para Sofía<small>Borrador listo · toca una fila para cambiarla</small></span></div>
+      <div class="scroll" style="padding-top:14px">
+        <div class="doc">
+          <div class="doc__cab"><span class="ia">Borrador</span><h2>Cuerpo completo 3 días</h2><span class="no-lo-ve"><i data-i="eyeoff"></i>Sofía aún no lo ve</span>
+            <p class="porque mt-10" style="margin-bottom:0">Empieza de cero y se cansa de pie: 3 días de cuerpo completo con máquinas, sesiones de 45 min y casi todo sentada o apoyada.</p></div>
+          <div class="doc__dia"><h3>Día A · lunes <span>45 min</span></h3>
+            <a class="r" href="#tocando"><b>Sentadilla goblet con kettlebell</b><span>3&nbsp;×&nbsp;10</span></a>
+            <a class="r" href="#tocando"><b>Press de pecho en máquina</b><span>3&nbsp;×&nbsp;10</span></a>
+            <a class="r" href="#tocando"><b>Remo sentado en polea baja</b><span>3&nbsp;×&nbsp;12</span></a>
+            <a class="r" href="#tocando"><b>Peso muerto rumano con mancuernas</b><span>3&nbsp;×&nbsp;10</span></a>
+            <a class="r" href="#tocando"><b>Plancha</b><span>3&nbsp;×&nbsp;30 s</span></a></div>
+          <div class="doc__dia"><h3>Día B · miércoles <span>45 min</span></h3>
+            <a class="r" href="#tocando"><b>Hip thrust en máquina</b><span>3&nbsp;×&nbsp;12</span></a>
+            <a class="r" href="#tocando"><b>Jalón al pecho</b><span>3&nbsp;×&nbsp;10</span></a>
+            <a class="r" href="#tocando"><b>Press de hombros en máquina</b><span>3&nbsp;×&nbsp;10</span></a>
+            <a class="r" href="#tocando"><b>Curl femoral sentado</b><span>3&nbsp;×&nbsp;12</span></a>
+            <a class="r" href="#tocando"><b>Plancha lateral</b><span>3&nbsp;×&nbsp;20 s</span></a></div>
+          <div class="doc__dia"><h3>Día C · viernes <span>45 min</span></h3>
+            <a class="r" href="#tocando"><b>Sentadilla hack</b><span>3&nbsp;×&nbsp;10</span></a>
+            <a class="r" href="#tocando"><b>Press inclinado con mancuernas</b><span>3&nbsp;×&nbsp;10</span></a>
+            <a class="r" href="#tocando"><b>Remo en máquina</b><span>3&nbsp;×&nbsp;12</span></a>
+            <a class="r" href="#tocando"><b>Extensión de cuádriceps</b><span>3&nbsp;×&nbsp;12</span></a>
+            <a class="r" href="#tocando"><b>Plancha</b><span>3&nbsp;×&nbsp;30 s</span></a></div>
+        </div>
+      </div>
+      <div class="barra-hilo" style="flex-direction:column;align-items:stretch"><div class="fila-h"><span class="caja">Pide un cambio…</span><a class="redondo" href="#conversando" aria-label="Dictar"><i data-i="mic"></i></a></div><a class="btn btn--naranja btn--ancho" href="#asignar">Listo para asignar</a></div>
+    </section>
+
+    <!-- ============ CONVERSANDO ============ -->
+    <section class="screen" id="conversando">
+      <div class="barra barra--blanca"><a class="icono-btn" href="#inicio" aria-label="Atrás"><i data-i="back"></i></a><span class="barra__t">Rutina para Sofía<small>1 cambio desde el borrador</small></span></div>
+      <div class="scroll" style="padding-top:14px">
+        <div class="doc">
+          <div class="doc__cab"><span class="ia">Borrador</span><h2>Cuerpo completo 3 días</h2><span class="no-lo-ve"><i data-i="eyeoff"></i>Sofía aún no lo ve</span></div>
+          <div class="doc__dia"><h3>Día A · lunes <span>45 min</span></h3>
+            <a class="r r--cambio" href="#tocando"><b><span class="nuevo" style="display:block;margin-bottom:3px">Cambiado</span>Prensa de piernas<br><span class="tachado" style="font:500 13px/1.3 var(--texto)">Sentadilla goblet con kettlebell</span></b><span>3&nbsp;×&nbsp;10</span></a>
+            <a class="r" href="#tocando"><b>Press de pecho en máquina</b><span>3&nbsp;×&nbsp;10</span></a>
+            <a class="r" href="#tocando"><b>Remo sentado en polea baja</b><span>3&nbsp;×&nbsp;12</span></a>
+            <a class="r" href="#tocando"><b>Peso muerto rumano con mancuernas</b><span>3&nbsp;×&nbsp;10</span></a>
+            <a class="r" href="#tocando"><b>Plancha</b><span>3&nbsp;×&nbsp;30 s</span></a></div>
+        </div>
+        <div class="hilo mt-14">
+          <div class="msg-yo">cambia la sentadilla por prensa</div>
+          <div class="msg-ia"><span class="ia">IA</span><br>Hecho en el Día A: <b>Prensa de piernas 3&nbsp;×&nbsp;10</b>. Sofía la aprende más rápido y descansa la espalda. El viernes tiene sentadilla hack, que es guiada en máquina: ¿la cambio también?</div>
+        </div>
+      </div>
+      <div class="barra-hilo" style="flex-direction:column;align-items:stretch"><div class="aviso-cambio"><i data-i="refresh"></i>1 fila cambiada<a href="#borrador">Deshacer</a></div><div class="fila-h"><span class="caja">Pide otro cambio…</span><span class="redondo"><i data-i="mic"></i></span></div></div>
+    </section>
+
+    <!-- ============ TOCANDO ============ -->
+    <section class="screen" id="tocando">
+      <div class="barra barra--blanca"><a class="icono-btn" href="#inicio" aria-label="Atrás"><i data-i="back"></i></a><span class="barra__t">Rutina para Sofía<small>Editando en el sitio</small></span></div>
+      <div class="scroll" style="padding-top:14px">
+        <div class="doc">
+          <div class="doc__dia" style="padding-top:12px"><h3>Día A · lunes <span>45 min</span></h3>
+            <div class="r"><b>Prensa de piernas</b><span>3&nbsp;×&nbsp;10</span></div>
+            <div class="r"><b>Press de pecho en máquina</b><span>3&nbsp;×&nbsp;10</span></div>
+            <div class="r r--abierta"><div class="fila-h entre"><b style="font-size:15.5px">Remo sentado en polea baja</b><a href="#conversando" class="icono-btn" style="width:32px;height:32px;font-size:17px" aria-label="Cerrar"><i data-i="x"></i></a></div>
+              <div class="mini-st"><div><small>Series</small><b><em>−</em>3<em>+</em></b></div><div><small>Reps</small><b><em>−</em>12<em>+</em></b></div><div><small>Descanso</small><b><em>−</em>75 s<em>+</em></b></div></div>
+              <div class="chico suave mt-10">Del catálogo, parecidos:</div>
+              <div class="chips mt-6"><span class="chip"><i data-i="swap"></i>Remo en máquina</span><span class="chip"><i data-i="swap"></i>Jalón al pecho</span></div>
+            </div>
+            <div class="r"><b>Peso muerto rumano con mancuernas</b><span>3&nbsp;×&nbsp;10</span></div>
+            <div class="r"><b>Plancha</b><span>3&nbsp;×&nbsp;30 s</span></div></div>
+        </div>
+      </div>
+      <div class="barra-hilo"><span class="caja">Pide un cambio…</span><span class="redondo"><i data-i="mic"></i></span></div>
+    </section>
+
+    <!-- ============ ASIGNAR ============ -->
+    <section class="screen" id="asignar">
+      <div class="barra barra--blanca"><a class="icono-btn" href="#borrador" aria-label="Atrás"><i data-i="back"></i></a><span class="barra__t">Asignar a Sofía</span></div>
+      <div class="scroll" style="padding-top:18px">
+        <div class="recibo-b"><span class="av av--l" data-c="4">SR</span><span class="flex-1"><b style="font:700 18px/1.2 var(--titulos)">Cuerpo completo 3 días</b><span class="chico suave" style="display:block;margin-top:3px">15 ejercicios · lun, mié, vie · 45 min</span></span></div>
+        <h3 class="t-sec">Cuándo</h3>
+        <div class="chips"><span class="chip is-on">Lunes 14</span><span class="chip">Mañana</span><span class="chip">Elegir fecha</span></div>
+        <h3 class="t-sec">Lo que leerá Sofía</h3>
+        <div class="card card--pad"><span class="ia">Redactado por la IA · puedes editarlo</span><p class="cuerpo mt-10" style="margin-bottom:0">Sofía, empezamos con 3 días de cuerpo completo. Las dos primeras semanas son para aprender la técnica, sin apuro. Casi todo es sentada o apoyada, para que no te canses de pie. Cualquier molestia, escríbeme.</p></div>
+        <div class="fila-h mt-14 chico suave"><i data-i="bell"></i>Le llegará un aviso al asignarla.</div>
+      </div>
+      <div class="pie"><a class="deslizar" href="#listo"><span class="deslizar__bola"><i data-i="right"></i></span>Desliza para asignar</a></div>
+    </section>
+
+    <!-- ============ LISTO ============ -->
+    <section class="screen" id="listo">
+      <div class="barra barra--blanca"><a class="icono-btn" href="#inicio" aria-label="Atrás"><i data-i="back"></i></a><span class="barra__t">Rutina para Sofía<small>Asignada</small></span></div>
+      <div class="scroll" style="padding-top:18px">
+        <div class="hilo">
+          <div class="msg-yo">cambia la sentadilla por prensa</div>
+          <div class="msg-ia"><span class="ia">IA</span><br>Hecho en el Día A: <b>Prensa de piernas 3&nbsp;×&nbsp;10</b>.</div>
+          <div class="recibo-b" style="border-color:var(--ok);background:var(--ok-suave)"><span class="redondo" style="background:var(--ok)"><i data-i="check"></i></span><span class="flex-1"><b style="font-size:16px">Asignada a Sofía</b><span class="chico" style="display:block;margin-top:2px;color:var(--n700)">Cuerpo completo 3 días · empieza el lunes 14 · 10:26</span></span></div>
+          <div class="msg-ia"><span class="ia">IA</span><br>Te aviso si no completa una sesión o si algo le molesta. Su ficha también tiene lo que necesito para la dieta: ¿la armo?
+            <div class="chips mt-10"><a class="chip" href="dieta.html#contexto">Sí, armar su dieta</a><a class="chip" href="#inicio">Ahora no</a></div></div>
+        </div>
+      </div>
+      <div class="barra-hilo"><span class="caja">Pide algo más…</span><span class="redondo"><i data-i="mic"></i></span></div>
+    </section>
+
+  </div></div>
+</div>
+<script src="assets/proto.js"></script>
+</body>
+</html>
