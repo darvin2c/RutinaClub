@@ -47,7 +47,7 @@ El panel y la app usan los endpoints de Better Auth tal cual (el cliente oficial
 type Role = "owner" | "admin" | "trainer" | "nutritionist" | "client"
 type OrgKind = "gym" | "trainer"
 type Brand = {
-  color: string            // hex elegido, "#2563eb" por defecto
+  color: string            // hex elegido, "#ff5a1f" (naranja Rutina Club) por defecto
   appTheme: "light" | "dark"
   logoUrl: string | null
   palette: { primary: string; fill: string; fillForeground: string; fillHover: string; soft: string; softForeground: string }   // modo claro
