@@ -16,7 +16,7 @@ test("cambia el color de la marca y se aplica al panel", async ({ page }) => {
   const hex = page.getByLabel("Código del color")
   const before = await hex.inputValue()
 
-  const target = before.toLowerCase() === "#ea580c" ? "Morado" : "Naranja"
+  const target = before.toLowerCase() === "#7c3aed" ? "Azul" : "Morado"
   await page.getByRole("button", { name: target, exact: true }).click()
   await page.getByRole("button", { name: "Guardar cambios" }).click()
   await expect(page.getByText("Marca guardada")).toBeVisible()

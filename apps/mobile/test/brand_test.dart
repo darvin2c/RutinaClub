@@ -1,4 +1,5 @@
 import 'package:easygym/core/brand/brand_palette.dart';
+import 'package:easygym/core/brand/rutina_club_marca.dart';
 import 'package:easygym/core/theme/app_theme.dart';
 import 'package:easygym/models/org.dart';
 import 'package:easygym/ui/brand/rc_logo.dart';
@@ -42,6 +43,35 @@ void main() {
       expect(gym.heroGradient.colors.toSet(), hasLength(3));
       expect(buildTheme(const Brand(color: '#2563eb', appTheme: 'light')).textTheme.bodyMedium!.fontFamily, 'Manrope');
       expect(buildTheme(Brand.rutinaClub).textTheme.bodyMedium!.fontFamily, RcFont.text);
+    });
+
+    test('un gym sin color elegido va en el naranja de fábrica con letra grafito, también en la malla', () {
+      expect(Brand.defaultColor, _hex(RcColor.naranja));
+      for (final dark in [false, true]) {
+        final gym = BrandColors.of(Brand(color: Brand.defaultColor, appTheme: dark ? 'dark' : 'light'));
+        expect(gym.platform, isFalse);
+        expect(_hex(gym.fill), '#ff5a1f', reason: 'el naranja exacto');
+        expect(gym.fillForeground, dark ? RcNeutro.n950 : RcColor.grafito);
+        expect(gym.darkInk, isTrue);
+        expect(gym.onMesh, gym.fillForeground, reason: 'grafito sobre la malla, no blanco');
+        // Ningún tono de la malla o del degradado baja del 4,5:1 bajo la letra grafito.
+        for (final tone in [gym.fill, gym.lightTone, gym.deepTone, gym.accentTone, ...gym.heroGradient.colors]) {
+          expect(_contrast(gym.onMesh, tone), greaterThanOrEqualTo(4.5), reason: _hex(tone));
+        }
+      }
+    });
+
+    test('cualquier color claro lleva grafito sobre la malla; uno oscuro, blanco', () {
+      for (final hex in ['#fde047', '#38bdf8', '#6ee7b7', '#a78bfa', '#14b8a6', '#ea580c']) {
+        final gym = BrandColors.of(Brand(color: hex, appTheme: 'light'));
+        expect(gym.onMesh, RcColor.grafito, reason: hex);
+        for (final tone in [gym.fill, gym.lightTone, gym.deepTone, gym.accentTone]) {
+          expect(_contrast(gym.onMesh, tone), greaterThanOrEqualTo(4.5), reason: '$hex ${_hex(tone)}');
+        }
+      }
+      for (final hex in ['#2563eb', '#7c3aed', '#1e3a8a', '#15803d', '#db2777']) {
+        expect(BrandColors.of(Brand(color: hex, appTheme: 'light')).onMesh, Colors.white, reason: hex);
+      }
     });
 
     testWidgets('sin sesión la app es Rutina Club y sigue el modo del teléfono', (tester) async {

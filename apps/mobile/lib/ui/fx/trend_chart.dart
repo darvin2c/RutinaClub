@@ -150,6 +150,7 @@ class _TrendChartState extends State<TrendChart> with TickerProviderStateMixin {
                   selected: _shown,
                   colors: b.ringColors,
                   fill: b.fill,
+                  onFill: b.fillForeground,
                   card: g.card,
                   grid: b.dark ? Colors.white.withValues(alpha: 0.07) : g.border,
                   muted: g.mutedForeground,
@@ -240,6 +241,7 @@ class _TrendPainter extends CustomPainter {
     required this.selected,
     required this.colors,
     required this.fill,
+    required this.onFill,
     required this.card,
     required this.grid,
     required this.muted,
@@ -255,6 +257,9 @@ class _TrendPainter extends CustomPainter {
   final int? selected;
   final List<Color> colors;
   final Color fill;
+
+  /// La letra sobre el color (blanca o grafito, según la paleta).
+  final Color onFill;
   final Color card;
   final Color grid;
   final Color muted;
@@ -409,7 +414,7 @@ class _TrendPainter extends CustomPainter {
       canvas.drawCircle(c, 9 * pick, Paint()..color = fill.withValues(alpha: 0.22));
       canvas.drawCircle(c, 5.5, Paint()..color = card);
       canvas.drawCircle(c, 4, Paint()..color = fill);
-      final tp = _text(format(points[s].value), 12.5, Colors.white, weight: FontWeight.w800);
+      final tp = _text(format(points[s].value), 12.5, onFill, weight: FontWeight.w800);
       final w = tp.width + 18, h = tp.height + 10;
       final bx = (c.dx - w / 2).clamp(0.0, size.width - w);
       final by = math.max(0.0, c.dy - h - 14);
@@ -420,7 +425,9 @@ class _TrendPainter extends CustomPainter {
           ..color = fill.withValues(alpha: 0.25 * pick)
           ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 6),
       );
-      canvas.drawRRect(rr, Paint()..color = Color.lerp(fill, Colors.black, 0.15)!.withValues(alpha: pick));
+      // Bajo letra blanca, el color un poco más hondo; bajo grafito, el color tal cual (oscurecerlo bajaría el contraste).
+      final bubble = onFill.computeLuminance() > 0.5 ? Color.lerp(fill, Colors.black, 0.15)! : fill;
+      canvas.drawRRect(rr, Paint()..color = bubble.withValues(alpha: pick));
       tp.paint(canvas, Offset(bx + 9, by + 5 + (1 - pick) * 6));
     }
   }

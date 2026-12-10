@@ -65,7 +65,8 @@ describe("aislamiento entre organizaciones", () => {
     const ownerB = await env.signUp("duenob@test.pe", "Dueño B")
     const orgA = await env.createOrg(ownerA.token, "Gym A")
     const orgB = await env.createOrg(ownerB.token, "Gym B")
-    expect(orgA.brand.color).toBe("#2563eb")
+    expect(orgA.brand.color).toBe("#ff5a1f")
+    expect(orgA.brand.palette.fillForeground).toBe("#1d2026")
     expect(orgA.brand.palette.fill).toMatch(/^#[0-9a-f]{6}$/)
 
     const clientB = await env.join(ownerB.token, orgB.id, "clienteb@test.pe", "client")

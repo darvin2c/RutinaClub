@@ -526,6 +526,8 @@ class PushCard extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final b = context.brand;
+    // La letra sobre el color: blanca en un color oscuro, grafito en uno claro (el naranja de fábrica).
+    final ink = b.onMesh;
     final blocked = permission == PushPermission.blocked;
     return Container(
       key: const Key('push-card'),
@@ -543,14 +545,14 @@ class PushCard extends ConsumerWidget {
               Container(
                 width: 40,
                 height: 40,
-                decoration: BoxDecoration(color: Colors.white.withValues(alpha: 0.2), borderRadius: BorderRadius.circular(14)),
-                child: const Icon(Icons.notifications_active_rounded, color: Colors.white, size: 21),
+                decoration: BoxDecoration(color: ink.withValues(alpha: 0.2), borderRadius: BorderRadius.circular(14)),
+                child: Icon(Icons.notifications_active_rounded, color: ink, size: 21),
               ),
               const SizedBox(width: 12),
-              const Expanded(
+              Expanded(
                 child: Text(
                   'Que no se te pase nada',
-                  style: TextStyle(fontSize: 16.5, fontWeight: FontWeight.w800, color: Colors.white),
+                  style: TextStyle(fontSize: 16.5, fontWeight: FontWeight.w800, color: ink),
                 ),
               ),
             ],
@@ -560,7 +562,7 @@ class PushCard extends ConsumerWidget {
             blocked
                 ? 'Los avisos de Rutina Club están apagados en Android. Actívalos en sus ajustes para enterarte cuando tu entrenador te escriba o cambie tu plan.'
                 : 'Te avisamos cuando tu entrenador te escriba, revise tu check-in o cambie tu plan, aunque la app esté cerrada.',
-            style: TextStyle(fontSize: 13.5, height: 1.4, fontWeight: FontWeight.w600, color: Colors.white.withValues(alpha: 0.9)),
+            style: TextStyle(fontSize: 13.5, height: 1.4, fontWeight: FontWeight.w600, color: ink.withValues(alpha: 0.9)),
           ),
           const SizedBox(height: 14),
           Pressable(
@@ -576,7 +578,7 @@ class PushCard extends ConsumerWidget {
             child: Container(
               height: 46,
               alignment: Alignment.center,
-              decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(23)),
+              decoration: BoxDecoration(color: ink, borderRadius: BorderRadius.circular(23)),
               child: Text(
                 blocked ? 'Abrir ajustes de Android' : 'Activar avisos',
                 style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: b.fill),

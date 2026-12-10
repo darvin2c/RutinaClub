@@ -8,7 +8,7 @@ import { brandPalette } from "../../../packages/shared/src/brand-color.ts"
 
 const here = dirname(fileURLToPath(import.meta.url))
 const fixed = [
-  "#2563eb", "#1f6feb", "#e4572e", "#0e9f6e", "#7c3aed", "#f5b700", "#00a3b4", "#d6246e",
+  "#ff5a1f", "#ff6a33", "#ea580c", "#2563eb", "#1f6feb", "#e4572e", "#0e9f6e", "#7c3aed", "#f5b700", "#00a3b4", "#d6246e",
   "#000000", "#ffffff", "#fefefe", "#f0f0f0", "#808080", "#ff0000", "#00ff00", "#0000ff",
   "#ffff00", "#00ffff", "#ff00ff", "#fdf3df", "#b42323", "#0891b2", "#181818", "#111111",
   "#a3e635", "#fb923c", "#facc15", "#38bdf8", "#c084fc", "#14b8a6", "#7a4a00", "#e3f5ea",

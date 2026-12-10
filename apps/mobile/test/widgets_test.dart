@@ -651,7 +651,7 @@ void main() {
       await pumpApp(tester, api);
       BuildContext ctx() => tester.element(find.text('Hola, Lucía'));
       expect(Theme.of(ctx()).brightness, Brightness.light);
-      expect(BrandColors.read(ctx()).fill, hexColor('#2563eb'));
+      expect(BrandColors.read(ctx()).fill, hexColor('#ff5a1f'));
 
       await tester.tap(find.byKey(const Key('org-chip')));
       await settle(tester);

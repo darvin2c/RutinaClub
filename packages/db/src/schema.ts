@@ -97,7 +97,7 @@ export const orgs = pgTable("orgs", {
   timezone: text("timezone").notNull().default("America/Lima"),
   staffSeesAllClients: boolean("staff_sees_all_clients").notNull().default(false),
   dailyPhotoLimit: integer("daily_photo_limit").notNull().default(6),
-  brandColor: text("brand_color").notNull().default("#2563eb"),
+  brandColor: text("brand_color").notNull().default("#ff5a1f"),
   appTheme: text("app_theme", { enum: ["light", "dark"] })
     .notNull()
     .default("light"),

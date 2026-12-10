@@ -861,7 +861,7 @@ export async function seedDemo(db: Db, options: { log?: (msg: string) => void; n
 
   // Gym Titan
   const gymId = uuidv7()
-  await db.insert(orgs).values({ id: gymId, name: "Gym Titan", kind: "gym", brandColor: "#2563eb", appTheme: "light" })
+  await db.insert(orgs).values({ id: gymId, name: "Gym Titan", kind: "gym", appTheme: "light" })
   await addMember(db, gymId, ownerId, "owner")
   await addMember(db, gymId, diegoId, "trainer")
   await addMember(db, gymId, karlaId, "trainer")

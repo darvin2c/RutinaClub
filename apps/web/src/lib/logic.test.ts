@@ -1,7 +1,7 @@
-import { brandPalette } from "@easygym/shared"
+import { brandPalette, contrastRatio } from "@easygym/shared"
 import { describe, expect, it } from "vitest"
 import type { Routine } from "./api-types"
-import { brandWarning, SUGGESTED_COLORS } from "./brand"
+import { brandWarning, DEFAULT_BRAND_COLOR, SUGGESTED_COLORS } from "./brand"
 import {
   dietDraftSchema,
   dietExchangesMacros,
@@ -195,8 +195,49 @@ describe("marca", () => {
     expect(brandWarning("#fefefe")).toMatch(/casi blanco/)
     expect(brandWarning("#e11d1d")).toMatch(/rojo/)
     expect(brandWarning("#2563eb")).toBeNull()
+    expect(brandWarning(DEFAULT_BRAND_COLOR)).toBeNull()
   })
-  it("un color claro lleva letra oscura en el botón", () => {
-    expect(brandPalette("#fde047").light.fillForeground).toBe("#181818")
+  it("de fábrica, el naranja de Rutina Club primero; el azul queda como opción", () => {
+    expect(DEFAULT_BRAND_COLOR).toBe("#ff5a1f")
+    expect(SUGGESTED_COLORS[0]).toEqual({ hex: "#ff5a1f", label: "Naranja Rutina Club, de fábrica" })
+    expect(SUGGESTED_COLORS.map((c) => c.hex)).toContain("#2563eb")
+    expect(new Set(SUGGESTED_COLORS.map((c) => c.hex)).size).toBe(12)
+  })
+  it("el naranja de fábrica queda exacto y con letra grafito, en claro y en oscuro (nunca blanca)", () => {
+    const p = brandPalette(DEFAULT_BRAND_COLOR)
+    expect(p.light.fill).toBe("#ff5a1f")
+    expect(p.light.fillForeground).toBe("#1d2026")
+    expect(p.dark.fill).toBe("#ff5a1f")
+    expect(p.dark.fillForeground).toBe("#15171c")
+    expect(contrastRatio(p.light.fill, p.light.fillForeground)).toBeGreaterThanOrEqual(4.5)
+    expect(contrastRatio(p.dark.fill, p.dark.fillForeground)).toBeGreaterThanOrEqual(4.5)
+  })
+  it("un color claro lleva letra grafito en el botón", () => {
+    for (const hex of ["#fde047", "#38bdf8", "#6ee7b7", "#fb923c", "#a78bfa", "#ea580c"]) {
+      expect(brandPalette(hex).light.fillForeground, hex).toBe("#1d2026")
+      expect(brandPalette(hex).light.fill, hex).toBe(hex)
+    }
+  })
+  it("cualquier color: el exacto si sostiene alguna letra, y la letra siempre se lee (4,5:1)", () => {
+    // Una grilla de 4096 colores: cada canal de 0 a 255 en pasos de 17.
+    const steps = Array.from({ length: 16 }, (_, i) => (i * 17).toString(16).padStart(2, "0"))
+    for (const r of steps)
+      for (const g of steps)
+        for (const b of steps) {
+          const hex = `#${r}${g}${b}`
+          const p = brandPalette(hex)
+          for (const [mode, t] of [
+            ["claro", p.light],
+            ["oscuro", p.dark],
+          ] as const) {
+            expect(contrastRatio(t.fill, t.fillForeground), `${hex} ${mode}`).toBeGreaterThanOrEqual(4.5)
+          }
+          const holdsWhite = contrastRatio(hex, "#ffffff") >= 4.5
+          const holdsInk = contrastRatio(hex, "#1d2026") >= 4.5
+          if (!p.nearWhite && (holdsWhite || holdsInk)) {
+            expect(p.light.fill, hex).toBe(hex)
+            expect(p.light.fillForeground, hex).toBe(holdsWhite ? "#ffffff" : "#1d2026")
+          }
+        }
   })
 })
