@@ -37,9 +37,9 @@ Decidí cada punto para no frenar el diseño. Cualquiera se puede vetar; cambiar
 
 | # | Tema | Conflicto | Decisión |
 |---|---|---|---|
-| **D1** | **El cliente ve la alternativa de la IA mientras espera** (`cliente.html`, «Lo que te propone la IA») | La regla de oro dice que nada de la IA le llega al cliente sin aprobación | **Se muestra, pero solo como vista previa de solo lectura de su propio pedido**: su plan no cambia, no puede empezar con esa versión y la pantalla dice «Esperando a Karla». Es la respuesta a lo que él pidió, no un plan. **Si el pedido es de dolor (`kind: "pain"`) no se muestra ninguna alternativa**, solo «Karla lo revisa» y el aviso de seguridad. Interruptor por organización `showPendingAlternativeToClient` (por defecto `true`). |
+| **D1** | **El cliente ve la alternativa de la IA mientras espera** (`cliente.html`, «Lo que te propone la IA») | La regla de oro dice que nada de la IA le llega al cliente sin aprobación | **Decidido por el dueño: no la ve.** Mientras espera, el cliente solo ve «Karla lo revisa», su pedido y la hora. La alternativa de la IA solo la ve el profesional. No hay interruptor por organización. |
 | D2 | Costos de IA «por llamada» frente a «nada de montos» | Pedir costos invita a poner dinero | **Solo tokens por llamada y una fórmula con tarifas en variables de entorno** (§16). Ningún monto en el documento, en la API ni en la app, tampoco el costo por foto medido antes. |
-| D3 | «Precio desde» y el filtro por precio (`PRODUCTO.md`) | El prototipo los quitó («la tarifa la acuerdan entre ustedes») | **Fuera.** El perfil público no tiene precio y la búsqueda no filtra por precio. Hay que corregir `PRODUCTO.md`. |
+| D3 | «Precio desde» y el filtro por precio (`PRODUCTO.md`) | El prototipo los quitó («la tarifa la acuerdan entre ustedes») | **Fuera.** El perfil público no tiene precio y la búsqueda no filtra por precio. `PRODUCTO.md` ya está corregido. |
 | D4 | Qué es un usuario cobrable | Hoy: cliente con `status = active` en el mes (job diario). Prototipo: «todo usuario que usó la app en el mes» | **Cobrable = cliente que usó la app en ese espacio al menos una vez en el mes** (cualquier pedido autenticado como `client`). El equipo (owner, admin, entrenadores, nutricionistas) no cuenta. Las invitaciones sin aceptar no cuentan. Quien usó la app y luego fue pausado cuenta ese mes. **En el mes en que alguien llega del catálogo, cuenta solo en la cuenta del profesional**; su espacio propio cierra ese mes sin cobro. |
 | D5 | Invitación por WhatsApp sin correo | Hoy aceptar exige que el correo de la cuenta coincida | **Nueva invitación por enlace** (`channel: "link"`) con código corto, sin correo: la acepta la primera cuenta que entra con el enlace, una sola vez, y vence a los 7 días. Las invitaciones por correo siguen igual. |
 | D6 | Reemplazos simples de equipo aprobados solos (pendiente en `PRODUCTO.md`) | — | **Interruptor por organización `autoApproveEquipmentSwaps`, apagado por defecto.** Si se prende, solo vale para un pedido `kind: "equipment"`, solo por ese día, sin señal de riesgo y con cada ejercicio nuevo del mismo patrón de movimiento y que no carga una articulación lesionada. |
@@ -53,7 +53,7 @@ Decidí cada punto para no frenar el diseño. Cualquiera se puede vetar; cambiar
 | D14 | Una sola réplica de la API | `Realtime` funciona dentro del proceso | Se mantiene. Los hilos y las propuestas guardan su estado en la base y el SSE solo lo transmite. Con varias réplicas haría falta LISTEN/NOTIFY (§4.6). |
 | **D15** | **Cómo se modela el usuario directo** | Es la decisión de estructura más grande | **Es un espacio propio `kind: "personal"`, sin dueño humano**, donde él es `client` y la IA hace de profesional (§2.1). Así se reutiliza todo lo que hoy está dentro de un espacio (planes, entrenamientos, comidas, check-ins, cobro) sin un segundo modelo de datos. Los avisos al equipo (`recipients`) quedan vacíos en ese espacio, y está bien. |
 | D16 | Se acaba el presupuesto de IA del mes | `ACEPTACION.md` punto 6: nada simulado a la vista salvo lo que depende de credenciales | **No hay «modo demostración» por presupuesto.** Generar y editar conversando → 429 con mensaje claro («puedes seguir editando a mano»). Lo de fondo sigue solo con reglas, marcado `pick.by: "regla"` y `writtenBy: "plantilla"`, que ya son caminos de producción (§16.2). |
-| D17 | Valores clínicos de partida | Los puse yo | La tabla de prescripción (§5.2), los factores de energía y las metas (§5.3), y los umbrales de seguridad (§5.6) y del vigilante (§6.2) **necesitan el visto bueno de un entrenador y de un nutricionista** antes de salir. Viven en código, así que cambiarlos no requiere migración. |
+| D17 | Valores clínicos de partida | Los puse yo | La tabla de prescripción (§5.2), los factores de energía y las metas (§5.3), y los umbrales de seguridad (§5.6) y del vigilante (§6.2) viven en un solo módulo con pruebas (`packages/shared/src/ai/clinical.ts`) y se listan en `docs/IA-VALORES-CLINICOS.md` para que los revisen un entrenador y una nutricionista. **No bloquean la implementación**; cambiarlos no requiere migración. |
 | D18 | Moderar reseñas | Ningún rol actual sirve | **Rol de plataforma nuevo**, `user.platformRole: "staff"`, y rutas `/api/admin/*` (§9.6). |
 | D19 | Ajustar un plan vigente | La rotación de días (`nextDayId`) usa los ids de `routine_days`; una copia nueva la reinicia | **Un ajuste (propuesta o hilo `adjust_*`) se aplica en el sitio**: mismo plan, mismos días, `version + 1`, filas cambiadas con id nuevo y las demás intactas. **Un plan nuevo** (hilo `routine` o `diet`) crea una copia, como el `assign` de hoy (§5.5). |
 
@@ -804,7 +804,6 @@ type ChangeRequest = {
   id: string; kind: ChangeRequestKind; text: string; date: string           // por defecto hoy
   status: "preparing" | "waiting" | "approved" | "rejected" | "canceled" | "expired"
   professional: { id: string; name: string; typicalResponseMinutes: number | null }   // "suele responder en 1 h"
-  preview: { changes: RowChange[]; note: string | null } | null              // D1: solo lectura; null si kind = "pain" o si la organización lo apagó
   decision: { by: { id: string; name: string }; note: string | null; at: string } | null
   createdAt: string
 }
@@ -820,7 +819,7 @@ type ChangeRequest = {
 - 🏢 `GET /api/me/change-requests?status=` → `ChangeRequest[]` · `GET /api/me/change-requests/:id` → `ChangeRequest`.
 - 🏢 `POST /api/me/change-requests/:id/cancel` → `ChangeRequest`.
 
-Mientras espera, la app muestra «Esperando a Karla» y la vista previa (D1). La sugerencia «puedes calentar: 5 minutos de movilidad de hombros» es una plantilla por tipo de día, no IA.
+Mientras espera, la app muestra «Esperando a Karla» con su pedido, **sin la alternativa de la IA** (D1). La sugerencia «puedes calentar: 5 minutos de movilidad de hombros» es una plantilla por tipo de día, no IA.
 
 ### 7.2 Quién aprueba
 
@@ -1162,7 +1161,6 @@ Marca y ajustes: `PATCH /api/orgs/current`, que agrega:
 
 - `catalogEnabled`;
 - `autoApproveEquipmentSwaps` (D6);
-- `showPendingAlternativeToClient` (D1);
 - `district`.
 
 ---
@@ -1211,7 +1209,7 @@ Siguen la numeración de `packages/db/drizzle`. Cada una es una migración de Dr
 
 | # | Nombre | Contenido |
 |---|---|---|
-| 0004 | `cuentas_y_ficha` | `orgs.kind` + `personal`; `orgs.district`, `catalogEnabled`, `autoApproveEquipmentSwaps`, `showPendingAlternativeToClient`, `trialStartedAt`, `trialEndsAt`; `memberships.disciplines`; `invitations.channel`, `code` (único), `name`, `phone`, con `email` que admite null; `clients.origin`, `pausedAt`; **`client_profiles`** (copia `heightCm`, `birthDate`, `sex` y `goal` desde `clients`, quedándose con el registro más reciente si hay varios); `client_profile_changes`; `client_injuries`; `risk_signals`; `parq_responses`; `client_assignments` (se siembra con la asignación actual y `from = clients.createdAt`); `user.platformRole` |
+| 0004 | `cuentas_y_ficha` | `orgs.kind` + `personal`; `orgs.district`, `catalogEnabled`, `autoApproveEquipmentSwaps`, `trialStartedAt`, `trialEndsAt`; `memberships.disciplines`; `invitations.channel`, `code` (único), `name`, `phone`, con `email` que admite null; `clients.origin`, `pausedAt`; **`client_profiles`** (copia `heightCm`, `birthDate`, `sex` y `goal` desde `clients`, quedándose con el registro más reciente si hay varios); `client_profile_changes`; `client_injuries`; `risk_signals`; `parq_responses`; `client_assignments` (se siembra con la asignación actual y `from = clients.createdAt`); `user.platformRole` |
 | 0005 | `catalogo_seguro` | `exercises`: `pattern`, `joint_load` (jsonb), `impact`, `timed`, `stance`, `free_weight`. `foods`: `allergens`, `planner`, `diet_styles`, `meal_types`, `default_portion`. Los valores los pone la semilla (§14.1) |
 | 0006 | `planes_ia` | `routines`: `split`, `progression`, `version`, `source`, `approved_by`, `approved_at`, `thread_id`, `draft_version_id`. `routine_days`: `weekday`, `est_minutes`. `routine_exercises`: `duration_s`, `reps_min` y `reps_max` que admiten null, `paused_at`, `paused_reason`. `diets`: `energy`, `version`, `source` (las existentes = `legado`). **`diet_meal_items`**. **`plan_overrides`** |
 | 0007 | `hilos_ia` | **`ai_threads`**, **`ai_messages`**, **`ai_drafts`**, **`ai_draft_versions`** (`content` jsonb; único por `draft_id`, `number`), **`ai_runs`**, **`ai_run_events`** (`run_id`, `seq`, `type`, `data`; se purga a las 24 h), **`ai_usage`** |
@@ -1264,7 +1262,7 @@ Siguen la numeración de `packages/db/drizzle`. Cada una es una migración de Dr
 
 El usuario directo trabaja con su hilo `coach` **solo por `/api/me/coach*`** (§8.2). Para él, `/api/ai/*` también responde 403.
 
-**Lo que el cliente nunca ve:** borradores, hilos, versiones, propuestas pendientes (salvo la vista previa de su propio pedido, D1), resúmenes IA, respuestas sugeridas y la nota interna. Los endpoints del cliente leen **solo** las rutinas y dietas convertidas en plan y los `plan_overrides` aprobados. Una prueba lo verifica pidiendo como cliente cada ruta de `/api/ai/*` y esperando un 403.
+**Lo que el cliente nunca ve:** borradores, hilos, versiones, propuestas pendientes (tampoco la alternativa de su propio pedido, D1), resúmenes IA, respuestas sugeridas y la nota interna. Los endpoints del cliente leen **solo** las rutinas y dietas convertidas en plan y los `plan_overrides` aprobados. Una prueba lo verifica pidiendo como cliente cada ruta de `/api/ai/*` y esperando un 403.
 
 ---
 
@@ -1397,7 +1395,7 @@ Se extiende la regla de `docs/SPEC.md`: sin `TYPESAFE_API_KEY` u `OPENAI_API_KEY
 | Aprobar | Versión exacta; idempotencia; revalidación (agregar una lesión después de generar → `SAFETY_BLOCK`); el cliente ve el plan solo después de aprobar |
 | Regla de oro | Todas las rutas `/api/ai/*` como cliente → 403; `GET /api/me/plan` no cambia mientras hay propuestas o borradores |
 | Vigilante | Datos sembrados → la propuesta esperada, con evidencia; sin duplicados; enfriamiento; `SUPERSEDED` si el plan cambió |
-| Pedido de cambio | Override de un día; vence; D1 (sin vista previa si es de dolor); D6 con el interruptor |
+| Pedido de cambio | Override de un día; vence; D1 (el cliente nunca recibe la alternativa: `GET /api/me/change-requests/:id` no trae filas); D6 con el interruptor |
 | Directo | `auto_applied` dentro de los límites; señal de riesgo → `blocked_risk` + pausa; progresión limitada |
 | Catálogo | Orden por la fórmula; contratar → traspaso (cada tabla del §9.5); dejar → copia; puntuar solo tras 14 días; moderación por léxico |
 | Cobro | Señal de uso → cuenta; el equipo no cuenta; pausado después de usar cuenta; mes del traspaso |

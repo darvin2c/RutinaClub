@@ -70,7 +70,8 @@ Lo que ya existe, con mejoras:
 - **Progreso y check-in.**
 - **Mensajes** con su profesional.
 - **Pedir un cambio:** por ejemplo «hoy no tengo barra» o «me duele el hombro». La IA prepara la alternativa y el profesional la aprueba.
-  - Pendiente de decidir: si los reemplazos simples de equipo pueden aprobarse solos.
+  - Mientras espera, el cliente no ve la alternativa de la IA: solo que su profesional lo está revisando.
+  - Los reemplazos simples de equipo pueden aprobarse solos si la organización lo activa (apagado por defecto).
 
 ## La app del usuario directo (venta al usuario final)
 - **Ingreso:** «Quiero entrenar por mi cuenta». Un cuestionario guiado recoge su objetivo, nivel, lesiones, equipo, días, preferencias y alergias. Incluye un filtro de salud tipo PAR-Q.
@@ -88,9 +89,9 @@ Lo que ya existe, con mejoras:
   - foto, especialidad y modalidad (presencial, en línea o ambas), con su zona;
   - idiomas;
   - **puntuación de 1 a 5 estrellas** y número de reseñas;
-  - clientes activos, tiempo de respuesta y resultados agregados (por ejemplo, el cumplimiento medio de sus clientes);
-  - precio desde.
-- **Búsqueda y filtros:** objetivo (bajar grasa, ganar músculo, rehabilitación, rendimiento), especialidad, modalidad, distrito, precio, puntuación y disponibilidad.
+  - clientes activos, tiempo de respuesta y resultados agregados (por ejemplo, el cumplimiento medio de sus clientes).
+- **Sin precios en la app:** la tarifa la acuerdan el profesional y el cliente entre ellos.
+- **Búsqueda y filtros:** objetivo (bajar grasa, ganar músculo, rehabilitación, rendimiento), especialidad, modalidad, distrito, puntuación y disponibilidad.
 - **Contratar:** el usuario directo elige un profesional y le envía su ficha. El profesional acepta, el usuario pasa a ser su cliente y desde ahí aplica la regla de aprobación. Su historial de entrenamiento y su progreso van con él.
 - **Puntuación:**
   - solo puntúa quien fue cliente al menos 2 semanas;
