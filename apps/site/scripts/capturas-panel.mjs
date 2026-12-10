@@ -2,9 +2,10 @@
 // - panel-x.webp: la pantalla entera (1440 x 900 a 2x), para los recortes por CSS del inicio.
 // - panel-x-zoom.webp: solo la zona que importa (sin la barra lateral), a 1180 px de ancho y 3x, para que
 //   en el marco del navegador de la web el texto se lea casi a su tamaño real.
-// Para que no todo salga del mismo color: Gym Titan con el naranja de fábrica, Gym Titan pasado a verde
-// por la API (PATCH /api/orgs/current) y Coach Karla en rosa. Al final devuelve a Titan su color, pero
-// igual conviene volver a sembrar: pnpm db:seed --demo (con la API detenida).
+// Todo en Gym Titan con el naranja de fábrica (pedido del dueño: en la web el producto se ve en el naranja
+// de Rutina Club). El color de un gym solo aparece donde se explica la personalización: panel-marca-karla
+// (Coach Karla en rosa). No cambia colores; igual conviene volver a sembrar al terminar:
+// pnpm db:seed --demo (con la API detenida).
 // Requiere la API (8787) y el panel (3000) con la semilla demo.
 // Uso: node apps/site/scripts/capturas-panel.mjs [nombre...]   (desde la raíz del repo)
 // Luego: node apps/site/scripts/capturas-panel.mjs --webp  (pasa .capturas/*.png a src/assets/panel)
@@ -34,7 +35,6 @@ if (process.argv.includes("--webp")) {
   process.exit(0)
 }
 
-const VERDE = "#15803d"
 const SIDEBAR = 216 // ancho de la barra lateral del panel en escritorio
 
 async function entrar(email) {
@@ -57,8 +57,7 @@ const coach = (await karla.call("GET", "/api/me")).memberships.find((m) => m.org
 const clientes = await dueno.call("GET", "/api/clients", titan.id)
 const lucia = clientes.find((c) => c.person.name.startsWith("Lucía")) ?? clientes[0]
 const dietas = await dueno.call("GET", "/api/diets?templates=true", titan.id)
-const luciaCoach = (await karla.call("GET", "/api/clients", coach.id))[0]
-const rutinaCoach = (await karla.call("GET", `/api/routines?clientId=${luciaCoach.person.id}`, coach.id))[0]
+const rutina = (await dueno.call("GET", `/api/routines?clientId=${lucia.person.id}`, titan.id))[0]
 
 // [nombre, ruta, alto del recorte en px CSS]
 const tomas = {
@@ -68,19 +67,17 @@ const tomas = {
     ["panel-cliente", `/clientes/${lucia.person.id}`, 600],
     ["panel-equipo", "/equipo", 520],
     ["panel-mensajes", `/mensajes?cliente=${lucia.person.id}`, 620],
-  ],
-  verde: [
     ["panel-rutinas", "/rutinas", 330],
     ["panel-ejercicios", "/ejercicios", 600],
     ["panel-dietas", "/dietas", 310],
     ["panel-alimentos", "/alimentos", 600],
     ["panel-dieta", `/dietas/${dietas[0].id}`, 640],
     ["panel-progreso", `/clientes/${lucia.person.id}?tab=progreso`, 640],
-  ],
-  rosa: [
-    ["panel-rutina", `/rutinas/${rutinaCoach.id}`, 640],
+    ["panel-rutina", `/rutinas/${rutina.id}`, 640],
     ["panel-marca", "/marca", 760],
   ],
+  // solo para la personalización: el inicio (sección Marca y paso 1) y /funciones/tu-marca
+  rosa: [["panel-marca-karla", "/marca", 760]],
 }
 const solo = process.argv.slice(2).filter((a) => !a.startsWith("--"))
 const quiero = (name) => solo.length === 0 || solo.includes(name)
@@ -131,12 +128,8 @@ async function grabar(sesion, orgId, lista) {
 
 try {
   await grabar(dueno, titan.id, tomas.naranja)
-  await dueno.call("PATCH", "/api/orgs/current", titan.id, { brandColor: VERDE })
-  await grabar(dueno, titan.id, tomas.verde)
   await grabar(karla, coach.id, tomas.rosa)
 } finally {
-  // Titan vuelve a su color de fábrica (el naranja)
-  await dueno.call("PATCH", "/api/orgs/current", titan.id, { brandColor: "#ff5a1f" }).catch(() => undefined)
   await browser.close()
   await dueno.api.dispose()
   await karla.api.dispose()

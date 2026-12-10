@@ -1,7 +1,8 @@
 /* Rutina Club: la marca Check sobre el kit de la web.
    Los colores salen de @easygym/brand (tokens --rc-*); aquí solo se reparten en los papeles del kit.
-   Papeles: el botón principal es naranja con texto grafito (5,2:1); enlaces, íconos y foco en claro usan
-   el naranja para texto (#C2410C), porque el naranja de marca no llega a 3:1 sobre el fondo claro. */
+   Papeles: el botón principal es naranja con letra blanca en negrita y a 19 px (3,1:1: texto grande de
+   WCAG; decisión del dueño, docs/MARCA.md); enlaces, íconos y foco en claro usan el naranja para texto
+   (#C2410C), porque el naranja de marca no llega a 3:1 sobre el fondo claro. */
 @import "@easygym/brand/tokens.css";
 @import "@fontsource-variable/bricolage-grotesque";
 @import "@fontsource-variable/figtree";
@@ -22,7 +23,7 @@
   --p-inv-accent: var(--rc-color-naranja-texto-oscuro);
   --p-inv-accent-ink: var(--rc-color-grafito);
   --p-inv-action: var(--rc-color-naranja);
-  --p-inv-action-ink: var(--rc-color-grafito);
+  --p-inv-action-ink: var(--rc-sobre-primario);
   /* el suelo iluminado detrás de la interfaz: neutros de la marca */
   --ground-bg: var(--rc-neutro-200);
   --ground-surface: var(--rc-neutro-100);
@@ -48,21 +49,42 @@
   --ground-accent: var(--rc-primario-texto);
 }
 
-/* la franja naranja de la marca: texto y botón en grafito */
+/* la franja naranja de la marca: letra blanca en negrita (3,1:1, decisión del dueño) y el botón en grafito */
 .ground-naranja {
   --bg: var(--rc-color-naranja);
   --surface: color-mix(in oklab, var(--rc-color-naranja) 86%, var(--rc-color-grafito));
   --card: var(--surface);
-  --ink: var(--rc-color-grafito);
-  --muted: var(--rc-color-grafito);
-  --accent: var(--rc-color-grafito);
+  --ink: var(--rc-sobre-primario);
+  --muted: var(--rc-sobre-primario);
+  --accent: var(--rc-sobre-primario);
   --accent-ink: var(--rc-color-naranja);
   --action: var(--rc-color-grafito);
   --action-ink: var(--rc-neutro-50);
-  --line: color-mix(in oklab, var(--rc-color-grafito) 18%, transparent);
-  --line-strong: color-mix(in oklab, var(--rc-color-grafito) 32%, transparent);
+  --line: color-mix(in oklab, var(--rc-sobre-primario) 30%, transparent);
+  --line-strong: color-mix(in oklab, var(--rc-sobre-primario) 55%, transparent);
   background: var(--bg);
   color: var(--ink);
+  font-weight: 700;
+}
+/* dentro de la franja, el marco del navegador vuelve a la tinta de la página: es una ventana, no la franja */
+.ground-naranja .browser {
+  --ink: var(--p-ink);
+  --muted: var(--p-muted);
+  color: var(--p-ink);
+  font-weight: 400;
+}
+/* los botones de la franja, también texto grande */
+:root[data-type] .ground-naranja .btn:not(.btn--sm) {
+  font-size: 19px;
+  font-weight: 700;
+}
+/* las bajadas de la franja, a 19 px en negrita: texto grande de WCAG (3:1) */
+.ground-naranja :is(.t-lead, .footer__lede, .mo-la__sub, .hero__lead) {
+  font-size: 19px;
+}
+/* en la franja, todo texto en negrita: ninguna regla del kit lo baja */
+.ground-naranja :where(p, li, span, small, a, dd, dt, figcaption, h3, h4):not(.browser *) {
+  font-weight: 700;
 }
 :focus-visible {
   outline-color: var(--rc-foco);
@@ -91,6 +113,20 @@
 }
 :root[data-type] .btn {
   font-weight: 600;
+}
+/* el botón naranja: letra blanca en negrita y a 19 px, texto grande de WCAG (3:1) */
+:root[data-type] .btn--primary {
+  font-weight: 700;
+}
+:root[data-type] .btn--primary:not(.btn--sm) {
+  font-size: 19px;
+}
+/* al pasar el mouse el naranja se oscurece: la letra blanca gana contraste */
+:root[data-type] .btn--primary:hover {
+  background: color-mix(in oklab, var(--action) 88%, #000);
+}
+:root[data-type] .ground-naranja .btn--primary:hover {
+  background: color-mix(in oklab, var(--action) 88%, var(--bg));
 }
 
 /* ---------- marco de navegador: la captura real del panel, grande ---------- */
