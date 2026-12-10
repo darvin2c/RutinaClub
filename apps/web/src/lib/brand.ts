@@ -1,11 +1,12 @@
-import { brandColorCss, brandPalette, normalizeBrandColor } from "@easygym/shared"
+import { brandColorCss, brandPalette, DEFAULT_BRAND_COLOR, normalizeBrandColor } from "@easygym/shared"
 
-/** El color con el que nace un gym (el de la base de datos), no el de la plataforma. */
-export const DEFAULT_BRAND_COLOR = "#2563eb"
+/** El color con el que nace un gym: el naranja de Rutina Club (el default de la base de datos). */
+export { DEFAULT_BRAND_COLOR }
 
-/** Los 12 colores sugeridos (los del prototipo, de sallca). */
+/** Los 12 colores sugeridos: el naranja de Rutina Club de fábrica y los del prototipo (de sallca). */
 export const SUGGESTED_COLORS: { hex: string; label: string }[] = [
-  { hex: "#2563eb", label: "Azul, de fábrica" },
+  { hex: DEFAULT_BRAND_COLOR, label: "Naranja Rutina Club, de fábrica" },
+  { hex: "#2563eb", label: "Azul" },
   { hex: "#0e7490", label: "Turquesa" },
   { hex: "#14b8a6", label: "Aguamarina" },
   { hex: "#38bdf8", label: "Celeste" },
@@ -15,7 +16,6 @@ export const SUGGESTED_COLORS: { hex: string; label: string }[] = [
   { hex: "#a78bfa", label: "Lila" },
   { hex: "#7c3aed", label: "Morado" },
   { hex: "#db2777", label: "Rosa" },
-  { hex: "#ea580c", label: "Naranja" },
   { hex: "#334155", label: "Pizarra" },
 ]
 

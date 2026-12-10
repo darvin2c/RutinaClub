@@ -1,5 +1,5 @@
 // API simulada según docs/API.md. Solo para desarrollo (VITE_MOCK=1) y pruebas.
-import { normalizeBrandColor } from "@easygym/shared"
+import { DEFAULT_BRAND_COLOR, normalizeBrandColor } from "@easygym/shared"
 import { HttpResponse, http } from "msw"
 import type {
   ClientDetail,
@@ -295,7 +295,7 @@ export function createHandlers(db: Db, session: MockSession, base = "http://loca
         timezone: "America/Lima",
         staffSeesAllClients: false,
         dailyPhotoLimit: 6,
-        brandColor: "#2563eb",
+        brandColor: DEFAULT_BRAND_COLOR,
         appTheme: "light" as const,
         logoUrl: null,
       }

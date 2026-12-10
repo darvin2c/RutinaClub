@@ -62,16 +62,16 @@ test("rechaza un archivo que no es imagen", async ({ page }) => {
 test("vuelve al color y fondo de fábrica", async ({ page }) => {
   const hex = page.getByLabel("Código del color")
   const before = await hex.inputValue()
-  const factory = page.getByRole("button", { name: "Azul, de fábrica" })
+  const factory = page.getByRole("button", { name: "Naranja Rutina Club, de fábrica" })
 
-  // Parte de una marca distinta: naranja y fondo oscuro.
-  await page.getByRole("button", { name: "Naranja", exact: true }).click()
+  // Parte de una marca distinta: azul y fondo oscuro.
+  await page.getByRole("button", { name: "Azul", exact: true }).click()
   await page.getByRole("button", { name: "Oscuro" }).click()
   await page.getByRole("button", { name: "Guardar cambios" }).click()
   await expect(page.getByText("Marca guardada")).toBeVisible()
 
   await page.getByRole("button", { name: "Volver al de fábrica" }).click()
-  await expect(hex).toHaveValue(/^#2563eb$/i)
+  await expect(hex).toHaveValue(/^#ff5a1f$/i)
   await expect(factory).toHaveAttribute("aria-pressed", "true")
   await expect(page.getByRole("button", { name: "Claro" })).toHaveAttribute("aria-pressed", "true")
   await page.getByRole("button", { name: "Guardar cambios" }).click()
@@ -82,11 +82,15 @@ test("vuelve al color y fondo de fábrica", async ({ page }) => {
   await page.getByRole("link", { name: "Marca", exact: true }).click()
   await expect(factory).toHaveAttribute("aria-pressed", "true")
   await expect(page.getByRole("button", { name: "Claro" })).toHaveAttribute("aria-pressed", "true")
-  const fill = await page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue("--primary-fill"))
-  expect(fill.trim().toLowerCase()).toBe("#2563eb")
+  const css = await page.evaluate(() => {
+    const s = getComputedStyle(document.documentElement)
+    return [s.getPropertyValue("--primary-fill"), s.getPropertyValue("--primary-fill-foreground")]
+  })
+  // El naranja exacto con letra grafito.
+  expect(css.map((v) => v.trim().toLowerCase())).toEqual(["#ff5a1f", "#1d2026"])
 
   // Deja la marca como estaba.
-  if (before.toLowerCase() !== "#2563eb") {
+  if (before.toLowerCase() !== "#ff5a1f") {
     await hex.fill(before)
     await hex.blur()
     await page.getByRole("button", { name: "Guardar cambios" }).click()

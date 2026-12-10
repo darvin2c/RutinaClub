@@ -164,7 +164,7 @@ export function createDb(): Db {
       timezone: "America/Lima",
       staffSeesAllClients: false,
       dailyPhotoLimit: 6,
-      brandColor: "#2563eb",
+      brandColor: "#ff5a1f",
       appTheme: "light",
       logoUrl: null,
     },
