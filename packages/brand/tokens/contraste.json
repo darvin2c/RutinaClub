@@ -1,0 +1,302 @@
+[
+  {
+    "modo": "claro",
+    "texto": "texto",
+    "fondo": "fondo",
+    "colorTexto": "#1D2026",
+    "colorFondo": "#F3F4F6",
+    "razon": 14.83,
+    "minimo": 4.5,
+    "pasa": true
+  },
+  {
+    "modo": "claro",
+    "texto": "texto",
+    "fondo": "superficie",
+    "colorTexto": "#1D2026",
+    "colorFondo": "#FFFFFF",
+    "razon": 16.32,
+    "minimo": 4.5,
+    "pasa": true
+  },
+  {
+    "modo": "claro",
+    "texto": "texto-suave",
+    "fondo": "fondo",
+    "colorTexto": "#5B616E",
+    "colorFondo": "#F3F4F6",
+    "razon": 5.65,
+    "minimo": 4.5,
+    "pasa": true
+  },
+  {
+    "modo": "claro",
+    "texto": "texto-suave",
+    "fondo": "superficie",
+    "colorTexto": "#5B616E",
+    "colorFondo": "#FFFFFF",
+    "razon": 6.21,
+    "minimo": 4.5,
+    "pasa": true
+  },
+  {
+    "modo": "claro",
+    "texto": "texto-suave",
+    "fondo": "superficie-2",
+    "colorTexto": "#5B616E",
+    "colorFondo": "#ECEEF1",
+    "razon": 5.35,
+    "minimo": 4.5,
+    "pasa": true
+  },
+  {
+    "modo": "claro",
+    "texto": "primario-texto",
+    "fondo": "fondo",
+    "colorTexto": "#C2410C",
+    "colorFondo": "#F3F4F6",
+    "razon": 4.71,
+    "minimo": 4.5,
+    "pasa": true
+  },
+  {
+    "modo": "claro",
+    "texto": "primario-texto",
+    "fondo": "superficie",
+    "colorTexto": "#C2410C",
+    "colorFondo": "#FFFFFF",
+    "razon": 5.18,
+    "minimo": 4.5,
+    "pasa": true
+  },
+  {
+    "modo": "claro",
+    "texto": "sobre-primario",
+    "fondo": "primario",
+    "colorTexto": "#1D2026",
+    "colorFondo": "#FF5A1F",
+    "razon": 5.23,
+    "minimo": 4.5,
+    "pasa": true
+  },
+  {
+    "modo": "claro",
+    "texto": "sobre-acento",
+    "fondo": "acento",
+    "colorTexto": "#1D2026",
+    "colorFondo": "#FFC233",
+    "razon": 10.12,
+    "minimo": 4.5,
+    "pasa": true
+  },
+  {
+    "modo": "claro",
+    "texto": "ok-texto",
+    "fondo": "superficie",
+    "colorTexto": "#157A41",
+    "colorFondo": "#FFFFFF",
+    "razon": 5.4,
+    "minimo": 4.5,
+    "pasa": true
+  },
+  {
+    "modo": "claro",
+    "texto": "aviso-texto",
+    "fondo": "superficie",
+    "colorTexto": "#8A5A00",
+    "colorFondo": "#FFFFFF",
+    "razon": 5.93,
+    "minimo": 4.5,
+    "pasa": true
+  },
+  {
+    "modo": "claro",
+    "texto": "error-texto",
+    "fondo": "superficie",
+    "colorTexto": "#B42318",
+    "colorFondo": "#FFFFFF",
+    "razon": 6.57,
+    "minimo": 4.5,
+    "pasa": true
+  },
+  {
+    "modo": "claro",
+    "texto": "info-texto",
+    "fondo": "superficie",
+    "colorTexto": "#1F5BC4",
+    "colorFondo": "#FFFFFF",
+    "razon": 6.27,
+    "minimo": 4.5,
+    "pasa": true
+  },
+  {
+    "modo": "claro",
+    "texto": "foco",
+    "fondo": "fondo",
+    "colorTexto": "#1D2026",
+    "colorFondo": "#F3F4F6",
+    "razon": 14.83,
+    "minimo": 3,
+    "pasa": true
+  },
+  {
+    "modo": "claro",
+    "texto": "foco",
+    "fondo": "superficie",
+    "colorTexto": "#1D2026",
+    "colorFondo": "#FFFFFF",
+    "razon": 16.32,
+    "minimo": 3,
+    "pasa": true
+  },
+  {
+    "modo": "oscuro",
+    "texto": "texto",
+    "fondo": "fondo",
+    "colorTexto": "#F2F3F5",
+    "colorFondo": "#15171C",
+    "razon": 16.15,
+    "minimo": 4.5,
+    "pasa": true
+  },
+  {
+    "modo": "oscuro",
+    "texto": "texto",
+    "fondo": "superficie",
+    "colorTexto": "#F2F3F5",
+    "colorFondo": "#1F232A",
+    "razon": 14.2,
+    "minimo": 4.5,
+    "pasa": true
+  },
+  {
+    "modo": "oscuro",
+    "texto": "texto-suave",
+    "fondo": "fondo",
+    "colorTexto": "#A3A9B5",
+    "colorFondo": "#15171C",
+    "razon": 7.6,
+    "minimo": 4.5,
+    "pasa": true
+  },
+  {
+    "modo": "oscuro",
+    "texto": "texto-suave",
+    "fondo": "superficie",
+    "colorTexto": "#A3A9B5",
+    "colorFondo": "#1F232A",
+    "razon": 6.68,
+    "minimo": 4.5,
+    "pasa": true
+  },
+  {
+    "modo": "oscuro",
+    "texto": "texto-suave",
+    "fondo": "superficie-2",
+    "colorTexto": "#A3A9B5",
+    "colorFondo": "#2B2F37",
+    "razon": 5.69,
+    "minimo": 4.5,
+    "pasa": true
+  },
+  {
+    "modo": "oscuro",
+    "texto": "primario-texto",
+    "fondo": "fondo",
+    "colorTexto": "#FF8A5C",
+    "colorFondo": "#15171C",
+    "razon": 7.72,
+    "minimo": 4.5,
+    "pasa": true
+  },
+  {
+    "modo": "oscuro",
+    "texto": "primario-texto",
+    "fondo": "superficie",
+    "colorTexto": "#FF8A5C",
+    "colorFondo": "#1F232A",
+    "razon": 6.79,
+    "minimo": 4.5,
+    "pasa": true
+  },
+  {
+    "modo": "oscuro",
+    "texto": "sobre-primario",
+    "fondo": "primario",
+    "colorTexto": "#15171C",
+    "colorFondo": "#FF6A33",
+    "razon": 6.29,
+    "minimo": 4.5,
+    "pasa": true
+  },
+  {
+    "modo": "oscuro",
+    "texto": "sobre-acento",
+    "fondo": "acento",
+    "colorTexto": "#15171C",
+    "colorFondo": "#FFC233",
+    "razon": 11.11,
+    "minimo": 4.5,
+    "pasa": true
+  },
+  {
+    "modo": "oscuro",
+    "texto": "ok-texto",
+    "fondo": "superficie",
+    "colorTexto": "#3DD68C",
+    "colorFondo": "#1F232A",
+    "razon": 8.4,
+    "minimo": 4.5,
+    "pasa": true
+  },
+  {
+    "modo": "oscuro",
+    "texto": "aviso-texto",
+    "fondo": "superficie",
+    "colorTexto": "#F5B83D",
+    "colorFondo": "#1F232A",
+    "razon": 8.86,
+    "minimo": 4.5,
+    "pasa": true
+  },
+  {
+    "modo": "oscuro",
+    "texto": "error-texto",
+    "fondo": "superficie",
+    "colorTexto": "#FF8A80",
+    "colorFondo": "#1F232A",
+    "razon": 6.91,
+    "minimo": 4.5,
+    "pasa": true
+  },
+  {
+    "modo": "oscuro",
+    "texto": "info-texto",
+    "fondo": "superficie",
+    "colorTexto": "#8DB6FF",
+    "colorFondo": "#1F232A",
+    "razon": 7.71,
+    "minimo": 4.5,
+    "pasa": true
+  },
+  {
+    "modo": "oscuro",
+    "texto": "foco",
+    "fondo": "fondo",
+    "colorTexto": "#FFC233",
+    "colorFondo": "#15171C",
+    "razon": 11.11,
+    "minimo": 3,
+    "pasa": true
+  },
+  {
+    "modo": "oscuro",
+    "texto": "foco",
+    "fondo": "superficie",
+    "colorTexto": "#FFC233",
+    "colorFondo": "#1F232A",
+    "razon": 9.77,
+    "minimo": 3,
+    "pasa": true
+  }
+]

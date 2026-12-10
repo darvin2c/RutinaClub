@@ -1,0 +1,368 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Libro de marca de Rutina Club</title>
+<meta name="description" content="Logo, colores, tipografía, voz y fotografía de Rutina Club.">
+<link rel="icon" href="../../packages/brand/web/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../packages/brand/tokens/tokens.css">
+<style>
+  @font-face { font-family: "Bricolage Grotesque"; src: url("../../packages/brand/fonts/BricolageGrotesque-variable.woff2") format("woff2"); font-weight: 200 800; font-display: swap; }
+  @font-face { font-family: "Figtree"; src: url("../../packages/brand/fonts/Figtree-variable.woff2") format("woff2"); font-weight: 300 900; font-display: swap; }
+  * { box-sizing: border-box; }
+  html { overflow-x: clip; }
+  body { margin: 0; overflow-x: clip; background: var(--rc-fondo); color: var(--rc-texto); font: 400 var(--rc-texto-base)/var(--rc-interlineado-texto) var(--rc-fuente-texto); -webkit-font-smoothing: antialiased; }
+  h1, h2, h3 { font-family: var(--rc-fuente-titulos); margin: 0; text-wrap: balance; }
+  h1 { font-weight: 800; font-size: clamp(var(--rc-texto-3xl), 6vw, var(--rc-texto-6xl)); line-height: var(--rc-interlineado-titulo); letter-spacing: var(--rc-interletrado-display); }
+  h2 { font-weight: 800; font-size: clamp(var(--rc-texto-2xl), 4vw, var(--rc-texto-4xl)); line-height: var(--rc-interlineado-titulo); letter-spacing: var(--rc-interletrado-display); }
+  h3 { font-weight: 700; font-size: var(--rc-texto-lg); line-height: var(--rc-interlineado-subtitulo); letter-spacing: var(--rc-interletrado-titulo); }
+  p { margin: 0; max-width: 68ch; }
+  a { color: var(--rc-primario-texto); text-underline-offset: 3px; }
+  a:focus-visible, button:focus-visible { outline: 3px solid var(--rc-foco); outline-offset: 3px; border-radius: 4px; }
+  img { display: block; max-width: 100%; }
+  code { font-size: .92em; background: var(--rc-superficie-2); padding: .1em .35em; border-radius: 4px; }
+  .wrap { width: min(1200px, 100% - 48px); margin-inline: auto; }
+  section { padding-block: clamp(64px, 9vw, 120px); border-top: 1px solid var(--rc-borde); }
+  .cabeza { display: grid; gap: 16px; margin-bottom: 40px; }
+  .cabeza p { color: var(--rc-texto-suave); font-size: var(--rc-texto-md); }
+  .grid { display: grid; gap: 20px; }
+  .g2 { grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr)); }
+  .g3 { grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); }
+  .g4 { grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr)); }
+  .lienzo { border-radius: var(--rc-radio-lg); padding: 40px; display: grid; place-items: center; min-height: 220px; }
+  .lienzo img { max-height: 120px; width: auto; }
+  .ficha { display: grid; gap: 10px; }
+  .ficha small { color: var(--rc-texto-suave); font-size: var(--rc-texto-sm); }
+  .claro { background: #fff; border: 1px solid var(--rc-borde); }
+  .oscuro { background: #15171c; }
+  .naranja { background: #ff5a1f; }
+  .negro { background: #000; }
+
+  /* portada */
+  .portada { background: #ff5a1f; color: #1d2026; padding-block: 40px clamp(56px, 8vw, 96px); }
+  .portada nav { display: flex; align-items: center; justify-content: space-between; gap: 24px; margin-bottom: clamp(56px, 10vw, 140px); }
+  .portada nav img { height: 32px; width: auto; }
+  .portada nav a { color: #1d2026; font-weight: 600; }
+  .portada .lema { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); gap: 48px; align-items: end; }
+  .portada .lema img { width: 100%; max-width: 420px; justify-self: end; }
+  .portada p { font-size: var(--rc-texto-lg); margin-top: 24px; max-width: 36ch; }
+  .indice { display: flex; flex-wrap: wrap; gap: 8px 20px; margin-top: 40px; font-weight: 600; }
+  .indice a { color: #1d2026; }
+
+  /* construcción */
+  .construccion { background: #fff; border: 1px solid var(--rc-borde); border-radius: var(--rc-radio-lg); padding: 24px; }
+  .construccion svg { width: 100%; height: auto; display: block; }
+  .zona { position: relative; padding: 56px; background: #fff; border: 1px solid var(--rc-borde); border-radius: var(--rc-radio-lg); display: grid; place-items: center; }
+  .zona .caja { position: relative; outline: 2px dashed #c2410c; outline-offset: 0; padding: var(--z); }
+  .zona .caja img { height: 66px; width: auto; }
+  .zona .caja::before { content: "R"; position: absolute; left: 0; top: 0; width: var(--z); height: var(--z); display: grid; place-items: center; font: 800 14px/1 var(--rc-fuente-titulos); color: #c2410c; background: color-mix(in oklab, #ff5a1f 14%, transparent); }
+  .minimos { background: #fff; border: 1px solid var(--rc-borde); border-radius: var(--rc-radio-lg); padding: 32px; color: #5b616e; display: flex; align-items: end; gap: 40px; flex-wrap: wrap; }
+  .minimos figure { margin: 0; display: grid; gap: 8px; }
+  .minimos figcaption { font-size: var(--rc-texto-sm); color: #5b616e; }
+  .no { display: grid; gap: 12px; }
+  .no .lienzo { min-height: 160px; position: relative; }
+  .no .lienzo::after { content: ""; position: absolute; inset: 12px auto auto 12px; width: 22px; height: 22px; border-radius: 50%; background: #d92d20 url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 22 22"><path d="M7 7l8 8M15 7l-8 8" stroke="white" stroke-width="2.4" stroke-linecap="round"/></svg>'); }
+
+  /* íconos */
+  .inicio { background: linear-gradient(160deg, #3a3f4a, #15171c); border-radius: 28px; padding: 32px; display: grid; grid-template-columns: repeat(4, 1fr); gap: 22px 12px; color: #fff; font-size: 13px; text-align: center; }
+  .inicio span { display: grid; justify-items: center; gap: 8px; }
+  .inicio i { width: 64px; height: 64px; border-radius: 50%; background: #e3e6ea; display: block; }
+  .inicio img { width: 64px; height: 64px; border-radius: 50%; }
+  .tabs { display: grid; gap: 12px; }
+  .tab { display: flex; align-items: center; gap: 10px; padding: 10px 16px; border-radius: 12px 12px 0 0; font-size: 14px; width: 260px; }
+  .tab img { width: 16px; height: 16px; }
+
+  /* color */
+  .muestras { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 170px), 1fr)); gap: 12px; }
+  .muestra { border-radius: var(--rc-radio-lg); min-height: 150px; padding: 16px; display: flex; flex-direction: column; justify-content: flex-end; font-size: var(--rc-texto-sm); }
+  .muestra b { font-size: var(--rc-texto-base); }
+  .muestra.grande { grid-column: span 2; min-height: 220px; }
+  .neutros { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); border-radius: var(--rc-radio-lg); overflow: hidden; margin-top: 12px; }
+  .neutros div { height: 80px; padding: 8px; font-size: 12px; display: flex; align-items: flex-end; }
+  table { width: 100%; border-collapse: collapse; font-size: var(--rc-texto-sm); }
+  th, td { text-align: left; padding: 10px 12px; border-bottom: 1px solid var(--rc-borde); vertical-align: middle; }
+  th { font-weight: 600; color: var(--rc-texto-suave); }
+  .par { display: inline-flex; align-items: center; justify-content: center; min-width: 120px; height: 34px; padding: 0 12px; border-radius: 6px; font-weight: 600; }
+  .ok { color: var(--rc-ok-texto); font-weight: 600; }
+  .scroll { overflow-x: auto; border: 1px solid var(--rc-borde); border-radius: var(--rc-radio-lg); background: var(--rc-superficie); }
+
+  /* tipo */
+  .especimen { background: var(--rc-superficie); border-radius: var(--rc-radio-lg); padding: clamp(24px, 4vw, 48px); display: grid; gap: 20px; }
+  .especimen .gigante { font: 800 clamp(64px, 11vw, 160px)/0.95 var(--rc-fuente-titulos); letter-spacing: -0.04em; }
+  .escala { display: grid; gap: 4px; }
+  .escala { margin-top: 24px; }
+  .escala div { display: grid; grid-template-columns: 120px minmax(0, 1fr); align-items: baseline; gap: 16px; padding: 8px 0; border-bottom: 1px solid var(--rc-borde); }
+  .escala small { color: var(--rc-texto-suave); font-size: 13px; }
+  .escala span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+  /* voz */
+  .sino { display: grid; gap: 0; }
+  .sino div { display: grid; grid-template-columns: 1fr 1fr; border-bottom: 1px solid var(--rc-borde); }
+  .sino p { padding: 14px 16px 14px 44px; position: relative; max-width: none; }
+  .sino p::before { position: absolute; left: 14px; top: 14px; font-weight: 700; }
+  .sino p:first-child::before { content: "Sí"; color: var(--rc-ok-texto); }
+  .sino p:last-child { color: var(--rc-texto-suave); text-decoration: line-through; text-decoration-color: color-mix(in oklab, var(--rc-error) 60%, transparent); }
+  .sino p:last-child::before { content: "No"; color: var(--rc-error-texto); text-decoration: none; }
+  .rasgos { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr)); gap: 20px; margin-bottom: 40px; }
+  .rasgos div { border-top: 3px solid #ff5a1f; padding-top: 14px; display: grid; gap: 6px; }
+  .rasgos p { color: var(--rc-texto-suave); }
+  .prohibidas { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 24px; }
+  .prohibidas span { background: var(--rc-superficie-2); padding: 6px 12px; border-radius: 999px; font-size: var(--rc-texto-sm); }
+  ul.reglas { margin: 0; padding-left: 1.2em; display: grid; gap: 10px; max-width: 70ch; }
+  .descargas a { display: block; padding: 14px 16px; background: var(--rc-superficie); border-radius: var(--rc-radio-md); text-decoration: none; color: var(--rc-texto); font-weight: 600; }
+  .descargas a small { display: block; font-weight: 400; color: var(--rc-texto-suave); }
+  footer { padding-block: 40px; color: var(--rc-texto-suave); font-size: var(--rc-texto-sm); border-top: 1px solid var(--rc-borde); }
+  .modo { position: fixed; right: 16px; bottom: 16px; z-index: 5; font: 600 14px/1 var(--rc-fuente-texto); padding: 12px 16px; border-radius: 999px; border: 1px solid var(--rc-borde); background: var(--rc-superficie); color: var(--rc-texto); cursor: pointer; }
+  @media (max-width: 720px) {
+    .portada .lema { grid-template-columns: 1fr; }
+    .portada .lema img { justify-self: start; max-width: 220px; }
+    .neutros { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+    .sino div { grid-template-columns: 1fr; }
+    .muestra.grande { grid-column: auto; }
+    .inicio { padding: 20px; }
+    .escala span { white-space: normal; }
+    .escala div { grid-template-columns: 84px minmax(0, 1fr); }
+  }
+</style>
+</head>
+<body>
+<header class="portada">
+  <div class="wrap">
+    <nav aria-label="Marca"><img src="../../packages/brand/svg/logo-horizontal-sobre-naranja.svg" alt="Rutina Club"><a href="../../docs/MARCA.md">Manual en texto</a></nav>
+    <div class="lema">
+      <div>
+        <h1>Libro de marca de Rutina Club</h1>
+        <p>La R de Rutina termina en un check: cada rutina, cumplida. Aquí está todo lo que hace falta para usar la marca bien.</p>
+        <div class="indice"><a href="#logo">Logo</a><a href="#uso">Uso</a><a href="#iconos">Íconos</a><a href="#color">Color</a><a href="#tipografia">Tipografía</a><a href="#voz">Voz</a><a href="#fotografia">Fotografía</a><a href="#archivos">Archivos</a></div>
+      </div>
+      <img src="../../packages/brand/svg/simbolo-sobre-naranja.svg" alt="" width="420" height="410">
+    </div>
+  </div>
+</header>
+
+<main>
+<section id="logo">
+  <div class="wrap">
+    <div class="cabeza"><h2>El logo: una R que se cumple</h2><p>El pie de la R es el tramo corto de un check; el tramo largo sube por fuera del arco. El gym arma el plan, el cliente lo cumple. Trazo de 7,5 en una grilla de 48, con extremos redondos.</p></div>
+    <div class="grid g2">
+      <div class="construccion" id="construccion" aria-label="Construcción del símbolo sobre su grilla"></div>
+      <div class="grid">
+        <div class="lienzo claro"><img src="../../packages/brand/svg/logo-horizontal.svg" alt="Logo horizontal de Rutina Club"></div>
+        <div class="grid g2">
+          <div class="lienzo claro"><img src="../../packages/brand/svg/logo-vertical.svg" alt="Logo vertical de Rutina Club"></div>
+          <div class="lienzo claro"><img src="../../packages/brand/svg/simbolo.svg" alt="Símbolo de Rutina Club"></div>
+        </div>
+      </div>
+    </div>
+    <h3 style="margin:48px 0 16px">Versiones de color</h3>
+    <div class="grid g4">
+      <div class="ficha"><div class="lienzo claro"><img src="../../packages/brand/svg/logo-vertical.svg" alt="Versión a color sobre claro"></div><small>A color, sobre claro</small></div>
+      <div class="ficha"><div class="lienzo oscuro"><img src="../../packages/brand/svg/logo-vertical-oscuro.svg" alt="Versión a color sobre oscuro"></div><small>A color, sobre oscuro</small></div>
+      <div class="ficha"><div class="lienzo naranja"><img src="../../packages/brand/svg/logo-vertical-sobre-naranja.svg" alt="Versión sobre naranja"></div><small>Sobre el naranja de marca</small></div>
+      <div class="ficha"><div class="lienzo claro"><img src="../../packages/brand/svg/logo-vertical-negro.svg" alt="Versión a una tinta en negro"></div><small>Una tinta, positivo</small></div>
+      <div class="ficha"><div class="lienzo negro"><img src="../../packages/brand/svg/logo-vertical-blanco.svg" alt="Versión a una tinta en blanco"></div><small>Una tinta, negativo</small></div>
+      <div class="ficha"><div class="lienzo claro"><img src="../../packages/brand/svg/logotipo.svg" alt="Logotipo solo" style="max-height:44px"></div><small>Logotipo solo</small></div>
+      <div class="ficha"><div class="lienzo claro"><img src="../../packages/brand/svg/simbolo-16.svg" alt="Símbolo chico" style="width:64px;height:64px;image-rendering:pixelated"></div><small>Símbolo chico: solo a 24 px o menos</small></div>
+      <div class="ficha"><div class="lienzo oscuro"><img src="../../packages/brand/svg/simbolo-oscuro.svg" alt="Símbolo sobre oscuro"></div><small>Símbolo sobre oscuro</small></div>
+    </div>
+  </div>
+</section>
+
+<section id="uso">
+  <div class="wrap">
+    <div class="cabeza"><h2>Espacio, tamaño mínimo y lo que no se hace</h2><p>Alrededor del logo queda libre, como mínimo, el alto de la R mayúscula del nombre por los cuatro lados.</p></div>
+    <div class="grid g2">
+      <div class="zona" style="--z:44px"><div class="caja"><img src="../../packages/brand/svg/logo-horizontal.svg" alt="Logo con su zona de protección marcada"></div></div>
+      <div class="ficha">
+        <div class="minimos">
+          <figure><img src="../../packages/brand/svg/logo-horizontal.svg" alt="Logo horizontal a 96 px" style="width:96px"><figcaption>Horizontal: 96 px · 25 mm</figcaption></figure>
+          <figure><img src="../../packages/brand/svg/logo-vertical.svg" alt="Logo vertical a 56 px" style="width:56px"><figcaption>Vertical: 56 px · 15 mm</figcaption></figure>
+          <figure><img src="../../packages/brand/svg/simbolo-16.svg" alt="Símbolo a 16 px" style="width:16px"><figcaption>Símbolo: 16 px · 5 mm</figcaption></figure>
+        </div>
+      </div>
+    </div>
+    <h3 style="margin:48px 0 16px">No hacer</h3>
+    <div class="grid g4 no">
+      <div class="ficha"><div class="lienzo naranja"><img src="../../packages/brand/svg/logo-vertical-blanco.svg" alt="Ejemplo incorrecto: logo blanco sobre naranja"></div><small>Blanco sobre naranja: no se lee bien (3,1:1)</small></div>
+      <div class="ficha"><div class="lienzo claro"><img src="../../packages/brand/svg/logo-vertical.svg" alt="Ejemplo incorrecto: logo estirado" style="transform:scaleX(1.5)"></div><small>Estirar o deformar</small></div>
+      <div class="ficha"><div class="lienzo claro"><img src="../../packages/brand/svg/logo-vertical.svg" alt="Ejemplo incorrecto: logo rotado" style="transform:rotate(-12deg)"></div><small>Rotar o inclinar</small></div>
+      <div class="ficha"><div class="lienzo claro"><img src="../../packages/brand/svg/logo-vertical.svg" alt="Ejemplo incorrecto: logo con sombra" style="filter:drop-shadow(6px 6px 0 #ffc233)"></div><small>Sombras, contornos o degradados</small></div>
+    </div>
+  </div>
+</section>
+
+<section id="iconos">
+  <div class="wrap">
+    <div class="cabeza"><h2>Ícono de la app y favicons</h2><p>Fondo naranja, R grafito y check blanco. En Android es adaptable: el símbolo mide 46 dp dentro del lienzo de 108 dp y cabe entero en cualquier máscara. La capa monocroma sigue el color del sistema en Android 13.</p></div>
+    <div class="grid g2">
+      <div class="inicio" aria-label="Ícono en la pantalla de inicio de Android">
+        <span><i></i>Reloj</span><span><i></i>Calendario</span><span><i></i>Cámara</span><span><i></i>Fotos</span>
+        <span><i></i>Correo</span><span><img src="../../packages/brand/android/res/mipmap-xxxhdpi/ic_launcher_round.png" alt="">Rutina Club</span><span><i></i>Mapas</span><span><i></i>Ajustes</span>
+      </div>
+      <div class="grid">
+        <img src="../../packages/brand/android/vista-previa.png" alt="Capas del ícono adaptable en máscara circular, cuadrada redondeada, de gota y monocroma" style="border-radius:var(--rc-radio-lg)">
+        <div class="tabs">
+          <div class="tab" style="background:#e3e5e8;color:#1d2026"><img src="../../packages/brand/svg/simbolo-16.svg" alt="">Rutina Club</div>
+          <div class="tab" style="background:#2a2d33;color:#fff"><img src="../../packages/brand/svg/simbolo-16-oscuro.svg" alt="">Rutina Club</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="color">
+  <div class="wrap">
+    <div class="cabeza"><h2>Color: naranja que se recuerda, grafito que ordena</h2><p>Grafito y neutros llevan casi todo. El naranja va en bloques grandes o en una sola acción por pantalla, y el amarillo es un toque. Sobre el naranja, el texto va siempre en grafito.</p></div>
+    <div class="muestras">
+      <div class="muestra grande" style="background:#ff5a1f;color:#1d2026"><b>Naranja Check</b>#FF5A1F</div>
+      <div class="muestra" style="background:#1d2026;color:#fff"><b>Grafito</b>#1D2026</div>
+      <div class="muestra" style="background:#ffc233;color:#1d2026"><b>Amarillo</b>#FFC233</div>
+      <div class="muestra" style="background:#c2410c;color:#fff"><b>Naranja para texto</b>#C2410C</div>
+      <div class="muestra" style="background:#ff6a33;color:#15171c"><b>Naranja claro (oscuro)</b>#FF6A33</div>
+    </div>
+    <div class="neutros" id="neutros"></div>
+    <div class="muestras" style="margin-top:12px">
+      <div class="muestra" style="background:#1f9d55;color:#fff;min-height:90px"><b>Listo</b>#1F9D55 · texto #157A41</div>
+      <div class="muestra" style="background:#e8a10c;color:#1d2026;min-height:90px"><b>Aviso</b>#E8A10C · texto #8A5A00</div>
+      <div class="muestra" style="background:#d92d20;color:#fff;min-height:90px"><b>Error</b>#D92D20 · texto #B42318</div>
+      <div class="muestra" style="background:#2f6fde;color:#fff;min-height:90px"><b>Info</b>#2F6FDE · texto #1F5BC4</div>
+    </div>
+    <h3 style="margin:48px 0 16px">Contraste verificado (AA)</h3>
+    <div class="scroll"><table id="contraste"><thead><tr><th>Modo</th><th>Par</th><th>Muestra</th><th>Razón</th><th>Mínimo</th><th>Resultado</th></tr></thead><tbody></tbody></table></div>
+  </div>
+</section>
+
+<section id="tipografia">
+  <div class="wrap">
+    <div class="cabeza"><h2>Bricolage Grotesque para hablar fuerte, Figtree para explicar</h2><p>Las dos son libres (OFL). Bricolage aprieta en grande y se abre en chico gracias a su tamaño óptico. Figtree se lee bien en pantalla y en Android.</p></div>
+    <div class="grid">
+      <div class="especimen">
+        <div class="gigante">Aa Ññ</div>
+        <h3 style="font-size:var(--rc-texto-3xl);font-weight:800;letter-spacing:var(--rc-interletrado-display);line-height:1.05">¿Listo? Hoy toca Torso 2.</h3>
+        <p style="font-size:var(--rc-texto-md)">Press inclinado con mancuernas: 3 series de 8 a 10 repeticiones con 12,5 kg. Después, un almuerzo de 374 kcal. ¡Vamos con todo, Begoña!</p>
+        <p style="color:var(--rc-texto-suave)">Bricolage Grotesque 700–800 · Figtree 400–700</p>
+      </div>
+      <div class="escala" id="escala"></div>
+    </div>
+  </div>
+</section>
+
+<section id="voz">
+  <div class="wrap">
+    <div class="cabeza"><h2>Voz: un buen entrenador que sabe de negocios</h2><p>Español neutro de Latinoamérica, de tú. Frases cortas, verbos concretos y cifras reales.</p></div>
+    <div class="rasgos">
+      <div><h3>Claro</h3><p>Decimos qué hace y para quién, sin jerga.</p></div>
+      <div><h3>Cercano</h3><p>Le hablamos a una persona y celebramos lo que logra.</p></div>
+      <div><h3>Directo</h3><p>Una idea por frase. El botón dice lo que pasa.</p></div>
+      <div><h3>Honesto</h3><p>Nada de cifras, clientes ni testimonios inventados.</p></div>
+    </div>
+    <div class="sino" id="sino"></div>
+    <div class="prohibidas" id="prohibidas" aria-label="Palabras prohibidas"></div>
+  </div>
+</section>
+
+<section id="fotografia">
+  <div class="wrap">
+    <div class="cabeza"><h2>Fotografía: gente real, luz real</h2><p>Gimnasios y estudios de Latinoamérica, momentos y no poses, sin logos de otras marcas.</p></div>
+    <div class="grid g2">
+      <ul class="reglas">
+        <li>Gente real entrenando: el gym de barrio, el estudio chico, la sala de pesas a las 7 de la mañana.</li>
+        <li>Luz natural o la luz real del lugar. Sin filtros fuertes, sin humo y sin luces de colores.</li>
+        <li>Momentos: la serie a mitad de camino, el entrenador que corrige, el cliente que revisa su rutina en el teléfono, el almuerzo de verdad.</li>
+        <li>Cuerpos y edades diversos, y ropa de entrenar común. Ni torsos aceitados ni sonrisas a cámara con pesas en alto.</li>
+        <li>Sin logos ni marcas visibles. Si los hay, se recorta o se descarta.</li>
+      </ul>
+      <ul class="reglas">
+        <li>El producto se muestra con capturas reales del panel y de la app, grandes y legibles.</li>
+        <li>No usamos ilustración de personajes, mascotas, siluetas musculosas ni íconos de pesas.</li>
+        <li>Los recursos gráficos salen del símbolo: el trazo redondo, el check y los bloques planos de color.</li>
+        <li>Íconos de interfaz: Lucide, con trazo de 2 px y extremos redondos.</li>
+        <li>Toda foto libre lleva su autor, enlace y licencia en los créditos del proyecto.</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<section id="archivos">
+  <div class="wrap">
+    <div class="cabeza"><h2>Archivos para descargar</h2><p>Todo vive en <code>packages/brand</code> y se regenera con <code>pnpm --filter @easygym/brand generar</code>.</p></div>
+    <div class="grid g3 descargas">
+      <a href="../../packages/brand/svg/logo-horizontal.svg" download>Logo horizontal (SVG)<small>Más versiones en svg/ y png/</small></a>
+      <a href="../../packages/brand/svg/logo-vertical.svg" download>Logo vertical (SVG)<small>Claro, oscuro, sobre naranja, negro y blanco</small></a>
+      <a href="../../packages/brand/svg/simbolo.svg" download>Símbolo (SVG)<small>Y el símbolo chico para 16 px</small></a>
+      <a href="../../packages/brand/web/favicon.ico" download>Favicons<small>favicon.svg, .ico, apple-touch, manifiesto</small></a>
+      <a href="../../packages/brand/web/og-base.png" download>Imagen para compartir<small>1200 × 630</small></a>
+      <a href="../../packages/brand/tokens/tokens.css" download>Tokens<small>CSS, TS, JSON y Dart</small></a>
+    </div>
+  </div>
+</section>
+</main>
+<footer><div class="wrap">Rutina Club · Bricolage Grotesque y Figtree bajo SIL Open Font License 1.1.</div></footer>
+<button class="modo" type="button" id="modo">Modo oscuro</button>
+
+<script type="module">
+  const base = "../../packages/brand/"
+  const marca = await (await fetch(`${base}tokens/tokens.json`)).json()
+  const tabla = await (await fetch(`${base}tokens/contraste.json`)).json()
+
+  // construcción del símbolo sobre su grilla
+  const s = marca.simbolo
+  const lineas = Array.from({ length: 49 }, (_, i) => `<path d="M${i} 0V48M0 ${i}H48" stroke="${i % 8 === 0 ? "#c3c7ce" : "#eceef1"}" stroke-width="${i % 8 === 0 ? 0.12 : 0.08}"/>`).join("")
+  document.getElementById("construccion").innerHTML = `<svg viewBox="0 0 48 48" role="img" aria-label="Símbolo sobre su grilla de 48">${lineas}
+    <g fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-width="${s.trazo}"><path d="${s.r}" stroke="#1d2026"/><path d="${s.check}" stroke="#ff5a1f"/></g>
+    <g fill="none" stroke="#2f6fde" stroke-width="0.15"><path d="${s.r}"/><path d="${s.check}"/><circle cx="18.5" cy="16" r="8"/></g></svg>`
+
+  // neutros
+  document.getElementById("neutros").innerHTML = Object.entries(marca.neutros)
+    .sort((a, b) => Number(b[0]) - Number(a[0]))
+    .map(([k, v]) => `<div style="background:${v};color:${Number(k) >= 500 ? "#fff" : "#1d2026"}">${k}<br>${v}</div>`)
+    .join("")
+
+  // tabla de contraste
+  const nombre = { texto: "Texto", fondo: "Fondo", superficie: "Superficie", "superficie-2": "Superficie 2", "texto-suave": "Texto suave", "primario-texto": "Naranja para texto", primario: "Primario", "sobre-primario": "Texto sobre primario", acento: "Acento", "sobre-acento": "Texto sobre acento", "ok-texto": "Listo", "aviso-texto": "Aviso", "error-texto": "Error", "info-texto": "Info", foco: "Foco" }
+  document.querySelector("#contraste tbody").innerHTML = tabla
+    .map((r) => `<tr><td>${r.modo}</td><td>${nombre[r.texto]} sobre ${nombre[r.fondo].toLowerCase()}</td><td><span class="par" style="background:${r.colorFondo};color:${r.colorTexto};${r.colorFondo === "#FFFFFF" ? "box-shadow:inset 0 0 0 1px #dadde3" : ""}">${r.colorTexto}</span></td><td>${r.razon.toFixed(2).replace(".", ",")}:1</td><td>${String(r.minimo).replace(".", ",")}:1</td><td class="ok">Pasa</td></tr>`)
+    .join("")
+
+  // escala tipográfica
+  const usos = { "6xl": "Portada", "5xl": "Portada en tableta", "4xl": "Sección grande", "3xl": "Sección", "2xl": "Subtítulo", xl: "Tarjeta", lg: "Destacado", md: "Introducción", base: "Texto", sm: "Notas", xs: "Legal" }
+  document.getElementById("escala").innerHTML = Object.entries(marca.tipo.escala)
+    .reverse()
+    .map(([k, px]) => {
+      const titulo = px >= 20
+      const estilo = titulo
+        ? `font:${px >= 39 ? 800 : 700} ${px}px/1.1 var(--rc-fuente-titulos);letter-spacing:${px >= 39 ? "-0.035em" : "-0.02em"}`
+        : `font:400 ${px}px/1.5 var(--rc-fuente-texto)`
+      return `<div><small>${k} · ${px} px<br>${usos[k]}</small><span style="${estilo}">${titulo ? "Cada rutina, cumplida" : "Tus clientes ven su rutina de hoy al abrir la app."}</span></div>`
+    })
+    .join("")
+
+  // voz
+  const sino = [
+    ["Crea la app de tu gym.", "Revoluciona tu negocio fitness con nuestra solución integral."],
+    ["Tus clientes ven su rutina de hoy al abrir la app.", "Experiencia de usuario optimizada para maximizar el engagement."],
+    ["Pide una demo por WhatsApp.", "Contáctenos para mayor información."],
+    ["Torso 2, cumplido.", "¡¡Felicitaciones!! ¡Has completado exitosamente tu sesión!"],
+    ["El plan lo acordamos contigo.", "Precios imbatibles, ¡aprovecha ya!"],
+    ["No pudimos guardar la serie. Revisa tu conexión y vuelve a intentarlo.", "Ups, algo salió mal."],
+    ["Las calorías salen de las Tablas Peruanas de Composición de Alimentos.", "Nuestra IA de última generación calcula todo por ti."],
+    ["Invita a tus clientes con un enlace.", "Onboarding de usuarios finales vía link."],
+    ["Karla te escribió.", "Tienes una nueva notificación."],
+    ["Funciona en Android.", "Disponible en todas las plataformas."],
+  ]
+  document.getElementById("sino").innerHTML = sino.map(([si, no]) => `<div><p>${si}</p><p>${no}</p></div>`).join("")
+  const prohibidas = ["revolucionar", "disruptivo", "solución integral", "sinergia", "potenciar al máximo", "de última generación", "líder del mercado", "el mejor", "engagement", "onboarding", "fitness journey", "bro", "sin excusas", "no pain no gain", "cuerpo de verano", "quemar grasa", "perfecto", "increíble", "mágico", "Ups"]
+  document.getElementById("prohibidas").innerHTML = prohibidas.map((p) => `<span>${p}</span>`).join("")
+
+  // modo claro u oscuro
+  const boton = document.getElementById("modo")
+  const poner = (m) => {
+    document.documentElement.dataset.tema = m
+    boton.textContent = m === "oscuro" ? "Modo claro" : "Modo oscuro"
+  }
+  poner(matchMedia("(prefers-color-scheme: dark)").matches ? "oscuro" : "claro")
+  boton.addEventListener("click", () => poner(document.documentElement.dataset.tema === "oscuro" ? "claro" : "oscuro"))
+</script>
+</body>
+</html>

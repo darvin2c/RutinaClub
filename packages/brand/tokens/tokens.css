@@ -1,0 +1,117 @@
+/* Rutina Club: tokens de marca. Generado por packages/brand/scripts/generar.mjs; no editar a mano. */
+:root {
+  --rc-color-naranja: #ff5a1f;
+  --rc-color-naranja-claro: #ff6a33;
+  --rc-color-naranja-texto: #c2410c;
+  --rc-color-naranja-texto-oscuro: #ff8a5c;
+  --rc-color-grafito: #1d2026;
+  --rc-color-amarillo: #ffc233;
+  --rc-color-blanco: #ffffff;
+  --rc-color-negro: #000000;
+  --rc-neutro-0: #ffffff;
+  --rc-neutro-50: #f3f4f6;
+  --rc-neutro-100: #eceef1;
+  --rc-neutro-200: #dadde3;
+  --rc-neutro-300: #c3c7ce;
+  --rc-neutro-400: #a3a9b5;
+  --rc-neutro-500: #7c828e;
+  --rc-neutro-600: #5b616e;
+  --rc-neutro-700: #3a3f4a;
+  --rc-neutro-800: #2b2f37;
+  --rc-neutro-900: #1d2026;
+  --rc-neutro-950: #15171c;
+  --rc-fuente-titulos: "Bricolage Grotesque", ui-sans-serif, system-ui, sans-serif;
+  --rc-fuente-texto: "Figtree", ui-sans-serif, system-ui, sans-serif;
+  --rc-texto-xs: 0.75rem;
+  --rc-texto-sm: 0.875rem;
+  --rc-texto-base: 1rem;
+  --rc-texto-md: 1.125rem;
+  --rc-texto-lg: 1.25rem;
+  --rc-texto-xl: 1.5625rem;
+  --rc-texto-2xl: 1.9375rem;
+  --rc-texto-3xl: 2.4375rem;
+  --rc-texto-4xl: 3.0625rem;
+  --rc-texto-5xl: 3.8125rem;
+  --rc-texto-6xl: 4.75rem;
+  --rc-interlineado-titulo: 1.05;
+  --rc-interlineado-subtitulo: 1.2;
+  --rc-interlineado-texto: 1.5;
+  --rc-interletrado-display: -0.035em;
+  --rc-interletrado-titulo: -0.02em;
+  --rc-radio-sm: 4px;
+  --rc-radio-md: 6px;
+  --rc-radio-lg: 10px;
+  --rc-radio-xl: 16px;
+  --rc-radio-pildora: 999px;
+  color-scheme: light;
+  --rc-fondo: #f3f4f6;
+  --rc-superficie: #ffffff;
+  --rc-superficie-2: #eceef1;
+  --rc-borde: #dadde3;
+  --rc-texto: #1d2026;
+  --rc-texto-suave: #5b616e;
+  --rc-primario: #ff5a1f;
+  --rc-primario-texto: #c2410c;
+  --rc-sobre-primario: #1d2026;
+  --rc-acento: #ffc233;
+  --rc-sobre-acento: #1d2026;
+  --rc-foco: #1d2026;
+  --rc-ok: #1f9d55;
+  --rc-ok-texto: #157a41;
+  --rc-aviso: #e8a10c;
+  --rc-aviso-texto: #8a5a00;
+  --rc-error: #d92d20;
+  --rc-error-texto: #b42318;
+  --rc-info: #2f6fde;
+  --rc-info-texto: #1f5bc4;
+}
+
+[data-tema="oscuro"] {
+  color-scheme: dark;
+  --rc-fondo: #15171c;
+  --rc-superficie: #1f232a;
+  --rc-superficie-2: #2b2f37;
+  --rc-borde: #3a3f4a;
+  --rc-texto: #f2f3f5;
+  --rc-texto-suave: #a3a9b5;
+  --rc-primario: #ff6a33;
+  --rc-primario-texto: #ff8a5c;
+  --rc-sobre-primario: #15171c;
+  --rc-acento: #ffc233;
+  --rc-sobre-acento: #15171c;
+  --rc-foco: #ffc233;
+  --rc-ok: #3dd68c;
+  --rc-ok-texto: #3dd68c;
+  --rc-aviso: #f5b83d;
+  --rc-aviso-texto: #f5b83d;
+  --rc-error: #ff6b5e;
+  --rc-error-texto: #ff8a80;
+  --rc-info: #6ea2ff;
+  --rc-info-texto: #8db6ff;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-tema="claro"]) {
+    color-scheme: dark;
+    --rc-fondo: #15171c;
+    --rc-superficie: #1f232a;
+    --rc-superficie-2: #2b2f37;
+    --rc-borde: #3a3f4a;
+    --rc-texto: #f2f3f5;
+    --rc-texto-suave: #a3a9b5;
+    --rc-primario: #ff6a33;
+    --rc-primario-texto: #ff8a5c;
+    --rc-sobre-primario: #15171c;
+    --rc-acento: #ffc233;
+    --rc-sobre-acento: #15171c;
+    --rc-foco: #ffc233;
+    --rc-ok: #3dd68c;
+    --rc-ok-texto: #3dd68c;
+    --rc-aviso: #f5b83d;
+    --rc-aviso-texto: #f5b83d;
+    --rc-error: #ff6b5e;
+    --rc-error-texto: #ff8a80;
+    --rc-info: #6ea2ff;
+    --rc-info-texto: #8db6ff;
+  }
+}
