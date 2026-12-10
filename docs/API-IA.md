@@ -26,7 +26,8 @@ Todo lo de `docs/API.md` sigue valiendo (convenciones, errores, paginación, `X-
 17. Datos de salud y privacidad
 18. Modo simulado y pruebas sin claves
 19. Avisos nuevos
-20. Lista de comprobación (a–j)
+20. Otros puntos del prototipo
+21. Lista de comprobación (a–j)
 
 ---
 
@@ -50,6 +51,11 @@ Decidí cada punto para no frenar el diseño. Cualquiera se puede vetar; cambiar
 | D12 | Varios clientes y plantillas | — | **Un hilo por cliente**: «Varios clientes» crea N hilos con el mismo pedido y cada uno se aprueba aparte, porque la seguridad depende de cada ficha. Una plantilla es un hilo sin cliente que, al aprobarse, se guarda como plantilla. |
 | D13 | Pausar un cliente | Hoy hay `active` e `inactive` | **«Pausado» es `inactive`**, sin estado nuevo. Se agrega `pausedAt` para el conteo. |
 | D14 | Una sola réplica de la API | `Realtime` funciona dentro del proceso | Se mantiene. Los hilos y las propuestas guardan su estado en la base y el SSE solo lo transmite. Con varias réplicas haría falta LISTEN/NOTIFY (§4.6). |
+| **D15** | **Cómo se modela el usuario directo** | Es la decisión de estructura más grande | **Es un espacio propio `kind: "personal"`, sin dueño humano**, donde él es `client` y la IA hace de profesional (§2.1). Así se reutiliza todo lo que hoy está dentro de un espacio (planes, entrenamientos, comidas, check-ins, cobro) sin un segundo modelo de datos. Los avisos al equipo (`recipients`) quedan vacíos en ese espacio, y está bien. |
+| D16 | Se acaba el presupuesto de IA del mes | `ACEPTACION.md` punto 6: nada simulado a la vista salvo lo que depende de credenciales | **No hay «modo demostración» por presupuesto.** Generar y editar conversando → 429 con mensaje claro («puedes seguir editando a mano»). Lo de fondo sigue solo con reglas, marcado `pick.by: "regla"` y `writtenBy: "plantilla"`, que ya son caminos de producción (§16.2). |
+| D17 | Valores clínicos de partida | Los puse yo | La tabla de prescripción (§5.2), los factores de energía y las metas (§5.3), y los umbrales de seguridad (§5.6) y del vigilante (§6.2) **necesitan el visto bueno de un entrenador y de un nutricionista** antes de salir. Viven en código, así que cambiarlos no requiere migración. |
+| D18 | Moderar reseñas | Ningún rol actual sirve | **Rol de plataforma nuevo**, `user.platformRole: "staff"`, y rutas `/api/admin/*` (§9.6). |
+| D19 | Ajustar un plan vigente | La rotación de días (`nextDayId`) usa los ids de `routine_days`; una copia nueva la reinicia | **Un ajuste (propuesta o hilo `adjust_*`) se aplica en el sitio**: mismo plan, mismos días, `version + 1`, filas cambiadas con id nuevo y las demás intactas. **Un plan nuevo** (hilo `routine` o `diet`) crea una copia, como el `assign` de hoy (§5.5). |
 
 ---
 
@@ -104,7 +110,7 @@ El patrón es el de `writer.ts`, ampliado:
 ### 1.5 Interfaz interna (`apps/api/src/ai`)
 
 ```ts
-// Se reemplaza el par classifier/writer por estos dos puertos (la foto del plato pasa a usarlos por dentro).
+// Se AGREGAN junto a classifier/writer: la foto del plato (ya medida) no se toca. Solo se le suma el registro en `ai_usage`.
 interface Decider {           // Jev o simulado
   readonly provider: "jev" | "simulado"
   ask<Q extends Record<string, Question>>(req: { purpose: AiPurpose; state: unknown; questions: Q; image?: Uint8Array }): Promise<Answers<Q> & { usage: { inputTokens: number } }>
@@ -149,7 +155,7 @@ Primero se crea la cuenta con Better Auth (`/api/auth/sign-up/email`) y después
   - 🏢 `POST /api/invitations` `{ channel: "link", role: "client", name, phone? }` → `{ invitation, link: "https://rutinaclub.com/i/k8F2q", whatsappText }`. `whatsappText` lo redacta una plantilla, no Luna: «Hola Daniel, soy Karla de Gym Titan…».
   - `GET /api/public/invitations/by-code/:code` → lo mismo que `GET /api/public/invitations/:id`, con `invitedBy: { name, image }`.
   - `POST /api/invitations/by-code/:code/accept` (autenticado) → `{ org, role, profileQuestions: true }`. Una sola vez; si ya se usó o venció, 409 o 410.
-  - Para clientes, entrenadores y nutricionistas pueden invitar por enlace (es la regla de hoy). Para el equipo (`trainer`, `nutritionist`, `admin`) puede hacerlo owner/admin, con la misma regla de roles de `docs/API.md`.
+  - Para clientes, entrenadores y nutricionistas pueden invitar por enlace (es la regla de hoy). Para `trainer` y `nutritionist` («Invitar profesional» en el panel, por WhatsApp) puede hacerlo owner/admin. **`admin` y `owner` nunca se invitan por enlace**, solo por correo.
 - 🏢 `POST /api/invitations/:id/resend` → `{ invitation, link }` (owner/admin, o quien la creó). Cambia el código y extiende el vencimiento.
 
 `GET /api/me` agrega a cada membresía `org.kind` (ya venía), `disciplines`, y además:
@@ -389,7 +395,7 @@ Todos exigen el rol que corresponde al tipo de hilo (§15) y acceso al cliente.
 **Pedido libre (dirección B, «Nuevo pedido»).**
 
 - `POST /api/ai/requests/parse` `{ text }` → `ParsedRequest`. Jev reconoce «para quién», «qué», los días y el contexto. No crea nada; la app lo muestra como «Pedido entendido» y cada parte se puede cambiar.
-  - Para quién: `choice` entre los clientes visibles; si hay más de 255, primero se filtran por las palabras del texto.
+  - Para quién: **lo resuelve el código**, comparando las palabras del texto con los nombres de los clientes visibles (sin tildes, con nombre y apellido). Si quedan varios, la app muestra «Cambiar» con esa lista. **Los nombres no van a Jev**, y el nombre se quita del texto antes de mandarlo.
   - Qué: `choice` entre rutina, dieta, ajuste de rutina y ajuste de dieta.
   - Días: `choice` de 1 a 7.
   - Contexto: `noul` por cada dato conocido (de pie todo el día, prefiere máquinas, lesión por articulación…).
@@ -418,6 +424,7 @@ type ParsedRequest = {
 **Conversar.**
 
 - `POST /api/ai/threads/:id/messages` `{ body, answer?: { field, value } }` → 202 `{ message: AiMessage, runId }`. Es un mensaje del profesional: un pedido de cambio («cambia la sentadilla por prensa») o la respuesta a una pregunta (`answer`, con un chip o con texto). La respuesta de la IA llega por SSE.
+  - Si hay una corrida en curso («Espera o pide algo…»), el mensaje se guarda y su corrida queda **en cola**, y empieza al terminar la actual. Solo puede haber uno en cola: otro → 409 `RUN_IN_PROGRESS`.
 - `POST /api/ai/threads/:id/runs/:runId/cancel` → 202. Es el botón «Cancelar». La corrida termina en `canceled` y no crea versión.
 
 **Editar tocando la fila** (no gasta IA). Todas estas devuelven `DraftVersion` y exigen `If-Match: <número de versión actual>`; si no coincide, 409 `{ reason: "VERSION_CHANGED", current }`.
@@ -460,7 +467,9 @@ type Alternative = { exerciseId?: string; foodId?: string; name: string; detail:
 
   Qué hace:
   1. **Vuelve a validar la seguridad con la ficha de hoy.** Si apareció un bloqueo nuevo, por ejemplo una lesión anotada después de generar, responde 409 `{ reason: "SAFETY_BLOCK", warnings }`. Si hay una advertencia nueva sin aceptar, responde 409 `{ reason: "NEEDS_OVERRIDE", warnings }`.
-  2. Convierte el borrador en la copia vigente del cliente: rutina o dieta con `version += 1` si reemplaza a otra. Reemplaza el plan activo anterior, como hace hoy `assign`.
+  2. Convierte el borrador en el plan del cliente (D19):
+     - hilo `routine` o `diet`: una copia nueva que reemplaza al plan activo anterior, como hace hoy `assign`;
+     - hilo `adjust_*`: aplica los cambios **en el sitio** sobre el plan base. Si el plan ya no está en la versión del borrador (`draft.base.version`) → 409 `SUPERSEDED`.
   3. Guarda `approvedBy`, `approvedAt`, `threadId` y `draftVersionId` en el plan.
   4. Manda `routine_assigned` o `diet_assigned` con la nota.
   5. Deja en el hilo el `AiPart` `assigned`.
@@ -608,7 +617,7 @@ Hoy un ejercicio solo tiene músculo, equipo y nivel, y un alimento no tiene al�
 | Paso | Quién | Qué |
 |---|---|---|
 | `context` | código | Contexto, alergias, estilo, horarios y patrones de registro |
-| `energy` | código | **Mifflin-St Jeor** con peso, talla, edad y sexo (con `sex: "x"`, el promedio de las dos fórmulas). Factor de actividad por ocupación (`activity`) y días de entrenamiento: entre 1.2 y 1.725. Ajuste por objetivo: bajar grasa −15 % a −20 % (máx. −500 kcal); ganar músculo +10 %; lo demás, 0. Metas: proteína 1.8 g/kg para bajar grasa o ganar músculo, 1.4 g/kg en otro caso (con IMC ≥ 30, sobre el peso a IMC 25); grasa 25 % de las kcal y ≥ 0.6 g/kg; carbos, el resto. Detalle: «Gasto estimado 1950 kcal · déficit moderado: unas 1560 kcal» |
+| `energy` | código | **Mifflin-St Jeor** con peso, talla, edad y sexo (con `sex: "x"`, el promedio de las dos fórmulas). Factor de actividad por ocupación (`activity`) y días de entrenamiento: entre 1.2 y 1.725. Ajuste por objetivo: bajar grasa −15 % a −20 % (máx. −500 kcal); ganar músculo +10 %; lo demás, 0. **Después se acota la meta al rango permitido**: nunca bajo el piso absoluto de `KCAL_FLOOR` y, para el usuario directo, nunca bajo el BMR (se achica el déficit). Así una generación nunca produce un bloqueo. Metas: proteína 1.8 g/kg para bajar grasa o ganar músculo, 1.4 g/kg en otro caso (con IMC ≥ 30, sobre el peso a IMC 25); grasa 25 % de las kcal y ≥ 0.6 g/kg; carbos, el resto. Detalle: «Gasto estimado 1950 kcal · déficit moderado: unas 1560 kcal» |
 | `meals` | Jev `choice` | Entre **estructuras de comidas**: 3, 4 o 5 comidas con horas, según horario, trabajo y patrones («desayuno rápido», «almuerzo de táper», «cena antes de las 9»). Cada comida tiene **huecos por grupo**; por ejemplo, Desayuno: cereal + lácteo (o sustituto) + fruta. Están en código, con su parte de las kcal del día |
 | `choose` | Jev `choice` | Una pregunta por hueco, con los alimentos filtrados de ese grupo como opciones (§5.1). Un solo pedido |
 | `solve` | código | **Resolver porciones** (§5.4) |
@@ -633,6 +642,7 @@ Hoy una dieta tiene `diet_meals.exchanges` (intercambios por grupo) y un `exampl
 - Nueva tabla **`diet_meal_items`**: `id`, `mealId`, `foodId`, `portionLabel`, `portionCount`, `grams`, `order`, y una **foto de los macros al aprobar**: `kcal`, `proteinG`, `carbsG`, `fatG`. Así el historial no cambia si se edita un alimento propio del espacio.
 - `diets` agrega `energy` (jsonb), `version` y `source` (`"ia" | "manual" | "legado"`). `kcalTarget` y los macros de `diets` pasan a ser **la meta**; los totales salen de los ítems.
 - **`exchanges` y `exampleMenu` se mantienen en las dietas viejas** (`source: "legado"`) y la app las sigue mostrando como hoy. Las dietas nuevas los dejan vacíos. No se convierte nada automáticamente.
+- Un **ajuste** se aplica en el sitio (D19): las filas sin cambios conservan su id, así que `nextDayId`, el historial «previo» de cada serie y los récords siguen funcionando.
 - `GET /api/me/plan` y `GET /api/food-logs` (`targets`) siguen igual: `targets` = `kcalTarget` y macros de `diets`. `Diet` suma `meals[].items: DietItem[]` y `totals`.
 - Rutinas:
   - `routine_exercises` agrega `durationS` (`repsMin` y `repsMax` pasan a ser opcionales cuando hay `durationS`) y `pausedAt` y `pausedReason` (§8.4);
@@ -649,7 +659,8 @@ type SafetyWarning = { code: SafetyCode; severity: "block" | "warn"; overridable
 |---|---|---|---|
 | `ALLERGEN` | Alimento con un alérgeno o intolerancia de la ficha | **Bloqueo** (si la ficha está mal, se corrige la ficha) | Bloqueo |
 | `INJURY_LOAD` | Ejercicio con `jointLoad ≥ 2` en una articulación con lesión activa o dolor abierto | Advertencia, se puede pasar con motivo | Bloqueo |
-| `KCAL_FLOOR` | kcal < máx(BMR, 1200 en mujeres o 1500 en hombres; 1350 con `x`) | Advertencia, se puede pasar con motivo | Bloqueo |
+| `KCAL_FLOOR` | kcal < 1200 en mujeres, 1500 en hombres o 1350 con `x` (piso absoluto) | Advertencia, se puede pasar con motivo | Bloqueo |
+| `BELOW_BMR` | kcal < BMR × 0.9. Con actividad 1.2 y −20 %, la meta queda en 0.96 × BMR, así que un sedentario normal **no** la activa | Advertencia | Imposible: el paso `energy` acota la meta al BMR |
 | `DEFICIT_MAX` | Déficit > 25 % del gasto (directo: > 20 %) | Advertencia | Bloqueo |
 | `PREGNANCY` | Embarazo o posparto < 6 meses con déficit, impacto o `jointLoad.espalda_baja ≥ 2` | Advertencia | Bloqueo (y sin ajustes automáticos) |
 | `LEVEL` | Ejercicio de nivel mayor al del cliente | Advertencia | Bloqueo |
@@ -661,6 +672,9 @@ type SafetyWarning = { code: SafetyCode; severity: "block" | "warn"; overridable
 | `PROTEIN_HIGH` | > 2.5 g/kg | Advertencia | Bloqueo |
 | `RISK_OPEN` | Señal de riesgo abierta que toca lo que se cambia | Advertencia en la propuesta | No se ajusta solo (§8.4) |
 | `NOT_IN_CATALOG` | `exerciseId` o `foodId` que no es del catálogo global ni del espacio | Bloqueo (400) | Bloqueo |
+| `UNTAGGED` | Ejercicio o alimento propio del espacio sin datos de seguridad (los creados antes de la 0005) | Advertencia: solo se puede poner a mano; la IA nunca lo elige | La IA nunca lo elige |
+
+**Ejercicios y alimentos propios.** Desde la migración 0005, `POST /api/exercises` exige `pattern`, `jointLoad`, `impact`, `timed` y `stance`, y `POST /api/foods` exige `allergens` (lista vacía explícita si no tiene) y `planner`. Así `ALLERGEN` e `INJURY_LOAD` se pueden evaluar también con ellos. Los que ya existen quedan `UNTAGGED` hasta que alguien los completa con `PATCH`.
 
 - La IA **nunca propone** algo que viole un bloqueo, porque los filtros lo dejan fuera antes de preguntarle a Jev.
 - Las advertencias aparecen cuando **el profesional** edita una fila a mano o cuando la ficha cambió.
@@ -732,7 +746,7 @@ type Evidence =
 
 ### 6.3 Detección de dolor y de riesgo en el texto
 
-Cada check-in con nota, cada mensaje del cliente y cada pedido de cambio pasa por **un pedido de Jev solo de texto** (`purpose: "pain_detect"`). El texto va sin nombres. Las preguntas:
+Cada check-in con nota, cada mensaje del cliente y cada pedido de cambio pasa por **un pedido de Jev solo de texto** (`purpose: "pain_detect"`). El texto va sin los datos de la cuenta: se quitan el nombre del cliente y del profesional cuando aparecen tal cual; el resto del texto libre va como se escribió (§17.2). Las preguntas:
 
 - `noul` «¿habla de dolor o lesión física propia?»;
 - `choice` de la articulación (`Joint`, `otra` o `ninguna`);
@@ -834,7 +848,10 @@ En un espacio `personal` la IA aplica sin aprobación, **dentro de los límites 
 
 ### 8.2 Endpoints (cliente en su espacio `personal`) 🏢
 
-- `POST /api/me/coach/plan` → 202 `{ threadId, runId }`. Genera la rutina y la dieta iniciales. Los pasos se ven por `GET /api/ai/threads/:id/stream`: «Rutina de 3 días en casa», «Sin saltos ni impacto los primeros días», «Dieta sin lactosa de unas 1600 kcal», «Cuándo revisar tu avance». Al terminar se **aprueban solas** si no hay ningún bloqueo; si hay alguno, se recortan solas o el paso queda en «necesita un profesional».
+**El usuario directo no usa `/api/ai/*`**: esas rutas son del equipo y le responden 403 (§15). Tiene las suyas, sobre su único hilo `coach`:
+
+- `GET /api/me/coach/stream` → SSE con los mismos eventos del §4.6, solo de su hilo `coach`.
+- `POST /api/me/coach/plan` → 202 `{ threadId, runId }`. Genera la rutina y la dieta iniciales. Los pasos se ven por `GET /api/me/coach/stream`: «Rutina de 3 días en casa», «Sin saltos ni impacto los primeros días», «Dieta sin lactosa de unas 1600 kcal», «Cuándo revisar tu avance». Al terminar se **aprueban solas** si no hay ningún bloqueo; si hay alguno, se recortan solas o el paso queda en «necesita un profesional».
 - `GET /api/me/coach` → `{ threadId, adjustments: Proposal[] /* las últimas auto_applied */, riskBlocked: Proposal[] }`.
 - `POST /api/me/coach/messages` `{ body }` → 202 `{ message, runId }`. Es el chat con el entrenador IA y usa el hilo `coach`. Jev clasifica la intención con `choice` entre:
   - `question_general`: responde Luna con hechos del plan;
@@ -997,7 +1014,7 @@ type ReviewTag = "responde_rapido" | "explica_bien" | "planes_a_medida" | "me_mo
 - `POST /api/reviews/:id/reply` `{ text (≤ 400) }` → `Review` (el profesional, una respuesta editable).
 - `POST /api/reviews/:id/report` `{ reason: "ofensiva" | "falsa" | "otra", note? }` → 202.
 
-**Moderación con Jev** (`purpose: "review_moderate"`). El texto va sin nombres. Las preguntas son `noul`:
+**Moderación con Jev** (`purpose: "review_moderate"`). Se quita el nombre del autor y el del profesional; el resto del texto va tal cual. Las preguntas son `noul`:
 
 - ofensiva o insultos;
 - datos personales (teléfonos, direcciones, salud de terceros);
@@ -1030,7 +1047,9 @@ Solo **conteo**: sin montos ni pasarela.
   - cualquier pedido autenticado con `X-Org-Id` de ese espacio y rol `client`;
   - o, en un espacio `personal`, cualquier pedido del usuario.
 - Un middleware marca la señal (`client_active_month`, idempotente) **una vez por día por persona y espacio**, con un caché en memoria para no escribir en cada pedido.
+- El uso de un cliente `inactive` (pausado) **no** cuenta: solo cuenta el uso mientras está `active`. Por eso «pausado después de usar» cuenta en el mes en que usó la app antes de la pausa.
 - El **job diario actual** (`runActiveClientsJob`), que cuenta por `status`, **se retira**. La tabla se queda, con columnas nuevas.
+- **Corte**: los meses anteriores al despliegue se quedan como están (definición por estado) y `history` los marca con `definition: "estado"`. Desde el mes del despliegue, `definition: "uso"`. El mes del corte se cuenta por uso desde ese día y suma los marcados por el job viejo ese mes.
 - No cuentan:
   - el equipo;
   - las invitaciones sin aceptar;
@@ -1050,7 +1069,7 @@ type BillingSummary = {
   billable: number                                // usaron la app en el mes
   breakdown: { activeAndUsed: number; pausedAfterUse: number; catalog: number }
   pendingInvitations: number                      // no se cobran
-  history: { month: string; billable: number }[]  // 6 meses
+  history: { month: string; billable: number; definition: "estado" | "uso" }[]  // 6 meses
 }
 ```
 
@@ -1160,6 +1179,7 @@ Marca y ajustes: `PATCH /api/orgs/current`, que agrega:
 | `POST /api/diets`, `PUT /api/diets/:id`, `POST /api/diets/:id/assign` | Igual que las rutinas |
 | `PATCH /api/clients/:userId` con `goal`, `heightCm`, `birthDate` o `sex` | `PATCH /api/clients/:userId/profile`. Se quedan `status`, `endsAt`, `membershipEndsAt`, `trainerId`, `nutritionistId` y `notes` |
 | `job:active-clients` (cuenta por `status`) | El middleware de uso (§10.1) |
+| `POST /api/orgs` `{ name, kind }` | `POST /api/onboarding/professional` y `/gym`. El espacio `personal` solo se crea por `/api/onboarding/direct` |
 
 **Se quedan** (la app los usa; el panel deja de usarlos):
 
@@ -1242,6 +1262,8 @@ Siguen la numeración de `packages/db/drizzle`. Cada una es una migración de Dr
 
 \* «El suyo»: el hilo lo creó esa persona o el cliente está asignado a ella. Con `staffSeesAllClients`, cualquiera del equipo con la disciplina que corresponde.
 
+El usuario directo trabaja con su hilo `coach` **solo por `/api/me/coach*`** (§8.2). Para él, `/api/ai/*` también responde 403.
+
 **Lo que el cliente nunca ve:** borradores, hilos, versiones, propuestas pendientes (salvo la vista previa de su propio pedido, D1), resúmenes IA, respuestas sugeridas y la nota interna. Los endpoints del cliente leen **solo** las rutinas y dietas convertidas en plan y los `plan_overrides` aprobados. Una prueba lo verifica pidiendo como cliente cada ruta de `/api/ai/*` y esperando un 403.
 
 ---
@@ -1296,10 +1318,9 @@ Todos se configuran por entorno. Al pasarse, la respuesta es 429 `limit_reached`
 | Presupuesto mensual de tokens de Jev por espacio | `AI_MONTHLY_JEV_TOKENS_PER_BILLABLE_USER × max(cobrables, 5)` |
 
 - Al 80 % del presupuesto, el owner recibe el aviso `ai_budget_warning`.
-- Al 100 %, las funciones de IA del espacio pasan a **modo plantilla**:
-  - la IA elige siguiendo el orden de las reglas, como el modo simulado (§18);
-  - el texto sale de plantillas;
-  - la respuesta lo marca con `provider: "simulado"` y `limited: true`.
+- Al 100 % (D16):
+  - generar, regenerar, editar conversando, respuestas sugeridas y coach → 429 `limit_reached` («Se acabó el uso de IA de este mes. Puedes seguir editando a mano.»);
+  - lo de fondo (vigilante, detección de dolor, resúmenes) sigue **solo con reglas y plantillas**: el léxico de dolor, los reemplazos en el orden de las reglas y los textos de plantilla, marcados `pick.by: "regla"` y `writtenBy: "plantilla"`. **No** se marca como simulado ni se muestra «Modo demostración».
 
   No se corta el servicio.
 
@@ -1319,7 +1340,7 @@ Solo las ve el equipo con acceso y la propia persona. **Nunca** salen en el cat�
 
 ### 17.2 Qué se envía a los modelos (mínimo)
 
-- **A Jev**: datos estructurados de la ficha sin identificadores (sin nombre, correo, teléfono ni ids), el pedido del profesional, las filas del borrador y los textos a clasificar. El texto libre del profesional o del cliente va tal cual: se avisa en la app («No escribas datos que no hagan falta»).
+- **A Jev**: datos estructurados de la ficha sin identificadores (sin nombre, correo, teléfono ni ids), el pedido del profesional, las filas del borrador y los textos a clasificar. **Ningún nombre va como opción de Jev**: el cliente del pedido libre lo resuelve el código (§4.3). En el texto libre del profesional o del cliente se quitan los nombres conocidos (del cliente y del profesional) cuando aparecen tal cual; lo demás va como se escribió, y la app avisa: «No escribas datos que no hagan falta».
 - **A Luna**: el **nombre de pila**, como hoy, y los hechos calculados. Se usa `store: false`.
 - No se envían fotos de check-in a ningún modelo. La foto del plato sigue como hoy.
 
@@ -1346,7 +1367,13 @@ Solo las ve el equipo con acceso y la propia persona. **Nunca** salen en el cat�
 Se extiende la regla de `docs/SPEC.md`: sin `TYPESAFE_API_KEY` u `OPENAI_API_KEY` todo corre **simulado y determinista**, y la respuesta lo dice (`provider: "simulado"` en `AiThread`, `PhotoAnalysis` e `Inbox.summary`), así que la app muestra «Modo demostración». Además, **`AI_MODE=simulado`** lo fuerza aunque haya claves; lo usan el CI y el e2e del panel.
 
 - **`SimulatedDecider`** (Jev):
-  - `choice` → la **primera opción en el orden en que el código la arma**. El código siempre ordena los candidatos con su propio criterio (parecido, nivel, `catalogRank`), así que el simulado elige «lo que elegiría la regla». Probabilidades fijas: 0.78, 0.12, 0.05…
+  - `choice` → **coincidencia de palabras, y si empata, el orden del código**.
+    - Se normalizan el texto del `state` (pedido o mensaje) y el `criteria` de cada opción: minúsculas, sin tildes, palabras de ≥ 3 letras.
+    - Gana la opción que más palabras comparte con el pedido.
+    - Cada opción de operación trae en su `criteria` sus palabras clave. Por ejemplo, `exclude`: «sin, quita, saca, excluye, no come, no toma»; `replace_exercise`: «cambia, por, reemplaza».
+    - Con el código: «sin lácteos» → `exclude` y el objetivo `lacteos`; «cambia la sentadilla por prensa» → `replace_exercise`, la fila «Sentadilla…» y el reemplazo «Prensa de piernas».
+    - Sin coincidencias, gana la primera opción en el orden del código (parecido, nivel, `catalogRank`), así que elige «lo que elegiría la regla».
+    - Probabilidades fijas: 0.78 para la ganadora, luego 0.12, 0.05…; con un empate sin coincidencias, 0.4, que fuerza la pregunta de aclaración del §4.5.
   - `noul` → un léxico por pregunta («duele», «dolor», «molesta» + nombres de articulaciones; «pecho», «desmayo», «mareo» para alarma; «embarazada»), que da 0.9 o 0.1.
   - `score` → el nivel del medio.
   - `box` → como hoy.
@@ -1402,7 +1429,15 @@ Se suman a `NotificationKind`, con bandeja + push y su preferencia:
 
 ---
 
-## 20. Lista de comprobación (a–j y lo pedido)
+## 20. Otros puntos del prototipo
+
+- **Estado en la lista de clientes** (Todos, Atención, Sin plan, Propuesta). `GET /api/clients` suma `state: "al_dia" | "atencion" | "sin_plan" | "propuesta"` y `stateDetail` («Sin entrenar hace 9 días»), con el filtro `?state=`. Se calcula con las mismas reglas de `Inbox.attention` y las propuestas pendientes.
+- **«¿Le escribo?»** (cliente que no viene). `GET /api/threads/:clientId/suggestion?intent=nudge` → un borrador proactivo de Luna aunque el último mensaje no sea del cliente. Mismas reglas del §11.1, y nunca se envía solo.
+- **«Ver lo que ve Lucía».** 🏢 `GET /api/clients/:userId/plan-view` → lo mismo que `GET /api/me/plan` de ese cliente (equipo con acceso), override de hoy incluido.
+- **«En dos semanas reviso».** `Proposal.followUpAt` (por defecto 14 días para los reemplazos por dolor). En esa fecha el vigilante vuelve a mirar: si no hay dolor abierto y el cliente completa lo que reemplazó, propone volver al ejercicio original con −1 serie.
+- **Recipients en un espacio `personal`.** No hay owner ni admin. Los avisos al equipo no tienen a quién llegar y no se mandan; la IA es quien «revisa» (D15).
+
+## 21. Lista de comprobación (a–j y lo pedido)
 
 | Pedido | Dónde |
 |---|---|
