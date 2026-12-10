@@ -4,13 +4,19 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="theme-color" content="#f8f8f8" />
+    <meta name="description" content="Panel de Rutina Club: rutinas, dietas y clientes de tu gym." />
+    <link rel="icon" href="/favicon.ico" sizes="48x48" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <link rel="manifest" href="/site.webmanifest" />
     <title>Rutina Club</title>
     <script>
       // Tema antes de pintar, para que no parpadee (igual que src/lib/theme.ts).
       try {
         var t = localStorage.getItem("easygym.theme")
         var d = t === "dark" || (t !== "light" && matchMedia("(prefers-color-scheme: dark)").matches)
+        // data-tema: el tema de los tokens de marca (@easygym/brand/tokens.css), que no mira al sistema.
+        document.documentElement.setAttribute("data-tema", d ? "oscuro" : "claro")
         if (d) {
           document.documentElement.classList.add("dark")
           document.documentElement.style.colorScheme = "dark"

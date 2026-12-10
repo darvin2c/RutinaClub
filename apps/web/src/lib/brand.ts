@@ -1,5 +1,6 @@
 import { brandColorCss, brandPalette, normalizeBrandColor } from "@easygym/shared"
 
+/** El color con el que nace un gym (el de la base de datos), no el de la plataforma. */
 export const DEFAULT_BRAND_COLOR = "#2563eb"
 
 /** Los 12 colores sugeridos (los del prototipo, de sallca). */

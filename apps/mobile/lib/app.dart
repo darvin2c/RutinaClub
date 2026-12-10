@@ -237,10 +237,10 @@ final routerProvider = Provider<GoRouter>((ref) {
   return router;
 });
 
-/// La marca de la organización activa (o la de fábrica sin sesión). Mientras se ve una invitación,
-/// la de quien invita.
+/// La marca de la organización activa. Mientras se ve una invitación, la de quien invita; sin
+/// gym (carga, entrada, cuenta sin organización), la de Rutina Club.
 final brandProvider = Provider<Brand>(
-  (ref) => ref.watch(invitationBrandProvider) ?? ref.watch(activeMembershipProvider)?.org.brand ?? Brand.fallback,
+  (ref) => ref.watch(invitationBrandProvider) ?? ref.watch(activeMembershipProvider)?.org.brand ?? Brand.rutinaClub,
 );
 
 class EasyGymApp extends ConsumerWidget {
@@ -288,18 +288,25 @@ class EasyGymApp extends ConsumerWidget {
       final n = next.value;
       if (n != null) _onLive(ref, n);
     });
-    // Barra de estado transparente: el halo y la malla de la marca suben hasta arriba.
-    SystemChrome.setSystemUIOverlayStyle(
-      SystemUiOverlayStyle(
-        statusBarColor: Colors.transparent,
-        statusBarIconBrightness: brand.dark ? Brightness.light : Brightness.dark,
-        statusBarBrightness: brand.dark ? Brightness.dark : Brightness.light,
-      ),
-    );
     return MaterialApp.router(
       title: 'Rutina Club',
       debugShowCheckedModeBanner: false,
-      theme: buildTheme(brand),
+      // Rutina Club sigue el modo del teléfono; cada gym elige el suyo.
+      theme: buildTheme(brand.platform ? Brand.rutinaClub : brand),
+      darkTheme: brand.platform ? buildTheme(Brand.rutinaClubDark) : null,
+      themeMode: brand.platform ? ThemeMode.system : ThemeMode.light,
+      builder: (context, child) {
+        final dark = brand.platform ? MediaQuery.platformBrightnessOf(context) == Brightness.dark : brand.dark;
+        // Barra de estado transparente: el halo y la malla de la marca suben hasta arriba.
+        SystemChrome.setSystemUIOverlayStyle(
+          SystemUiOverlayStyle(
+            statusBarColor: Colors.transparent,
+            statusBarIconBrightness: dark ? Brightness.light : Brightness.dark,
+            statusBarBrightness: dark ? Brightness.dark : Brightness.light,
+          ),
+        );
+        return child!;
+      },
       // El cambio de organización recorre la paleta completa (claro ↔ oscuro incluido).
       themeAnimationDuration: const Duration(milliseconds: 650),
       themeAnimationCurve: Curves.easeInOutCubic,

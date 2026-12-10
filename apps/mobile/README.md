@@ -57,6 +57,19 @@ Para la prueba punta a punta: en la raíz, `pnpm db:migrate && pnpm db:seed --de
 
 `AndroidManifest.xml` abre `https://app.rutinaclub.com/invitacion/*` con `autoVerify` y el esquema `rutinaclub://invitacion/<id>`. Android verifica el dominio con `apps/web/public/.well-known/assetlinks.json` (servido en `https://app.rutinaclub.com/.well-known/assetlinks.json`), que hoy lleva la huella SHA-256 de la **llave de depuración**. **Antes de publicar la app**: reemplazarla (o agregar al lado) la huella de la llave de release (`keytool -list -v -keystore <release.jks> -alias <alias>`, o la de "App signing key" en Play Console si firma Google). Probar con `adb shell pm verify-app-links --re-verify com.rutinaclub.app` y `adb shell pm get-app-links com.rutinaclub.app`. Sin verificar, el enlace `https` igual ofrece abrir la app; el esquema propio no depende de la verificación.
 
+## Marca de Rutina Club en la app
+
+La app lleva la marca de la plataforma (identidad «Check», `docs/MARCA.md`) solo donde habla Rutina Club. Dentro de un gym manda el color del gym.
+
+- **Ícono, splash y avisos.** Los íconos de `android/app/src/main/res/` (adaptable, redondo, monocromo y `ic_stat_rutina_club`) se copian de `packages/brand/android/res/`. El splash usa el naranja `#FF5A1F` con el símbolo sobre naranja. Android 12+ lo dibuja desde `ic_launcher_foreground`, y la versión anterior desde `splash_logo.png`, del mismo tamaño. El tinte de los avisos es el naranja para íconos (`#C2410C`, o `#FF8A5C` en oscuro).
+- **Sin gym:** la carga, la entrada y la cuenta sin organización usan `Brand.rutinaClub`. Ese modo sigue el claro u oscuro del teléfono y tiene:
+  - texto grafito sobre el naranja (nunca blanco);
+  - bloques planos;
+  - títulos en Bricolage Grotesque y texto en Figtree (`assets/fonts`, OFL).
+- **Con gym:** colores del gym, Manrope y su modo.
+- **El logo** se dibuja en Flutter, sin imágenes (`lib/ui/brand/`). El símbolo sale de sus trazos, y el nombre del trazo de `packages/brand/src/logotipo.json` (`rc_logotipo.dart`). El pie de Mi cuenta lleva el logo horizontal y la versión.
+- **Tokens:** `lib/core/brand/rutina_club_marca.dart` es copia de `packages/brand/dart/`. Si la marca cambia, vuelve a copiarlo junto con los íconos. Las fuentes se pasan de woff2 a ttf con fontTools.
+
 ## Cómo se preparó el entorno (Windows 11, sin Android Studio)
 
 1. **Flutter estable** en `C:\src\flutter`: `git clone --depth 1 -b stable https://github.com/flutter/flutter.git C:\src\flutter` (Flutter 3.50.2, Dart 3.14.2). Material viene ahora en el paquete `material_ui` (`import 'package:material_ui/material_ui.dart'`).

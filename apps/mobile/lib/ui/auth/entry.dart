@@ -7,9 +7,11 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/api/api_client.dart';
+import '../../core/theme/app_theme.dart' show RcFont;
 import '../../models/org.dart';
 import '../../state/services.dart';
 import '../../state/session.dart';
+import '../brand/rc_logo.dart';
 import '../common.dart';
 import '../fx/brand_fx.dart';
 import '../fx/confetti.dart';
@@ -60,7 +62,9 @@ Widget markFlight(
   );
 }
 
-/// El logo de Rutina Club sobre la malla: vidrio blanco con la pesa.
+/// El logo de Rutina Club sobre la malla. Con la marca de la plataforma va el símbolo solo, en su
+/// versión sobre naranja (R grafito, check blanco); sobre el color de un gym, en blanco dentro de
+/// un vidrio. [size] es el lado de su caja.
 class EntryMark extends StatelessWidget {
   const EntryMark({super.key, this.size = 84, this.hero = true});
   final double size;
@@ -68,26 +72,38 @@ class EntryMark extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final mark = Container(
-      width: size,
-      height: size,
-      padding: EdgeInsets.all(size * 0.25),
-      decoration: BoxDecoration(
-        color: Colors.white.withValues(alpha: 0.17),
-        borderRadius: BorderRadius.circular(size * 0.31),
-        border: Border.all(color: Colors.white.withValues(alpha: 0.38), width: 1.2),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.16),
-            blurRadius: size * 0.36,
-            offset: Offset(0, size * 0.16),
-          ),
-        ],
-      ),
-      child: const FittedBox(child: Icon(Icons.fitness_center_rounded, color: Colors.white, size: 48)),
-    );
-    if (!hero) return mark;
-    return Hero(tag: orgMarkTag, flightShuttleBuilder: markFlight, child: mark);
+    final Widget mark;
+    if (context.brand.platform) {
+      mark = SizedBox(
+        width: size,
+        height: size,
+        child: Center(
+          child: RcSymbol(width: size * 0.92, ink: RcInk.onOrange),
+        ),
+      );
+    } else {
+      mark = Container(
+        width: size,
+        height: size,
+        alignment: Alignment.center,
+        decoration: BoxDecoration(
+          color: Colors.white.withValues(alpha: 0.17),
+          borderRadius: BorderRadius.circular(size * 0.31),
+          border: Border.all(color: Colors.white.withValues(alpha: 0.38), width: 1.2),
+          boxShadow: [
+            BoxShadow(
+              color: Colors.black.withValues(alpha: 0.16),
+              blurRadius: size * 0.36,
+              offset: Offset(0, size * 0.16),
+            ),
+          ],
+        ),
+        child: RcSymbol(width: size * 0.5, ink: RcInk.white),
+      );
+    }
+    final labeled = Semantics(label: 'Rutina Club', image: true, excludeSemantics: true, child: mark);
+    if (!hero) return labeled;
+    return Hero(tag: orgMarkTag, flightShuttleBuilder: markFlight, child: labeled);
   }
 }
 
@@ -264,8 +280,6 @@ class EntryHeader {
   final Widget? compactExtra;
 }
 
-const _onMesh = TextStyle(color: Colors.white);
-
 /// La entrada entera: malla de la marca a sangre con su cabecera, y la hoja que sube con el
 /// formulario. Con el teclado la cabecera se compacta y la hoja nunca queda bajo él; si no cabe,
 /// la hoja se desplaza por dentro.
@@ -286,7 +300,8 @@ class EntryFrame extends StatelessWidget {
     final pad = MediaQuery.paddingOf(context);
     final reduced = Motion.reduced(context);
     return AnnotatedRegion<SystemUiOverlayStyle>(
-      value: SystemUiOverlayStyle.light.copyWith(
+      // Sobre el naranja de Rutina Club, íconos oscuros; sobre el color de un gym, claros.
+      value: (b.platform ? SystemUiOverlayStyle.dark : SystemUiOverlayStyle.light).copyWith(
         systemNavigationBarColor: g.card,
         systemNavigationBarIconBrightness: b.dark ? Brightness.light : Brightness.dark,
       ),
@@ -431,23 +446,30 @@ class _HeaderLayout extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final h = header;
+    final b = context.brand;
+    // Rutina Club: grafito sobre el naranja, a pleno (con transparencia bajaría del 4,5:1).
+    final ink = b.onMesh;
+    Color soft(double alpha) => b.platform ? ink : ink.withValues(alpha: alpha);
+    TextStyle title(double size, {required double spacing, double height = 1.08}) => b.platform
+        ? RcFont.title(size, color: ink, height: height)
+        : TextStyle(color: ink, fontSize: size, fontWeight: FontWeight.w800, letterSpacing: spacing, height: height);
     final back = onBack == null
         ? null
         : IconButton(
             key: const Key('entry-back'),
             tooltip: 'Volver',
             onPressed: onBack,
-            icon: const Icon(Icons.arrow_back_rounded, color: Colors.white),
+            icon: Icon(Icons.arrow_back_rounded, color: ink),
           );
     final eyebrow = h.eyebrow == null
         ? null
         : Text(
-            h.eyebrow!.toUpperCase(),
-            style: _onMesh.copyWith(
+            b.platform ? h.eyebrow! : h.eyebrow!.toUpperCase(),
+            style: TextStyle(
               fontSize: tier == _Tier.full ? 12.5 : 11,
               fontWeight: FontWeight.w800,
-              letterSpacing: 1.4,
-              color: Colors.white.withValues(alpha: 0.78),
+              letterSpacing: b.platform ? 0 : 1.4,
+              color: soft(0.78),
             ),
           );
 
@@ -469,12 +491,7 @@ class _HeaderLayout extends StatelessWidget {
                   h.title.replaceAll('\n', ' '),
                   maxLines: mini ? 1 : 2,
                   overflow: TextOverflow.ellipsis,
-                  style: _onMesh.copyWith(
-                    fontSize: mini ? 18 : 22,
-                    fontWeight: FontWeight.w800,
-                    letterSpacing: -0.5,
-                    height: 1.15,
-                  ),
+                  style: title(mini ? 18 : 22, spacing: -0.5, height: 1.15),
                 ),
                 if (!mini && h.compactExtra != null) ...[const SizedBox(height: 6), h.compactExtra!],
               ],
@@ -506,20 +523,12 @@ class _HeaderLayout extends StatelessWidget {
                 _Echoes(size: 64, round: h.round, child: h.mark(64)),
                 const SizedBox(height: 20),
                 ?eyebrow,
-                Text(
-                  h.title,
-                  style: _onMesh.copyWith(fontSize: 34, fontWeight: FontWeight.w800, letterSpacing: -1.2, height: 1.08),
-                ),
+                Text(h.title, style: title(34, spacing: -1.2)),
                 if (h.subtitle != null) ...[
                   const SizedBox(height: 8),
                   Text(
                     h.subtitle!,
-                    style: _onMesh.copyWith(
-                      fontSize: 15.5,
-                      height: 1.35,
-                      fontWeight: FontWeight.w600,
-                      color: Colors.white.withValues(alpha: 0.82),
-                    ),
+                    style: TextStyle(fontSize: 15.5, height: 1.35, fontWeight: FontWeight.w600, color: soft(0.82)),
                   ),
                 ],
               ],
@@ -530,7 +539,8 @@ class _HeaderLayout extends StatelessWidget {
     }
 
     // Centrada: el logo grande con sus ecos y el título de portada.
-    final markSize = h.big ? 92.0 : 112.0;
+    // En Rutina Club el logo vertical es más chico: la frase es el titular, no el nombre.
+    final markSize = h.big ? (b.platform ? 66.0 : 92.0) : 112.0;
     return Stack(
       children: [
         Positioned.fill(
@@ -545,36 +555,39 @@ class _HeaderLayout extends StatelessWidget {
                     mainAxisSize: MainAxisSize.min,
                     children: [
                       _Echoes(size: markSize, round: h.round, child: h.mark(markSize)),
-                      SizedBox(height: h.big ? 16 : 22),
+                      SizedBox(height: h.big ? (b.platform ? markSize * 0.92 * RcSymbol.aspect / 4.8 : 16) : 22),
                       if (h.big) ...[
-                        Text(
-                          'Rutina Club',
-                          style: _onMesh.copyWith(fontSize: 20, fontWeight: FontWeight.w800, letterSpacing: -0.3),
-                        ),
+                        // El logo vertical: el símbolo mide 2,4 mayúsculas del nombre.
+                        if (b.platform)
+                          Semantics(
+                            label: 'Rutina Club',
+                            excludeSemantics: true,
+                            child: RcWordmark(capHeight: markSize * 0.92 * RcSymbol.aspect / 2.4, color: ink),
+                          )
+                        else
+                          Text(
+                            'Rutina Club',
+                            style: TextStyle(
+                              color: ink,
+                              fontSize: 20,
+                              fontWeight: FontWeight.w800,
+                              letterSpacing: -0.3,
+                            ),
+                          ),
                         SizedBox(height: box.maxHeight > 420 ? 56 : 28),
                       ],
                       if (eyebrow != null) ...[eyebrow, const SizedBox(height: 6)],
                       Text(
                         h.title,
                         textAlign: TextAlign.center,
-                        style: _onMesh.copyWith(
-                          fontSize: h.big ? 42 : 38,
-                          fontWeight: FontWeight.w800,
-                          letterSpacing: h.big ? -1.6 : -1.3,
-                          height: 1.05,
-                        ),
+                        style: title(h.big ? 42 : 38, spacing: h.big ? -1.6 : -1.3, height: 1.05),
                       ),
                       if (h.subtitle != null) ...[
                         const SizedBox(height: 12),
                         Text(
                           h.subtitle!,
                           textAlign: TextAlign.center,
-                          style: _onMesh.copyWith(
-                            fontSize: 16,
-                            height: 1.35,
-                            fontWeight: FontWeight.w600,
-                            color: Colors.white.withValues(alpha: 0.84),
-                          ),
+                          style: TextStyle(fontSize: 16, height: 1.35, fontWeight: FontWeight.w600, color: soft(0.84)),
                         ),
                       ],
                       if (h.extra != null) ...[const SizedBox(height: 18), h.extra!],
@@ -609,7 +622,9 @@ class _SheetTitle extends StatelessWidget {
           header: true,
           child: Text(
             title,
-            style: const TextStyle(fontSize: 25, fontWeight: FontWeight.w800, letterSpacing: -0.8, height: 1.15),
+            style: context.brand.platform
+                ? RcFont.title(25, height: 1.15)
+                : const TextStyle(fontSize: 25, fontWeight: FontWeight.w800, letterSpacing: -0.8, height: 1.15),
           ),
         ),
         if (subtitle != null) ...[
@@ -1846,7 +1861,7 @@ class _Inviter extends ConsumerWidget {
       ),
       maxLines: 1,
       overflow: TextOverflow.ellipsis,
-      style: _onMesh.copyWith(
+      style: const TextStyle(color: Colors.white).copyWith(
         fontSize: compact ? 13 : 14.5,
         fontWeight: FontWeight.w600,
         color: Colors.white.withValues(alpha: compact ? 0.88 : 1),
