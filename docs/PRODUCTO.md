@@ -98,7 +98,7 @@ Lo que ya existe, con mejoras:
   - el profesional puede responder;
   - las reseñas falsas u ofensivas se moderan; la IA ayuda a detectarlas con Jev.
 - **Orden del catálogo:** puntuación, cumplimiento real de sus clientes, tiempo de respuesta y cercanía. No es solo pagar para salir arriba.
-- **Pendiente:** el cobro dentro de la app y la comisión de Rutina Club. Va con la decisión de precios.
+- **Sin comisión:** el catálogo es un canal para que los profesionales consigan clientes. Cada cliente nuevo es un usuario más por el que paga el profesional (ver «Modelo de negocio»).
 
 ## El panel web (solo organizaciones)
 - **Reportes:** clientes activos, cumplimiento de rutinas y dietas, retención, y la carga y el rendimiento de cada entrenador.
@@ -112,6 +112,16 @@ Lo que ya existe, con mejoras:
 - «Tengo un gym»: crea la organización. Usa la app, y además el panel para reportes y equipo.
 - «Quiero entrenar por mi cuenta»: el usuario directo.
 - «Entrar».
+
+## Modelo de negocio
+- **Se cobra por usuario de la app.**
+- **Paga el dueño de la cuenta:**
+  - la organización paga por los usuarios de su gym;
+  - el entrenador independiente, por los suyos;
+  - el cliente final de un profesional no le paga nada a Rutina Club.
+- **Única excepción:** el usuario directo, sin profesional, paga su propio cupo.
+- **Al contratar en el catálogo,** el usuario directo pasa a ser cliente del profesional y su cupo lo paga desde entonces el profesional.
+- **Los montos no se definen aquí.**
 
 ## Qué se conserva del trabajo anterior
 - **La API:** Hono, Better Auth, Postgres, tiempo real, avisos FCM, la IA (`apps/api/src/ai`), la foto del plato, las organizaciones y membresías, los roles y la visibilidad por entrenador.
