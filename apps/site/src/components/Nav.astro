@@ -1,5 +1,6 @@
 ---
 import { APP, CREAR, funciones } from "../lib/site"
+import Logo from "./Logo.astro"
 
 export interface Props {
   variant?: "centre" | "mega"
@@ -17,7 +18,7 @@ const words = [
 <header class:list={["nav", variant === "centre" && "nav--centre"]}>
   <div class="wrap nav__bar">
     <a class="skip-link" href="#top">Saltar al contenido</a>
-    <a class="nav__logo" href="/"><span class="mark" data-mark={variant === "centre" ? "stack" : "ring"} aria-hidden="true"></span>Rutina Club</a>
+    <a class="nav__logo" href="/" aria-label="Rutina Club, inicio"><Logo /></a>
     <nav class="nav__links" aria-label="Principal">
       <div class="nav__item">
         <a class="nav__link" href="/funciones" aria-current={current === "/funciones" ? "page" : undefined}

@@ -1,101 +1,96 @@
-/* Rutina Club: paletas de las dos direcciones y piezas propias (marco de navegador, marco de teléfono).
-   Las paletas salen de start.mjs brand con el azul de marca #2563eb (oscuro: #6b95f1, brandPalette). */
-@import "@fontsource-variable/host-grotesk";
-@import "@fontsource-variable/gabarito";
+/* Rutina Club: la marca Check sobre el kit de la web.
+   Los colores salen de @easygym/brand (tokens --rc-*); aquí solo se reparten en los papeles del kit.
+   Papeles: el botón principal es naranja con texto grafito (5,2:1); enlaces, íconos y foco en claro usan
+   el naranja para texto (#C2410C), porque el naranja de marca no llega a 3:1 sobre el fondo claro. */
+@import "@easygym/brand/tokens.css";
+@import "@fontsource-variable/bricolage-grotesque";
 @import "@fontsource-variable/figtree";
 
-html[data-direction="a"] {
-  --p-bg: #f5f7fa;
-  --p-surface: #eaeef4;
-  --p-ink: #0f172a;
-  --p-muted: #5c6473;
-  --p-accent: #2563eb;
-  --p-accent-ink: #f5f7fa;
-  --p-action: #2563eb;
-  --p-action-ink: #f5f7fa;
-  --p-inv-bg: #0f172a;
-  --p-inv-surface: #1c2437;
-  --p-inv-ink: #f5f7fa;
-  --p-inv-muted: #949aa5;
-  --p-inv-accent: #f5f7fa;
-  --p-inv-accent-ink: #0f172a;
-  --p-inv-action: #f5f7fa;
-  --p-inv-action-ink: #0f172a;
-  --font-display: "Host Grotesk Variable", system-ui, sans-serif;
-  --font-text: "Host Grotesk Variable", system-ui, sans-serif;
+:root[data-type][data-direction] {
+  --p-bg: var(--rc-fondo);
+  --p-surface: var(--rc-superficie);
+  --p-ink: var(--rc-texto);
+  --p-muted: var(--rc-texto-suave);
+  --p-accent: var(--rc-primario-texto);
+  --p-accent-ink: var(--rc-superficie);
+  --p-action: var(--rc-primario);
+  --p-action-ink: var(--rc-sobre-primario);
+  --p-inv-bg: var(--rc-color-grafito);
+  --p-inv-surface: var(--rc-neutro-800);
+  --p-inv-ink: var(--rc-neutro-50);
+  --p-inv-muted: var(--rc-neutro-400);
+  --p-inv-accent: var(--rc-color-naranja-texto-oscuro);
+  --p-inv-accent-ink: var(--rc-color-grafito);
+  --p-inv-action: var(--rc-color-naranja);
+  --p-inv-action-ink: var(--rc-color-grafito);
+  /* el suelo iluminado detrás de la interfaz: neutros de la marca */
+  --ground-bg: var(--rc-neutro-200);
+  --ground-surface: var(--rc-neutro-100);
+  --ground-ink: var(--rc-color-grafito);
+  --ground-muted: var(--rc-neutro-600);
+  --ground-accent: var(--rc-color-naranja-texto);
+  --font-display: var(--rc-fuente-titulos);
+  --font-text: var(--rc-fuente-texto);
   --font-mono: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
-  --display-weight: 500;
-  --display-tracking: -0.035em;
+  --display-weight: 800;
+  --display-tracking: var(--rc-interletrado-display);
   --display-tracking-xl: -0.04em;
+  --rc-fuente-titulos: "Bricolage Grotesque Variable", "Bricolage Grotesque", ui-sans-serif, system-ui, sans-serif;
+  --rc-fuente-texto: "Figtree Variable", "Figtree", ui-sans-serif, system-ui, sans-serif;
 }
-html[data-direction="a"][data-scheme="oscuro"] {
-  --p-bg: #0b1120;
-  --p-surface: #151d2e;
-  --p-ink: #e8edf5;
-  --p-muted: #8f97a6;
-  --p-accent: #6b95f1;
-  --p-accent-ink: #0b1120;
-  --p-action: #6b95f1;
-  --p-action-ink: #0b1120;
-  --p-inv-bg: #e8edf5;
-  --p-inv-surface: #d6dbe4;
-  --p-inv-ink: #0b1120;
-  --p-inv-muted: #545b69;
-  --p-inv-accent: #0b1120;
-  --p-inv-accent-ink: #e8edf5;
-  --p-inv-action: #0b1120;
-  --p-inv-action-ink: #e8edf5;
-  --ground-bg: #1a2740;
-  --ground-surface: #22304c;
-  --ground-ink: #e8edf5;
-  --ground-muted: #a9b3c4;
-  --ground-accent: #6b95f1;
-}
-html[data-direction="b"] {
-  --p-bg: #f4f2ee;
-  --p-surface: #e9e5de;
-  --p-ink: #16181d;
-  --p-muted: #616265;
-  --p-accent: #2563eb;
-  --p-accent-ink: #f4f2ee;
-  --p-action: #2563eb;
-  --p-action-ink: #f4f2ee;
-  --p-inv-bg: #16181d;
-  --p-inv-surface: #222429;
-  --p-inv-ink: #f4f2ee;
-  --p-inv-muted: #979797;
-  --p-inv-accent: #2563eb;
-  --p-inv-accent-ink: #f4f2ee;
-  --p-inv-action: #2563eb;
-  --p-inv-action-ink: #f4f2ee;
-  --font-display: "Gabarito Variable", system-ui, sans-serif;
-  --font-text: "Figtree Variable", system-ui, sans-serif;
-  --font-mono: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
-  --display-weight: 400;
-  --display-tracking: -0.03em;
-  --display-tracking-xl: -0.04em;
-  --ly-scale: 0.98;
-}
-html[data-direction="b"][data-scheme="oscuro"] {
-  --p-bg: #12110f;
-  --p-surface: #1d1b18;
-  --p-ink: #efece6;
-  --p-muted: #97948e;
-  --p-accent: #6b95f1;
-  --p-accent-ink: #12110f;
-  --p-action: #6b95f1;
-  --p-action-ink: #12110f;
-  --p-inv-bg: #efece6;
-  --p-inv-surface: #dddad5;
-  --p-inv-ink: #12110f;
-  --p-inv-muted: #5c5a57;
-  --p-inv-accent: #12110f;
-  --p-inv-accent-ink: #efece6;
-  --p-inv-action: #12110f;
-  --p-inv-action-ink: #efece6;
-}
-html[data-scheme="oscuro"] {
+:root[data-type][data-direction][data-scheme="oscuro"] {
   color-scheme: dark;
+  --p-accent-ink: var(--rc-fondo);
+  --ground-bg: var(--rc-neutro-800);
+  --ground-surface: var(--rc-superficie);
+  --ground-ink: var(--rc-texto);
+  --ground-muted: var(--rc-texto-suave);
+  --ground-accent: var(--rc-primario-texto);
+}
+
+/* la franja naranja de la marca: texto y botón en grafito */
+.ground-naranja {
+  --bg: var(--rc-color-naranja);
+  --surface: color-mix(in oklab, var(--rc-color-naranja) 86%, var(--rc-color-grafito));
+  --card: var(--surface);
+  --ink: var(--rc-color-grafito);
+  --muted: color-mix(in oklab, var(--rc-color-grafito) 86%, var(--rc-color-naranja));
+  --accent: var(--rc-color-grafito);
+  --accent-ink: var(--rc-color-naranja);
+  --action: var(--rc-color-grafito);
+  --action-ink: var(--rc-neutro-50);
+  --line: color-mix(in oklab, var(--rc-color-grafito) 18%, transparent);
+  --line-strong: color-mix(in oklab, var(--rc-color-grafito) 32%, transparent);
+  background: var(--bg);
+  color: var(--ink);
+}
+:focus-visible {
+  outline-color: var(--rc-foco);
+}
+[data-scheme="oscuro"] {
+  --logo-check: var(--rc-color-naranja-claro);
+}
+.ground-naranja {
+  --logo-check: var(--rc-color-blanco);
+}
+.logo {
+  display: block;
+  height: 1em;
+  width: auto;
+}
+.nav__logo .logo {
+  height: 26px;
+}
+.close__logo {
+  margin-top: auto;
+}
+.close__logo .logo {
+  height: clamp(40px, 6.5vw, 96px);
+  width: auto;
+  max-width: 100%;
+}
+:root[data-type] .btn {
+  font-weight: 600;
 }
 
 /* ---------- marco de navegador: la captura real del panel, grande ---------- */
@@ -192,4 +187,18 @@ html[data-scheme="oscuro"] {
 html[data-scheme="oscuro"] .mode-toggle [data-when="claro"],
 html:not([data-scheme="oscuro"]) .mode-toggle [data-when="oscuro"] {
   display: none;
+}
+
+/* capturas del panel según el modo */
+html:not([data-scheme="oscuro"]) .solo-oscuro,
+html[data-scheme="oscuro"] .solo-claro {
+  display: none !important;
+}
+@media (max-width: 419px) {
+  .nav__actions .btn--primary {
+    padding-inline: var(--s-3, 12px);
+  }
+  .nav__logo .logo {
+    height: 22px;
+  }
 }

@@ -242,13 +242,13 @@ importers:
       '@astrojs/sitemap':
         specifier: ^3.6.0
         version: 3.7.7
+      '@easygym/brand':
+        specifier: workspace:*
+        version: link:../../packages/brand
+      '@fontsource-variable/bricolage-grotesque':
+        specifier: ^5.3.1
+        version: 5.3.1
       '@fontsource-variable/figtree':
-        specifier: ^5.3.1
-        version: 5.3.1
-      '@fontsource-variable/gabarito':
-        specifier: ^5.3.1
-        version: 5.3.1
-      '@fontsource-variable/host-grotesk':
         specifier: ^5.3.1
         version: 5.3.1
       astro:
@@ -1394,14 +1394,11 @@ packages:
   '@floating-ui/utils@0.2.12':
     resolution: {integrity: sha512-HpCo8tmWzLVad5s2d19EhAz5zqrrQ6s69qd6moPMQvkOuSwDT1YgRfWSVuc4ennqrgv3OHppiOGMQ7oC13yIww==}
 
+  '@fontsource-variable/bricolage-grotesque@5.3.1':
+    resolution: {integrity: sha512-fa9c5GsthD47je1Lx62e/n5/fFnVwnpi5pzVgWGeCwhuNuJF6Bcw8Uoocj+QdJwxeER1QyiOF4rMlc4kuEGVhQ==}
+
   '@fontsource-variable/figtree@5.3.1':
     resolution: {integrity: sha512-TIXA8zIYPrUg5Vk3dNvKxRcQdUxx8rXs4UWPg6/YCb1C5WhxQjsVc9KUMRAtyjiD1+Q7MZi13/34AbGTJWkiLw==}
-
-  '@fontsource-variable/gabarito@5.3.1':
-    resolution: {integrity: sha512-jQLTDOGzJ/45XxKIVjtjzznNn9Q2f5X8LAYkFTrjP0jPd9BYL6RAxTkbLUCQ6r5S0z0Ebmvjqw9654qzN96EHQ==}
-
-  '@fontsource-variable/host-grotesk@5.3.1':
-    resolution: {integrity: sha512-tIMo3xWZ8VIZTXdnD7RGBTb4AuiyGOeoyaMLAbPu1bH1hM4mH9HZTHRv3rvg6HsJ3TTHTpKqdKafV+tmN74GAg==}
 
   '@fontsource-variable/manrope@5.3.2':
     resolution: {integrity: sha512-j5bkPIJfdCdwLbeqxTn+/eCWEA5MYDC47nQTQI55OaXT6JfjjeHZpSkFpVsEVHaZC9DU63RITWnw0UDoro6raw==}
@@ -5940,11 +5937,9 @@ snapshots:
 
   '@floating-ui/utils@0.2.12': {}
 
+  '@fontsource-variable/bricolage-grotesque@5.3.1': {}
+
   '@fontsource-variable/figtree@5.3.1': {}
-
-  '@fontsource-variable/gabarito@5.3.1': {}
-
-  '@fontsource-variable/host-grotesk@5.3.1': {}
 
   '@fontsource-variable/manrope@5.3.2': {}
 

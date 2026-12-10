@@ -1,6 +1,6 @@
 ---
-// Layout de todas las páginas. Dos direcciones de diseño mientras el supervisor elige:
-// "a" (Host Grotesk, suelo frío) y "b" (Gabarito + Figtree, suelo cálido).
+// Layout de todas las páginas, con la marca Check (@easygym/brand).
+// Dos direcciones de portada mientras el supervisor elige: "a" (producto sobre naranja) y "b" (gente real sobre claro).
 import "../styles/site.css"
 
 export interface Props {
@@ -25,14 +25,14 @@ const {
   moments = [],
 } = Astro.props
 const canonical = new URL(path, Astro.site).href
-const ogImage = new URL("/og/inicio.png", Astro.site).href
+const ogImage = new URL("/og-base.png", Astro.site).href
 ---
 
 <!doctype html>
 <html
   lang="es"
   data-type="software"
-  data-radius={direction === "a" ? "soft" : "round"}
+  data-radius="soft"
   data-ground={ground}
   data-buttons={buttons}
   data-direction={direction}
@@ -52,8 +52,11 @@ const ogImage = new URL("/og/inicio.png", Astro.site).href
     <meta property="og:url" content={canonical} />
     <meta property="og:image" content={ogImage} />
     <meta name="twitter:card" content="summary_large_image" />
+    <link rel="icon" href="/favicon.ico" sizes="48x48" />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
-    <meta name="theme-color" content={direction === "a" ? "#f5f7fa" : "#f4f2ee"} />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <link rel="manifest" href="/site.webmanifest" />
+    <meta name="theme-color" content="#FF5A1F" />
     <meta name="site-kind" content="software" />
     <meta name="page-type" content="software" />
     <script is:inline>
@@ -65,6 +68,7 @@ const ogImage = new URL("/og/inicio.png", Astro.site).href
         } catch {}
         if (m !== "claro" && m !== "oscuro") m = matchMedia("(prefers-color-scheme: dark)").matches ? "oscuro" : "claro"
         d.dataset.scheme = m
+        d.dataset.tema = m
         d.classList.add("m-enter")
         setTimeout(() => d.classList.add("m-enter-done"), 700)
       })()
@@ -104,6 +108,7 @@ const ogImage = new URL("/og/inicio.png", Astro.site).href
         const d = document.documentElement
         const next = d.dataset.scheme === "oscuro" ? "claro" : "oscuro"
         d.dataset.scheme = next
+        d.dataset.tema = next
         d.dataset.tone = next === "oscuro" ? "dark" : "light"
         try {
           localStorage.setItem("modo", next)

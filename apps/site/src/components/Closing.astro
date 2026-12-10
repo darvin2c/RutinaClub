@@ -1,20 +1,21 @@
 ---
-import { CREAR, funciones, MAILTO } from "../lib/site"
+import { CREAR, DEMO, funciones } from "../lib/site"
+import Logo from "./Logo.astro"
 
 export interface Props {
   title?: string
   line?: string
-  mark?: string
+  naranja?: boolean
 }
 const {
-  mark = "stack",
+  naranja = false,
   title = "Crea la app de tu gym",
   line = "El plan lo acordamos contigo, según lo que necesita tu gym o tu práctica.",
 } = Astro.props
 const year = 2026
 ---
 
-<footer class="footer closing" id="contact" aria-labelledby="close-h">
+<footer class:list={["footer closing", naranja && "ground-naranja"]} id="contact" aria-labelledby="close-h">
   <div class="wrap">
     <div class="closing__cta close--word">
       <div class="section-head--split">
@@ -28,15 +29,15 @@ const year = 2026
               ><path class="m-arrow__stem" d="M1 6h8"></path><path class="m-arrow__head" d="M4.5 2.5 8 6l-3.5 3.5"></path></svg
             ></a
           >
-          <a class="btn btn--secondary" href={MAILTO}>Escríbenos</a>
+          <a class="btn btn--secondary" href={DEMO}>Pide una demo</a>
         </div>
       </div>
-      <p class="close__word" aria-hidden="true">Rutina Club</p>
+      <div class="close__logo" aria-hidden="true"><Logo etiqueta="" /></div>
     </div>
     <div class="closing__links">
       <div class="grid">
         <div class="span-4 stack-4">
-          <a class="nav__logo" href="/"><span class="mark" data-mark={mark} aria-hidden="true"></span>Rutina Club</a>
+          <a class="nav__logo" href="/" aria-label="Rutina Club, inicio"><Logo /></a>
           <p class="footer__lede">La app de tu gym, con tu marca.</p>
         </div>
         <div class="span-2 footer__col">
@@ -73,7 +74,7 @@ const year = 2026
         <button class="mode-toggle" type="button" data-mode-toggle
           ><span data-when="claro">Modo oscuro</span><span data-when="oscuro">Modo claro</span></button
         >
-        <a class="credits" href="/creditos">Fotografías de Unsplash y Pexels</a>
+        <a class="credits" href="/creditos">Fotos: Unsplash, Pexels y Wikimedia Commons</a>
       </div>
     </div>
   </div>

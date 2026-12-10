@@ -1,7 +1,7 @@
 ---
 // La captura real del panel dentro de un marco de navegador. Sin pie de foto.
 import { Picture } from "astro:assets"
-import { panel } from "../lib/img"
+import { hayPanel, panel } from "../lib/img"
 
 export interface Props {
   shot: string
@@ -13,6 +13,8 @@ export interface Props {
 }
 const { shot, alt, url, eager = false, sizes = "(min-width: 1440px) 1280px, 92vw", class: cls } = Astro.props
 const src = panel(shot)
+// en modo oscuro se muestra la captura del panel en oscuro, si existe
+const oscuro = hayPanel(`${shot}-oscuro`) ? panel(`${shot}-oscuro`) : null
 ---
 
 <figure class:list={["browser", cls]}>
@@ -23,6 +25,7 @@ const src = panel(shot)
   <Picture
     src={src}
     alt={alt}
+    class={oscuro ? "solo-claro" : undefined}
     formats={["avif", "webp"]}
     widths={[640, 960, 1280, 1920, 2560]}
     sizes={sizes}
@@ -32,4 +35,20 @@ const src = panel(shot)
     data-source="client"
     data-subject="panel web de Rutina Club"
   />
+  {
+    oscuro && (
+      <Picture
+        src={oscuro}
+        alt={alt}
+        class="solo-oscuro"
+        formats={["avif", "webp"]}
+        widths={[640, 960, 1280, 1920, 2560]}
+        sizes={sizes}
+        loading="lazy"
+        decoding="async"
+        data-source="client"
+        data-subject="panel web de Rutina Club"
+      />
+    )
+  }
 </figure>

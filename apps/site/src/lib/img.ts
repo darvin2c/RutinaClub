@@ -13,6 +13,8 @@ function pick(set: Record<string, Mod>, dir: string, name: string): ImageMetadat
 
 /** Captura de la app Android (1080 x 2340), grabada en el emulador. */
 export const app = (name: string) => pick(apps, "app", name)
+/** ¿Hay una captura del panel con este nombre? (para buscar la versión -oscuro) */
+export const hayPanel = (name: string) => Object.keys(panels).some((k) => k.endsWith(`/${name}.webp`))
 /** Captura del panel web (2880 x 1800, 1440 x 900 a 2x). */
 export const panel = (name: string) => pick(panels, "panel", name)
 /** Fotografía con licencia libre (créditos en CREDITOS.md). */
