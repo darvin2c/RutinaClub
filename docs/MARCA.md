@@ -21,7 +21,7 @@ En el panel (`apps/web`), la marca de la plataforma está en:
 - las pantallas de entrada: entrar, crear cuenta, contraseña, correo confirmado y crear organización, con la franja naranja, Bricolage Grotesque y Figtree. La invitación usa las mismas fuentes, pero la franja y el botón van con el color del gym;
 - el logo en la cabecera del menú, el favicon y el manifiesto;
 - el primario por defecto antes de elegir un gym, y los colores de estado;
-- los correos de la plataforma (sin gym, o la organización eliminada): franja naranja con el logo sobre naranja, servido por el panel en `/marca/logo-horizontal-sobre-naranja-1200.png`, y botón naranja con texto grafito. Los correos de un gym llevan su logo y su color, y firman «con Rutina Club».
+- los correos de la plataforma (sin gym, o la organización eliminada): franja naranja con el logo sobre naranja, servido por el panel en `/marca/logo-horizontal-sobre-naranja-1200.png`, y botón naranja con letra blanca en negrita. Los correos de un gym llevan su logo y su color, y firman «con Rutina Club».
 
 ## Logo
 
@@ -69,7 +69,7 @@ Alrededor del logo queda libre, como mínimo, **el alto de la R mayúscula del n
 
 - Cambiar los colores, el grosor o el orden de la R y el check.
 - Poner el check en blanco sobre un fondo claro, o en naranja sobre el naranja de marca.
-- Escribir texto blanco sobre el naranja de marca: da 3,1:1 y no llega al 4,5:1 que pide el texto. Sobre el naranja va el grafito (5,2:1).
+- Escribir en grafito sobre el naranja de marca, o en blanco de peso normal: sobre el naranja va blanco en seminegrita (600) o negrita (700), ver «Letra sobre un color».
 - Estirar, inclinar, rotar, añadir sombras, contornos o degradados.
 - Rehacer el nombre con otra fuente o con otro interletrado.
 - Usar el símbolo como viñeta, decoración repetida o marca de agua de fondo con más del 15 % de opacidad.
@@ -91,11 +91,11 @@ Para llevar el ícono a la app Flutter, copia `packages/brand/android/res/*` sob
 
 | Nombre | Hex | Para qué |
 |---|---|---|
-| Naranja Check | `#FF5A1F` | El color de la marca. Fondos de marca, botón principal (con texto grafito), el check. |
-| Naranja claro | `#FF6A33` | El primario en modo oscuro. |
+| Naranja Check | `#FF5A1F` | El color de la marca, en claro y en oscuro. Fondos de marca, botón principal (con letra blanca en negrita), el check. |
+| Naranja claro | `#FF6A33` | Solo de paleta: no lleva letra encima (el blanco no llega a 3:1). |
 | Naranja para texto | `#C2410C` | Enlaces, íconos y bordes naranjas sobre fondos claros (el naranja de marca no llega a 3:1 ahí). |
 | Naranja para texto (oscuro) | `#FF8A5C` | Lo mismo, sobre fondos oscuros. |
-| Grafito | `#1D2026` | La R, el texto principal, el texto sobre naranja y amarillo. |
+| Grafito | `#1D2026` | La R, el texto principal, el texto sobre el amarillo y los colores claros. |
 | Amarillo | `#FFC233` | Acento, poco y con intención: récords, logros y el anillo de foco en oscuro. Nunca para texto sobre claro. |
 
 **Neutros:** 950 `#15171C`, 900 `#1D2026`, 800 `#2B2F37`, 700 `#3A3F4A`, 600 `#5B616E`, 500 `#7C828E`, 400 `#A3A9B5`, 300 `#C3C7CE`, 200 `#DADDE3`, 100 `#ECEEF1`, 50 `#F3F4F6`, 0 `#FFFFFF`. Tienen un tono apenas frío para acompañar al naranja sin ensuciarlo.
@@ -121,9 +121,9 @@ En oscuro, los textos son: listo `#3DD68C`, aviso `#F5B83D`, error `#FF8A80` e i
 | borde | `#DADDE3` | `#3A3F4A` |
 | texto | `#1D2026` | `#F2F3F5` |
 | texto-suave | `#5B616E` | `#A3A9B5` |
-| primario | `#FF5A1F` | `#FF6A33` |
+| primario | `#FF5A1F` | `#FF5A1F` |
 | primario-texto | `#C2410C` | `#FF8A5C` |
-| sobre-primario | `#1D2026` | `#15171C` |
+| sobre-primario | `#FFFFFF` | `#FFFFFF` |
 | acento | `#FFC233` | `#FFC233` |
 | foco | `#1D2026` | `#FFC233` |
 
@@ -133,9 +133,19 @@ Reglas de proporción:
 - Amarillo: un toque.
 - Nada de degradados naranja-violeta ni de naranjas con brillo.
 
+### Letra sobre un color
+
+Decisión del dueño (diciembre de 2026): sobre el naranja y cualquier color fuerte, la letra y los íconos van en **blanco**, no en grafito. La regla es una sola, en TS (`brandPalette` de `@easygym/shared`, `ON_FILL_CONTRAST`) y en Dart (`brandPalette` y `BrandColors` de la app), y vale para el color de la plataforma y para el de cada gym:
+
+1. Blanco si el color da 3:1 o más con el blanco (AA para texto grande o en negrita y para componentes). El naranja `#FF5A1F` da 3,12:1: va con blanco y **sin oscurecerlo**.
+2. Grafito solo si el blanco no llega a 3:1: el amarillo `#FFC233`, un celeste, una menta, el naranja claro `#FF6A33`.
+3. Si ni el blanco ni el grafito llegan a 3:1, el color se oscurece apenas para la letra blanca.
+
+La letra blanca sobre esos rellenos va en seminegrita (600) como mínimo; botones, franjas y CTA, en negrita (700). Nada encima del color la aclara: sin transparencias en la letra, sin brillos blancos en la malla de la app y con los tonos de la malla y los degradados que nunca quedan más claros de lo que la letra blanca aguanta. Al pasar el mouse o tocar, el naranja se oscurece (`#E64A12`). En la web los botones y CTA sobre naranja van a 18,66 px o más donde el diseño lo deja (texto grande de WCAG).
+
 ### Contraste (AA verificado)
 
-El script `pnpm --filter @easygym/brand generar` calcula esta tabla y falla si un par baja del mínimo: 4,5:1 para texto y 3:1 para el anillo de foco. Los datos están en `packages/brand/tokens/contraste.json`.
+El script `pnpm --filter @easygym/brand generar` calcula esta tabla y falla si un par baja del mínimo: 4,5:1 para texto; 3:1 para el anillo de foco y para la letra sobre el naranja, que va siempre en seminegrita o negrita. Los datos están en `packages/brand/tokens/contraste.json`.
 
 | Modo | Texto o ícono | Sobre | Colores | Razón | Mínimo | Resultado |
 |---|---|---|---|---|---|---|
@@ -146,7 +156,7 @@ El script `pnpm --filter @easygym/brand generar` calcula esta tabla y falla si u
 | claro | Texto suave | Superficie 2 | `#5B616E` sobre `#ECEEF1` | 5,35:1 | 4,5:1 | pasa |
 | claro | Naranja para texto | Fondo | `#C2410C` sobre `#F3F4F6` | 4,71:1 | 4,5:1 | pasa |
 | claro | Naranja para texto | Superficie | `#C2410C` sobre `#FFFFFF` | 5,18:1 | 4,5:1 | pasa |
-| claro | Texto sobre primario | Primario | `#1D2026` sobre `#FF5A1F` | 5,23:1 | 4,5:1 | pasa |
+| claro | Texto sobre primario | Primario | `#FFFFFF` sobre `#FF5A1F` | 3,12:1 | 3:1 | pasa |
 | claro | Texto sobre acento | Acento | `#1D2026` sobre `#FFC233` | 10,12:1 | 4,5:1 | pasa |
 | claro | Listo (texto) | Superficie | `#157A41` sobre `#FFFFFF` | 5,40:1 | 4,5:1 | pasa |
 | claro | Aviso (texto) | Superficie | `#8A5A00` sobre `#FFFFFF` | 5,93:1 | 4,5:1 | pasa |
@@ -161,7 +171,7 @@ El script `pnpm --filter @easygym/brand generar` calcula esta tabla y falla si u
 | oscuro | Texto suave | Superficie 2 | `#A3A9B5` sobre `#2B2F37` | 5,69:1 | 4,5:1 | pasa |
 | oscuro | Naranja para texto | Fondo | `#FF8A5C` sobre `#15171C` | 7,72:1 | 4,5:1 | pasa |
 | oscuro | Naranja para texto | Superficie | `#FF8A5C` sobre `#1F232A` | 6,79:1 | 4,5:1 | pasa |
-| oscuro | Texto sobre primario | Primario | `#15171C` sobre `#FF6A33` | 6,29:1 | 4,5:1 | pasa |
+| oscuro | Texto sobre primario | Primario | `#FFFFFF` sobre `#FF5A1F` | 3,12:1 | 3:1 | pasa |
 | oscuro | Texto sobre acento | Acento | `#15171C` sobre `#FFC233` | 11,11:1 | 4,5:1 | pasa |
 | oscuro | Listo (texto) | Superficie | `#3DD68C` sobre `#1F232A` | 8,40:1 | 4,5:1 | pasa |
 | oscuro | Aviso (texto) | Superficie | `#F5B83D` sobre `#1F232A` | 8,86:1 | 4,5:1 | pasa |
@@ -170,7 +180,7 @@ El script `pnpm --filter @easygym/brand generar` calcula esta tabla y falla si u
 | oscuro | Foco | Fondo | `#FFC233` sobre `#15171C` | 11,11:1 | 3:1 | pasa |
 | oscuro | Foco | Superficie | `#FFC233` sobre `#1F232A` | 9,77:1 | 3:1 | pasa |
 
-Pares que **no** se usan: blanco sobre el naranja de marca (3,1:1), naranja de marca como texto o ícono sobre el fondo claro (2,8:1) y amarillo como texto sobre claro (1,6:1 sobre blanco).
+Pares que **no** se usan: grafito sobre el naranja de marca (decisión del dueño), blanco de peso normal sobre el naranja, blanco sobre el naranja claro (2,8:1), naranja de marca como texto o ícono sobre el fondo claro (2,8:1) y amarillo como texto sobre claro (1,6:1 sobre blanco).
 
 ## Tipografía
 

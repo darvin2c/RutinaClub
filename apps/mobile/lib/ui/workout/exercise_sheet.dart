@@ -117,7 +117,7 @@ class _Hero extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final e = exercise;
-    // Sobre la malla, la letra de la marca: blanca en un color oscuro, grafito en uno claro (el naranja).
+    // Sobre la malla, la letra de la marca: blanca en un color fuerte (el naranja incluido), grafito en uno claro.
     final ink = context.brand.onMesh;
     return BrandMesh(
       child: Padding(
@@ -135,7 +135,7 @@ class _Hero extends StatelessWidget {
             const SizedBox(height: 20),
             Text(
               'MÚSCULOS QUE TRABAJAS',
-              style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w800, letterSpacing: 1.4, color: ink.withValues(alpha: 0.75)),
+              style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w800, letterSpacing: 1.4, color: context.brand.meshInk(0.75)),
             ),
             const SizedBox(height: 10),
             Wrap(
@@ -153,7 +153,7 @@ class _Hero extends StatelessWidget {
             ),
             const SizedBox(height: 10),
             DefaultTextStyle(
-              style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700, color: ink.withValues(alpha: 0.85)),
+              style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700, color: context.brand.meshInk(0.85)),
               child: Wrap(
                 spacing: 16,
                 runSpacing: 6,
@@ -161,7 +161,7 @@ class _Hero extends StatelessWidget {
                   Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      Icon(Icons.fitness_center_rounded, size: 16, color: ink.withValues(alpha: 0.85)),
+                      Icon(Icons.fitness_center_rounded, size: 16, color: context.brand.meshInk(0.85)),
                       const SizedBox(width: 6),
                       Text(_cap(equipmentNames[e.equipment] ?? e.equipment)),
                     ],
@@ -192,7 +192,7 @@ class _MuscleChip extends StatelessWidget {
     return Container(
       padding: EdgeInsets.symmetric(horizontal: primary ? 12 : 11, vertical: 7),
       decoration: BoxDecoration(
-        color: primary ? ink : ink.withValues(alpha: 0.18),
+        color: primary ? ink : b.meshChip(0.18),
         borderRadius: BorderRadius.circular(20),
         border: primary ? null : Border.all(color: ink.withValues(alpha: 0.28)),
       ),

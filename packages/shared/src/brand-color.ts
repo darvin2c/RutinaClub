@@ -1,6 +1,7 @@
 // Copiado de sallca: shared/packages/ui/src/lib/brand-color.ts (ADR 0162). Se aparta del original a propósito
-// en la letra sobre el color (`fillWithText`): la regla AA del manual de Rutina Club (docs/MARCA.md) pide letra
-// grafito sobre un color que la sostiene, como el naranja de la marca, en vez de oscurecerlo para letra blanca.
+// en la letra sobre el color (`fillWithText`): por decisión del dueño (docs/MARCA.md), sobre el naranja y cualquier
+// color fuerte la letra va blanca, en seminegrita, si llega a 3:1 (AA para texto grande o en negrita y componentes),
+// sin oscurecer el color. Grafito solo sobre los colores claros, donde el blanco no llega.
 /**
  * El color de la marca de cada lugar (ADR 0162): la clínica o la tienda elige un solo color y
  * de él salen el de su app, el de lo que ve su cliente, el del chat de su web y el de la línea
@@ -10,9 +11,10 @@
  *
  * - Se puede usar cualquier color: nada se rechaza. Lo que cuida la cuenta es que se
  *   lea (WCAG 2.2, 4,5:1 para el texto).
- * - El relleno de los botones es el color exacto siempre que se pueda: con letra blanca si
- *   la sostiene, si no con letra grafito (un naranja, un amarillo, un celeste). Solo un
- *   color que no sostiene ninguna de las dos se oscurece apenas para llevar letra blanca.
+ * - El relleno de los botones es el color exacto siempre que se pueda: con letra blanca
+ *   (seminegrita) si da 3:1, como el naranja de Rutina Club; si no, con letra grafito (un
+ *   amarillo, un celeste, una menta). Solo un color en el que ninguna de las dos llega se
+ *   oscurece apenas para llevar letra blanca.
  * - Textos, enlaces, foco y la línea del papel van directo sobre el fondo: usan el
  *   tono legible, más oscuro en claro y más claro en oscuro.
  * - Se guarda solo el color elegido; todo lo demás se calcula al mostrarlo, así la
@@ -62,10 +64,16 @@ const DARK_BG = rgbOf(APP_SURFACES.dark.background)
 const DARK_CARD = rgbOf(APP_SURFACES.dark.card)
 const DARK_SECONDARY = rgbOf(APP_SURFACES.dark.secondary)
 const TEXT = 4.5
+/**
+ * La letra sobre un relleno de color (botones, burbujas, franjas): va siempre en seminegrita (600)
+ * o más, así que le basta el 3:1 de WCAG para texto grande o en negrita y para componentes.
+ */
+export const ON_FILL_CONTRAST = 3
+const ON_FILL = ON_FILL_CONTRAST
 
 /**
- * La letra oscura sobre el color: el grafito de la marca (packages/brand/tokens), en claro y en
- * oscuro. Un test comprueba que coinciden con los tokens.
+ * La letra oscura sobre un color claro (donde el blanco no llega a 3:1): el grafito de la marca
+ * (packages/brand/tokens), en claro y en oscuro. Un test comprueba que coinciden con los tokens.
  */
 export const ON_COLOR_INK = { light: "#1d2026", dark: "#15171c" } as const
 const ON_COLOR_LIGHT = rgbOf(ON_COLOR_INK.light)
@@ -183,18 +191,17 @@ function hueAndSaturation(color: Rgb): { hue: number; saturation: number } {
 const WHITE_TEXT_MAX_DARKEN = 0.24
 
 /**
- * El relleno y su letra. El color exacto siempre que alguna letra se lea en él: blanca si
- * la sostiene (4,5:1), si no grafito (`dark`). Así el naranja de Rutina Club queda exacto
- * con letra grafito, como pide el manual (blanco sobre él da 3,1:1), igual que cualquier
- * color claro. Solo si ninguna de las dos se lee sobre el color exacto, se oscurece apenas
- * para la blanca. Null si ninguna letra se lee.
+ * El relleno y su letra (que va en seminegrita). El color exacto siempre que alguna letra llegue
+ * a 3:1 en él: blanca primero (el naranja de Rutina Club da 3,1:1 y va exacto con blanco), si no
+ * grafito (`dark`), que es lo que toca a los colores claros. Solo si ninguna de las dos llega, se
+ * oscurece apenas para la blanca. Null si ninguna letra se lee.
  */
 function fillWithText(base: Rgb, dark: Rgb): { fill: Rgb; text: string } | null {
-  if (contrastOf(base, WHITE) >= TEXT) return { fill: base, text: hexOf(WHITE) }
-  if (contrastOf(base, dark) >= TEXT) return { fill: base, text: hexOf(dark) }
+  if (contrastOf(base, WHITE) >= ON_FILL) return { fill: base, text: hexOf(WHITE) }
+  if (contrastOf(base, dark) >= ON_FILL) return { fill: base, text: hexOf(dark) }
   for (let step = 1; step <= WHITE_TEXT_MAX_DARKEN * 100; step++) {
     const darker = mix(base, BLACK, step / 100)
-    if (contrastOf(darker, WHITE) >= TEXT) return { fill: darker, text: hexOf(WHITE) }
+    if (contrastOf(darker, WHITE) >= ON_FILL) return { fill: darker, text: hexOf(WHITE) }
   }
   return null
 }
@@ -275,8 +282,8 @@ export function brandPalette(hex: string): BrandPalette {
     light,
     dark: darkTokens(base),
     paper: light.primary,
-    // Solo se avisa cuando se nota: un color claro, que no sostiene la letra blanca.
-    lightened: !nearWhite && contrastOf(base, WHITE) < TEXT,
+    // Solo se avisa cuando se nota: un color claro, que no sostiene la letra blanca (3:1).
+    lightened: !nearWhite && contrastOf(base, WHITE) < ON_FILL,
     nearWhite,
     reddish: saturation > 0.35 && (hue >= 345 || hue <= 15),
   }

@@ -43,7 +43,7 @@ abstract final class RcClaro {
   static const textoSuave = Color(0xFF5B616E);
   static const primario = Color(0xFFFF5A1F);
   static const primarioTexto = Color(0xFFC2410C);
-  static const sobrePrimario = Color(0xFF1D2026);
+  static const sobrePrimario = Color(0xFFFFFFFF);
   static const acento = Color(0xFFFFC233);
   static const sobreAcento = Color(0xFF1D2026);
   static const foco = Color(0xFF1D2026);
@@ -65,9 +65,9 @@ abstract final class RcOscuro {
   static const borde = Color(0xFF3A3F4A);
   static const texto = Color(0xFFF2F3F5);
   static const textoSuave = Color(0xFFA3A9B5);
-  static const primario = Color(0xFFFF6A33);
+  static const primario = Color(0xFFFF5A1F);
   static const primarioTexto = Color(0xFFFF8A5C);
-  static const sobrePrimario = Color(0xFF15171C);
+  static const sobrePrimario = Color(0xFFFFFFFF);
   static const acento = Color(0xFFFFC233);
   static const sobreAcento = Color(0xFF15171C);
   static const foco = Color(0xFFFFC233);

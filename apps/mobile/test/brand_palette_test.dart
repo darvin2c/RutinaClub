@@ -35,28 +35,37 @@ void main() {
     expect(normalizeBrandColor('azul'), isNull);
   });
 
-  test('la letra sobre el color es el grafito de la marca', () {
+  test('la letra oscura (para los colores claros) es el grafito de la marca', () {
     expect(hexColor(OnColorInk.light), RcColor.grafito);
     expect(hexColor(OnColorInk.dark), RcNeutro.n950);
   });
 
-  test('el naranja de fábrica queda exacto con letra grafito, en claro y en oscuro', () {
+  test('el naranja de fábrica queda exacto con letra blanca, en claro y en oscuro (decisión del dueño)', () {
     final p = brandPalette(Brand.defaultColor);
-    expect((p.light.fill, p.light.fillForeground), ('#ff5a1f', '#1d2026'));
-    expect((p.dark.fill, p.dark.fillForeground), ('#ff5a1f', '#15171c'));
+    expect((p.light.fill, p.light.fillForeground), ('#ff5a1f', '#ffffff'));
+    expect((p.dark.fill, p.dark.fillForeground), ('#ff5a1f', '#ffffff'));
   });
 
-  test('en todos los casos la letra se lee sobre el relleno (4,5:1)', () {
-    for (final c in cases) {
-      final p = brandPalette(c['hex'] as String);
-      expect(contrastRatio(p.light.fill, p.light.fillForeground), greaterThanOrEqualTo(4.5), reason: '${c['hex']} claro');
-      expect(contrastRatio(p.dark.fill, p.dark.fillForeground), greaterThanOrEqualTo(4.5), reason: '${c['hex']} oscuro');
+  test('blanco sobre todo color fuerte; grafito solo en los claros, donde el blanco no llega a 3:1', () {
+    for (final hex in ['#ff5a1f', '#ea580c', '#db2777', '#15803d']) {
+      expect(brandPalette(hex).light.fillForeground, '#ffffff', reason: hex);
+    }
+    for (final hex in ['#ffc233', '#38bdf8', '#6ee7b7', '#ff6a33']) {
+      expect(brandPalette(hex).light.fillForeground, '#1d2026', reason: hex);
     }
   });
 
-  test('el relleno con letra blanca se lee (4,5:1)', () {
+  test('en todos los casos la letra (en seminegrita) llega a 3:1 sobre el relleno', () {
+    for (final c in cases) {
+      final p = brandPalette(c['hex'] as String);
+      expect(contrastRatio(p.light.fill, p.light.fillForeground), greaterThanOrEqualTo(onFillContrast), reason: '${c['hex']} claro');
+      expect(contrastRatio(p.dark.fill, p.dark.fillForeground), greaterThanOrEqualTo(onFillContrast), reason: '${c['hex']} oscuro');
+    }
+  });
+
+  test('el relleno con letra blanca llega a 3:1', () {
     final p = brandPalette('#e4572e');
     expect(p.light.fillForeground, '#ffffff');
-    expect(contrastRatio(p.light.fill, '#ffffff'), greaterThanOrEqualTo(4.5));
+    expect(contrastRatio(p.light.fill, '#ffffff'), greaterThanOrEqualTo(onFillContrast));
   });
 }

@@ -165,16 +165,17 @@ class BrandColors extends ThemeExtension<BrandColors> {
   final Grays grays;
   final bool dark;
 
-  /// Es la marca de Rutina Club (Check): texto grafito sobre el naranja, nunca blanco.
+  /// Es la marca de Rutina Club (Check): letra blanca en negrita sobre el naranja.
   final bool platform;
 
-  /// Los tokens de docs/MARCA.md: el naranja con texto grafito encima (5,2:1); enlaces, foco e
-  /// íconos sobre claro en el naranja para texto.
+  /// Los tokens de docs/MARCA.md: el naranja con letra blanca en negrita encima (3,1:1, decisión del
+  /// dueño); enlaces, foco e íconos sobre claro en el naranja para texto. Al tocar, el naranja se
+  /// oscurece (bajo letra blanca, aclararlo bajaría del 3:1).
   static const rutinaClubLight = BrandColors(
     primary: RcClaro.primarioTexto,
     fill: RcClaro.primario,
     fillForeground: RcClaro.sobrePrimario,
-    fillHover: Color(0xffff6a33),
+    fillHover: Color(0xffe64a12),
     soft: Color(0xffffeee6),
     softForeground: RcClaro.primarioTexto,
     grays: Grays.rutinaClubLight,
@@ -186,7 +187,7 @@ class BrandColors extends ThemeExtension<BrandColors> {
     primary: RcOscuro.primarioTexto,
     fill: RcOscuro.primario,
     fillForeground: RcOscuro.sobrePrimario,
-    fillHover: Color(0xffff7a45),
+    fillHover: Color(0xffe64a12),
     soft: Color(0xff3a2419),
     softForeground: RcOscuro.primarioTexto,
     grays: Grays.rutinaClubDark,

@@ -22,6 +22,7 @@ describe("marca de los correos", () => {
       naranja: tokens.color.naranja,
       naranjaTexto: tokens.color.naranjaTexto,
       grafito: tokens.color.grafito,
+      sobreNaranja: claro["sobre-primario"],
       fondo: claro.fondo,
       superficie: claro.superficie,
       borde: claro.borde,
@@ -36,7 +37,7 @@ describe("marca de los correos", () => {
     expect(rutinaClubBrand("https://app.rutinaclub.com/").logoUrl).toBe(`https://app.rutinaclub.com${RC_LOGO_PATH}`)
   })
 
-  it("sin organización, sale con la franja naranja, el logo y el botón con texto grafito", () => {
+  it("sin organización, sale con la franja naranja, el logo y el botón con letra blanca en negrita", () => {
     const m = resetPasswordMail({
       to: "a@b.pe",
       name: "Ana",
@@ -46,9 +47,9 @@ describe("marca de los correos", () => {
     const html = m.html ?? ""
     expect(html).toContain(`background:${RC.naranja};padding:22px 28px`)
     expect(html).toContain(`src="https://app.rutinaclub.com${RC_LOGO_PATH}" alt="Rutina Club"`)
-    expect(html).toContain(`background:${RC.naranja};color:${RC.grafito}`)
-    // Nunca texto blanco sobre el naranja de marca (3,1:1).
-    expect(html).not.toMatch(new RegExp(`background:${RC.naranja};color:#fff`, "i"))
+    // Letra blanca en negrita sobre el naranja (3,1:1), nunca grafito (decisión del dueño).
+    expect(html).toMatch(new RegExp(`background:${RC.naranja};color:#fff[^"]*font-weight:700`, "i"))
+    expect(html).not.toContain(`background:${RC.naranja};color:${RC.grafito}`)
     expect(html).toContain("Rutina Club · <a")
     expect(html).not.toContain("· con Rutina Club")
     expect(`${m.subject} ${m.text} ${html}`).not.toMatch(/easygym/i)
@@ -57,7 +58,7 @@ describe("marca de los correos", () => {
   it("sin dirección del panel, la franja lleva el nombre en texto", () => {
     const m = resetPasswordMail({ to: "a@b.pe", name: "Ana", brand: RUTINA_CLUB_BRAND, link: "https://x.pe/r" })
     expect(m.html).not.toContain("<img")
-    expect(m.html).toContain(`color:${RC.grafito}">Rutina Club</div>`)
+    expect(m.html).toContain(`color:${RC.sobreNaranja}">Rutina Club</div>`)
   })
 
   it("con la marca de un gym, su color en el botón y el pie 'con Rutina Club'", () => {

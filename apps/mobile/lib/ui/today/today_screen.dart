@@ -333,7 +333,7 @@ class _WorkoutHero extends ConsumerWidget {
     final saved = ref.watch(savedWorkoutProvider).value;
     final inProgress = saved != null && saved.finishedAt == null && saved.routineDayId == day.id;
     final fg = b.fillForeground;
-    final glass = fg.withValues(alpha: 0.16);
+    final glass = b.meshChip(0.16);
     final trainer = plan.routine!.createdByName;
 
     return DecoratedBox(
@@ -393,7 +393,7 @@ class _WorkoutHero extends ConsumerWidget {
                   const SizedBox(height: 8),
                   Text(
                     ['${day.exercises.length} ejercicios', if (trainer.isNotEmpty) 'con $trainer'].join(' · '),
-                    style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: fg.withValues(alpha: 0.85)),
+                    style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: b.meshInk(0.85)),
                   ),
                   const SizedBox(height: 18),
                   for (var i = 0; i < day.exercises.length && i < 3; i++)
@@ -420,7 +420,7 @@ class _WorkoutHero extends ConsumerWidget {
                           const SizedBox(width: 10),
                           Text(
                             '${day.exercises[i].sets}×${day.exercises[i].repsLabel}',
-                            style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: fg.withValues(alpha: 0.8)),
+                            style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: b.meshInk(0.8)),
                           ),
                         ],
                       ),
@@ -430,7 +430,7 @@ class _WorkoutHero extends ConsumerWidget {
                       padding: const EdgeInsets.only(left: 36),
                       child: Text(
                         '+${day.exercises.length - 3} más',
-                        style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: fg.withValues(alpha: 0.75)),
+                        style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: b.meshInk(0.75)),
                       ),
                     ),
                   const SizedBox(height: 18),
@@ -535,7 +535,7 @@ class _FirstStep extends StatelessWidget {
                 Container(
                   padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
                   decoration: BoxDecoration(
-                    color: b.fillForeground.withValues(alpha: 0.18),
+                    color: b.meshChip(0.18),
                     borderRadius: BorderRadius.circular(20),
                   ),
                   child: Text(
@@ -544,7 +544,7 @@ class _FirstStep extends StatelessWidget {
                   ),
                 ),
                 const Spacer(),
-                Icon(Icons.flag_rounded, color: b.fillForeground.withValues(alpha: 0.85)),
+                Icon(Icons.flag_rounded, color: b.meshInk(0.85)),
               ],
             ),
             const SizedBox(height: 14),
@@ -565,7 +565,7 @@ class _FirstStep extends StatelessWidget {
                 fontSize: 14.5,
                 height: 1.4,
                 fontWeight: FontWeight.w600,
-                color: b.fillForeground.withValues(alpha: 0.85),
+                color: b.meshInk(0.85),
               ),
             ),
             const SizedBox(height: 16),

@@ -591,6 +591,39 @@ void main() {
       expect(find.byKey(const Key('invitation-inviter')), findsNothing, reason: 'vencida no muestra quién invitó');
     });
 
+    testWidgets('al cerrar el teclado la cabecera no se ve doble ni asoma la malla bajo la hoja', (tester) async {
+      final api = newcomerApi();
+      await pumpApp(tester, api, signedIn: false);
+      await tester.binding.setSurfaceSize(const Size(412, 915));
+      await tester.tap(find.byKey(const Key('go-login')));
+      await settle(tester);
+      tester.view.viewInsets = FakeViewPadding(bottom: 330 * tester.view.devicePixelRatio);
+      addTearDown(tester.view.resetViewInsets);
+      await settle(tester);
+
+      // Opacidad efectiva de cada título "Hola de nuevo." (las de la cabecera que se va y la que llega).
+      List<double> visibles() => [
+        for (final e in find.byWidgetPredicate((w) => w is Text && w.data?.replaceAll('\n', ' ') == 'Hola de nuevo.').evaluate())
+          [
+            for (final f in find.ancestor(of: find.byWidget(e.widget), matching: find.byType(FadeTransition)).evaluate())
+              (f.widget as FadeTransition).opacity.value,
+          ].fold<double>(1, (a, b) => a * b),
+      ].where((o) => o > 0.02).toList();
+
+      tester.view.resetViewInsets();
+      for (var t = 0; t < 30; t++) {
+        await tester.pump(const Duration(milliseconds: 16));
+        expect(visibles().length, lessThanOrEqualTo(1), reason: 'cuadro $t: dos cabeceras encimadas');
+      }
+      await settle(tester);
+      expect(visibles().length, 1);
+
+      final sheet = find.ancestor(of: find.byKey(const Key('entry-sheet')), matching: find.byType(Container)).first;
+      final card = ((tester.widget<Container>(sheet).decoration) as BoxDecoration).color;
+      final scaffold = find.ancestor(of: find.byKey(const Key('entry-sheet')), matching: find.byType(Scaffold)).first;
+      expect(tester.widget<Scaffold>(scaffold).backgroundColor, card, reason: 'bajo la hoja va su mismo color');
+    });
+
     testWidgets('a 360×640 con el teclado abierto nada se desborda', (tester) async {
       final api = newcomerApi()..on('POST', '/api/auth/request-password-reset', (_) => {'status': true});
       await pumpApp(tester, api, signedIn: false);

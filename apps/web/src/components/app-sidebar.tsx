@@ -168,7 +168,7 @@ function NavList({ items, unread }: { items: NavItem[]; unread: number }) {
               <span>{item.label}</span>
             </SidebarMenuButton>
             {item.section === "mensajes" && unread > 0 ? (
-              <SidebarMenuBadge className="rounded-full bg-primary-fill px-1.5 text-primary-fill-foreground! peer-hover/menu-button:text-primary-fill-foreground peer-data-active/menu-button:text-primary-fill-foreground">
+              <SidebarMenuBadge className="rounded-full bg-primary-fill px-1.5 font-bold text-primary-fill-foreground! peer-hover/menu-button:text-primary-fill-foreground peer-data-active/menu-button:text-primary-fill-foreground">
                 {unread > 99 ? "99+" : unread}
                 <span className="sr-only"> sin leer</span>
               </SidebarMenuBadge>

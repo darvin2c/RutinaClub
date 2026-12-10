@@ -59,7 +59,8 @@ export const tema = {
     "texto-suave": "#5B616E",
     primario: "#FF5A1F",
     "primario-texto": "#C2410C",
-    "sobre-primario": "#1D2026",
+    // Sobre el naranja, letra blanca en seminegrita (3,1:1; decisión del dueño). Grafito solo sobre el amarillo.
+    "sobre-primario": "#FFFFFF",
     acento: "#FFC233",
     "sobre-acento": "#1D2026",
     foco: "#1D2026",
@@ -79,9 +80,10 @@ export const tema = {
     borde: "#3A3F4A",
     texto: "#F2F3F5",
     "texto-suave": "#A3A9B5",
-    primario: "#FF6A33",
+    // El mismo naranja que en claro: el más claro (#FF6A33) no llega a 3:1 con la letra blanca.
+    primario: "#FF5A1F",
     "primario-texto": "#FF8A5C",
-    "sobre-primario": "#15171C",
+    "sobre-primario": "#FFFFFF",
     acento: "#FFC233",
     "sobre-acento": "#15171C",
     foco: "#FFC233",
@@ -96,7 +98,10 @@ export const tema = {
   },
 }
 
-/** Pares que la marca usa y que deben pasar AA: 4,5:1 para texto; 3:1 para íconos y bordes. */
+/**
+ * Pares que la marca usa y que deben pasar AA: 4,5:1 para texto; 3:1 para íconos, bordes y la letra
+ * sobre el naranja, que va siempre en seminegrita (600) o más.
+ */
 export const pares = [
   ["texto", "fondo", 4.5],
   ["texto", "superficie", 4.5],
@@ -105,7 +110,7 @@ export const pares = [
   ["texto-suave", "superficie-2", 4.5],
   ["primario-texto", "fondo", 4.5],
   ["primario-texto", "superficie", 4.5],
-  ["sobre-primario", "primario", 4.5],
+  ["sobre-primario", "primario", 3],
   ["sobre-acento", "acento", 4.5],
   ["ok-texto", "superficie", 4.5],
   ["aviso-texto", "superficie", 4.5],
