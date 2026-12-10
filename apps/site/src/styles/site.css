@@ -474,8 +474,9 @@ main > section:is(.bloque, .seccion-auto, .pagina-grupo):not(.hero) > .wrap {
 /* el texto largo crece con su contenido: no es una sección de una pantalla */
 main > .pagina-texto {
   height: auto;
-  min-height: 100svh;
-  padding-top: calc(var(--nav) + var(--padt));
+  min-height: 0;
+  padding-top: calc(var(--nav) + var(--padt) * 0.65);
+  padding-bottom: calc(var(--padt) * 0.65);
 }
 main > .pagina-texto > .wrap {
   height: auto;
