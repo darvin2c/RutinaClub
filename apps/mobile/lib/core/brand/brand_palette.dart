@@ -8,9 +8,14 @@ typedef Rgb = (double, double, double);
 const Rgb _white = (255, 255, 255);
 const Rgb _black = (0, 0, 0);
 const double _text = 4.5;
+
+/// La letra sobre un relleno de color va en seminegrita (600) o más: le basta 3:1 (como
+/// `ON_FILL_CONTRAST` en TS). Blanca primero; grafito solo si la blanca no llega.
+const double onFillContrast = 3;
 const double _whiteTextMaxDarken = 0.24;
 
-/// La letra oscura sobre el color: el grafito de la marca (como `ON_COLOR_INK` en TS).
+/// La letra oscura sobre un color claro, donde el blanco no llega a 3:1: el grafito de la marca
+/// (como `ON_COLOR_INK` en TS).
 class OnColorInk {
   static const light = '#1d2026';
   static const dark = '#15171c';
@@ -164,15 +169,15 @@ class BrandPalette {
   return (hue: hue, saturation: delta / (1 - (2 * lightness - 1).abs()));
 }
 
-/// El relleno y su letra (igual que en TS): el color exacto si alguna letra se lee en él, blanca
-/// si la sostiene, si no grafito ([dark]). Así el naranja de Rutina Club queda exacto con letra
-/// grafito, como pide el manual. Solo si ninguna se lee, se oscurece apenas para la blanca.
+/// El relleno y su letra en seminegrita (igual que en TS): el color exacto si alguna letra llega a
+/// 3:1 en él, blanca primero (el naranja de Rutina Club, 3,1:1), si no grafito ([dark]). Solo si
+/// ninguna llega, se oscurece apenas para la blanca.
 ({Rgb fill, String text})? _fillWithText(Rgb base, Rgb dark) {
-  if (_contrastOf(base, _white) >= _text) return (fill: base, text: _hexOf(_white));
-  if (_contrastOf(base, dark) >= _text) return (fill: base, text: _hexOf(dark));
+  if (_contrastOf(base, _white) >= onFillContrast) return (fill: base, text: _hexOf(_white));
+  if (_contrastOf(base, dark) >= onFillContrast) return (fill: base, text: _hexOf(dark));
   for (var step = 1; step <= _whiteTextMaxDarken * 100; step++) {
     final darker = _mix(base, _black, step / 100);
-    if (_contrastOf(darker, _white) >= _text) return (fill: darker, text: _hexOf(_white));
+    if (_contrastOf(darker, _white) >= onFillContrast) return (fill: darker, text: _hexOf(_white));
   }
   return null;
 }
@@ -229,7 +234,7 @@ BrandPalette brandPalette(String hex) {
     light: light,
     dark: _darkTokens(base),
     paper: light.primary,
-    lightened: !nearWhite && _contrastOf(base, _white) < _text,
+    lightened: !nearWhite && _contrastOf(base, _white) < onFillContrast,
     nearWhite: nearWhite,
     reddish: hs.saturation > 0.35 && (hs.hue >= 345 || hs.hue <= 15),
   );

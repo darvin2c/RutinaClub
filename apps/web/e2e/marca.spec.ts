@@ -86,8 +86,8 @@ test("vuelve al color y fondo de fábrica", async ({ page }) => {
     const s = getComputedStyle(document.documentElement)
     return [s.getPropertyValue("--primary-fill"), s.getPropertyValue("--primary-fill-foreground")]
   })
-  // El naranja exacto con letra grafito.
-  expect(css.map((v) => v.trim().toLowerCase())).toEqual(["#ff5a1f", "#1d2026"])
+  // El naranja exacto con letra blanca (decisión del dueño).
+  expect(css.map((v) => v.trim().toLowerCase())).toEqual(["#ff5a1f", "#ffffff"])
 
   // Deja la marca como estaba.
   if (before.toLowerCase() !== "#ff5a1f") {

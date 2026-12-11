@@ -831,7 +831,8 @@ class _Bubble extends StatelessWidget {
               padding: hasPhotos ? const EdgeInsets.fromLTRB(10, 8, 10, 6) : EdgeInsets.zero,
               child: Text(
                 m.body,
-                style: TextStyle(color: ink, fontSize: 15.5, height: 1.35, fontWeight: FontWeight.w500),
+                // Lo propio va sobre el color: en seminegrita, como toda letra sobre un relleno (3:1).
+                style: TextStyle(color: ink, fontSize: 15.5, height: 1.35, fontWeight: mine ? FontWeight.w600 : FontWeight.w500),
               ),
             ),
         ],

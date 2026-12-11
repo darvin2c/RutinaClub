@@ -52,7 +52,7 @@
   --rc-texto-suave: #5b616e;
   --rc-primario: #ff5a1f;
   --rc-primario-texto: #c2410c;
-  --rc-sobre-primario: #1d2026;
+  --rc-sobre-primario: #ffffff;
   --rc-acento: #ffc233;
   --rc-sobre-acento: #1d2026;
   --rc-foco: #1d2026;
@@ -74,9 +74,9 @@
   --rc-borde: #3a3f4a;
   --rc-texto: #f2f3f5;
   --rc-texto-suave: #a3a9b5;
-  --rc-primario: #ff6a33;
+  --rc-primario: #ff5a1f;
   --rc-primario-texto: #ff8a5c;
-  --rc-sobre-primario: #15171c;
+  --rc-sobre-primario: #ffffff;
   --rc-acento: #ffc233;
   --rc-sobre-acento: #15171c;
   --rc-foco: #ffc233;
@@ -99,9 +99,9 @@
     --rc-borde: #3a3f4a;
     --rc-texto: #f2f3f5;
     --rc-texto-suave: #a3a9b5;
-    --rc-primario: #ff6a33;
+    --rc-primario: #ff5a1f;
     --rc-primario-texto: #ff8a5c;
-    --rc-sobre-primario: #15171c;
+    --rc-sobre-primario: #ffffff;
     --rc-acento: #ffc233;
     --rc-sobre-acento: #15171c;
     --rc-foco: #ffc233;

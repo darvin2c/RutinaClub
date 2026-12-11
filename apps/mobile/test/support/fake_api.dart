@@ -7,6 +7,7 @@ import 'package:dio/dio.dart';
 import 'package:easygym/core/api/api_client.dart';
 import 'package:easygym/core/push.dart';
 import 'package:easygym/core/storage/stores.dart';
+import 'package:easygym/pro/fake.dart';
 import 'package:easygym/state/services.dart';
 
 /// Lee una respuesta real de la API guardada en `test/fixtures/api/`.
@@ -101,6 +102,9 @@ Services fakeServices(FakeApi api, {KeyValueStore? local, KeyValueStore? secure,
       secure: secure ?? MemoryStore(),
       local: local ?? MemoryStore(),
       push: push ?? const NoPush(),
+      // Sin pausas: la IA "escribe" de inmediato y no deja timers pendientes.
+      ai: FakeAiRepository(pace: Duration.zero),
+      dictation: FakeDictation(pace: Duration.zero),
     );
 
 /// Push del sistema simulado: el permiso, lo que contesta el diálogo y los avisos tocados.

@@ -273,7 +273,10 @@ export function MessageThread({
                             className={cn(
                               "whitespace-pre-wrap break-words rounded-2xl px-3 py-2 text-sm",
                               team
-                                ? cn("bg-primary-fill text-primary-fill-foreground", last && "rounded-br-md")
+                                ? cn(
+                                    "bg-primary-fill font-semibold text-primary-fill-foreground",
+                                    last && "rounded-br-md",
+                                  )
                                 : cn("bg-muted text-foreground", last && "rounded-bl-md"),
                             )}
                           >

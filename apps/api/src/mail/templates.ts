@@ -15,6 +15,7 @@ export const RC = {
   naranja: "#FF5A1F",
   naranjaTexto: "#C2410C",
   grafito: "#1D2026",
+  sobreNaranja: "#FFFFFF",
   fondo: "#F3F4F6",
   superficie: "#FFFFFF",
   borde: "#DADDE3",
@@ -50,13 +51,13 @@ const FONT = "Figtree,-apple-system,'Segoe UI',Roboto,Helvetica,Arial,sans-serif
 
 /**
  * Correo transaccional corto: texto plano y HTML. Los de Rutina Club van con la franja naranja, el logo y
- * el botón naranja con texto grafito (nunca blanco sobre naranja). Los de un gym, con su logo y su color.
+ * el botón naranja con letra blanca en negrita (3,1:1, decisión del dueño). Los de un gym, con su logo y su color.
  */
 export function brandedMail(p: Parts): Mail {
   const platform = p.brand.platform === true
   const palette = brandPalette(p.brand.color).light
   const accent = platform
-    ? { button: RC.naranja, buttonInk: RC.grafito, link: RC.naranjaTexto }
+    ? { button: RC.naranja, buttonInk: RC.sobreNaranja, link: RC.naranjaTexto }
     : { button: palette.fill, buttonInk: palette.fillForeground, link: palette.primary }
   const text = [
     p.greeting,
@@ -73,7 +74,7 @@ export function brandedMail(p: Parts): Mail {
     ? `<tr><td style="background:${RC.naranja};padding:22px 28px">${
         p.brand.logoUrl
           ? `<img src="${escapeHtml(p.brand.logoUrl)}" alt="${name}" width="180" height="26" style="display:block;width:180px;height:26px;border:0">`
-          : `<div style="font-size:22px;line-height:26px;font-weight:800;letter-spacing:-0.02em;color:${RC.grafito}">${name}</div>`
+          : `<div style="font-size:22px;line-height:26px;font-weight:800;letter-spacing:-0.02em;color:${RC.sobreNaranja}">${name}</div>`
       }</td></tr>`
     : `<tr><td style="padding:28px 28px 0">${
         p.brand.logoUrl

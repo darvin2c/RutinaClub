@@ -1,4 +1,4 @@
-import { brandPalette, contrastRatio } from "@easygym/shared"
+import { brandPalette, contrastRatio, ON_FILL_CONTRAST } from "@easygym/shared"
 import { describe, expect, it } from "vitest"
 import type { Routine } from "./api-types"
 import { brandWarning, DEFAULT_BRAND_COLOR, SUGGESTED_COLORS } from "./brand"
@@ -203,22 +203,28 @@ describe("marca", () => {
     expect(SUGGESTED_COLORS.map((c) => c.hex)).toContain("#2563eb")
     expect(new Set(SUGGESTED_COLORS.map((c) => c.hex)).size).toBe(12)
   })
-  it("el naranja de fábrica queda exacto y con letra grafito, en claro y en oscuro (nunca blanca)", () => {
+  it("el naranja de fábrica queda exacto y con letra blanca, en claro y en oscuro (decisión del dueño)", () => {
     const p = brandPalette(DEFAULT_BRAND_COLOR)
     expect(p.light.fill).toBe("#ff5a1f")
-    expect(p.light.fillForeground).toBe("#1d2026")
+    expect(p.light.fillForeground).toBe("#ffffff")
     expect(p.dark.fill).toBe("#ff5a1f")
-    expect(p.dark.fillForeground).toBe("#15171c")
-    expect(contrastRatio(p.light.fill, p.light.fillForeground)).toBeGreaterThanOrEqual(4.5)
-    expect(contrastRatio(p.dark.fill, p.dark.fillForeground)).toBeGreaterThanOrEqual(4.5)
+    expect(p.dark.fillForeground).toBe("#ffffff")
+    // 3,1:1: basta para la letra en negrita o seminegrita que va sobre los rellenos.
+    expect(contrastRatio(p.light.fill, p.light.fillForeground)).toBeGreaterThanOrEqual(ON_FILL_CONTRAST)
+    expect(contrastRatio(p.light.fill, p.light.fillForeground)).toBeLessThan(4.5)
+    expect(p.lightened).toBe(false)
   })
-  it("un color claro lleva letra grafito en el botón", () => {
-    for (const hex of ["#fde047", "#38bdf8", "#6ee7b7", "#fb923c", "#a78bfa", "#ea580c"]) {
+  it("sobre un color fuerte la letra es blanca; grafito solo en los claros, donde el blanco no llega", () => {
+    for (const hex of ["#ff5a1f", "#ea580c", "#db2777", "#15803d", "#2563eb", "#7c3aed"]) {
+      expect(brandPalette(hex).light.fillForeground, hex).toBe("#ffffff")
+      expect(brandPalette(hex).light.fill, hex).toBe(hex)
+    }
+    for (const hex of ["#ffc233", "#fde047", "#38bdf8", "#6ee7b7", "#fb923c", "#a78bfa", "#ff6a33"]) {
       expect(brandPalette(hex).light.fillForeground, hex).toBe("#1d2026")
       expect(brandPalette(hex).light.fill, hex).toBe(hex)
     }
   })
-  it("cualquier color: el exacto si sostiene alguna letra, y la letra siempre se lee (4,5:1)", () => {
+  it("cualquier color: el exacto si alguna letra llega a 3:1, blanca primero, y la letra siempre se lee", () => {
     // Una grilla de 4096 colores: cada canal de 0 a 255 en pasos de 17.
     const steps = Array.from({ length: 16 }, (_, i) => (i * 17).toString(16).padStart(2, "0"))
     for (const r of steps)
@@ -230,10 +236,10 @@ describe("marca", () => {
             ["claro", p.light],
             ["oscuro", p.dark],
           ] as const) {
-            expect(contrastRatio(t.fill, t.fillForeground), `${hex} ${mode}`).toBeGreaterThanOrEqual(4.5)
+            expect(contrastRatio(t.fill, t.fillForeground), `${hex} ${mode}`).toBeGreaterThanOrEqual(ON_FILL_CONTRAST)
           }
-          const holdsWhite = contrastRatio(hex, "#ffffff") >= 4.5
-          const holdsInk = contrastRatio(hex, "#1d2026") >= 4.5
+          const holdsWhite = contrastRatio(hex, "#ffffff") >= ON_FILL_CONTRAST
+          const holdsInk = contrastRatio(hex, "#1d2026") >= ON_FILL_CONTRAST
           if (!p.nearWhite && (holdsWhite || holdsInk)) {
             expect(p.light.fill, hex).toBe(hex)
             expect(p.light.fillForeground, hex).toBe(holdsWhite ? "#ffffff" : "#1d2026")

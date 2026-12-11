@@ -73,10 +73,10 @@
     "modo": "claro",
     "texto": "sobre-primario",
     "fondo": "primario",
-    "colorTexto": "#1D2026",
+    "colorTexto": "#FFFFFF",
     "colorFondo": "#FF5A1F",
-    "razon": 5.23,
-    "minimo": 4.5,
+    "razon": 3.12,
+    "minimo": 3,
     "pasa": true
   },
   {
@@ -223,10 +223,10 @@
     "modo": "oscuro",
     "texto": "sobre-primario",
     "fondo": "primario",
-    "colorTexto": "#15171C",
-    "colorFondo": "#FF6A33",
-    "razon": 6.29,
-    "minimo": 4.5,
+    "colorTexto": "#FFFFFF",
+    "colorFondo": "#FF5A1F",
+    "razon": 3.12,
+    "minimo": 3,
     "pasa": true
   },
   {

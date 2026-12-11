@@ -8,6 +8,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../core/theme/app_theme.dart';
 import '../models/org.dart';
+import '../state/mode.dart';
 import '../state/notifications.dart';
 import '../state/services.dart';
 import '../state/session.dart';
@@ -18,8 +19,12 @@ import 'food/nutrition.dart' show EmptyPlate;
 import 'fx/glass_sheet.dart';
 import 'fx/kit.dart';
 import 'fx/motion.dart';
+import 'pro/discipline_picker.dart';
 
-const tabs = [
+/// Una pestaña de la barra inferior.
+typedef NavTab = ({String path, String label, IconData icon, IconData selected});
+
+const tabs = <NavTab>[
   (path: '/hoy', label: 'Hoy', icon: Icons.home_outlined, selected: Icons.home_rounded),
   (path: '/entreno', label: 'Entreno', icon: Icons.fitness_center_outlined, selected: Icons.fitness_center_rounded),
   (path: '/comer', label: 'Comer', icon: Icons.restaurant_outlined, selected: Icons.restaurant_rounded),
@@ -33,7 +38,7 @@ class HomeShell extends ConsumerWidget {
   final Widget child;
 
   /// Pestañas ya rediseñadas: el contenido corre por detrás de la barra flotante.
-  static const _behindBar = ['/hoy', '/comer', '/progreso'];
+  static const _behindBar = ['/hoy', '/comer', '/progreso', '/pro', '/pro/clientes', '/pro/mensajes', '/pro/biblioteca'];
 
   /// Pintan su fondo bajo la barra de estado pero terminan sobre la barra inferior (Mensajes:
   /// su compositor va pegado encima).
@@ -47,7 +52,7 @@ class HomeShell extends ConsumerWidget {
   }
 
   /// Pintan su fondo de marca ([BrandBackdrop]); Entreno usa el del armazón.
-  static const _ownBackdrop = ['/hoy', '/comer', '/progreso', '/mensajes'];
+  static const _ownBackdrop = ['/hoy', '/comer', '/progreso', '/mensajes', '/pro', '/pro/clientes', '/pro/mensajes', '/pro/biblioteca'];
 
   /// Lo que la pestaña de [path] tiene detrás, opaco: va bajo ella mientras entra, para que la que
   /// sale no se vea a través.
@@ -73,8 +78,11 @@ class HomeShell extends ConsumerWidget {
 /// Barra inferior flotante de vidrio: desenfoca lo que pasa por detrás y su indicador se
 /// desliza con resorte entre pestañas.
 class GlassNavBar extends StatelessWidget {
-  const GlassNavBar({super.key, required this.index, required this.onSelect});
+  const GlassNavBar({super.key, required this.index, required this.onSelect, this.items = tabs});
   final int index;
+
+  /// Las del cliente por omisión; el profesional tiene las suyas.
+  final List<NavTab> items;
   final ValueChanged<int> onSelect;
 
   @override
@@ -119,7 +127,7 @@ class GlassNavBar extends StatelessWidget {
                 ),
                 child: LayoutBuilder(
                   builder: (context, box) {
-                    final w = box.maxWidth / tabs.length;
+                    final w = box.maxWidth / items.length;
                     return Stack(
                       children: [
                         AnimatedPositioned(
@@ -139,11 +147,11 @@ class GlassNavBar extends StatelessWidget {
                         ),
                         Row(
                           children: [
-                            for (var i = 0; i < tabs.length; i++)
+                            for (var i = 0; i < items.length; i++)
                               Expanded(
                                 child: _NavItem(
-                                  label: tabs[i].label,
-                                  icon: i == index ? tabs[i].selected : tabs[i].icon,
+                                  label: items[i].label,
+                                  icon: i == index ? items[i].selected : items[i].icon,
                                   selected: i == index,
                                   onTap: () {
                                     if (i != index) HapticFeedback.selectionClick();
@@ -249,11 +257,9 @@ class TopBar extends ConsumerWidget {
                                 overflow: TextOverflow.ellipsis,
                                 style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700),
                               ),
-                              Muted(
-                                session.memberships.length == 1 ? '1 organización' : '${session.memberships.length} organizaciones',
-                                size: 11,
-                                maxLines: 1,
-                              ),
+                              // Con un solo espacio no hay a dónde cambiar: solo el nombre.
+                              if (session.memberships.length > 1)
+                                Muted('${session.memberships.length} espacios', size: 11, maxLines: 1),
                             ],
                           ),
                         ),
@@ -348,7 +354,7 @@ Future<void> showOrgPicker(BuildContext context, WidgetRef ref) async {
         children: [
           const Padding(
             padding: EdgeInsets.fromLTRB(6, 0, 6, 12),
-            child: Text('Tus organizaciones', style: TextStyle(fontSize: 22, fontWeight: FontWeight.w800, letterSpacing: -0.5)),
+            child: Text('Tus espacios', style: TextStyle(fontSize: 22, fontWeight: FontWeight.w800, letterSpacing: -0.5)),
           ),
           for (var i = 0; i < session.memberships.length; i++)
             Entrance(
@@ -547,20 +553,61 @@ class _NoOrgViewState extends ConsumerState<NoOrgView> {
     }
   }
 
+  Future<void> _begin(Start start) async {
+    try {
+      await ref.read(sessionProvider.notifier).begin(start);
+    } catch (_) {
+      if (mounted) showToast(context, 'No se pudo. Revisa tu conexión e intenta de nuevo.', error: true);
+    }
+  }
+
+  /// Profesional: solo falta qué arma (rutinas, dietas o las dos); el nombre del espacio sale del suyo.
+  Future<void> _beginPro() async {
+    var disciplines = const ['training'];
+    final go = await showModalBottomSheet<bool>(
+      context: context,
+      showDragHandle: true,
+      builder: (context) => StatefulBuilder(
+        builder: (context, set) => SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(20, 0, 20, 16),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                const Text('¿Qué armas para tus clientes?', style: TextStyle(fontSize: 22, fontWeight: FontWeight.w800)),
+                const SizedBox(height: 14),
+                DisciplinePicker(selected: disciplines, onChanged: (v) => set(() => disciplines = v)),
+                const SizedBox(height: 20),
+                BrandButton(
+                  key: const Key('noorg-pro-create'),
+                  label: 'Crear mi espacio',
+                  onTap: () => Navigator.of(context).pop(true),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+    if (go != true || !mounted) return;
+    final name = ref.read(meProvider)?.name ?? '';
+    await _begin(StartProfessional(spaceName: spaceNameFor(name, disciplines: disciplines), disciplines: disciplines));
+  }
+
   @override
   Widget build(BuildContext context) {
     final b = context.brand;
     final g = b.grays;
     final session = ref.watch(sessionProvider);
     final me = ref.watch(meProvider);
-    final staffOnly = (session.me?.memberships ?? const []).isNotEmpty;
     final email = session.me?.user.email ?? '';
     final items = <Widget>[
       Center(
         child: EmptyPlate(
           color: b.fill,
           track: b.soft,
-          icon: staffOnly ? Icons.desktop_windows_rounded : Icons.mark_email_unread_rounded,
+          icon: Icons.mark_email_unread_rounded,
         ),
       ),
       const SizedBox(height: 22),
@@ -571,14 +618,12 @@ class _NoOrgViewState extends ConsumerState<NoOrgView> {
       ),
       const SizedBox(height: 8),
       Text(
-        staffOnly
-            ? 'Esta app es para clientes. Para tu trabajo con el equipo usa el panel web en la computadora.'
-            : 'Tu cuenta está lista. Falta que tu gym o tu entrenador te invite para ver tu plan.',
+        'Tu cuenta está lista. Falta que tu gym o tu entrenador te invite para ver tu plan.',
         textAlign: TextAlign.center,
         style: TextStyle(fontSize: 15.5, height: 1.4, fontWeight: FontWeight.w500, color: g.mutedForeground),
       ),
       const SizedBox(height: 26),
-      if (!staffOnly) ...[
+      ...[
         Surface(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -600,6 +645,18 @@ class _NoOrgViewState extends ConsumerState<NoOrgView> {
         ),
         const SizedBox(height: 10),
         BrandButton(key: const Key('noorg-refresh'), label: 'Actualizar', secondary: true, busy: _busy, onTap: _refresh),
+        const SizedBox(height: 18),
+        // Sin invitación también se puede empezar: como profesional o por su cuenta.
+        _OtherPath(
+          key: const Key('noorg-pro'),
+          text: 'Soy entrenador o nutricionista',
+          onTap: _beginPro,
+        ),
+        _OtherPath(
+          key: const Key('noorg-direct'),
+          text: 'Quiero entrenar por mi cuenta',
+          onTap: () => _begin(const StartDirect()),
+        ),
       ],
       const SizedBox(height: 10),
       Center(
@@ -615,12 +672,32 @@ class _NoOrgViewState extends ConsumerState<NoOrgView> {
     return BrandBackdrop(
       child: SafeArea(
         child: ListView(
+          key: const Key('noorg-list'),
           padding: const EdgeInsets.fromLTRB(22, 40, 22, 24),
           children: [for (var i = 0; i < items.length; i++) Entrance(index: i < 8 ? i : 8, child: items[i])],
         ),
       ),
     );
   }
+}
+
+class _OtherPath extends StatelessWidget {
+  const _OtherPath({super.key, required this.text, required this.onTap});
+  final String text;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) => TextButton(
+    onPressed: onTap,
+    style: TextButton.styleFrom(minimumSize: const Size(48, 48)),
+    child: Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Flexible(child: Text(text, style: TextStyle(fontWeight: FontWeight.w800, color: context.brand.primary))),
+        Icon(Icons.chevron_right_rounded, size: 20, color: context.brand.primary),
+      ],
+    ),
+  );
 }
 
 class _Step extends StatelessWidget {
