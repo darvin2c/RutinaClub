@@ -11,6 +11,7 @@ import {
   dietMeals,
   diets,
   memberships,
+  proposals,
   routineDays,
   routineExercises,
   routines,
@@ -46,6 +47,7 @@ import {
   versionChanged,
 } from "../services/ai-threads"
 import { dietsOut } from "../services/diets"
+import { applyInPlace } from "../services/plan-draft"
 import { routinesOut } from "../services/routines"
 
 type Tx = Parameters<Parameters<Deps["db"]["transaction"]>[0]>[0]
@@ -182,14 +184,31 @@ export function aiApproveRoutes(deps: Deps) {
         threadId: thread.id,
         draftVersionId: current.id,
       }
-      const planId =
-        kind === "routine"
+      // Un ajuste (hilo `adjust_*`) se aplica EN EL SITIO sobre el plan base (D19); un plan nuevo es una copia.
+      const base = draft.base
+      const newVersion = base
+        ? await applyInPlace(tx, base, current.content as RoutineDraft | DietDraft, {
+            approvedBy: ctx.user.id,
+            approvedAt: now,
+            threadId: thread.id,
+            draftVersionId: current.id,
+          })
+        : 1
+      const planId = base
+        ? base.id
+        : kind === "routine"
           ? await insertRoutine(tx, current.content as RoutineDraft, meta)
           : await insertDiet(tx, current.content as DietDraft, meta)
+      // Si el ajuste nació de una propuesta, la propuesta queda «editada y aprobada» (§6.4).
+      if (base)
+        await tx
+          .update(proposals)
+          .set({ status: "edited_approved", decidedBy: ctx.user.id, decidedAt: now })
+          .where(and(eq(proposals.threadId, thread.id), eq(proposals.status, "pending")))
       await tx.update(aiDrafts).set({ approvedVersion: current.number }).where(eq(aiDrafts.id, draft.id))
       const txDeps: Deps = { ...deps, db: tx as unknown as Deps["db"] }
       const plan = await planOut(txDeps, kind, planId)
-      const ref: PlanRef = { kind, id: planId, version: 1, name: plan.name }
+      const ref: PlanRef = { kind, id: planId, version: newVersion, name: plan.name }
       const parts: AiPart[] = [{ type: "assigned", plan: ref, startDate: input.startDate, at: now.toISOString() }]
       const msg = await addMessage(txDeps, thread.id, {
         authorKind: "system",
@@ -214,7 +233,13 @@ export function aiApproveRoutes(deps: Deps) {
         orgId: ctx.org.id,
         kind: kind === "routine" ? "routine_assigned" : "diet_assigned",
         category: "plan",
-        title: kind === "routine" ? "Tienes una rutina nueva" : "Tienes un plan de alimentación nuevo",
+        title: draft.base
+          ? kind === "routine"
+            ? "Tu rutina tiene cambios"
+            : "Tu plan de alimentación tiene cambios"
+          : kind === "routine"
+            ? "Tienes una rutina nueva"
+            : "Tienes un plan de alimentación nuevo",
         body: input.clientNote || `${ctx.user.name} te asignó ${ref.name}.`,
         data: { clientId: thread.clientId, [kind === "routine" ? "routineId" : "dietId"]: approved.planId },
       })
