@@ -455,8 +455,54 @@ class _DashPainter extends CustomPainter {
   bool shouldRepaint(_DashPainter old) => old.color != color || old.radius != radius;
 }
 
-/// Lo que se edita en una fila tocada.
-typedef RowEdit = DraftRow Function(DraftRow);
+/// Advertencias de seguridad: las que bloquean en rojo, las demás en ámbar.
+class SafetyList extends StatelessWidget {
+  const SafetyList(this.items, {super.key});
+  final List<SafetyNote> items;
+
+  @override
+  Widget build(BuildContext context) {
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        for (final w in items)
+          Container(
+            margin: const EdgeInsets.only(top: 8),
+            padding: const EdgeInsets.fromLTRB(12, 10, 14, 10),
+            decoration: BoxDecoration(
+              color: w.block
+                  ? (dark ? StatusColors.danger.withValues(alpha: 0.22) : StatusColors.dangerSoft)
+                  : (dark ? StatusColors.warning.withValues(alpha: 0.3) : StatusColors.warningSoft),
+              borderRadius: BorderRadius.circular(14),
+            ),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Icon(
+                  w.block ? Icons.block_rounded : Icons.warning_amber_rounded,
+                  size: 20,
+                  color: dark ? Colors.white : (w.block ? StatusColors.danger : StatusColors.warning),
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Text(
+                    w.message,
+                    style: TextStyle(
+                      fontSize: 14.5,
+                      height: 1.35,
+                      fontWeight: FontWeight.w600,
+                      color: dark ? Colors.white : (w.block ? StatusColors.danger : StatusColors.warning),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+      ],
+    );
+  }
+}
 
 /// El borrador fijado en el hilo: título, "X aún no lo ve", por qué, calorías (dietas) y filas.
 /// Lo cambiado en la última versión va marcado con lo que había tachado debajo. Tocar una fila la
@@ -489,10 +535,10 @@ class DraftCard extends StatelessWidget {
   final ValueChanged<String?>? onTapRow;
 
   /// Se aplica al cerrar la fila abierta.
-  final void Function(String id, DraftRow row)? onEdit;
+  final void Function(String id, DraftEdit edit)? onEdit;
 
   /// Parecidos del catálogo para la fila abierta.
-  final List<String> alternatives;
+  final List<Alternative> alternatives;
   final bool showWhy;
 
   @override
@@ -560,8 +606,8 @@ class DraftCard extends StatelessWidget {
                         row: r,
                         diet: diet,
                         alternatives: alternatives,
-                        onClose: (edited) {
-                          if (edited != r) onEdit?.call(r.id, edited);
+                        onClose: (edit) {
+                          if (!edit.isEmpty) onEdit?.call(r.id, edit);
                           onTapRow?.call(null);
                         },
                       )
@@ -793,45 +839,70 @@ class DraftRowTile extends StatelessWidget {
 }
 
 /// Una fila abierta: series, repeticiones y descanso (o la porción) con − y +, y parecidos del
-/// catálogo para cambiarla. Al cerrar, se aplica lo editado.
+/// catálogo para cambiarla. Al cerrar, se aplica solo lo editado.
 class RowEditor extends StatefulWidget {
   const RowEditor({super.key, required this.row, required this.onClose, this.diet = false, this.alternatives = const []});
   final DraftRow row;
   final bool diet;
-  final List<String> alternatives;
-  final ValueChanged<DraftRow> onClose;
+  final List<Alternative> alternatives;
+  final ValueChanged<DraftEdit> onClose;
 
   @override
   State<RowEditor> createState() => _RowEditorState();
 }
 
 class _RowEditorState extends State<RowEditor> {
-  late String _name = widget.row.name;
-  late final _sets = _parse(0, 3);
-  late final _reps = _parse(1, 10);
-  late int _setsN = _sets;
-  late int _repsN = _reps;
-  late final bool _seconds = widget.row.amount.trim().endsWith('s');
-  int _rest = 75;
-  late double _portion = 1;
+  late final DraftRow _row = widget.row;
+  late String _name = _row.name;
+  String? _swap;
+  late final bool _seconds = _row.durationS != null || _row.amount.trim().endsWith('s');
+  late final int _sets0 = _row.sets ?? _parse(0, 3);
+  late final int _reps0 = _seconds ? (_row.durationS ?? _parse(1, 30)) : (_row.repsMin ?? _parse(1, 10));
+  late final int _rest0 = _row.restS ?? 75;
+  late int _sets = _sets0;
+  late int _reps = _reps0;
+  late int _rest = _rest0;
+  double _portion = 1;
 
   int _parse(int i, int fallback) {
-    final parts = widget.row.amount.split('×');
+    final parts = _row.amount.split('×');
     if (parts.length != 2) return fallback;
-    return int.tryParse(parts[i].replaceAll(RegExp(r'[^0-9]'), '')) ?? fallback;
+    return int.tryParse(parts[i].split('–').first.replaceAll(RegExp(r'[^0-9]'), '')) ?? fallback;
   }
 
-  DraftRow get _result {
+  DraftEdit get _result {
     if (widget.diet) {
-      final kcal = widget.row.kcal;
-      final amount = _portion == 1 ? widget.row.amount : '${_fmt(_portion)} × ${widget.row.amount}';
-      return widget.row.copyWith(name: _name, amount: amount, kcal: kcal == null ? null : (kcal * _portion).round());
+      final base = _row.portionCount ?? 1;
+      return DraftEdit(
+        diet: true,
+        refId: _swap,
+        name: _swap == null ? null : _name,
+        portionLabel: _row.portionLabel ?? _row.amount,
+        portionCount: _portion == 1 ? null : base * _portion,
+      );
     }
-    final amount = '$_setsN × $_repsN${_seconds ? ' s' : ''}';
-    return widget.row.copyWith(name: _name, amount: amount);
+    final repsChanged = _reps != _reps0;
+    // Un rango (10–15) que se toca pasa a un número fijo.
+    return DraftEdit(
+      refId: _swap,
+      name: _swap == null ? null : _name,
+      sets: _sets != _sets0 ? _sets : null,
+      repsMin: repsChanged && !_seconds ? _reps : null,
+      repsMax: repsChanged && !_seconds ? _reps : null,
+      durationS: repsChanged && _seconds ? _reps : null,
+      restS: _rest != _rest0 ? _rest : null,
+    );
   }
 
   static String _fmt(double v) => v == v.roundToDouble() ? '${v.round()}' : v.toString().replaceAll('.', ',');
+
+  /// "10–15" mientras no se toque; luego el número elegido.
+  String get _repsText {
+    if (_reps == _reps0 && !_seconds && _row.repsMax != null && _row.repsMin != null && _row.repsMax != _row.repsMin) {
+      return '${_row.repsMin}–${_row.repsMax}';
+    }
+    return '$_reps';
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -876,9 +947,9 @@ class _RowEditorState extends State<RowEditor> {
                   child: Stepper(
                     key: const Key('step-sets'),
                     label: 'Series',
-                    value: '$_setsN',
-                    onMinus: _setsN > 1 ? () => setState(() => _setsN--) : null,
-                    onPlus: _setsN < 10 ? () => setState(() => _setsN++) : null,
+                    value: '$_sets',
+                    onMinus: _sets > 1 ? () => setState(() => _sets--) : null,
+                    onPlus: _sets < 10 ? () => setState(() => _sets++) : null,
                   ),
                 ),
                 const SizedBox(width: 8),
@@ -886,9 +957,9 @@ class _RowEditorState extends State<RowEditor> {
                   child: Stepper(
                     key: const Key('step-reps'),
                     label: _seconds ? 'Segundos' : 'Reps',
-                    value: '$_repsN',
-                    onMinus: _repsN > 1 ? () => setState(() => _repsN -= _seconds ? 5 : 1) : null,
-                    onPlus: () => setState(() => _repsN += _seconds ? 5 : 1),
+                    value: _repsText,
+                    onMinus: _reps > (_seconds ? 5 : 1) ? () => setState(() => _reps -= _seconds ? 5 : 1) : null,
+                    onPlus: _reps < (_seconds ? 600 : 50) ? () => setState(() => _reps += _seconds ? 5 : 1) : null,
                   ),
                 ),
                 const SizedBox(width: 8),
@@ -903,7 +974,8 @@ class _RowEditorState extends State<RowEditor> {
                 ),
               ],
             ),
-          if (widget.alternatives.isNotEmpty) ...[
+          // Los parecidos, sin la que ya está.
+          if (widget.alternatives.any((a) => a.name != _row.name)) ...[
             const SizedBox(height: 14),
             Muted('Del catálogo, parecidos:', size: 14),
             const SizedBox(height: 8),
@@ -911,14 +983,22 @@ class _RowEditorState extends State<RowEditor> {
               spacing: 8,
               runSpacing: 8,
               children: [
-                for (final a in widget.alternatives)
+                for (final a in widget.alternatives.where((a) => a.name != _row.name))
                   _Choice(
-                    key: Key('swap-$a'),
-                    label: '⇄  $a',
-                    selected: _name == a,
+                    key: Key('swap-${a.name}'),
+                    label: '⇄  ${a.name}',
+                    selected: _name == a.name,
                     dimmed: false,
                     background: g.card,
-                    onTap: () => setState(() => _name = a),
+                    onTap: () => setState(() {
+                      if (_swap == a.id) {
+                        _swap = null;
+                        _name = _row.name;
+                      } else {
+                        _swap = a.id;
+                        _name = a.name;
+                      }
+                    }),
                   ),
               ],
             ),

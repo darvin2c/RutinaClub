@@ -5,6 +5,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/api/api_client.dart' show ApiException;
+import '../../pro/ai_thread.dart';
 import '../../pro/models.dart';
 import '../../pro/repository.dart';
 import '../../state/services.dart';
@@ -21,13 +23,16 @@ class MineItem extends ThreadItem {
   final String text;
 }
 
+/// Lo que dice la IA. Si trae opciones ([question]), tocar una llama a [onOption].
 class AiItem extends ThreadItem {
-  AiItem({this.text = '', this.streaming = false, this.facts, this.question});
-  String text;
-  bool streaming;
-  List<String>? facts;
-  AiQuestion? question;
-  String? answer;
+  AiItem({this.text = '', this.streaming = false, this.facts, this.question, this.answer, this.onOption, this.warnings});
+  final String text;
+  final bool streaming;
+  final List<String>? facts;
+  final AiQuestion? question;
+  final String? answer;
+  final void Function(String option)? onOption;
+  final List<SafetyNote>? warnings;
 }
 
 /// El borrador fijado: siempre muestra la última versión.
@@ -41,53 +46,91 @@ class AssignedItem extends ThreadItem {
 
 class StatusItem extends ThreadItem {
   StatusItem(this.text);
-  String text;
+  final String text;
+}
+
+/// Lo que se habló antes de abrir el hilo (para quién, qué): solo vive en la app.
+class _Local {
+  _Local.mine(this.text) : mine = true, options = null, onOption = null;
+  _Local.ai(this.text, {this.options, this.onOption}) : mine = false;
+  final bool mine;
+  final String text;
+  final List<String>? options;
+  final void Function(String)? onOption;
+  String? answer;
 }
 
 /// El hilo de trabajo con la IA: pedido → ficha y pregunta → borrador → conversar o tocar filas →
 /// asignar. Nada le llega al cliente hasta deslizar en "Asignar".
+///
+/// Lo que pasa en el servidor llega como eventos ([AiRepository.watch]) y este controlador los
+/// junta: los mensajes por id (llegan repetidos al reconectar), el texto que se escribe por id de
+/// mensaje, las filas provisionales mientras se arma y la versión, que reemplaza todo.
 class ThreadController extends ChangeNotifier {
-  ThreadController(this.ai);
+  ThreadController(this.ai, {this.onNotice});
   final AiRepository ai;
 
-  final items = <ThreadItem>[];
+  /// Para avisar algo que no va en el hilo ("El borrador cambió…").
+  void Function(String text)? onNotice;
+
+  final _local = <_Local>[];
   ParsedRequest? request;
-  Draft? draft;
-  bool busy = false;
+  AiThreadInfo? thread;
+  final _messages = <AiMsg>[];
+  final _texts = <String, String>{};
+  final _textRun = <String, String>{};
+  final _purposes = <String, String>{};
+  final _versions = <DraftVersion>[];
+  final _provisional = <String, List<DraftRow>>{};
+  final _answers = <String, String>{};
+  final _asked = <String>{};
+  String? activeRun;
+  final _finished = <String>{};
+  AiStep? _step;
+  bool _pending = false;
   String? editing;
-  List<String> alternatives = const [];
+  List<Alternative> alternatives = const [];
+  StreamSubscription<AiThreadEvent>? _sub;
   bool _disposed = false;
 
-  /// Cuántas filas cambió la última versión (la barra de "Deshacer").
-  int get changedCount => draft?.changed.length ?? 0;
+  bool get busy => _pending || activeRun != null;
 
-  /// La pregunta de la IA aún sin responder.
-  AiItem? get _pending {
-    for (final i in items.reversed) {
-      if (i is AiItem && i.question != null && i.answer == null) return i;
-    }
-    return null;
+  /// La versión que se ve (la última que guardó el servidor).
+  DraftVersion? get version => _versions.lastOrNull;
+
+  DraftKind get kind => thread?.kind ?? request?.kind ?? DraftKind.routine;
+  String get clientName => thread?.clientName ?? request?.clientName ?? '';
+
+  /// El borrador como lo pinta la tarjeta: las versiones vistas, o lo que se va armando.
+  Draft? get draft {
+    if (_versions.isNotEmpty) return Draft(kind: kind, clientName: clientName, versions: List.of(_versions));
+    if (_provisional.isEmpty) return null;
+    return Draft(
+      kind: kind,
+      clientName: clientName,
+      versions: [
+        DraftVersion(
+          title: kind == DraftKind.diet ? 'Armando la dieta' : 'Armando la rutina',
+          complete: false,
+          sections: [
+            for (final e in _provisional.entries)
+              DraftSection(title: e.key.length <= 2 ? 'Día ${e.key}' : e.key, rows: List.of(e.value)),
+          ],
+        ),
+      ],
+    );
   }
+
+  /// Cuántas filas cambió la última versión (la barra de "Deshacer").
+  int get changedCount => _versions.length > 1 ? draft!.changedCount : 0;
 
   /// Ya se asignó: el cliente lo ve y el borrador no se toca más aquí.
-  bool assigned = false;
+  bool get assigned =>
+      thread?.status == AiThreadStatus.approved || _messages.any((m) => m.part<AssignedPart>() != null);
 
-  bool get ready => draft != null && draft!.current.complete && !busy && !assigned;
+  bool get waitingClient => thread?.status == AiThreadStatus.waitingClient;
 
-  /// Volvió de "Asignar": la tarjeta de asignado y lo que la IA vigila desde ahora.
-  void markAssigned(String start) {
-    if (assigned) return;
-    assigned = true;
-    editing = null;
-    final diet = draft?.kind == DraftKind.diet;
-    items.add(AssignedItem(start));
-    items.add(AiItem(
-      text: diet
-          ? 'Te aviso si no registra sus comidas o si algo no le cae bien.'
-          : 'Te aviso si no completa una sesión o si algo le molesta.',
-    ));
-    _notify();
-  }
+  bool get ready => version != null && !busy && !assigned && !waitingClient;
 
   void _notify() {
     if (!_disposed) notifyListeners();
@@ -96,95 +139,407 @@ class ThreadController extends ChangeNotifier {
   @override
   void dispose() {
     _disposed = true;
+    unawaited(_sub?.cancel());
     super.dispose();
   }
 
-  /// Lo que escribe (o dicta, o toca) el profesional.
+  void _fail(Object e) {
+    if (e is ApiException) {
+      onNotice?.call(switch (e.reason) {
+        'RUN_IN_PROGRESS' => 'La IA todavía está en eso. Espera o cancélalo.',
+        'VERSION_CHANGED' => 'El borrador cambió: te muestro la versión nueva.',
+        _ => e.message,
+      });
+    } else {
+      onNotice?.call('Algo falló. Vuelve a intentarlo.');
+    }
+  }
+
+  // ——— Lo que se ve ———
+
+  /// El hilo en orden: lo hablado antes de abrirlo, los mensajes y el borrador en su lugar.
+  List<ThreadItem> get items {
+    final out = <ThreadItem>[];
+    for (final l in _local) {
+      out.add(
+        l.mine
+            ? MineItem(l.text)
+            : AiItem(
+                text: l.text,
+                question: l.options == null ? null : AiQuestion(text: '', options: l.options!),
+                answer: l.answer,
+                onOption: l.onOption == null
+                    ? null
+                    : (o) {
+                        if (l.answer != null || busy) return;
+                        l.answer = o;
+                        _local.add(_Local.mine(o));
+                        l.onOption!(o);
+                      },
+              ),
+      );
+    }
+    var draftShown = false;
+    final seen = <String>{};
+    for (var i = 0; i < _messages.length; i++) {
+      final m = _messages[i];
+      seen.add(m.id);
+      // El pedido ya está arriba si se escribió aquí.
+      if (i == 0 && m.author == AiAuthor.person && _local.isNotEmpty) continue;
+      if (_isDraftMessage(m)) {
+        if (!draftShown && draft != null) out.add(DraftItem());
+        draftShown = true;
+        continue;
+      }
+      out.addAll(_itemsOf(m, i));
+    }
+    // Lo que se está escribiendo y aún no llegó como mensaje.
+    for (final e in _texts.entries) {
+      if (seen.contains(e.key)) continue;
+      if (_isGenerationRun(_textRun[e.key])) continue;
+      out.add(AiItem(text: e.value, streaming: true));
+    }
+    if (!draftShown && draft != null) out.add(DraftItem());
+    if (activeRun != null && !_texts.keys.any((k) => !seen.contains(k) && !_isGenerationRun(_textRun[k]))) {
+      final s = _step;
+      out.add(StatusItem(s == null ? 'Pensando' : (s.detail == null ? s.label : '${s.label} · ${s.detail}')));
+    } else if (_pending) {
+      out.add(StatusItem(thread == null ? 'Leyendo tu pedido' : 'Pensando'));
+    }
+    return out;
+  }
+
+  bool _isGenerationRun(String? runId) {
+    final p = runId == null ? null : _purposes[runId];
+    return p == 'generate' || p == 'regenerate';
+  }
+
+  /// El mensaje con que la IA entrega el borrador: su texto es el "por qué", que va en la tarjeta.
+  bool _isDraftMessage(AiMsg m) => m.author == AiAuthor.ai && (m.part<StepsPart>() != null || _isGenerationRun(m.runId));
+
+  List<ThreadItem> _itemsOf(AiMsg m, int index) {
+    if (m.author == AiAuthor.person) return [MineItem(m.body)];
+    final assignedPart = m.part<AssignedPart>();
+    if (assignedPart != null) {
+      return [
+        AssignedItem(startLabel(assignedPart.startDate)),
+        AiItem(
+          text: kind == DraftKind.diet
+              ? 'Te aviso si no registra sus comidas o si algo no le cae bien.'
+              : 'Te aviso si no completa una sesión o si algo le molesta.',
+        ),
+      ];
+    }
+    final q = m.part<QuestionPart>();
+    final suggest = m.part<SuggestPart>();
+    final text = _texts[m.id] != null && m.streaming ? _texts[m.id]! : m.body;
+    AiQuestion? question;
+    String? answer;
+    void Function(String)? onOption;
+    if (q != null) {
+      final first = clientName.split(' ').first;
+      question = AiQuestion(
+        text: q.prompt,
+        options: [for (final c in q.chips) c.label, if (q.canAskClient) 'Le pregunto a $first'],
+      );
+      answer = _answers[m.id] ?? (q.answered || _messages.skip(index + 1).any((x) => x.author == AiAuthor.person)
+          ? _nextPersonBody(index) ?? ''
+          : null);
+      if (waitingClient && answer == null && _asked.contains(m.id)) answer = 'Le pregunto a $first';
+      onOption = (o) => _answer(m, q, o);
+    } else if (suggest != null) {
+      question = AiQuestion(text: suggest.prompt, options: [for (final c in suggest.chips) c.label]);
+      answer = _answers[m.id] ?? (_messages.skip(index + 1).any((x) => x.author == AiAuthor.person) ? '' : null);
+      onOption = (o) {
+        final chip = suggest.chips.firstWhere((c) => c.label == o);
+        _answers[m.id] = o;
+        unawaited(send(chip.request));
+      };
+    }
+    // La pregunta en la tarjeta solo si dice algo distinto del mensaje.
+    final body = text;
+    if (question != null && question.text.trim() == body.trim()) {
+      question = AiQuestion(text: '', options: question.options);
+    }
+    return [
+      AiItem(
+        text: m.failed && body.isEmpty ? 'No pude terminar. Vuelve a pedírmelo.' : body,
+        streaming: m.streaming,
+        facts: m.part<FactsPart>()?.items,
+        question: question,
+        answer: answer,
+        onOption: onOption,
+        warnings: m.part<WarningsPart>()?.items,
+      ),
+    ];
+  }
+
+  String? _nextPersonBody(int index) {
+    for (final x in _messages.skip(index + 1)) {
+      if (x.author == AiAuthor.person) return x.body;
+    }
+    return null;
+  }
+
+  // ——— Lo que llega ———
+
+  void _upsert(AiMsg m) {
+    // El mensaje propio que se mostró al instante cede su lugar al del servidor.
+    if (m.author == AiAuthor.person) {
+      final temp = _messages.indexWhere((x) => x.id.startsWith('local-') && x.body == m.body);
+      if (temp >= 0) {
+        _messages[temp] = m;
+        _messages.removeWhere((x) => x.id == m.id && !identical(x, m));
+        return;
+      }
+    }
+    final i = _messages.indexWhere((x) => x.id == m.id);
+    if (i < 0) {
+      _messages.add(m);
+    } else {
+      _messages[i] = m;
+    }
+    if (!m.streaming) {
+      _texts.remove(m.id);
+    }
+  }
+
+  void _setVersion(DraftVersion v) {
+    if (_versions.isNotEmpty && v.number <= _versions.last.number) {
+      // Ya vista (reenvío al reconectar), o vieja.
+      if (_versions.any((x) => x.number == v.number)) return;
+    }
+    _versions.add(v);
+    _provisional.clear();
+    if (editing != null && v.row(editing!) == null) editing = null;
+  }
+
+  void _ingest(AiSnapshot s) {
+    thread = s.thread;
+    for (final m in s.messages) {
+      _upsert(m);
+    }
+    if (s.version != null) _setVersion(s.version!);
+    if (s.runId != null && activeRun == null) activeRun = s.runId;
+  }
+
+  void _onEvent(AiThreadEvent e) {
+    switch (e) {
+      case AiReady(:final activeRunId):
+        activeRun = activeRunId;
+        // Lo que pasó mientras no se escuchaba (o antes de conectar) se lee de una vez.
+        unawaited(_refresh());
+      case AiRun(:final runId, :final running, :final purpose, :final failed):
+        if (purpose != null) _purposes[runId] = purpose;
+        if (running) {
+          activeRun = runId;
+          _step = null;
+        } else {
+          _finished.add(runId);
+          if (activeRun == runId) activeRun = null;
+          _step = null;
+          _provisional.clear();
+          _texts.removeWhere((id, _) => _textRun[id] == runId);
+          if (failed) onNotice?.call('La IA no pudo terminar. Vuelve a intentarlo.');
+          if (!failed && _isGenerationRun(runId)) HapticFeedback.lightImpact();
+        }
+      case AiStepEvent(:final step):
+        _step = step;
+      case AiRowEvent(:final section, :final row):
+        final rows = _provisional.putIfAbsent(section, () => []);
+        final i = rows.indexWhere((r) => r.id == row.id);
+        if (i < 0) {
+          rows.add(row);
+        } else {
+          rows[i] = row;
+        }
+      case AiTextEvent(:final runId, :final messageId, :final delta):
+        _textRun[messageId] = runId;
+        _texts[messageId] = (_texts[messageId] ?? '') + delta;
+      case AiVersionEvent(:final version):
+        _setVersion(version);
+      case AiMessageEvent(:final message):
+        _upsert(message);
+      case AiThreadChanged(thread: final t):
+        thread = t;
+      case AiClosed(:final message):
+        onNotice?.call(message);
+        unawaited(_sub?.cancel());
+    }
+    _notify();
+  }
+
+  Future<void> _refresh() async {
+    final id = thread?.id;
+    if (id == null) return;
+    try {
+      _ingest(await ai.load(id));
+      _notify();
+    } catch (_) {
+      // Sin conexión: el flujo reconecta y vuelve a pedirlo.
+    }
+  }
+
+  void _listen(String id) {
+    unawaited(_sub?.cancel());
+    _sub = ai.watch(id).listen(_onEvent, onError: (_) {});
+  }
+
+  // ——— Lo que hace el profesional ———
+
+  /// Vuelve a un hilo que ya existe.
+  Future<void> openThread(String id) async {
+    _pending = true;
+    _notify();
+    try {
+      _ingest(await ai.load(id));
+      _listen(id);
+    } catch (e) {
+      _fail(e);
+    }
+    _pending = false;
+    _notify();
+  }
+
+  /// Lo que escribe (o dicta) el profesional.
   Future<void> send(String text) async {
     if (busy) return;
-    final q = _pending;
-    if (q != null) return answer(q, text);
-    items.add(MineItem(text));
-    if (draft != null) return _revise(text);
-    return _start(text);
+    final t = thread;
+    if (t == null) {
+      final waiting = _local.lastWhereOrNull((l) => !l.mine && l.onOption != null && l.answer == null);
+      _local.add(_Local.mine(text));
+      if (waiting != null) {
+        waiting.answer = text;
+        return waiting.onOption!(text);
+      }
+      return _start(text);
+    }
+    // Una pregunta sin responder: lo escrito es la respuesta.
+    for (var i = _messages.length - 1; i >= 0; i--) {
+      final m = _messages[i];
+      if (m.author == AiAuthor.person) break;
+      final q = m.part<QuestionPart>();
+      if (q != null && !q.answered && _answers[m.id] == null) {
+        _answers[m.id] = text;
+        return _post(text, field: q.field, value: text);
+      }
+    }
+    return _post(text);
+  }
+
+  Future<void> _post(String body, {String? field, Object? value}) async {
+    final t = thread;
+    if (t == null) return;
+    _pending = true;
+    // Se ve al instante; el servidor lo confirma con su id.
+    final temp = AiMsg(id: 'local-${_messages.length}', author: AiAuthor.person, body: body);
+    _messages.add(temp);
+    _notify();
+    try {
+      final sent = await ai.send(t.id, body, field: field, value: value);
+      _upsert(sent.message);
+      // Ocupada desde ya, aunque el evento de la corrida aún no llegue.
+      if (sent.runId != null && !_finished.contains(sent.runId)) activeRun = sent.runId;
+    } catch (e) {
+      _messages.remove(temp);
+      _fail(e);
+    }
+    _pending = false;
+    _notify();
   }
 
   Future<void> _start(String text) async {
-    busy = true;
+    _pending = true;
     _notify();
-    final parsed = await ai.parse(text);
-    if (parsed == null) {
-      busy = false;
-      items.add(AiItem(text: '¿Para quién es? Escribe su nombre, por ejemplo «Rutina para Sofía, 3 días».'));
+    ParsedRequest? parsed;
+    try {
+      parsed = await ai.parse(text);
+    } catch (e) {
+      _pending = false;
+      _fail(e);
       _notify();
       return;
     }
-    request = parsed;
-    final needs = await ai.context(parsed);
-    items.add(AiItem(text: 'Voy a usar esto de su ficha:', facts: needs.facts, question: needs.question));
-    busy = false;
-    _notify();
-    if (needs.question == null) await _generate(null);
+    _pending = false;
+    if (parsed == null) {
+      _local.add(_Local.ai('¿Para quién es? Escribe su nombre, por ejemplo «Rutina para Sofía, 3 días».'));
+      _notify();
+      return;
+    }
+    return _decide(parsed);
   }
 
-  Future<void> answer(AiItem item, String value) async {
-    if (busy || item.answer != null) return;
-    item.answer = value;
-    items.add(MineItem(value));
+  /// Antes de abrir el hilo: que quede claro para quién y qué.
+  Future<void> _decide(ParsedRequest p) async {
+    if (p.candidates.length > 1) {
+      _local.add(
+        _Local.ai(
+          '¿Para quién es?',
+          options: [for (final c in p.candidates) c.name],
+          onOption: (o) => _decide(p.pick(client: p.candidates.firstWhere((c) => c.name == o))),
+        ),
+      );
+      return _notify();
+    }
+    if (!p.kindKnown || p.kind == DraftKind.adjustment) {
+      _local.add(
+        _Local.ai(
+          p.kind == DraftKind.adjustment
+              ? 'Ajustar un plan que ya tiene llega pronto. Mientras, ¿le armo uno nuevo?'
+              : '¿Qué le armo a ${p.clientName.split(' ').first}?',
+          options: const ['Una rutina', 'Una dieta'],
+          onOption: (o) => _decide(p.pick(kind: o == 'Una dieta' ? DraftKind.diet : DraftKind.routine)),
+        ),
+      );
+      return _notify();
+    }
+    request = p;
+    _pending = true;
     _notify();
-    await _generate(value);
+    try {
+      final snap = await ai.create(p);
+      _ingest(snap);
+      _listen(snap.thread.id);
+    } catch (e) {
+      _fail(e);
+    }
+    _pending = false;
+    _notify();
   }
 
-  Future<void> _generate(String? answer) async {
-    final r = request;
-    if (r == null) return;
-    busy = true;
-    final status = StatusItem('Leyendo su ficha');
-    items.add(status);
-    _notify();
-    await for (final e in ai.generate(r, answer: answer)) {
-      switch (e) {
-        case AiStatus(:final text):
-          status.text = text;
-        case AiDraft(:final version):
-          if (draft == null) {
-            draft = Draft(kind: r.kind == DraftKind.diet ? DraftKind.diet : DraftKind.routine, clientName: r.clientName, versions: [version]);
-            items.insert(items.indexOf(status), DraftItem());
-          } else {
-            // La versión parcial se completa: es la misma versión, no un cambio.
-            draft = Draft(kind: draft!.kind, clientName: draft!.clientName, versions: [version]);
-          }
-        case AiText():
-          break;
+  Future<void> _answer(AiMsg m, QuestionPart q, String option) async {
+    if (busy || _answers[m.id] != null || q.answered) return;
+    final t = thread;
+    if (t == null) return;
+    if (option.startsWith('Le pregunto')) {
+      _answers[m.id] = option;
+      _asked.add(m.id);
+      _notify();
+      try {
+        await ai.askClient(t.clientId ?? '', q.field);
+        onNotice?.call('Le preguntamos a ${t.clientName.split(' ').first}. Seguimos cuando responda.');
+      } catch (e) {
+        _answers.remove(m.id);
+        _asked.remove(m.id);
+        _fail(e);
       }
       _notify();
+      return;
     }
-    items.remove(status);
-    busy = false;
-    HapticFeedback.lightImpact();
-    _notify();
+    final chip = q.chips.firstWhere((c) => c.label == option);
+    _answers[m.id] = option;
+    await _post(option, field: q.field, value: chip.value);
   }
 
-  Future<void> _revise(String text) async {
-    final d = draft!;
-    busy = true;
-    final reply = AiItem(streaming: true);
-    items.add(reply);
-    _notify();
-    await for (final e in ai.revise(d, text)) {
-      switch (e) {
-        case AiText(:final chunk):
-          reply.text += chunk;
-        case AiDraft(:final version):
-          draft = draft!.push(version);
-        case AiStatus():
-          break;
-      }
-      _notify();
+  /// Detiene lo que la IA está haciendo.
+  Future<void> cancelRun() async {
+    final t = thread, run = activeRun;
+    if (t == null || run == null) return;
+    try {
+      await ai.cancel(t.id, run);
+    } catch (e) {
+      _fail(e);
     }
-    reply.streaming = false;
-    busy = false;
-    _notify();
   }
 
   /// Toca una fila: la abre (o cierra) para editarla ahí.
@@ -192,50 +547,94 @@ class ThreadController extends ChangeNotifier {
     editing = rowId;
     alternatives = const [];
     _notify();
-    final d = draft;
-    final row = rowId == null ? null : d?.current.row(rowId);
-    if (d == null || row == null) return;
-    final alts = await ai.alternatives(d, row);
-    if (editing == rowId) {
-      alternatives = alts;
-      _notify();
+    final draftId = thread?.draftId;
+    if (rowId == null || draftId == null) return;
+    try {
+      final alts = await ai.alternatives(draftId, rowId);
+      if (editing == rowId) {
+        alternatives = alts;
+        _notify();
+      }
+    } catch (_) {
+      // Sin parecidos: igual se edita.
     }
   }
 
-  void edit(String id, DraftRow row) {
-    final d = draft;
-    if (d == null) return;
-    draft = d.push(d.current.replace(id, (_) => row));
+  Future<void> _versioned(Future<DraftVersion> Function(String draftId, int version) call) async {
+    final draftId = thread?.draftId, v = version;
+    if (draftId == null || v == null) return;
+    _pending = true;
+    _notify();
+    try {
+      _setVersion(await call(draftId, v.number));
+    } catch (e) {
+      _fail(e);
+      if (e is ApiException && e.reason == 'VERSION_CHANGED') await _refresh();
+    }
+    _pending = false;
     _notify();
   }
 
-  void undo() {
-    final d = draft;
-    if (d == null || !d.canUndo) return;
-    draft = d.undo();
+  Future<void> edit(String rowId, DraftEdit change) => _versioned((d, v) => ai.editRow(d, v, rowId, change));
+
+  Future<void> undo() => _versioned(ai.undo);
+
+  /// Volvió de "Asignar" con el mensaje de asignado.
+  void markAssigned(AiMsg message) {
+    editing = null;
+    _upsert(message);
     _notify();
   }
 }
 
+extension<T> on List<T> {
+  T? lastWhereOrNull(bool Function(T) test) {
+    for (var i = length - 1; i >= 0; i--) {
+      if (test(this[i])) return this[i];
+    }
+    return null;
+  }
+}
+
+/// Lo que necesita la pantalla de asignar.
+class AssignArgs {
+  const AssignArgs({required this.threadId, required this.draft, required this.version});
+  final String threadId;
+  final Draft draft;
+  final int version;
+}
+
 class ThreadScreen extends ConsumerStatefulWidget {
-  const ThreadScreen({super.key, required this.request});
+  const ThreadScreen({super.key, this.request = '', this.threadId});
 
   /// El pedido libre con que se abrió (desde Inicio).
   final String request;
+
+  /// O el hilo al que se vuelve.
+  final String? threadId;
 
   @override
   ConsumerState<ThreadScreen> createState() => _ThreadScreenState();
 }
 
 class _ThreadScreenState extends ConsumerState<ThreadScreen> {
-  late final ThreadController _c = ThreadController(ref.read(servicesProvider).ai);
+  late final ThreadController _c = ThreadController(
+    ref.read(servicesProvider).ai,
+    onNotice: (t) {
+      if (mounted) context.toast(t);
+    },
+  );
   final _scroll = ScrollController();
 
   @override
   void initState() {
     super.initState();
     _c.addListener(_changed);
-    if (widget.request.trim().isNotEmpty) unawaited(_c.send(widget.request.trim()));
+    if (widget.threadId != null) {
+      unawaited(_c.openThread(widget.threadId!));
+    } else if (widget.request.trim().isNotEmpty) {
+      unawaited(_c.send(widget.request.trim()));
+    }
   }
 
   /// Lo último que se siguió: cuántos elementos había y cuánto texto tenía el último.
@@ -254,11 +653,12 @@ class _ThreadScreenState extends ConsumerState<ThreadScreen> {
     setState(() {});
     // Lo nuevo entra por abajo y la lista lo sigue. Tocar, editar o deshacer una fila no mueve la
     // lista: quien edita no pierde su lugar.
-    final last = _c.items.lastOrNull;
+    final items = _c.items;
+    final last = items.lastOrNull;
     final text = last is AiItem ? last.text.length : 0;
     // Solo si llegó algo (quitar el "trabajando…" no cuenta).
-    final grew = _c.items.length > _seenItems || text > _seenText;
-    _seenItems = _c.items.length;
+    final grew = items.length > _seenItems || text > _seenText;
+    _seenItems = items.length;
     _seenText = text;
     if (_c.changedCount == 0) _showAll = false;
     if (!grew) return;
@@ -292,11 +692,15 @@ class _ThreadScreenState extends ConsumerState<ThreadScreen> {
 
   /// "Asignar" devuelve el día en que empieza; el hilo sigue con la tarjeta de asignado.
   Future<void> _toAssign() async {
-    final start = await context.push<String>('/pro/asignar', extra: _c.draft);
-    if (start != null && mounted) _c.markAssigned(start);
+    final t = _c.thread, d = _c.draft, v = _c.version;
+    if (t == null || d == null || v == null) return;
+    final done = await context.push<AiMsg>('/pro/asignar', extra: AssignArgs(threadId: t.id, draft: d, version: v.number));
+    if (done != null && mounted) _c.markAssigned(done);
   }
 
   String get _title {
+    final t = _c.thread;
+    if (t != null && t.title.isNotEmpty) return t.title;
     final r = _c.request;
     if (r == null) return 'Nuevo pedido';
     final first = r.clientName.split(' ').first;
@@ -304,24 +708,31 @@ class _ThreadScreenState extends ConsumerState<ThreadScreen> {
   }
 
   String get _subtitle {
-    if (_c.assigned) return _c.draft?.kind == DraftKind.diet ? 'Asignada' : 'Asignado';
+    final demo = _c.thread?.demo == true ? 'Modo demostración · ' : '';
+    return '$demo${_status()}';
+  }
+
+  String _status() {
+    if (_c.assigned) return _c.kind == DraftKind.diet ? 'Asignada' : 'Asignado';
+    if (_c.waitingClient) return 'Esperando a ${_c.clientName.split(' ').first}';
     if (_c.editing != null) return 'Editando en el sitio';
     final d = _c.draft;
     if (d == null) return 'Con la IA · nada se envía sin tu visto bueno';
     if (!d.current.complete) return 'Armando el borrador…';
     // Cuenta versiones, no filas (eso lo dice la barra de cambios).
-    if (d.versions.length > 1) return 'Versión ${d.versions.length} del borrador';
+    if (d.current.number > 1) return 'Versión ${d.current.number} del borrador';
     return d.kind == DraftKind.diet ? 'Borrador listo · toca un alimento para cambiarlo' : 'Borrador listo · toca una fila para cambiarla';
   }
 
   Widget _item(ThreadItem i) => switch (i) {
     MineItem(:final text) => MyBubble(text),
     AiItem() => AiMessage(
-      text: i.text.isEmpty && i.streaming ? '' : i.text,
+      text: i.text,
       streaming: i.streaming,
       children: [
-        if (i.facts != null) FactChips(i.facts!),
-        if (i.question != null) QuestionCard(question: i.question!, answer: i.answer, onAnswer: (v) => _c.answer(i, v)),
+        if (i.facts != null && i.facts!.isNotEmpty) FactChips(i.facts!),
+        if (i.warnings != null && i.warnings!.isNotEmpty) SafetyList(i.warnings!),
+        if (i.question != null) QuestionCard(question: i.question!, answer: i.answer, onAnswer: (v) => i.onOption?.call(v)),
       ],
     ),
     DraftItem() => DraftCard(
@@ -331,12 +742,12 @@ class _ThreadScreenState extends ConsumerState<ThreadScreen> {
       alternatives: _c.alternatives,
       onTapRow: _c.ready || _c.editing != null ? _c.open : null,
       onEdit: _c.edit,
-      showWhy: _c.draft!.versions.length == 1,
+      showWhy: _c.draft!.current.number <= 1,
       onlyChanged: !_showAll,
       onShowAll: () => setState(() => _showAll = true),
       assigned: _c.assigned,
     ),
-    AssignedItem(:final start) => AssignedCard(clientName: _c.draft!.clientName, title: _c.draft!.current.title, start: start),
+    AssignedItem(:final start) => AssignedCard(clientName: _c.clientName, title: _c.draft?.current.title ?? '', start: start),
     StatusItem(:final text) => WorkingStatus(text),
   };
 
@@ -344,6 +755,7 @@ class _ThreadScreenState extends ConsumerState<ThreadScreen> {
   Widget build(BuildContext context) {
     final g = context.grays;
     final d = _c.draft;
+    final items = _c.items;
     return Scaffold(
       backgroundColor: g.canvas,
       appBar: ProAppBar(title: _title, subtitle: _subtitle),
@@ -354,9 +766,9 @@ class _ThreadScreenState extends ConsumerState<ThreadScreen> {
               key: const Key('thread'),
               controller: _scroll,
               padding: const EdgeInsets.fromLTRB(18, 18, 18, 24),
-              itemCount: _c.items.length,
+              itemCount: items.length,
               separatorBuilder: (_, _) => const SizedBox(height: 18),
-              itemBuilder: (_, i) => _item(_c.items[i]),
+              itemBuilder: (_, i) => _item(items[i]),
             ),
           ),
           DecoratedBox(
@@ -382,10 +794,20 @@ class _ThreadScreenState extends ConsumerState<ThreadScreen> {
                           : d == null
                           ? 'Responde o pide algo…'
                           : (_c.changedCount > 0 ? 'Pide otro cambio…' : 'Pide un cambio…'),
-                      enabled: !_c.busy,
+                      enabled: !_c.busy && !_c.waitingClient,
                       onSend: _c.send,
                       onMic: _dictate,
                     ),
+                    if (_c.activeRun != null) ...[
+                      const SizedBox(height: 8),
+                      Center(
+                        child: TextButton(
+                          key: const Key('cancel-run'),
+                          onPressed: _c.cancelRun,
+                          child: const Text('Detener', style: TextStyle(fontWeight: FontWeight.w800)),
+                        ),
+                      ),
+                    ],
                     if (_c.ready && _c.editing == null) ...[
                       const SizedBox(height: 10),
                       BrandButton(

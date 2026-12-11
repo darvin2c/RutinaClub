@@ -1,13 +1,27 @@
 // Lo que ve el profesional: su inicio, sus clientes y los hilos con la IA.
-// La API de la IA (docs/API-IA.md) aún no está aprobada: estos tipos son el contrato de la UI y las
-// implementaciones reales los llenarán sin tocar las pantallas.
+// Estos tipos son los de la UI; `ai_api.dart` los llena desde la API (docs/API-IA.md §4) y
+// `fake.dart` desde datos de muestra.
 
 /// Qué se arma con la IA.
 enum DraftKind { routine, diet, adjustment }
 
 /// Una fila del borrador: un ejercicio o un alimento.
 class DraftRow {
-  const DraftRow({required this.id, required this.name, required this.amount, this.note, this.kcal});
+  const DraftRow({
+    required this.id,
+    required this.name,
+    required this.amount,
+    this.note,
+    this.kcal,
+    this.refId,
+    this.sets,
+    this.repsMin,
+    this.repsMax,
+    this.durationS,
+    this.restS,
+    this.portionLabel,
+    this.portionCount,
+  });
 
   /// Estable entre versiones: así se sabe qué fila cambió.
   final String id;
@@ -22,12 +36,34 @@ class DraftRow {
   /// Solo en dietas.
   final int? kcal;
 
+  /// El ejercicio o el alimento del catálogo.
+  final String? refId;
+
+  // La prescripción, tal cual la manda la API (para editarla tocando sin adivinar del texto).
+  final int? sets;
+  final int? repsMin;
+  final int? repsMax;
+  final int? durationS;
+  final int? restS;
+
+  // La porción casera de un alimento: "1/2 taza" × 1.
+  final String? portionLabel;
+  final double? portionCount;
+
   DraftRow copyWith({String? name, String? amount, String? note, int? kcal}) => DraftRow(
     id: id,
     name: name ?? this.name,
     amount: amount ?? this.amount,
     note: note ?? this.note,
     kcal: kcal ?? this.kcal,
+    refId: refId,
+    sets: sets,
+    repsMin: repsMin,
+    repsMax: repsMax,
+    durationS: durationS,
+    restS: restS,
+    portionLabel: portionLabel,
+    portionCount: portionCount,
   );
 
   @override
@@ -64,8 +100,27 @@ class DietTotals {
 
 /// Una versión del borrador. La IA (o el profesional) crea una nueva por cada cambio.
 class DraftVersion {
-  const DraftVersion({required this.title, required this.sections, this.why, this.totals, this.complete = true});
+  const DraftVersion({
+    required this.title,
+    required this.sections,
+    this.why,
+    this.totals,
+    this.complete = true,
+    this.number = 0,
+    this.changes,
+    this.warnings = const [],
+  });
   final String title;
+
+  /// 1, 2, 3… (0 mientras se arma).
+  final int number;
+
+  /// Lo que cambió contra la versión anterior: fila → cómo era (null si es nueva). La API lo manda
+  /// en cada versión (vacío al deshacer); si falta, se compara con la anterior.
+  final Map<String, DraftRow?>? changes;
+
+  /// Lo que la seguridad advierte de esta versión.
+  final List<SafetyNote> warnings;
 
   /// "Por qué así", escrito por la IA.
   final String? why;
@@ -76,6 +131,18 @@ class DraftVersion {
   final bool complete;
 
   Iterable<DraftRow> get rows => sections.expand((s) => s.rows);
+
+  /// La misma versión con otro número y otros cambios (la versión que guarda el servidor).
+  DraftVersion stamped(int number, Map<String, DraftRow?> changes) => DraftVersion(
+    title: title,
+    why: why,
+    totals: totals,
+    complete: complete,
+    sections: sections,
+    number: number,
+    changes: changes,
+    warnings: warnings,
+  );
 
   DraftRow? row(String id) {
     for (final r in rows) {
@@ -90,6 +157,8 @@ class DraftVersion {
     why: why,
     totals: totals,
     complete: complete,
+    number: number,
+    warnings: warnings,
     sections: [
       for (final s in sections)
         DraftSection(title: s.title, trailing: s.trailing, rows: [for (final r in s.rows) r.id == id ? change(r) : r]),
@@ -113,6 +182,13 @@ class Draft {
 
   /// Las filas que cambiaron en la última versión, con lo que había antes.
   Map<String, DraftRow> get changed {
+    final told = current.changes;
+    if (told != null) {
+      return {
+        for (final e in told.entries)
+          if (e.value != null && current.row(e.key) != null) e.key: e.value!,
+      };
+    }
     final before = previous;
     if (before == null) return const {};
     return {
@@ -121,16 +197,62 @@ class Draft {
     };
   }
 
+  /// Cuántas filas cambió la última versión (también las agregadas o quitadas).
+  int get changedCount => current.changes?.length ?? changed.length;
+
   Draft push(DraftVersion v) => Draft(kind: kind, clientName: clientName, versions: [...versions, v]);
 
   Draft undo() => canUndo ? Draft(kind: kind, clientName: clientName, versions: versions.sublist(0, versions.length - 1)) : this;
 }
 
-/// Lo que la IA usará de la ficha del cliente, y lo que falta.
-class ContextNeeds {
-  const ContextNeeds({required this.facts, this.question});
-  final List<String> facts;
-  final AiQuestion? question;
+/// Una advertencia de seguridad (alérgeno, lesión…). `block`: no se puede asignar así.
+class SafetyNote {
+  const SafetyNote({required this.code, required this.message, this.block = false, this.overridable = false, this.rowId});
+  final String code;
+  final String message;
+  final bool block;
+  final bool overridable;
+  final String? rowId;
+}
+
+/// Un parecido del catálogo para cambiar una fila ("Prensa de piernas · máquina").
+class Alternative {
+  const Alternative({required this.id, required this.name, this.detail, this.warning});
+  final String id;
+  final String name;
+  final String? detail;
+  final String? warning;
+}
+
+/// Lo editado tocando una fila. Solo va lo que cambió.
+class DraftEdit {
+  const DraftEdit({
+    this.diet = false,
+    this.refId,
+    this.name,
+    this.sets,
+    this.repsMin,
+    this.repsMax,
+    this.durationS,
+    this.restS,
+    this.portionLabel,
+    this.portionCount,
+  });
+  final bool diet;
+  final String? refId;
+
+  /// El nombre del reemplazo (para mostrarlo mientras llega la versión).
+  final String? name;
+  final int? sets;
+  final int? repsMin;
+  final int? repsMax;
+  final int? durationS;
+  final int? restS;
+  final String? portionLabel;
+  final double? portionCount;
+
+  bool get isEmpty =>
+      refId == null && sets == null && repsMin == null && repsMax == null && durationS == null && restS == null && portionCount == null;
 }
 
 /// Una pregunta de la IA con respuestas para tocar.
@@ -138,6 +260,14 @@ class AiQuestion {
   const AiQuestion({required this.text, required this.options});
   final String text;
   final List<String> options;
+}
+
+/// Alguien a quien puede ir el pedido.
+class ClientPick {
+  const ClientPick({required this.id, required this.name, this.confidence = 1});
+  final String id;
+  final String name;
+  final double confidence;
 }
 
 /// El pedido libre, ya entendido: para quién, qué y el contexto.
@@ -149,10 +279,34 @@ class ParsedRequest {
     required this.text,
     this.days,
     this.context,
+    this.candidates = const [],
+    this.kindKnown = true,
+    this.facts = const [],
   });
   final String clientId;
   final String clientName;
   final DraftKind kind;
+
+  /// Si el nombre se parece a varios clientes, todos (el primero es [clientId]).
+  final List<ClientPick> candidates;
+
+  /// false: no quedó claro si es rutina o dieta.
+  final bool kindKnown;
+
+  /// Lo que la IA entendió del pedido, tal cual vino (se devuelve al crear el hilo).
+  final List<Map<String, dynamic>> facts;
+
+  ParsedRequest pick({ClientPick? client, DraftKind? kind}) => ParsedRequest(
+    clientId: client?.id ?? clientId,
+    clientName: client?.name ?? clientName,
+    kind: kind ?? this.kind,
+    text: text,
+    days: days,
+    context: context,
+    candidates: client == null ? candidates : const [],
+    kindKnown: kind != null || kindKnown,
+    facts: facts,
+  );
 
   /// Lo que se pidió, tal cual.
   final String text;

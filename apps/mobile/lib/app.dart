@@ -6,7 +6,6 @@ import 'package:material_ui/material_ui.dart';
 import 'core/theme/app_theme.dart';
 import 'models/notification.dart';
 import 'models/org.dart';
-import 'pro/models.dart' show Draft;
 import 'state/mode.dart';
 import 'state/notifications.dart';
 import 'state/session.dart';
@@ -222,11 +221,17 @@ final routerProvider = Provider<GoRouter>((ref) {
         ),
       ),
       // El profesional (docs/PRODUCTO.md): el hilo con la IA, asignar y el chat con un cliente.
-      GoRoute(path: '/pro/hilo', builder: (_, s) => ThreadScreen(request: s.extra is String ? s.extra! as String : '')),
+      GoRoute(
+        path: '/pro/hilo',
+        builder: (_, s) => ThreadScreen(
+          request: s.extra is String ? s.extra! as String : '',
+          threadId: s.uri.queryParameters['id'],
+        ),
+      ),
       GoRoute(
         path: '/pro/asignar',
-        redirect: (_, s) => s.extra is Draft ? null : '/pro',
-        builder: (_, s) => AssignScreen(draft: s.extra! as Draft),
+        redirect: (_, s) => s.extra is AssignArgs ? null : '/pro',
+        builder: (_, s) => AssignScreen(args: s.extra! as AssignArgs),
       ),
       GoRoute(path: '/pro/mensajes/:id', builder: (_, s) => ProChatScreen(clientId: s.pathParameters['id']!)),
       ShellRoute(

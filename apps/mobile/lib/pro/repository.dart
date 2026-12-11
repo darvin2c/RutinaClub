@@ -1,3 +1,4 @@
+import 'ai_thread.dart';
 import 'models.dart';
 
 /// Lo del profesional que vive en la API (inicio, clientes, mensajes, biblioteca).
@@ -18,30 +19,51 @@ abstract interface class ProRepository {
   Future<void> answerRequest(String requestId, {required bool accept});
 }
 
-/// La IA: entiende el pedido, dice qué usará de la ficha, arma el borrador y lo corrige.
+/// La IA: entiende el pedido, abre un hilo por cliente y tarea, y arma y corrige el borrador ahí.
+/// Todo lo que pasa en el hilo llega por [watch]; las acciones devuelven lo mínimo y el resto
+/// llega como evento (el mismo para el repositorio real y el de muestra).
 abstract interface class AiRepository {
   /// Desarma un pedido libre en para quién, qué y contexto. `null` si no entendió para quién.
   Future<ParsedRequest?> parse(String text);
 
-  Future<ContextNeeds> context(ParsedRequest request);
+  /// Abre el hilo y arranca: la IA dice qué usará de la ficha, pregunta lo que falta o arma.
+  Future<AiSnapshot> create(ParsedRequest request);
 
-  /// Arma el borrador con la respuesta a la pregunta de la IA (si hubo).
-  Stream<AiEvent> generate(ParsedRequest request, {String? answer});
+  /// El hilo como está: para volver a él o ponerse al día.
+  Future<AiSnapshot> load(String threadId);
 
-  /// Corrige el borrador según lo que se pidió en el hilo.
-  Stream<AiEvent> revise(Draft draft, String instruction);
+  /// Lo que pasa en el hilo, en vivo. Reconecta solo; se deja de escuchar cancelando.
+  Stream<AiThreadEvent> watch(String threadId);
+
+  /// Un mensaje del profesional: un pedido de cambio o la respuesta a una pregunta ([field] y
+  /// [value] de la opción tocada). La respuesta de la IA llega por [watch]; [runId] es la corrida
+  /// que la arma.
+  Future<({AiMsg message, String? runId})> send(String threadId, String body, {String? field, Object? value});
+
+  /// Detiene lo que la IA está haciendo; no crea versión.
+  Future<void> cancel(String threadId, String runId);
+
+  /// "Le pregunto": la pregunta va al cliente y el hilo espera su respuesta.
+  Future<void> askClient(String clientId, String field);
+
+  /// Parecidos del catálogo para cambiar una fila (editar tocando).
+  Future<List<Alternative>> alternatives(String draftId, String rowId);
+
+  /// Edita una fila sobre la versión [version] (si cambió, `VERSION_CHANGED`).
+  Future<DraftVersion> editRow(String draftId, int version, String rowId, DraftEdit edit);
+
+  /// Vuelve a la versión anterior, como una versión nueva.
+  Future<DraftVersion> undo(String draftId, int version);
+
+  /// La nota que leerá el cliente al recibir el plan (la redacta la IA; el profesional la edita).
+  Future<String> note(String threadId);
+
+  /// Asigna la versión [version]: desde aquí el cliente la ve. Con la misma [key], repetir no
+  /// asigna dos veces. Devuelve el mensaje de "asignado" del hilo.
+  Future<AiMsg> approve(String threadId, {required int version, required DateTime start, required String note, required String key});
 
   /// La sugerencia de respuesta a un cliente (nunca se envía sola).
   Stream<AiEvent> suggestReply(String clientId);
-
-  /// Parecidos del catálogo para cambiar una fila (editar tocando).
-  Future<List<String>> alternatives(Draft draft, DraftRow row);
-
-  /// La nota que leerá el cliente al recibir el plan (la redacta la IA; el profesional la edita).
-  Future<String> note(Draft draft);
-
-  /// Asigna el borrador aprobado: desde aquí el cliente lo ve.
-  Future<void> assign(Draft draft, {required DateTime start, required String note});
 }
 
 /// El dictado: convierte la voz en texto que se va escribiendo.

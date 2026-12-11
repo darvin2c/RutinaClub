@@ -5,6 +5,8 @@ import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/api/api_client.dart' show ApiException;
+import '../../pro/ai_thread.dart' show safetyFromJson, listOfJson;
 import '../../pro/models.dart';
 import '../../state/services.dart';
 import '../common.dart';
@@ -13,12 +15,14 @@ import '../fx/kit.dart';
 import '../hilo/hilo.dart';
 import 'home.dart' show proHomeProvider;
 import 'pro_common.dart';
+import 'thread_screen.dart' show AssignArgs;
 
 /// Asignar: desde cuándo, la nota que leerá el cliente (la redacta la IA, se puede editar) y
 /// deslizar. Solo aquí el plan le llega al cliente.
 class AssignScreen extends ConsumerStatefulWidget {
-  const AssignScreen({super.key, required this.draft});
-  final Draft draft;
+  const AssignScreen({super.key, required this.args});
+  final AssignArgs args;
+  Draft get draft => args.draft;
 
   @override
   ConsumerState<AssignScreen> createState() => _AssignScreenState();
@@ -32,6 +36,12 @@ class _AssignScreenState extends ConsumerState<AssignScreen> {
   _When _when = _When.monday;
   DateTime? _picked;
   bool _busy = false;
+
+  /// Lo que la seguridad no deja pasar al asignar (apareció algo nuevo en la ficha).
+  List<SafetyNote> _blocked = const [];
+
+  /// Una por pantalla: si se reintenta, el servidor no asigna dos veces.
+  late final String _key = 'asignar-${widget.args.threadId}-${widget.args.version}-${clock.now().microsecondsSinceEpoch}';
 
   late final DateTime _today = DateUtils.dateOnly(clock.now());
   /// El próximo lunes (si hoy es lunes, el de la semana que viene).
@@ -51,13 +61,19 @@ class _AssignScreenState extends ConsumerState<AssignScreen> {
   @override
   void initState() {
     super.initState();
-    ref.read(servicesProvider).ai.note(widget.draft).then((t) {
-      if (!mounted) return;
-      setState(() {
-        _note.text = t;
-        _noteReady = true;
-      });
-    });
+    ref.read(servicesProvider).ai.note(widget.args.threadId).then(
+      (t) {
+        if (!mounted) return;
+        setState(() {
+          _note.text = t;
+          _noteReady = true;
+        });
+      },
+      onError: (Object _) {
+        // Sin nota de la IA: la escribe el profesional.
+        if (mounted) setState(() => _noteReady = true);
+      },
+    );
   }
 
   @override
@@ -81,14 +97,32 @@ class _AssignScreenState extends ConsumerState<AssignScreen> {
   }
 
   Future<void> _assign() async {
-    setState(() => _busy = true);
+    setState(() {
+      _busy = true;
+      _blocked = const [];
+    });
     try {
-      await ref.read(servicesProvider).ai.assign(widget.draft, start: _start, note: _note.text.trim());
+      final done = await ref
+          .read(servicesProvider)
+          .ai
+          .approve(widget.args.threadId, version: widget.args.version, start: _start, note: _note.text.trim(), key: _key);
       if (!mounted) return;
       ref.invalidate(proHomeProvider);
       HapticFeedback.mediumImpact();
       // De vuelta al hilo, que sigue con la tarjeta de asignado (dirección B del prototipo).
-      context.pop(_day(_start).toLowerCase());
+      context.pop(done);
+    } on ApiException catch (e) {
+      if (!mounted) return;
+      setState(() => _busy = false);
+      switch (e.reason) {
+        case 'SAFETY_BLOCK' || 'NEEDS_OVERRIDE':
+          setState(() => _blocked = [for (final w in listOfJson(e.details?['warnings'])) safetyFromJson(w)]);
+        case 'VERSION_CHANGED':
+          showToast(context, 'El borrador cambió mientras tanto. Míralo antes de asignar.', error: true);
+          context.pop();
+        default:
+          showToast(context, e.message, error: true);
+      }
     } catch (_) {
       if (!mounted) return;
       setState(() => _busy = false);
@@ -197,6 +231,15 @@ class _AssignScreenState extends ConsumerState<AssignScreen> {
               Expanded(child: Muted('Le llegará un aviso al asignarla.', size: 14)),
             ],
           ),
+          // Lo que la seguridad advierte de esta versión, y lo que bloquea si apareció al asignar.
+          if (_blocked.isNotEmpty || widget.draft.current.warnings.isNotEmpty) ...[
+            const SizedBox(height: 16),
+            SafetyList(_blocked.isNotEmpty ? _blocked : widget.draft.current.warnings, key: const Key('assign-safety')),
+            if (_blocked.isNotEmpty) ...[
+              const SizedBox(height: 8),
+              Muted('Vuelve al hilo y pídele a la IA que lo cambie, o corrige la ficha.', size: 14),
+            ],
+          ],
         ],
       ),
       bottomNavigationBar: SafeArea(
