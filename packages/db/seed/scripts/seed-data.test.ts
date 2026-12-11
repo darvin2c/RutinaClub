@@ -237,3 +237,89 @@ describe("lectura del CSV del INS", () => {
     ])
   })
 })
+
+// Datos de seguridad (docs/API-IA.md §5.1): todos los ejercicios y alimentos los tienen, con valores válidos.
+// Se construyen fuera de línea con reglas y una pasada de IA; la tabla para revisión está en docs/catalogo/.
+const JOINTS = ["rodilla", "espalda_baja", "hombro", "codo", "muneca", "cadera", "tobillo", "cuello"]
+const PATTERNS = [
+  "sentadilla",
+  "bisagra",
+  "zancada",
+  "empuje_h",
+  "empuje_v",
+  "jalon_h",
+  "jalon_v",
+  "core_estabilidad",
+  "core_rotacion",
+  "gemelo",
+  "aislamiento_brazo",
+  "aislamiento_pierna",
+  "cardio",
+  "movilidad",
+]
+const ALLERGENS = ["lactosa", "gluten", "mariscos", "pescado", "mani", "frutos_secos", "huevo", "soya"]
+const MEAL_TYPES = ["desayuno", "media_manana", "almuerzo", "media_tarde", "cena"]
+type ExerciseSafetySeed = {
+  pattern: string
+  jointLoad: Record<string, number>
+  impact: boolean
+  timed: boolean
+  stance: string
+  freeWeight: boolean
+}
+type FoodSafetySeed = {
+  allergens: string[]
+  planner: boolean
+  diet: string[]
+  mealTypes: string[]
+  defaultPortion: string
+}
+const exerciseSafety = load<Record<string, ExerciseSafetySeed>>("exercise-safety.json")
+const foodSafety = load<Record<string, FoodSafetySeed>>("food-safety.json")
+
+describe("exercise-safety.json", () => {
+  it("cada ejercicio tiene patrón, carga por articulación, impacto, tiempo, postura y peso libre", () => {
+    assert.deepEqual(Object.keys(exerciseSafety).sort(), exercises.map((e) => e.key).sort())
+    for (const [key, s] of Object.entries(exerciseSafety)) {
+      assert.ok(PATTERNS.includes(s.pattern), `${key}: patrón ${s.pattern}`)
+      assert.deepEqual(Object.keys(s.jointLoad).sort(), [...JOINTS].sort(), key)
+      for (const v of Object.values(s.jointLoad)) assert.ok([0, 1, 2, 3].includes(v), key)
+      assert.ok(["de_pie", "sentado", "apoyado", "suelo"].includes(s.stance), key)
+      for (const b of [s.impact, s.timed, s.freeWeight]) assert.equal(typeof b, "boolean", key)
+    }
+  })
+})
+
+describe("food-safety.json", () => {
+  it("cada alimento tiene alérgenos, apto para planes, dieta, comidas y una porción que existe", () => {
+    assert.deepEqual(Object.keys(foodSafety).sort(), foods.map((f) => f.key).sort())
+    const byKey = new Map(foods.map((f) => [f.key, f]))
+    for (const [key, s] of Object.entries(foodSafety)) {
+      for (const a of s.allergens) assert.ok(ALLERGENS.includes(a), `${key}: ${a}`)
+      for (const m of s.mealTypes) assert.ok(MEAL_TYPES.includes(m), `${key}: ${m}`)
+      for (const d of s.diet) assert.ok(["vegetariana", "vegana"].includes(d), `${key}: ${d}`)
+      if (s.diet.includes("vegana")) assert.ok(s.diet.includes("vegetariana"), key)
+      assert.ok(s.mealTypes.length > 0, key)
+      assert.ok(
+        byKey.get(key)?.portions.some((p) => p.label === s.defaultPortion),
+        `${key}: porción ${s.defaultPortion}`,
+      )
+    }
+  })
+
+  it("ningún grupo pasa de 200 alimentos aptos para planes (Jev admite 255 opciones)", () => {
+    const perGroup = new Map<string, number>()
+    for (const f of foods) if (foodSafety[f.key]?.planner) perGroup.set(f.group, (perGroup.get(f.group) ?? 0) + 1)
+    for (const [group, n] of perGroup) assert.ok(n <= 200, `${group}: ${n}`)
+  })
+
+  it("lo obvio: los lácteos llevan lactosa, el pescado pescado y la carne no es vegetariana", () => {
+    for (const f of foods) {
+      const s = foodSafety[f.key] as FoodSafetySeed
+      if (f.group === "pescados") assert.ok(s.allergens.includes("pescado") || s.allergens.includes("mariscos"), f.key)
+      if (f.group === "carnes" || f.group === "pescados") assert.deepEqual(s.diet, [], f.key)
+      if (f.group === "lacteos" && !/materna|sin lactosa/i.test(f.name))
+        assert.ok(s.allergens.includes("lactosa"), f.key)
+    }
+  })
+})
