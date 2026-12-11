@@ -210,10 +210,13 @@ enum NoticeKind { warning, success, danger, brand }
 
 /// Anillo de calorías: la marca sobre la pista gris.
 class CalorieRing extends StatelessWidget {
-  const CalorieRing({super.key, required this.value, required this.target, this.size = 92});
+  const CalorieRing({super.key, required this.value, required this.target, this.size = 92, this.caption});
   final double value;
   final double? target;
   final double size;
+
+  /// Lo que va bajo la cifra (por omisión, "de <meta>" o "kcal").
+  final String? caption;
 
   @override
   Widget build(BuildContext context) {
@@ -232,7 +235,7 @@ class CalorieRing extends StatelessWidget {
               mainAxisSize: MainAxisSize.min,
               children: [
                 Text(_n(value), style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
-                Muted(t > 0 ? 'de ${_n(t)}' : 'kcal', size: 11),
+                Muted(caption ?? (t > 0 ? 'de ${_n(t)}' : 'kcal'), size: 11),
               ],
             ),
           ),

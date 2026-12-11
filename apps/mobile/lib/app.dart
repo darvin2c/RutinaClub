@@ -6,9 +6,12 @@ import 'package:material_ui/material_ui.dart';
 import 'core/theme/app_theme.dart';
 import 'models/notification.dart';
 import 'models/org.dart';
+import 'pro/models.dart' show Draft;
+import 'state/mode.dart';
 import 'state/notifications.dart';
 import 'state/session.dart';
 import 'ui/boot_screen.dart';
+import 'ui/direct/direct_home.dart';
 import 'ui/auth/auth_screens.dart';
 import 'ui/food/food_tab.dart';
 import 'ui/food/photo_screen.dart';
@@ -17,6 +20,11 @@ import 'ui/messages/messages_tab.dart';
 import 'ui/notifications/notification_banner.dart';
 import 'ui/notifications/notifications_screen.dart';
 import 'ui/profile/account_screens.dart';
+import 'ui/pro/assign_screen.dart';
+import 'ui/pro/home.dart';
+import 'ui/pro/lists.dart';
+import 'ui/pro/pro_shell.dart';
+import 'ui/pro/thread_screen.dart';
 import 'ui/profile/profile_screen.dart';
 import 'ui/progress/progress_tab.dart';
 import 'ui/shell.dart';
@@ -24,7 +32,7 @@ import 'ui/today/today_screen.dart';
 import 'ui/workout/session_screen.dart';
 import 'ui/workout/workout_tab.dart';
 
-/// Avisa al router cuando cambia la sesión (entrar, salir).
+/// Avisa al router cuando cambia la sesión (entrar, salir) o la app que toca (otro espacio).
 class _SessionListenable extends ChangeNotifier {
   _SessionListenable(Ref ref) {
     ref.listen(sessionProvider.select((s) => s.status), (_, _) {
@@ -32,6 +40,7 @@ class _SessionListenable extends ChangeNotifier {
       Shown.forget();
       notifyListeners();
     });
+    ref.listen(modeProvider, (_, _) => notifyListeners());
   }
 }
 
@@ -122,8 +131,11 @@ final routerProvider = Provider<GoRouter>((ref) {
         if (from != null && isPublic(Uri.parse(from).path)) return from;
         return isPublic(path) ? null : '/entrar';
       }
-      if (from != null && Uri.parse(from).path != '/entrar') return from;
-      if (path == '/cargando' || path == '/entrar') return '/hoy';
+      final mode = ref.read(modeProvider);
+      if (from != null && Uri.parse(from).path != '/entrar' && mode.owns(Uri.parse(from).path)) return from;
+      if (path == '/cargando' || path == '/entrar') return mode.home;
+      // Cada modo tiene su app: si la ruta es de otra (p. ej. cambió de espacio), va a su inicio.
+      if (!mode.owns(path)) return mode.home;
       return null;
     },
     routes: [
@@ -194,6 +206,24 @@ final routerProvider = Provider<GoRouter>((ref) {
           child: SessionScreen(dayId: s.pathParameters['dayId']!),
         ),
       ),
+      // El profesional (docs/PRODUCTO.md): el hilo con la IA, asignar y el chat con un cliente.
+      GoRoute(path: '/pro/hilo', builder: (_, s) => ThreadScreen(request: s.extra is String ? s.extra! as String : '')),
+      GoRoute(
+        path: '/pro/asignar',
+        redirect: (_, s) => s.extra is Draft ? null : '/pro',
+        builder: (_, s) => AssignScreen(draft: s.extra! as Draft),
+      ),
+      GoRoute(path: '/pro/mensajes/:id', builder: (_, s) => ProChatScreen(clientId: s.pathParameters['id']!)),
+      ShellRoute(
+        builder: (context, state, child) => ProShell(location: state.matchedLocation, child: child),
+        routes: [
+          GoRoute(path: '/pro', pageBuilder: (_, s) => _tabPage(s, const ProHomeScreen())),
+          GoRoute(path: '/pro/clientes', pageBuilder: (_, s) => _tabPage(s, const ProClientsScreen())),
+          GoRoute(path: '/pro/mensajes', pageBuilder: (_, s) => _tabPage(s, const ProMessagesScreen())),
+          GoRoute(path: '/pro/biblioteca', pageBuilder: (_, s) => _tabPage(s, const ProLibraryScreen())),
+        ],
+      ),
+      GoRoute(path: '/directo', builder: (_, _) => const DirectHomeScreen()),
       GoRoute(path: '/comer/foto', builder: (_, _) => const PhotoScreen()),
       GoRoute(path: '/progreso/checkin', builder: (_, _) => const CheckinScreen()),
       ShellRoute(

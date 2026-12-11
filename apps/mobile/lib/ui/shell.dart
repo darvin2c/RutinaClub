@@ -19,7 +19,10 @@ import 'fx/glass_sheet.dart';
 import 'fx/kit.dart';
 import 'fx/motion.dart';
 
-const tabs = [
+/// Una pestaña de la barra inferior.
+typedef NavTab = ({String path, String label, IconData icon, IconData selected});
+
+const tabs = <NavTab>[
   (path: '/hoy', label: 'Hoy', icon: Icons.home_outlined, selected: Icons.home_rounded),
   (path: '/entreno', label: 'Entreno', icon: Icons.fitness_center_outlined, selected: Icons.fitness_center_rounded),
   (path: '/comer', label: 'Comer', icon: Icons.restaurant_outlined, selected: Icons.restaurant_rounded),
@@ -33,7 +36,7 @@ class HomeShell extends ConsumerWidget {
   final Widget child;
 
   /// Pestañas ya rediseñadas: el contenido corre por detrás de la barra flotante.
-  static const _behindBar = ['/hoy', '/comer', '/progreso'];
+  static const _behindBar = ['/hoy', '/comer', '/progreso', '/pro', '/pro/clientes', '/pro/mensajes', '/pro/biblioteca'];
 
   /// Pintan su fondo bajo la barra de estado pero terminan sobre la barra inferior (Mensajes:
   /// su compositor va pegado encima).
@@ -47,7 +50,7 @@ class HomeShell extends ConsumerWidget {
   }
 
   /// Pintan su fondo de marca ([BrandBackdrop]); Entreno usa el del armazón.
-  static const _ownBackdrop = ['/hoy', '/comer', '/progreso', '/mensajes'];
+  static const _ownBackdrop = ['/hoy', '/comer', '/progreso', '/mensajes', '/pro', '/pro/clientes', '/pro/mensajes', '/pro/biblioteca'];
 
   /// Lo que la pestaña de [path] tiene detrás, opaco: va bajo ella mientras entra, para que la que
   /// sale no se vea a través.
@@ -73,8 +76,11 @@ class HomeShell extends ConsumerWidget {
 /// Barra inferior flotante de vidrio: desenfoca lo que pasa por detrás y su indicador se
 /// desliza con resorte entre pestañas.
 class GlassNavBar extends StatelessWidget {
-  const GlassNavBar({super.key, required this.index, required this.onSelect});
+  const GlassNavBar({super.key, required this.index, required this.onSelect, this.items = tabs});
   final int index;
+
+  /// Las del cliente por omisión; el profesional tiene las suyas.
+  final List<NavTab> items;
   final ValueChanged<int> onSelect;
 
   @override
@@ -119,7 +125,7 @@ class GlassNavBar extends StatelessWidget {
                 ),
                 child: LayoutBuilder(
                   builder: (context, box) {
-                    final w = box.maxWidth / tabs.length;
+                    final w = box.maxWidth / items.length;
                     return Stack(
                       children: [
                         AnimatedPositioned(
@@ -139,11 +145,11 @@ class GlassNavBar extends StatelessWidget {
                         ),
                         Row(
                           children: [
-                            for (var i = 0; i < tabs.length; i++)
+                            for (var i = 0; i < items.length; i++)
                               Expanded(
                                 child: _NavItem(
-                                  label: tabs[i].label,
-                                  icon: i == index ? tabs[i].selected : tabs[i].icon,
+                                  label: items[i].label,
+                                  icon: i == index ? items[i].selected : items[i].icon,
                                   selected: i == index,
                                   onTap: () {
                                     if (i != index) HapticFeedback.selectionClick();
@@ -553,14 +559,13 @@ class _NoOrgViewState extends ConsumerState<NoOrgView> {
     final g = b.grays;
     final session = ref.watch(sessionProvider);
     final me = ref.watch(meProvider);
-    final staffOnly = (session.me?.memberships ?? const []).isNotEmpty;
     final email = session.me?.user.email ?? '';
     final items = <Widget>[
       Center(
         child: EmptyPlate(
           color: b.fill,
           track: b.soft,
-          icon: staffOnly ? Icons.desktop_windows_rounded : Icons.mark_email_unread_rounded,
+          icon: Icons.mark_email_unread_rounded,
         ),
       ),
       const SizedBox(height: 22),
@@ -571,14 +576,12 @@ class _NoOrgViewState extends ConsumerState<NoOrgView> {
       ),
       const SizedBox(height: 8),
       Text(
-        staffOnly
-            ? 'Esta app es para clientes. Para tu trabajo con el equipo usa el panel web en la computadora.'
-            : 'Tu cuenta está lista. Falta que tu gym o tu entrenador te invite para ver tu plan.',
+        'Tu cuenta está lista. Falta que tu gym o tu entrenador te invite para ver tu plan.',
         textAlign: TextAlign.center,
         style: TextStyle(fontSize: 15.5, height: 1.4, fontWeight: FontWeight.w500, color: g.mutedForeground),
       ),
       const SizedBox(height: 26),
-      if (!staffOnly) ...[
+      ...[
         Surface(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
