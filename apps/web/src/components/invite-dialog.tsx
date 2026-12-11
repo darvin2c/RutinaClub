@@ -80,7 +80,7 @@ export function InviteDialog({
       const res = await invite
         .mutateAsync({ email: value.email.trim().toLowerCase(), role: value.role })
         .catch(() => null)
-      if (res) setResult({ email: res.invitation.email, link: res.link })
+      if (res) setResult({ email: res.invitation.email ?? value.email, link: res.link })
     },
   })
 

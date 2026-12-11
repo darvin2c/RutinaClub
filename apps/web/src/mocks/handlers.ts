@@ -274,12 +274,16 @@ export function createHandlers(db: Db, session: MockSession, base = "http://loca
       if (!x) return err(401, "unauthenticated", "Tu sesión terminó. Vuelve a entrar.")
       const me: Me = {
         user: { ...personOf(x), emailVerified: x.emailVerified ?? true },
+        profileComplete: 0,
+        clearance: null,
+        pendingProfileQuestions: false,
         memberships: db.members
           .filter((m) => m.userId === x.id)
           .map((m) => ({
             org: orgOut(db.orgs.find((o) => o.id === m.orgId) as Db["orgs"][number]),
             role: m.role,
             clientStatus: m.clientStatus,
+            disciplines: m.role === "client" ? [] : m.role === "nutritionist" ? ["nutrition"] : ["training"],
           })),
       }
       return HttpResponse.json(me)
@@ -298,6 +302,9 @@ export function createHandlers(db: Db, session: MockSession, base = "http://loca
         brandColor: DEFAULT_BRAND_COLOR,
         appTheme: "light" as const,
         logoUrl: null,
+        district: null,
+        catalogEnabled: false,
+        autoApproveEquipmentSwaps: false,
       }
       db.orgs.push(o)
       db.members.push({
