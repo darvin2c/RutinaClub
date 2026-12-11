@@ -246,9 +246,12 @@ type RiskSignal = { id: string; kind: "dolor" | "condicion_medica" | "embarazo" 
 - 🏢 `GET /api/clients/:userId/profile/history?field=` → `[{ field, before, after, by, at }]`.
 - 🏢 `POST /api/clients/:userId/profile/ask` `{ fields: (keyof ClientProfile)[], note? }` → 202. Es el «Le pregunto» y el «Preguntarle a Sofía». Le manda al cliente el aviso `profile_requested` con las preguntas de esos campos. Cuando responde, se reanudan los hilos que esperaban esos datos (§4.4).
 - 🏢 `POST /api/clients/:userId/risk-signals/:id/close` `{ note }` → `RiskSignal` (equipo con acceso). «Ya lo revisé».
-- `POST /api/me/injuries` · `PATCH /api/me/injuries/:id` `{ status: "resuelta" }`: el cliente marca una molestia como resuelta.
+- `POST /api/me/injuries` `InjuryInput` → `ClientProfile` · `PATCH /api/me/injuries/:id` `{ status?, description? }` → `ClientProfile`: el cliente anota una molestia o la marca resuelta.
+- 🏢 `POST /api/clients/:userId/injuries` `InjuryInput` → 201 `ClientProfile` (entra confirmada por quien la anota) · `PATCH /api/clients/:userId/injuries/:id` `InjuryPatch = { status?, description?, confirm? }` → `ClientProfile`.
+- Las lesiones no van en `PATCH .../profile`: tienen sus propias rutas (`ProfilePatch` no incluye `injuries`).
+- `PUT /api/me/parq` `ParqAnswers` → `Clearance` · `POST /api/me/clearance/attest` `{ confirm: true }` → `Clearance` (`self_attested`; las marcas siguen como señales de riesgo).
 
-Una lesión que **detecta la IA** (§6.3) entra con `source: "ia_detectada"` y `confirmedBy: null`. Se tiene en cuenta para la seguridad de inmediato, pero la ficha la muestra como «por confirmar» hasta que el profesional la confirma: `PATCH .../profile` con `injuries[i].confirmedBy`.
+Una lesión que **detecta la IA** (§6.3) entra con `source: "ia_detectada"` y `confirmedBy: null`. Se tiene en cuenta para la seguridad de inmediato, pero la ficha la muestra como «por confirmar» hasta que el profesional la confirma: `PATCH /api/clients/:userId/injuries/:id` `{ confirm: true }`.
 
 ### 3.3 Preguntas guiadas
 
@@ -349,7 +352,7 @@ type DraftVersion = {
   content: RoutineDraft | DietDraft
   why: string | null                                              // "Por qué así" (Luna o plantilla)
   cause: "generate" | "regenerate" | "chat" | "row" | "undo" | "restore" | "proposal" | "template"
-  changes: RowChange[]                                            // contra la versión anterior
+  changes: RowChange[]                                            // contra la versión anterior; VACÍO en `undo` y `restore` (la app no marca «Cambiado»)
   warnings: SafetyWarning[]                                       // resultado de validar ESTA versión (§5.6)
   overrides: { code: string; reason: string; by: { id: string; name: string } }[]
   createdBy: { kind: "ai" } | { kind: "person"; id: string; name: string }
@@ -444,7 +447,7 @@ type Alternative = { exerciseId?: string; foodId?: string; name: string; detail:
 
 **Deshacer y versiones.**
 
-- `POST /api/ai/drafts/:draftId/undo` → `DraftVersion`. Crea una versión **nueva** con el contenido de la anterior (`cause: "undo"`); nunca borra.
+- `POST /api/ai/drafts/:draftId/undo` → `DraftVersion`. Crea una versión **nueva** con el contenido de la anterior (`cause: "undo"`); nunca borra. Las versiones `undo` y `restore` llevan `changes: []`.
 - `GET /api/ai/drafts/:draftId/versions` → `DraftVersion[]` sin `content`, solo los metadatos. `GET .../versions/:number` → `DraftVersion`.
 - `POST /api/ai/drafts/:draftId/restore` `{ number }` → `DraftVersion` (`cause: "restore"`).
 - `POST /api/ai/drafts/:draftId/regenerate` `{ scope: "all" | { dayKey } | { mealRowId }, request? }` → 202 `{ runId }`.
