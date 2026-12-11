@@ -10,6 +10,7 @@ import type { Pusher } from "./push"
 import type { Realtime } from "./realtime"
 import type { AuthLimits } from "./routes/auth"
 import type { RunQueue } from "./services/ai-runs"
+import type { Background } from "./services/background"
 import type { Notifier } from "./services/notify"
 import type { Storage } from "./storage"
 
@@ -27,6 +28,8 @@ export type Deps = {
   author: Author
   /** Corridas de los hilos de IA (§4.6). */
   aiRuns: RunQueue
+  /** Trabajo de fondo (detección de dolor, resúmenes, vigilante por evento). */
+  background: Background
   /** Reloj (las pruebas lo fijan). */
   now: () => Date
   pusher: Pusher

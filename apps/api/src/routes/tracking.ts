@@ -8,6 +8,7 @@ import {
   notifications,
   orgs,
   threadReads,
+  todayInZone,
   user,
   workoutSets,
   workouts,
@@ -26,6 +27,7 @@ import { body, forbidden, invalid, notFound, parseWith, query, zBoolString, zDay
 import { decodeCursor, encodeCursor, setNextCursor, timeCursor, zLimit } from "../lib/page"
 import { fileUrl, iso } from "../lib/serialize"
 import { readImageFile } from "../lib/upload"
+import { screenText } from "../services/ai-pain"
 import { checkinOut } from "../services/checkins"
 import { snippet } from "../services/notify"
 import { staffOfClient } from "../services/recipients"
@@ -127,6 +129,7 @@ export function trackingRoutes(deps: Deps) {
       })
       .returning()
     const created = row as typeof checkins.$inferSelect
+    afterCheckin(deps, ctx.org.id, ctx.user.id, created)
     deps.notifier.emit({
       userIds: await staffOfClient(deps.db, ctx.org.id, self),
       orgId: ctx.org.id,
@@ -435,6 +438,7 @@ export function trackingRoutes(deps: Deps) {
       })
       .returning()
     const created = row as MessageRow
+    if (ctx.user.id === clientId) afterClientMessage(deps, ctx.org.id, clientId, created.id, text, ctx.org.timezone)
     await markRead(ctx.org.id, clientId, ctx.user.id, created.createdAt)
     const [out] = await messagesOut(ctx.org.id, ctx.org.timezone, [created])
     const message = out as Message
@@ -588,4 +592,20 @@ export function trackingRoutes(deps: Deps) {
   }
 
   return r
+}
+
+/** Lo que dispara un check-in, sin bloquear la respuesta: detección de dolor en la nota (§6.3). */
+function afterCheckin(deps: Deps, orgId: string, clientId: string, c: typeof checkins.$inferSelect) {
+  if (c.note?.trim())
+    deps.background.run("Dolor en el check-in", () =>
+      screenText(deps, orgId, clientId, c.note as string, { type: "checkin", refId: c.id, date: c.date }),
+    )
+}
+
+/** Un mensaje del cliente: detección de dolor (§6.3). */
+function afterClientMessage(deps: Deps, orgId: string, clientId: string, id: string, text: string, tz: string) {
+  if (text.trim())
+    deps.background.run("Dolor en el mensaje", () =>
+      screenText(deps, orgId, clientId, text, { type: "message", refId: id, date: todayInZone(tz, deps.now()) }),
+    )
 }

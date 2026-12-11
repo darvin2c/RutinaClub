@@ -35,8 +35,11 @@ export type PrefCategory =
   | "workoutReminder"
   | "mealReminder"
   | "weeklyCheckin"
+  /** No se puede apagar (`risk_flag`, docs/API-IA.md §19). */
+  | "always"
 
 export function prefEnabled(prefs: NotificationPrefsData, category: PrefCategory): boolean {
+  if (category === "always") return true
   const value = prefs[category]
   return typeof value === "boolean" ? value : value.enabled
 }

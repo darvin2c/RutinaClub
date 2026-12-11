@@ -16,6 +16,7 @@ import { LogPusher } from "../src/push"
 import { Realtime } from "../src/realtime"
 import { createAuthLimits } from "../src/routes/auth"
 import { RunQueue } from "../src/services/ai-runs"
+import { Background } from "../src/services/background"
 import { Notifier } from "../src/services/notify"
 import { MemoryStorage } from "../src/storage"
 
@@ -88,6 +89,7 @@ export async function createTestEnv(options: { production?: boolean; ipFactor?: 
     decider: new SimulatedDecider(),
     author: new TemplateAuthor(),
     aiRuns: new RunQueue({ db: handle.db, log, concurrency: 2 }),
+    background: new Background(log),
     now: () => new Date(),
     pusher,
     realtime,

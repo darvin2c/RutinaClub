@@ -34,6 +34,7 @@ const shutdown = async () => {
   clearInterval(purgeTimer)
   server.close()
   await deps.aiRuns.idle()
+  await deps.background.idle()
   await deps.notifier.idle()
   await handle.close()
   process.exit(0)

@@ -10,6 +10,7 @@ import { pusherFromEnv } from "./push"
 import { Realtime } from "./realtime"
 import { authLimitsFromEnv } from "./routes/auth"
 import { RunQueue } from "./services/ai-runs"
+import { Background } from "./services/background"
 import { Notifier } from "./services/notify"
 import { LocalStorage } from "./storage"
 
@@ -33,6 +34,7 @@ export function depsFromEnv(handle: DbHandle): Deps {
     decider,
     author,
     aiRuns: new RunQueue({ db: handle.db, log, concurrency: Number(process.env.AI_RUN_CONCURRENCY ?? 2) || 2 }),
+    background: new Background(log),
     now: () => new Date(),
     pusher,
     realtime,
