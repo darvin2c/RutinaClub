@@ -32,6 +32,7 @@ export type AuthorPurpose = Extract<
   | "progress_summary"
   | "checkin_summary"
   | "day_summary"
+  | "hire_summary"
 >
 
 // ─── Plantillas ─────────────────────────────────────────────────────────────────────────────────
@@ -109,6 +110,7 @@ export const TEMPLATES: Record<AuthorPurpose, (f: Record<string, unknown>) => st
   progress_summary: (f) => str(f.text),
   checkin_summary: (f) => str(f.text),
   day_summary: (f) => str(f.text),
+  hire_summary: (f) => str(f.text),
   client_note: (f) => {
     if (str(f.text)) return str(f.text)
     const first = str(f.firstName)
@@ -218,6 +220,8 @@ const INSTRUCTIONS: Record<AuthorPurpose, string> = {
   checkin_summary:
     "Resume para el profesional, en 1 o 2 oraciones, lo importante de este check-in. Parte del texto base.",
   day_summary: "Resume para el profesional, en 1 oración, cómo viene su día. Parte del texto base.",
+  hire_summary:
+    "Resume para el profesional, en 1 o 2 oraciones, quién le pide entrenar: objetivo, lesiones o señales a cuidar y cómo viene entrenando. Sin nombres ni diagnósticos. Parte del texto base.",
   client_note:
     "Escribe la nota breve que leerá el cliente al recibir su plan: cálida, tuteando, sin tecnicismos, con su nombre de pila.",
 }

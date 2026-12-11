@@ -262,6 +262,38 @@ describe("contratar y traspaso", () => {
     const other = await env.request("POST", `/api/hire-requests/${reqId}/accept`, { token: pedro.token, org: gym })
     expect(other.status).toBe(404)
     expect((await env.request("GET", "/api/hire-requests", { token: pedro.token, org: gym })).data).toEqual([])
+    // Resumen de Luna (plantilla en simulado), sin nombres.
+    expect(res.data.aiSummary).toMatch(/^Quiere bajar grasa\. Entrenó 1 vez en su app/)
+    expect(res.data.aiSummary).not.toContain("Andrea")
+
+    // Hilo corto mientras está pendiente.
+    const ask = await env.request("POST", `/api/me/hire-requests/${reqId}/messages`, {
+      token: andrea.token,
+      json: { body: "¿Atiendes los sábados?" },
+    })
+    expect(ask.status).toBe(201)
+    const answer = await env.request("POST", `/api/hire-requests/${reqId}/messages`, {
+      token: karla.token,
+      org: karlaOrg,
+      json: { body: "Sí, en la mañana." },
+    })
+    expect(answer.status).toBe(201)
+    const thread = await env.request("GET", `/api/hire-requests/${reqId}/messages`, {
+      token: karla.token,
+      org: karlaOrg,
+    })
+    expect(thread.data.map((m: { body: string; mine: boolean }) => [m.body, m.mine])).toEqual([
+      ["¿Atiendes los sábados?", false],
+      ["Sí, en la mañana.", true],
+    ])
+    const seen = await env.request("GET", `/api/me/hire-requests/${reqId}/messages`, { token: andrea.token })
+    expect(seen.data[1]).toMatchObject({ body: "Sí, en la mañana.", mine: false, author: { name: "Karla Mendoza" } })
+    expect((await env.request("GET", `/api/me/hire-requests/${reqId}/messages`, { token: beto.token })).status).toBe(
+      404,
+    )
+    expect(
+      (await env.request("GET", `/api/hire-requests/${reqId}/messages`, { token: pedro.token, org: gym })).status,
+    ).toBe(404)
   })
 
   it("aceptar con historial: se mueve todo lo del cuadro y el plan llega como «revisa el plan que trae»", async () => {
@@ -318,6 +350,12 @@ describe("contratar y traspaso", () => {
     expect(decided[0]?.title).toMatch(/aceptó entrenarte/)
 
     // Aprobarla solo marca el plan como revisado: sin versión nueva y sin aviso de «tu rutina tiene cambios».
+    const closed = await env.request("POST", `/api/me/hire-requests/${reqId}/messages`, {
+      token: andrea.token,
+      json: { body: "gracias" },
+    })
+    expect(closed.status).toBe(409)
+    expect(closed.data.error.details.reason).toBe("CLOSED")
     const ok = await env.request("POST", `/api/ai/proposals/${must(p).id}/approve`, {
       token: karla.token,
       org: karlaOrg,
@@ -379,17 +417,15 @@ describe("contratar y traspaso", () => {
       .select()
       .from(routineDays)
       .where(eq(routineDays.routineId, must(await planOf(karlaOrg, andrea.id)).id))
-    await env.db
-      .insert(routineExercises)
-      .values({
-        dayId: must(day).id,
-        exerciseId: must(own).id,
-        order: 1,
-        sets: 3,
-        repsMin: 8,
-        repsMax: 10,
-        restSeconds: 90,
-      })
+    await env.db.insert(routineExercises).values({
+      dayId: must(day).id,
+      exerciseId: must(own).id,
+      order: 1,
+      sets: 3,
+      repsMin: 8,
+      repsMax: 10,
+      restSeconds: 90,
+    })
 
     const left = await env.request("POST", "/api/me/leave", { token: andrea.token, json: { orgId: karlaOrg } })
     expect(left.status).toBe(200)
@@ -492,6 +528,103 @@ describe("contratar y traspaso", () => {
   })
 })
 
+describe("fin de la relación por otros caminos", () => {
+  it("el profesional lo pasa a inactivo, o borra su espacio: vuelve al personal; sin referencias cruzadas", async () => {
+    const dani = await env.signUp("cat-dani@test.pe", "Dani Torres")
+    const d = await env.request("POST", "/api/onboarding/professional", {
+      token: dani.token,
+      json: { spaceName: "Coach Dani", disciplines: ["training"], brandColor: "#3355aa" },
+    })
+    const daniOrg = d.data.org.id as string
+    await env.request("PUT", "/api/me/pro-profile", {
+      token: dani.token,
+      json: profile(daniOrg, { displayName: "Dani Torres", districts: ["Lince"] }),
+    })
+    const elena = await direct("cat-elena@test.pe", "Elena Paz")
+    const fio = await direct("cat-fio@test.pe", "Fio Ramos")
+    for (const p of [elena, fio]) {
+      await seedHistory(p.personal, p.id)
+      const r = await env.request("POST", `/api/catalog/professionals/${dani.id}/requests`, {
+        token: p.token,
+        json: { message: "hola" },
+      })
+      expect(
+        (await env.request("POST", `/api/hire-requests/${r.data.id}/accept`, { token: dani.token, org: daniOrg }))
+          .status,
+      ).toBe(200)
+    }
+    // Un entrenamiento con un ejercicio propio del espacio de Dani: su serie no se copia al personal.
+    const [own] = await env.db
+      .insert(exercises)
+      .values({
+        orgId: daniOrg,
+        name: "Remo del estudio",
+        primaryMuscle: "espalda",
+        equipment: "maquina",
+        level: "principiante",
+      })
+      .returning()
+    for (const p of [elena, fio]) {
+      const [wk] = await env.db
+        .select()
+        .from(workouts)
+        .where(and(eq(workouts.orgId, daniOrg), eq(workouts.clientId, p.id)))
+      const [any] = await env.db
+        .select()
+        .from(workoutSets)
+        .where(eq(workoutSets.workoutId, must(wk).id))
+      await env.db.insert(workoutSets).values({
+        workoutId: must(wk).id,
+        routineExerciseId: `${must(any).routineExerciseId}-x`,
+        exerciseId: must(own).id,
+        setNumber: 1,
+        reps: 8,
+      })
+    }
+
+    // 1) Dani pasa a Elena a inactiva: Elena vuelve a su personal con la copia.
+    const off = await env.request("PATCH", `/api/clients/${elena.id}`, {
+      token: dani.token,
+      org: daniOrg,
+      json: { status: "inactive" },
+    })
+    expect(off.status).toBe(200)
+    const [ep] = await env.db
+      .select()
+      .from(clients)
+      .where(and(eq(clients.orgId, elena.personal), eq(clients.userId, elena.id)))
+    expect(ep).toMatchObject({ status: "active", pausedAt: null })
+    const [copy] = await env.db
+      .select()
+      .from(workouts)
+      .where(and(eq(workouts.orgId, elena.personal), eq(workouts.clientId, elena.id)))
+    const copiedSets = await env.db
+      .select()
+      .from(workoutSets)
+      .where(eq(workoutSets.workoutId, must(copy).id))
+    expect(copiedSets.map((x) => x.exerciseId)).not.toContain(must(own).id)
+    expect(copiedSets).toHaveLength(1)
+    // Ya volvió: dejar otra vez no tiene sentido.
+    const again = await env.request("POST", "/api/me/leave", { token: elena.token, json: { orgId: daniOrg } })
+    expect(again.status).toBe(409)
+
+    // 2) Dani borra su espacio con Fio adentro: Fio vuelve a su personal y el borrado no choca con nada.
+    const del = await env.request("DELETE", "/api/orgs/current", {
+      token: dani.token,
+      org: daniOrg,
+      json: { confirmName: "Coach Dani" },
+    })
+    expect(del.status).toBeLessThan(300)
+    const [fp] = await env.db
+      .select()
+      .from(clients)
+      .where(and(eq(clients.orgId, fio.personal), eq(clients.userId, fio.id)))
+    expect(fp).toMatchObject({ status: "active", pausedAt: null })
+    expect(await count(workouts, fio.personal, fio.id)).toBe(1)
+    expect(await count(workouts, elena.personal, elena.id)).toBe(1)
+  })
+})
+
 async function planOf(orgId: string, clientId: string) {
   const [r] = await env.db
     .select()
@@ -523,6 +656,12 @@ describe("reseñas", () => {
       ...env.deps,
       decider: { provider: "jev" as const, ask: async () => Promise.reject(new Error("caído")) },
     }
+    for (const honest of [
+      "Excelente profesional, muy buena experiencia, me ayudó a ganar músculo",
+      "Responde rápido, explica con paciencia y mejoró mi salud y mi postura",
+      "Buen entrenador, aunque a veces tarda en contestar los mensajes",
+    ])
+      expect(await moderate(env.deps, meta, honest, []), honest).toMatchObject({ status: "published" })
     expect(await moderate(broken, meta, "Muy buena", [])).toMatchObject({
       status: "held",
       queued: true,
@@ -537,7 +676,12 @@ describe("reseñas", () => {
     })
     expect(soon.status).toBe(403)
     const before = await env.request("GET", "/api/me/reviewable", { token: beto.token })
-    expect(before.data[0]).toMatchObject({ professional: { userId: karla.id }, weeksTogether: 0, existing: null })
+    expect(before.data[0]).toMatchObject({
+      professional: { userId: karla.id },
+      weeksTogether: 0,
+      existing: null,
+      prompt: false,
+    })
     expect(before.data[0].canWriteAt).toBeTruthy()
 
     await env.db
@@ -545,7 +689,7 @@ describe("reseñas", () => {
       .set({ from: new Date(Date.now() - 20 * DAY) })
       .where(eq(clientAssignments.clientId, beto.id))
     const ready = await env.request("GET", "/api/me/reviewable", { token: beto.token })
-    expect(ready.data[0]).toMatchObject({ weeksTogether: 2, canWriteAt: null })
+    expect(ready.data[0]).toMatchObject({ weeksTogether: 2, canWriteAt: null, prompt: true })
 
     const self = await env.request("POST", `/api/catalog/professionals/${karla.id}/reviews`, {
       token: karla.token,
@@ -571,6 +715,7 @@ describe("reseñas", () => {
     })
     expect(cooldown.status).toBe(409)
     expect(cooldown.data.error.details.reason).toBe("COOLDOWN")
+    expect((await env.request("GET", "/api/me/reviewable", { token: beto.token })).data[0].prompt).toBe(false)
 
     const pub = await env.request("GET", `/api/catalog/professionals/${karla.id}/reviews`, { token: andrea.token })
     expect(pub.data).toHaveLength(1)
@@ -617,6 +762,11 @@ describe("reseñas", () => {
     expect(back.data.status).toBe("published")
     const [restored] = await env.db.select().from(proStats).where(eq(proStats.userId, karla.id))
     expect(restored).toMatchObject({ rating: 4, reviewsCount: 1 })
+    // Decidida, sus reportes quedan resueltos: uno más no la vuelve a retener.
+    const late = await env.signUp("cat-r4@test.pe", "Reporta 4")
+    await env.request("POST", `/api/reviews/${res.data.id}/report`, { token: late.token, json: { reason: "otra" } })
+    const [still] = await env.db.select().from(reviews).where(eq(reviews.id, res.data.id))
+    expect(still?.status).toBe("published")
   })
 
   it("números nocturnos: clientes activos asignados", async () => {

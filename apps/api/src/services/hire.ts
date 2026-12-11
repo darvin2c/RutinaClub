@@ -5,9 +5,12 @@ import {
   clientActiveMonth,
   clients,
   diets,
+  exercises,
   files,
   foodLogs,
   foodPhotos,
+  foods,
+  hireRequestMessages,
   hireRequests,
   isoInZone,
   memberships,
@@ -22,12 +25,13 @@ import {
   workoutSets,
   workouts,
 } from "@easygym/db"
-import type { DietDraft, HireRequest, PlanRef, RoutineDraft, SafetyWarning } from "@easygym/shared/api-ia-types"
-import { and, desc, eq, gte, inArray, isNull, lte } from "drizzle-orm"
+import type { DietDraft, HireMessage, HireRequest, PlanRef, RoutineDraft, SafetyWarning } from "@easygym/shared/api-ia-types"
+import { and, count, desc, eq, gte, inArray, isNull, lte } from "drizzle-orm"
 import { uuidv7 } from "uuidv7"
 import type { Deps } from "../deps"
 import type { OrgRow } from "../lib/context"
 import { forbidden, HttpError, notFound } from "../lib/http"
+import { authorText } from "./ai-generate"
 import { evaluate, planWorld } from "./ai-threads"
 import { recordAssignment } from "./assignments"
 import { loadClientStats, workoutCompliance } from "./clients"
@@ -89,6 +93,7 @@ export async function hireRequestsOut(deps: Deps, rows: HireRow[], tz: string): 
       expiresAt: isoInZone(r.expiresAt, tz),
       decidedAt: r.decidedAt ? isoInZone(r.decidedAt, tz) : null,
       rejectReason: r.rejectReason,
+      aiSummary: r.aiSummary,
     }
   })
 }
@@ -179,6 +184,7 @@ export async function createHireRequest(
       })
       .returning()
     const created = row as HireRow
+    created.aiSummary = await summarize(deps, created, snapshot)
     deps.notifier.emit({
       userIds: [pro.userId],
       orgId: pro.hireOrgId,
@@ -196,6 +202,68 @@ export async function createHireRequest(
         reason: "PENDING_EXISTS",
       })
     throw err
+  }
+}
+
+const GOAL_WORDS: Record<string, string> = {
+  bajar_grasa: "bajar grasa",
+  ganar_musculo: "ganar músculo",
+  energia: "tener más energía",
+  rendimiento: "rendir mejor",
+  rehabilitacion: "recuperarse de una lesión",
+  mantener: "mantenerse",
+}
+const JOINT_WORDS: Record<string, string> = {
+  rodilla: "la rodilla",
+  espalda_baja: "la espalda baja",
+  hombro: "el hombro",
+  codo: "el codo",
+  muneca: "la muñeca",
+  cadera: "la cadera",
+  tobillo: "el tobillo",
+  cuello: "el cuello",
+}
+
+/** El texto base del resumen (sin nombres): objetivo, qué cuidar y cómo viene entrenando. */
+export function hireSummaryBase(snapshot: Awaited<ReturnType<typeof snapshotOf>>, shareHistory: boolean): string {
+  const p = snapshot.profile
+  const parts: string[] = []
+  parts.push(p.goal ? `Quiere ${GOAL_WORDS[p.goal] ?? p.goal}` : "No dijo su objetivo")
+  const joints = [
+    ...new Set(p.injuries.filter((i) => i.status === "activa" && i.joint !== "otra").map((i) => JOINT_WORDS[i.joint])),
+  ].filter(Boolean)
+  if (joints.length)
+    parts.push(`cuida ${joints.length === 1 ? joints[0] : `${joints.slice(0, -1).join(", ")} y ${joints.at(-1)}`}`)
+  if (snapshot.riskSignals.length)
+    parts.push(
+      snapshot.riskSignals.length === 1
+        ? "tiene una señal de riesgo abierta"
+        : `tiene ${snapshot.riskSignals.length} señales de riesgo abiertas`,
+    )
+  const first = `${parts.join("; ")}.`
+  if (!shareHistory) return `${first} No compartió su historial.`
+  if (!snapshot.sessions) return `${first} Todavía no registra entrenamientos en su app.`
+  const pct = snapshot.compliancePct === null ? "" : ` (${snapshot.compliancePct} % de lo planeado esta semana)`
+  return `${first} Entrenó ${snapshot.sessions} ${snapshot.sessions === 1 ? "vez" : "veces"} en su app${pct}.`
+}
+
+/** Resumen de Luna para el profesional; si falla, la plantilla; si eso falla, null. */
+async function summarize(deps: Deps, row: HireRow, snapshot: Awaited<ReturnType<typeof snapshotOf>>) {
+  try {
+    const out = await authorText(
+      deps,
+      null,
+      { orgId: row.hireOrgId, userId: null, threadId: null },
+      "hire_summary",
+      { text: hireSummaryBase(snapshot, row.shareHistory) },
+      50,
+      null,
+    )
+    await deps.db.update(hireRequests).set({ aiSummary: out.text }).where(eq(hireRequests.id, row.id))
+    return out.text
+  } catch (err) {
+    deps.log(`Resumen de la solicitud ${row.id} falló: ${(err as Error).message}`)
+    return null
   }
 }
 
@@ -507,8 +575,8 @@ type CopyPlan = { kind: "routine" | "diet"; draft: RoutineDraft | DietDraft; cut
 
 /**
  * La persona deja el espacio de su profesional (`POST /api/me/leave`). Allá queda como cliente inactivo con todo su
- * historial. Si tiene espacio personal, se reactiva y recibe una **copia** del historial (archivos duplicados) y
- * del plan vigente, revalidado como directo: se quitan las filas que el directo no puede tener.
+ * historial, y vuelve a su espacio personal (`returnToPersonal`). Si el profesional ya la había pasado a inactiva y
+ * el personal sigue en pausa, solo hace la vuelta.
  */
 export async function leaveOrg(deps: Deps, userId: string, orgId: string) {
   const [org] = await deps.db.select().from(orgs).where(eq(orgs.id, orgId))
@@ -522,36 +590,64 @@ export async function leaveOrg(deps: Deps, userId: string, orgId: string) {
     .from(memberships)
     .where(and(eq(memberships.orgId, orgId), eq(memberships.userId, userId)))
   if (!row || !m || m.role !== "client") throw notFound("No encontramos ese espacio.")
-  if (row.status !== "active")
-    throw new HttpError("conflict", "Ya no estás activo en ese espacio.", { reason: "NOT_ACTIVE" })
-  const now = deps.now()
   const personal = await personalOrgOf(deps.db, userId)
+  if (row.status !== "active" && !(personal && (await isPaused(deps, personal.id, userId))))
+    throw new HttpError("conflict", "Ya no estás activo en ese espacio.", { reason: "NOT_ACTIVE" })
+  if (row.status === "active") await closeInOrg(deps, org, userId)
+  const back = await returnToPersonal(deps, userId, org)
+  return { personalOrgId: personal?.id ?? null, plans: back?.plans ?? [] }
+}
 
+/** Cliente inactivo en ese espacio: se cierran sus asignaciones, sus propuestas pendientes y sus pedidos abiertos. */
+export async function closeInOrg(deps: Deps, org: OrgRow, userId: string) {
+  const now = deps.now()
+  await deps.db.transaction(async (tx) => {
+    await tx
+      .update(clients)
+      .set({ status: "inactive", pausedAt: now })
+      .where(and(eq(clients.orgId, org.id), eq(clients.userId, userId)))
+    for (const d of ["training", "nutrition"] as const) await recordAssignment(tx, org.id, userId, d, null, now)
+    await tx
+      .update(proposals)
+      .set({ status: "superseded" })
+      .where(and(eq(proposals.orgId, org.id), eq(proposals.clientId, userId), eq(proposals.status, "pending")))
+    await tx
+      .update(changeRequests)
+      .set({ status: "canceled", decidedAt: now })
+      .where(
+        and(
+          eq(changeRequests.orgId, org.id),
+          eq(changeRequests.clientId, userId),
+          inArray(changeRequests.status, ["preparing", "waiting"]),
+        ),
+      )
+  })
+  await inboxChangedFor(deps, org.id, userId, ["proposals", "attention"])
+}
+
+async function isPaused(deps: Deps, personalId: string, userId: string) {
+  const [p] = await deps.db
+    .select({ status: clients.status, pausedAt: clients.pausedAt })
+    .from(clients)
+    .where(and(eq(clients.orgId, personalId), eq(clients.userId, userId)))
+  return !!p && p.status === "inactive" && !!p.pausedAt
+}
+
+/**
+ * Vuelta al espacio personal (§9.5) cuando termina la relación con el profesional, por cualquier camino: el cliente
+ * se va, el profesional lo pasa a inactivo o se borra el espacio. Solo si el personal está en pausa (lo pausó una
+ * contratación): se reactiva y recibe una **copia** del historial (archivos duplicados) y del plan vigente,
+ * revalidado como directo. Sin espacio personal, o si ya estaba activo, no hace nada (null).
+ */
+export async function returnToPersonal(deps: Deps, userId: string, org: OrgRow) {
+  const personal = await personalOrgOf(deps.db, userId)
+  if (!personal || !(await isPaused(deps, personal.id, userId))) return null
+  const now = deps.now()
   // Fuera de la transacción: el plan revalidado y los archivos copiados (si algo falla, se borran los nuevos).
-  const plans: CopyPlan[] = personal ? await plansForPersonal(deps, org, personal, userId) : []
-  const copied = personal ? await copyFiles(deps, org, personal, userId) : new Map<string, string>()
+  const plans = await plansForPersonal(deps, org, personal, userId)
+  const copied = await copyFiles(deps, org, personal, userId)
   try {
     await deps.db.transaction(async (tx) => {
-      await tx
-        .update(clients)
-        .set({ status: "inactive", pausedAt: now })
-        .where(and(eq(clients.orgId, orgId), eq(clients.userId, userId)))
-      for (const d of ["training", "nutrition"] as const) await recordAssignment(tx, orgId, userId, d, null, now)
-      await tx
-        .update(proposals)
-        .set({ status: "superseded" })
-        .where(and(eq(proposals.orgId, orgId), eq(proposals.clientId, userId), eq(proposals.status, "pending")))
-      await tx
-        .update(changeRequests)
-        .set({ status: "canceled", decidedAt: now })
-        .where(
-          and(
-            eq(changeRequests.orgId, orgId),
-            eq(changeRequests.clientId, userId),
-            inArray(changeRequests.status, ["preparing", "waiting"]),
-          ),
-        )
-      if (!personal) return
       await tx
         .update(clients)
         .set({ status: "active", pausedAt: null, endsAt: null })
@@ -576,8 +672,7 @@ export async function leaveOrg(deps: Deps, userId: string, orgId: string) {
     for (const key of copied.values()) await deps.storage.delete(key).catch(() => {})
     throw err
   }
-  await inboxChangedFor(deps, orgId, userId, ["proposals", "attention"])
-  return { personalOrgId: personal?.id ?? null, plans: plans.map((p) => ({ kind: p.kind, cutRows: p.cut })) }
+  return { personalOrgId: personal.id, plans: plans.map((p) => ({ kind: p.kind, cutRows: p.cut })) }
 }
 
 /** El plan vigente del profesional, revalidado como directo en el espacio personal (§9.5). */
@@ -693,10 +788,13 @@ async function copyHistory(tx: Tx, from: OrgRow, personal: OrgRow, userId: strin
       .select()
       .from(workoutSets)
       .where(inArray(workoutSets.workoutId, [...ids.keys()]))
-    if (sets.length)
+    // Un ejercicio propio del espacio del profesional no existe en el personal (y se iría si ese espacio se borra).
+    const own = await ownIds(tx, exercises, from.id)
+    const kept = sets.filter((x) => !own.has(x.exerciseId))
+    if (kept.length)
       await tx
         .insert(workoutSets)
-        .values(sets.map((s) => ({ ...s, id: uuidv7(), workoutId: ids.get(s.workoutId) as string })))
+        .values(kept.map((s) => ({ ...s, id: uuidv7(), workoutId: ids.get(s.workoutId) as string })))
   }
   const cs = await tx
     .select()
@@ -715,11 +813,13 @@ async function copyHistory(tx: Tx, from: OrgRow, personal: OrgRow, userId: strin
     .select()
     .from(foodLogs)
     .where(and(eq(foodLogs.orgId, from.id), eq(foodLogs.clientId, userId)))
-  const logIds = new Map(ls.map((l) => [l.id, uuidv7()]))
-  if (ls.length)
+  const ownFoods = await ownIds(tx, foods, from.id)
+  const logs = ls.filter((l) => !ownFoods.has(l.foodId))
+  const logIds = new Map(logs.map((l) => [l.id, uuidv7()]))
+  if (logs.length)
     await tx
       .insert(foodLogs)
-      .values(ls.map((l) => ({ ...l, ...origin, id: logIds.get(l.id) as string, photoKey: swap(l.photoKey) })))
+      .values(logs.map((l) => ({ ...l, ...origin, id: logIds.get(l.id) as string, photoKey: swap(l.photoKey) })))
   const ps = await tx
     .select()
     .from(foodPhotos)
@@ -735,6 +835,77 @@ async function copyHistory(tx: Tx, from: OrgRow, personal: OrgRow, userId: strin
         foodLogId: p.foodLogId ? (logIds.get(p.foodLogId) ?? null) : null,
       })),
     )
+}
+
+/** Ids de los ejercicios o alimentos propios de un espacio. */
+async function ownIds(tx: Tx, t: typeof exercises | typeof foods, orgId: string) {
+  return new Set((await tx.select({ id: t.id }).from(t).where(eq(t.orgId, orgId))).map((r) => r.id))
+}
+
+// ─── Hilo corto de la solicitud ────────────────────────────────────────────────────────────────
+
+/** Un hilo corto: se cierra al decidir y tiene tope, para que la conversación siga en el chat de verdad. */
+export const HIRE_THREAD_MAX = 40
+
+export async function hireMessages(deps: Deps, row: HireRow, viewerId: string, tz: string): Promise<HireMessage[]> {
+  const rows = await deps.db
+    .select({ m: hireRequestMessages, name: user.name })
+    .from(hireRequestMessages)
+    .innerJoin(user, eq(user.id, hireRequestMessages.authorId))
+    .where(eq(hireRequestMessages.requestId, row.id))
+    .orderBy(hireRequestMessages.createdAt, hireRequestMessages.id)
+  return rows.map(({ m, name }) => ({
+    id: m.id,
+    author: { id: m.authorId, name },
+    mine: m.authorId === viewerId,
+    body: m.body,
+    createdAt: isoInZone(m.createdAt, tz),
+  }))
+}
+
+export async function postHireMessage(
+  deps: Deps,
+  row: HireRow,
+  author: { id: string; name: string },
+  body: string,
+  tz: string,
+): Promise<HireMessage> {
+  if (row.status !== "pending")
+    throw new HttpError("conflict", "Esta solicitud ya se decidió: sigan por el chat.", {
+      reason: "CLOSED",
+      status: row.status,
+    })
+  const [n] = await deps.db
+    .select({ n: count() })
+    .from(hireRequestMessages)
+    .where(eq(hireRequestMessages.requestId, row.id))
+  if ((n?.n ?? 0) >= HIRE_THREAD_MAX)
+    throw new HttpError("conflict", "Este hilo llegó a su tope; decide la solicitud para seguir por el chat.", {
+      reason: "THREAD_FULL",
+    })
+  const [m] = await deps.db
+    .insert(hireRequestMessages)
+    .values({ requestId: row.id, authorId: author.id, body: body.trim(), createdAt: deps.now() })
+    .returning()
+  const to = author.id === row.fromUserId ? row.toUserId : row.fromUserId
+  deps.notifier.emit({
+    userIds: [to],
+    orgId: to === row.toUserId ? row.hireOrgId : row.personalOrgId,
+    kind: "message",
+    category: "messages",
+    title: author.name.split(" ")[0] as string,
+    body: body.trim().slice(0, 140),
+    data: { hireRequestId: row.id },
+  })
+  if (to === row.toUserId) publishInbox(deps, [to], ["hireRequests"])
+  const msg = m as typeof hireRequestMessages.$inferSelect
+  return {
+    id: msg.id,
+    author: { id: author.id, name: author.name },
+    mine: true,
+    body: msg.body,
+    createdAt: isoInZone(msg.createdAt, tz),
+  }
 }
 
 // ─── Listas ────────────────────────────────────────────────────────────────────────────────────

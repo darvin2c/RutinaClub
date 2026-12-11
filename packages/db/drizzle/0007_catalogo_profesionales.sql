@@ -1,3 +1,11 @@
+CREATE TABLE "hire_request_messages" (
+	"id" text PRIMARY KEY NOT NULL,
+	"request_id" text NOT NULL,
+	"author_id" text NOT NULL,
+	"body" text NOT NULL,
+	"created_at" timestamp with time zone DEFAULT now() NOT NULL
+);
+--> statement-breakpoint
 CREATE TABLE "hire_requests" (
 	"id" text PRIMARY KEY NOT NULL,
 	"from_user_id" text NOT NULL,
@@ -14,7 +22,8 @@ CREATE TABLE "hire_requests" (
 	"expires_at" timestamp with time zone NOT NULL,
 	"decided_at" timestamp with time zone,
 	"decided_by" text,
-	"reject_reason" text
+	"reject_reason" text,
+	"ai_summary" text
 );
 --> statement-breakpoint
 CREATE TABLE "pro_profiles" (
@@ -85,6 +94,8 @@ ALTER TABLE "checkins" ADD COLUMN "copied_from_org_id" text;--> statement-breakp
 ALTER TABLE "food_logs" ADD COLUMN "copied_from_org_id" text;--> statement-breakpoint
 ALTER TABLE "food_photos" ADD COLUMN "copied_from_org_id" text;--> statement-breakpoint
 ALTER TABLE "workouts" ADD COLUMN "copied_from_org_id" text;--> statement-breakpoint
+ALTER TABLE "hire_request_messages" ADD CONSTRAINT "hire_request_messages_request_id_hire_requests_id_fk" FOREIGN KEY ("request_id") REFERENCES "public"."hire_requests"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
+ALTER TABLE "hire_request_messages" ADD CONSTRAINT "hire_request_messages_author_id_user_id_fk" FOREIGN KEY ("author_id") REFERENCES "public"."user"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "hire_requests" ADD CONSTRAINT "hire_requests_from_user_id_user_id_fk" FOREIGN KEY ("from_user_id") REFERENCES "public"."user"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "hire_requests" ADD CONSTRAINT "hire_requests_to_user_id_user_id_fk" FOREIGN KEY ("to_user_id") REFERENCES "public"."user"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "hire_requests" ADD CONSTRAINT "hire_requests_hire_org_id_orgs_id_fk" FOREIGN KEY ("hire_org_id") REFERENCES "public"."orgs"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
@@ -98,6 +109,7 @@ ALTER TABLE "review_reports" ADD CONSTRAINT "review_reports_review_id_reviews_id
 ALTER TABLE "review_reports" ADD CONSTRAINT "review_reports_reporter_id_user_id_fk" FOREIGN KEY ("reporter_id") REFERENCES "public"."user"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "reviews" ADD CONSTRAINT "reviews_professional_id_user_id_fk" FOREIGN KEY ("professional_id") REFERENCES "public"."user"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "reviews" ADD CONSTRAINT "reviews_author_id_user_id_fk" FOREIGN KEY ("author_id") REFERENCES "public"."user"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
+CREATE INDEX "hire_request_messages_req_idx" ON "hire_request_messages" USING btree ("request_id","created_at");--> statement-breakpoint
 CREATE UNIQUE INDEX "hire_requests_one_pending_idx" ON "hire_requests" USING btree ("from_user_id") WHERE "hire_requests"."status" = 'pending';--> statement-breakpoint
 CREATE INDEX "hire_requests_to_idx" ON "hire_requests" USING btree ("to_user_id","status");--> statement-breakpoint
 CREATE INDEX "hire_requests_org_idx" ON "hire_requests" USING btree ("hire_org_id","status");--> statement-breakpoint

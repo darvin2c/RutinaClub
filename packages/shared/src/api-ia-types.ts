@@ -512,7 +512,11 @@ export type HireRequest = {
   expiresAt: string
   decidedAt: string | null
   rejectReason: string | null
+  /** Resumen de Luna para el profesional («Quiere bajar grasa; rodilla operada…»). */
+  aiSummary: string | null
 }
+/** Hilo corto de una solicitud pendiente (§9.3). */
+export type HireMessage = { id: string; author: { id: string; name: string }; mine: boolean; body: string; createdAt: string }
 
 export type AttentionKindV2 =
   | "no_workout"
@@ -623,6 +627,8 @@ export type Reviewable = {
   weeksTogether: number
   existing: Review | null
   canWriteAt: string | null
+  /** Mostrar la tarjeta «¿Cómo te va con Karla?»: desde los 14 días, con la relación vigente y sin reseña. */
+  prompt: boolean
 }
 export type HireRequestCreate = { message: string; shareHistory?: boolean }
 export type HireAccepted = { client: ClientDetail }

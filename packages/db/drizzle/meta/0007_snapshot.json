@@ -1,5 +1,5 @@
 {
-  "id": "eb449650-3b65-4bf2-84a7-2d8dcf371416",
+  "id": "602869a1-e39e-45fe-bdbf-63452137503b",
   "prevId": "62aa46ef-075e-4065-a18e-61fd0698013e",
   "version": "7",
   "dialect": "postgresql",
@@ -3669,6 +3669,99 @@
       "checkConstraints": {},
       "isRLSEnabled": false
     },
+    "public.hire_request_messages": {
+      "name": "hire_request_messages",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "text",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "request_id": {
+          "name": "request_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "author_id": {
+          "name": "author_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "body": {
+          "name": "body",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {
+        "hire_request_messages_req_idx": {
+          "name": "hire_request_messages_req_idx",
+          "columns": [
+            {
+              "expression": "request_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "created_at",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "hire_request_messages_request_id_hire_requests_id_fk": {
+          "name": "hire_request_messages_request_id_hire_requests_id_fk",
+          "tableFrom": "hire_request_messages",
+          "tableTo": "hire_requests",
+          "columnsFrom": [
+            "request_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "hire_request_messages_author_id_user_id_fk": {
+          "name": "hire_request_messages_author_id_user_id_fk",
+          "tableFrom": "hire_request_messages",
+          "tableTo": "user",
+          "columnsFrom": [
+            "author_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
     "public.hire_requests": {
       "name": "hire_requests",
       "schema": "",
@@ -3770,6 +3863,12 @@
         },
         "reject_reason": {
           "name": "reject_reason",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "ai_summary": {
+          "name": "ai_summary",
           "type": "text",
           "primaryKey": false,
           "notNull": false

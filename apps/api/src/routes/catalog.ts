@@ -8,7 +8,7 @@ import { eq } from "drizzle-orm"
 import { Hono } from "hono"
 import { z } from "zod"
 import type { Deps } from "../deps"
-import { type AppEnv, requireAuth, requireOrg } from "../lib/context"
+import { type AppEnv, type OrgCtx, requireAuth, requireOrg } from "../lib/context"
 import { body, forbidden, notFound, query } from "../lib/http"
 import { decodeCursor, encodeCursor, offsetCursor, setNextCursor, zLimit } from "../lib/page"
 import { buildClientDetail, getClientRow } from "../services/clients"
@@ -17,10 +17,12 @@ import {
   cancelHireRequest,
   canSeeHire,
   createHireRequest,
+  hireMessages,
   hireRequestsOut,
   leaveOrg,
   myHireRequests,
   orgHireRequests,
+  postHireMessage,
   rejectHireRequest,
 } from "../services/hire"
 import {
@@ -181,6 +183,42 @@ export function catalogRoutes(deps: Deps) {
     if (!row || !canSeeHire(row, { userId: ctx.user.id, orgId: ctx.org.id, role: ctx.role }))
       throw notFound("No encontramos esa solicitud.")
     return c.json((await hireRequestsOut(deps, [row], ctx.org.timezone))[0])
+  })
+
+  // Hilo corto mientras está pendiente: el profesional (o quien ve la solicitud) en su espacio…
+  async function seenInOrg(ctx: OrgCtx, id: string) {
+    const [row] = await deps.db.select().from(hireRequests).where(eq(hireRequests.id, id))
+    if (!row || !canSeeHire(row, { userId: ctx.user.id, orgId: ctx.org.id, role: ctx.role }))
+      throw notFound("No encontramos esa solicitud.")
+    return row
+  }
+  r.get("/hire-requests/:id/messages", auth, org, async (c) => {
+    const ctx = c.get("ctx")
+    const row = await seenInOrg(ctx, c.req.param("id"))
+    return c.json(await hireMessages(deps, row, ctx.user.id, ctx.org.timezone))
+  })
+  r.post("/hire-requests/:id/messages", auth, org, async (c) => {
+    const ctx = c.get("ctx")
+    const row = await seenInOrg(ctx, c.req.param("id"))
+    if (row.toUserId !== ctx.user.id) throw forbidden("Solo la persona a quien va la solicitud le responde.")
+    const input = await body(c, z.object({ body: z.string().trim().min(1).max(1000) }))
+    return c.json(await postHireMessage(deps, row, ctx.user, input.body, ctx.org.timezone), 201)
+  })
+  // …y quien la pidió, sin 🏢.
+  async function mine(userId: string, id: string) {
+    const [row] = await deps.db.select().from(hireRequests).where(eq(hireRequests.id, id))
+    if (!row || row.fromUserId !== userId) throw notFound("No encontramos esa solicitud.")
+    return row
+  }
+  r.get("/me/hire-requests/:id/messages", auth, async (c) => {
+    const u = c.get("user")
+    return c.json(await hireMessages(deps, await mine(u.id, c.req.param("id")), u.id, tz))
+  })
+  r.post("/me/hire-requests/:id/messages", auth, async (c) => {
+    const u = c.get("user")
+    const row = await mine(u.id, c.req.param("id"))
+    const input = await body(c, z.object({ body: z.string().trim().min(1).max(1000) }))
+    return c.json(await postHireMessage(deps, row, u, input.body, tz), 201)
   })
 
   r.post("/hire-requests/:id/accept", auth, org, async (c) => {

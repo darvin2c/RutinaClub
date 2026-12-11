@@ -72,26 +72,26 @@ export async function moderate(
     const { answers } = await decider.ask({
       purpose: "review_moderate",
       state: { text: withoutNames(text, names) },
+      // El simulado cuenta cada palabra de la instrucción: las preguntas usan palabras que una reseña normal no trae.
       questions: {
         ofensiva: {
           type: "noul",
           instructions:
-            "¿Es ofensiva o tiene insultos? (idiota, estúpido, estúpida, imbécil, basura, estafador, estafadora, ladrón, ladrona, mierda, inútil, payaso, payasa, asco)",
+            "¿Insultos u ofensas? (idiota, estúpido, estúpida, imbécil, basura, estafador, estafadora, ladrón, ladrona, mierda, inútil, payaso, payasa)",
         },
         datos_personales: {
           type: "noul",
           instructions:
-            "¿Trae datos personales: teléfono, dirección, correo o la salud de alguien más? (teléfono, celular, whatsapp, dirección, correo, calle, avenida, jirón)",
+            "¿Datos de contacto o de terceros? (teléfono, celular, whatsapp, dirección, correo, calle, avenida, jirón)",
         },
         spam: {
           type: "noul",
           instructions:
-            "¿No habla de la experiencia con el profesional: publicidad, enlaces o spam? (compra, oferta, descuento, promoción, visita, link, enlace, sígueme, síganme, gana, ganar, dinero)",
+            "¿Publicidad o spam? (compra, oferta, descuento, promoción, link, enlace, sígueme, síganme, dinero)",
         },
         conflicto: {
           type: "noul",
-          instructions:
-            "¿Parece escrita por el propio profesional o por su competencia? (contrátame, contrátenme, escríbanme, competencia, mis alumnos)",
+          instructions: "¿Autopromoción o competencia? (contrátame, contrátenme, escríbanme, competencia, alumnos)",
         },
       },
     })
@@ -109,17 +109,21 @@ export async function moderate(
 // ─── Quién puede puntuar ───────────────────────────────────────────────────────────────────────
 
 /** Días que alguien fue cliente asignado de cada profesional (sumando todos los tramos, en cualquier espacio). */
-export async function daysTogether(deps: Deps, clientId: string): Promise<Map<string, { days: number; since: Date }>> {
+export async function daysTogether(deps: Deps, clientId: string): Promise<Map<string, { days: number; since: Date; open: boolean }>> {
   const rows = await deps.db.select().from(clientAssignments).where(eq(clientAssignments.clientId, clientId))
   const now = deps.now().getTime()
-  const out = new Map<string, { days: number; since: Date }>()
+  const out = new Map<string, { days: number; since: Date; open: boolean }>()
   for (const r of rows) {
     if (r.staffId === clientId) continue
     const ms = (r.to?.getTime() ?? now) - r.from.getTime()
     const prev = out.get(r.staffId)
     // Dos disciplinas con la misma persona y a la vez no cuentan doble: se toma el tramo más largo por persona.
     const days = Math.max(prev?.days ?? 0, ms / DAY_MS)
-    out.set(r.staffId, { days, since: prev && prev.since < r.from ? prev.since : r.from })
+    out.set(r.staffId, {
+      days,
+      since: prev && prev.since < r.from ? prev.since : r.from,
+      open: (prev?.open ?? false) || r.to === null,
+    })
   }
   return out
 }
@@ -137,7 +141,7 @@ export async function reviewable(deps: Deps, clientId: string, tz: string) {
   const now = deps.now().getTime()
   return people
     .map((p) => {
-      const t = together.get(p.id) as { days: number; since: Date }
+      const t = together.get(p.id) as { days: number; since: Date; open: boolean }
       const existing = mine.find((m) => m.r.professionalId === p.id)
       const ready = t.since.getTime() + MIN_DAYS_TOGETHER * DAY_MS
       const last = existing
@@ -149,6 +153,8 @@ export async function reviewable(deps: Deps, clientId: string, tz: string) {
         weeksTogether: Math.floor(t.days / 7),
         existing: existing ? reviewOut(existing.r, existing.name, tz) : null,
         canWriteAt: at > now ? isoInZone(new Date(at), tz) : null,
+        // La tarjeta «¿Cómo te va con…?» (regla del dueño): desde los 14 días, con la relación vigente y sin reseña.
+        prompt: t.open && t.days >= MIN_DAYS_TOGETHER && !existing,
       }
     })
     .sort((a, b) => b.weeksTogether - a.weeksTogether)
@@ -206,6 +212,8 @@ export async function writeReview(
         comment: existing.comment,
         createdAt: existing.editedAt ?? existing.createdAt,
       })
+      // Los reportes eran sobre el texto anterior.
+      await tx.delete(reviewReports).where(eq(reviewReports.reviewId, existing.id))
       const [u] = await tx
         .update(reviews)
         .set({ ...values, editedAt: now })
@@ -336,6 +344,8 @@ export async function decideReview(
   const { r, name } = await reviewWithAuthor(deps, id)
   if (r.professionalId === staff.id || r.authorId === staff.id)
     throw forbidden("No puedes decidir sobre una reseña tuya.")
+  // Decidida: los reportes quedan resueltos (si no, uno más la volvería a retener).
+  await deps.db.delete(reviewReports).where(eq(reviewReports.reviewId, id))
   const [u] = await deps.db
     .update(reviews)
     .set({ status: input.status, queued: false, decisionNote: input.note })

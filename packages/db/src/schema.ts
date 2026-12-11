@@ -1290,12 +1290,31 @@ export const hireRequests = pgTable(
     decidedAt: timestamp("decided_at", { withTimezone: true }),
     decidedBy: text("decided_by").references(() => user.id, { onDelete: "set null" }),
     rejectReason: text("reject_reason"),
+    /** Resumen de Luna para el profesional (sin nombres); null si no se pudo escribir. */
+    aiSummary: text("ai_summary"),
   },
   (t) => [
     uniqueIndex("hire_requests_one_pending_idx").on(t.fromUserId).where(sql`${t.status} = 'pending'`),
     index("hire_requests_to_idx").on(t.toUserId, t.status),
     index("hire_requests_org_idx").on(t.hireOrgId, t.status),
   ],
+)
+
+/** Hilo corto entre quien pide y el profesional mientras la solicitud está pendiente (se cierra al decidir). */
+export const hireRequestMessages = pgTable(
+  "hire_request_messages",
+  {
+    id: id(),
+    requestId: text("request_id")
+      .notNull()
+      .references(() => hireRequests.id, { onDelete: "cascade" }),
+    authorId: text("author_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    body: text("body").notNull(),
+    createdAt: createdAt(),
+  },
+  (t) => [index("hire_request_messages_req_idx").on(t.requestId, t.createdAt)],
 )
 
 export const REVIEW_TAGS = ["responde_rapido", "explica_bien", "planes_a_medida", "me_motiva"] as const

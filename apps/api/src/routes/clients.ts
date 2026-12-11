@@ -29,6 +29,7 @@ import {
   loadClientStats,
   workoutCompliance,
 } from "../services/clients"
+import { returnToPersonal } from "../services/hire"
 import { patchProfile } from "../services/profile"
 import { CAN_NUTRI, CAN_TRAIN } from "./team"
 
@@ -173,6 +174,11 @@ export function clientRoutes(deps: Deps) {
           .returning()
       : [row]
     const next = updated ?? row
+    // Termina la relación (§9.5): si llegó desde el catálogo y tiene su espacio personal en pausa, vuelve a él.
+    if (input.status === "inactive" && row.status !== "inactive")
+      await returnToPersonal(deps, row.userId, ctx.org).catch((err: Error) =>
+        deps.log(`No se pudo devolver a ${row.userId} a su espacio personal: ${err.message}`),
+      )
     if (isClientActive(next, todayInZone(ctx.org.timezone)))
       await markActiveMonth(deps.db, ctx.org.id, next.userId, ctx.org.timezone)
     return c.json(await buildClientDetail(deps, ctx.org, next))
