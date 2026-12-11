@@ -1,0 +1,412 @@
+import { clientAssignments, clientInjuries, clientProfiles, orgs, parqResponses, riskSignals } from "@easygym/db"
+import { and, eq } from "drizzle-orm"
+import { beforeAll, describe, expect, it } from "vitest"
+import { createTestEnv, type TestEnv } from "./helpers"
+
+let env: TestEnv
+beforeAll(async () => {
+  env = await createTestEnv()
+})
+
+const NO_PARQ = {
+  heart: false,
+  chestPain: false,
+  dizziness: false,
+  bloodPressure: false,
+  joints: false,
+  pregnancy: false,
+}
+
+describe("registro por camino", () => {
+  it("profesional independiente: espacio `trainer`, dueño con sus disciplinas", async () => {
+    const karla = await env.signUp("pro-karla@test.pe", "Karla Mendoza")
+    const bad = await env.request("POST", "/api/onboarding/professional", {
+      token: karla.token,
+      json: { spaceName: "Coach Karla", disciplines: ["training"], brandColor: "rojo" },
+    })
+    expect(bad.status).toBe(400)
+    const res = await env.request("POST", "/api/onboarding/professional", {
+      token: karla.token,
+      json: { spaceName: "Coach Karla", disciplines: ["training", "nutrition"], brandColor: "#22aa55" },
+    })
+    expect(res.status).toBe(201)
+    expect(res.data.org).toMatchObject({ name: "Coach Karla", kind: "trainer", catalogEnabled: false })
+    expect(res.data.org.brand.color).toBe("#22aa55")
+    const me = await env.request("GET", "/api/me", { token: karla.token })
+    expect(me.data.memberships).toEqual([
+      expect.objectContaining({ role: "owner", disciplines: ["training", "nutrition"], clientStatus: null }),
+    ])
+    expect(me.data).toMatchObject({ profileComplete: 0, clearance: null, pendingProfileQuestions: false })
+  })
+
+  it("gym: con distrito; el dueño puede armar rutinas y dietas", async () => {
+    const martin = await env.signUp("gym-martin@test.pe", "Martín Salazar")
+    const res = await env.request("POST", "/api/onboarding/gym", {
+      token: martin.token,
+      json: { name: "Gym Titan", district: "Santiago de Surco", teamSize: "4-10" },
+    })
+    expect(res.status).toBe(201)
+    expect(res.data.org).toMatchObject({ kind: "gym", district: "Santiago de Surco" })
+    const team = await env.request("GET", "/api/team", { token: martin.token, org: res.data.org.id })
+    expect(team.data[0]).toMatchObject({ role: "owner", disciplines: ["training", "nutrition"] })
+  })
+
+  it("usuario directo: espacio `personal`, ficha con lesión, PAR-Q y nada de invitar", async () => {
+    const andrea = await env.signUp("directo-andrea@test.pe", "Andrea Quispe")
+    const res = await env.request("POST", "/api/onboarding/direct", {
+      token: andrea.token,
+      json: {
+        profile: {
+          goal: "bajar_grasa",
+          level: "principiante",
+          equipment: { places: ["casa"], items: ["mancuernas", "banda"], notes: "Mancuernas de 4 kg" },
+          daysPerWeek: 3,
+          sessionMinutes: 40,
+          allergies: ["lactosa"],
+          foodStyle: ["casa", "taper"],
+          foodDislikes: ["hígado", "olluco"],
+          heightCm: 160,
+          weightKg: 70,
+          birthDate: "1995-03-02",
+          sex: "f",
+          injuries: [{ joint: "rodilla", side: "derecha", description: "Me operé el menisco en 2022" }],
+        },
+        parq: NO_PARQ,
+      },
+    })
+    expect(res.status).toBe(201)
+    expect(res.data.org.kind).toBe("personal")
+    expect(res.data.clearance).toEqual({ status: "clear", flags: [], attestedAt: null })
+    expect(res.data.profile).toMatchObject({
+      goal: "bajar_grasa",
+      allergies: ["lactosa"],
+      injuriesAnswered: true,
+      completeness: 100,
+      injuries: [expect.objectContaining({ joint: "rodilla", side: "derecha", source: "cliente", status: "activa" })],
+    })
+    const me = await env.request("GET", "/api/me", { token: andrea.token })
+    expect(me.data.memberships).toEqual([
+      expect.objectContaining({
+        role: "client",
+        clientStatus: "active",
+        org: expect.objectContaining({ kind: "personal" }),
+      }),
+    ])
+    expect(me.data.clearance.status).toBe("clear")
+
+    const again = await env.request("POST", "/api/onboarding/direct", {
+      token: andrea.token,
+      json: { profile: {}, parq: NO_PARQ },
+    })
+    expect(again.status).toBe(409)
+
+    const invite = await env.request("POST", "/api/invitations", {
+      token: andrea.token,
+      org: res.data.org.id,
+      json: { channel: "link", role: "client", name: "Amiga" },
+    })
+    expect(invite.status).toBe(403)
+  })
+
+  it("PAR-Q con un «sí»: necesita visto bueno, abre señales y se puede declarar", async () => {
+    const p = await env.signUp("directo-parq@test.pe", "Rosa Parq")
+    const res = await env.request("POST", "/api/onboarding/direct", {
+      token: p.token,
+      json: { profile: { goal: "energia" }, parq: { ...NO_PARQ, bloodPressure: true, pregnancy: true } },
+    })
+    expect(res.data.clearance).toMatchObject({ status: "needs_clearance", flags: ["bloodPressure", "pregnancy"] })
+    expect(res.data.profile.riskSignals.map((r: { kind: string }) => r.kind).sort()).toEqual(["embarazo", "parq"])
+    const bad = await env.request("POST", "/api/me/clearance/attest", { token: p.token, json: { confirm: false } })
+    expect(bad.status).toBe(400)
+    const ok = await env.request("POST", "/api/me/clearance/attest", { token: p.token, json: { confirm: true } })
+    expect(ok.data).toMatchObject({ status: "self_attested", flags: ["bloodPressure", "pregnancy"] })
+    expect(ok.data.attestedAt).toBeTruthy()
+    // Las marcas siguen como señal de riesgo aunque haya declarado el visto bueno.
+    const prof = await env.request("GET", "/api/me/profile", { token: p.token })
+    expect(prof.data.riskSignals).toHaveLength(2)
+    // Repetir el PAR-Q todo en «no» cierra esas señales.
+    const redo = await env.request("PUT", "/api/me/parq", { token: p.token, json: NO_PARQ })
+    expect(redo.data.status).toBe("clear")
+    expect((await env.request("GET", "/api/me/profile", { token: p.token })).data.riskSignals).toHaveLength(0)
+  })
+})
+
+describe("ficha guiada", () => {
+  it("preguntas del servidor: 7 pasos al invitado, 6 al directo con el PAR-Q al final", async () => {
+    const p = await env.signUp("preguntas@test.pe")
+    const invited = await env.request("GET", "/api/me/profile/questions?context=invited", { token: p.token })
+    expect(invited.data.map((s: { key: string }) => s.key)).toEqual([
+      "objetivo",
+      "nivel",
+      "lesiones",
+      "equipo",
+      "dias",
+      "comidas",
+      "alergias",
+    ])
+    expect(invited.data[0]).toMatchObject({ index: 1, total: 7, title: "¿Qué quieres lograr?" })
+    const direct = await env.request("GET", "/api/me/profile/questions?context=direct", { token: p.token })
+    expect(direct.data).toHaveLength(6)
+    expect(direct.data[5].key).toBe("salud")
+    expect(direct.data[5].fields).toHaveLength(6)
+  })
+
+  it("responder paso a paso llena la ficha, crea lesiones y dice qué sigue", async () => {
+    const owner = await env.signUp("ficha-dueno@test.pe", "Karla")
+    const org = await env.createOrg(owner.token, "Gym Ficha")
+    const lucia = await env.join(owner.token, org.id, "ficha-lucia@test.pe", "client")
+    const put = (stepKey: string, answers: Record<string, unknown>) =>
+      env.request("PUT", "/api/me/profile/answers", { token: lucia.token, json: { stepKey, answers } })
+
+    const s1 = await put("objetivo", { goal: "bajar_grasa" })
+    expect(s1.status).toBe(200)
+    expect(s1.data.next).toBe("nivel")
+    const s3 = await put("lesiones", { injuries: ["rodilla", "hombro"], injuriesNote: "Al bajar en la sentadilla" })
+    expect(s3.data.profile.injuries).toHaveLength(2)
+    expect(s3.data.profile.injuriesAnswered).toBe(true)
+    // Repetir no duplica una lesión activa de la misma articulación.
+    await put("lesiones", { injuries: ["rodilla"] })
+    expect((await env.request("GET", "/api/me/profile", { token: lucia.token })).data.injuries).toHaveLength(2)
+
+    const equip = await put("equipo", { places: ["gym"], equipmentItems: [] })
+    expect(equip.data.profile.equipment.items).toContain("maquina")
+    await put("dias", { daysPerWeek: "4", sessionMinutes: "60" })
+    await put("comidas", { foodStyle: ["casa"], foodDislikes: "hígado, olluco", heightCm: "162", weightKg: 66.5 })
+    const last = await put("alergias", { allergies: ["ninguna"] })
+    expect(last.data.next).toBeNull()
+    expect(last.data.profile).toMatchObject({
+      daysPerWeek: 4,
+      sessionMinutes: 60,
+      foodDislikes: ["hígado", "olluco"],
+      allergies: [],
+      heightCm: 162,
+      weightKg: 66.5,
+    })
+    const bad = await put("dias", { daysPerWeek: "9" })
+    expect(bad.status).toBe(400)
+    const unknown = await put("inventado", { goal: "energia" })
+    expect(unknown.status).toBe(400)
+
+    // Una molestia resuelta.
+    const injuryId = last.data.profile.injuries.find((i: { joint: string }) => i.joint === "hombro").id
+    const solved = await env.request("PATCH", `/api/me/injuries/${injuryId}`, {
+      token: lucia.token,
+      json: { status: "resuelta" },
+    })
+    expect(solved.data.injuries.find((i: { id: string }) => i.id === injuryId).status).toBe("resuelta")
+  })
+})
+
+describe("la ficha desde el equipo", () => {
+  it("el profesional con acceso la ve, la completa, ve el historial y le pide datos al cliente", async () => {
+    const owner = await env.signUp("eq-dueno@test.pe", "Martín")
+    const org = await env.createOrg(owner.token, "Gym Equipo")
+    const karla = await env.join(owner.token, org.id, "eq-karla@test.pe", "trainer")
+    const diego = await env.join(owner.token, org.id, "eq-diego@test.pe", "trainer")
+    const sofia = await env.join(karla.token, org.id, "eq-sofia@test.pe", "client")
+
+    const asClient = await env.request("GET", `/api/clients/${sofia.id}/profile`, { token: sofia.token, org: org.id })
+    expect(asClient.status).toBe(403)
+    const other = await env.request("GET", `/api/clients/${sofia.id}/profile`, { token: diego.token, org: org.id })
+    expect(other.status).toBe(404)
+
+    const patch = await env.request("PATCH", `/api/clients/${sofia.id}/profile`, {
+      token: karla.token,
+      org: org.id,
+      json: { level: "principiante", activity: "de_pie", trainingLikes: ["máquinas"] },
+    })
+    expect(patch.status).toBe(200)
+    expect(patch.data).toMatchObject({ level: "principiante", activity: "de_pie" })
+    const strict = await env.request("PATCH", `/api/clients/${sofia.id}/profile`, {
+      token: karla.token,
+      org: org.id,
+      json: { level: "experta" },
+    })
+    expect(strict.status).toBe(400)
+
+    const inj = await env.request("POST", `/api/clients/${sofia.id}/injuries`, {
+      token: karla.token,
+      org: org.id,
+      json: { joint: "rodilla", side: "derecha", description: "Molestia al bajar", since: "2026-11-28" },
+    })
+    expect(inj.status).toBe(201)
+    expect(inj.data.injuries[0]).toMatchObject({ source: "profesional", confirmedBy: { id: karla.id } })
+
+    const hist = await env.request("GET", `/api/clients/${sofia.id}/profile/history`, {
+      token: karla.token,
+      org: org.id,
+    })
+    expect(hist.data.map((h: { field: string }) => h.field)).toEqual(
+      expect.arrayContaining(["level", "activity", "trainingLikes", "injuries"]),
+    )
+    expect(hist.data[0].by).toMatchObject({ id: karla.id })
+
+    const ask = await env.request("POST", `/api/clients/${sofia.id}/profile/ask`, {
+      token: karla.token,
+      org: org.id,
+      json: { fields: ["injuries", "allergies"] },
+    })
+    expect(ask.status).toBe(202)
+    const inbox = await env.request("GET", "/api/notifications", { token: sofia.token })
+    expect(inbox.data.items[0]).toMatchObject({
+      kind: "profile_requested",
+      body: "Cuéntale lesiones o molestias y alergias para armar tu plan.",
+      data: { fields: "injuries,allergies" },
+    })
+
+    // Señal de riesgo abierta → el profesional la cierra con nota.
+    const [signal] = await env.db
+      .insert(riskSignals)
+      .values({ userId: sofia.id, kind: "dolor", joint: "rodilla", detail: "Dolor al bajar", sourceType: "checkin" })
+      .returning()
+    const closed = await env.request("POST", `/api/clients/${sofia.id}/risk-signals/${signal?.id}/close`, {
+      token: karla.token,
+      org: org.id,
+      json: { note: "Ya lo revisé con ella" },
+    })
+    expect(closed.status).toBe(200)
+    expect(closed.data.closedBy).toMatchObject({ id: karla.id })
+  })
+
+  it("PATCH /api/clients con datos del cuerpo escribe en la ficha y el detalle la lee", async () => {
+    const owner = await env.signUp("cuerpo-dueno@test.pe")
+    const org = await env.createOrg(owner.token, "Gym Cuerpo")
+    const c = await env.join(owner.token, org.id, "cuerpo-cli@test.pe", "client")
+    const res = await env.request("PATCH", `/api/clients/${c.id}`, {
+      token: owner.token,
+      org: org.id,
+      json: { goal: "Bajar 4 kg para marzo", heightCm: 160, sex: "f" },
+    })
+    expect(res.data).toMatchObject({ goal: "Bajar 4 kg para marzo", heightCm: 160, sex: "f" })
+    const [p] = await env.db.select().from(clientProfiles).where(eq(clientProfiles.userId, c.id))
+    expect(p).toMatchObject({ goalDetail: "Bajar 4 kg para marzo", heightCm: 160, sex: "f" })
+  })
+})
+
+describe("invitación por enlace", () => {
+  it("sin correo: código corto, texto de WhatsApp, la acepta la primera cuenta y queda asignada", async () => {
+    const owner = await env.signUp("link-dueno@test.pe", "Martín")
+    const org = await env.createOrg(owner.token, "Gym Titan Link")
+    const karla = await env.join(owner.token, org.id, "link-karla@test.pe", "trainer")
+
+    const adminByLink = await env.request("POST", "/api/invitations", {
+      token: owner.token,
+      org: org.id,
+      json: { channel: "link", role: "admin", name: "Ana" },
+    })
+    expect(adminByLink.status).toBe(400)
+    const staffByTrainer = await env.request("POST", "/api/invitations", {
+      token: karla.token,
+      org: org.id,
+      json: { channel: "link", role: "nutritionist", name: "Rosa" },
+    })
+    expect(staffByTrainer.status).toBe(403)
+
+    const inv = await env.request("POST", "/api/invitations", {
+      token: karla.token,
+      org: org.id,
+      json: { channel: "link", role: "client", name: "Daniel Ríos", phone: "+51 912 448 207" },
+    })
+    expect(inv.status).toBe(201)
+    expect(inv.data.invitation).toMatchObject({ channel: "link", email: null, name: "Daniel Ríos", role: "client" })
+    const code = inv.data.link.split("/i/")[1]
+    expect(code).toMatch(/^[a-zA-Z2-9]{6}$/)
+    expect(inv.data.whatsappText).toBe(
+      `Hola Daniel, soy link-karla de Gym Titan Link. Te armé un espacio en Rutina Club para tus rutinas y tu dieta. Entra aquí y responde 7 preguntas cortas: http://web.test/i/${code}`,
+    )
+
+    const pub = await env.request("GET", `/api/public/invitations/by-code/${code}`)
+    expect(pub.data).toMatchObject({ status: "pending", email: null, name: "Daniel Ríos", role: "client" })
+    // El enlace no se acepta por la ruta de correo.
+    const daniel = await env.signUp("cualquier-correo@test.pe", "Daniel")
+    const byId = await env.request("POST", `/api/invitations/${inv.data.invitation.id}/accept`, { token: daniel.token })
+    expect(byId.status).toBe(404)
+    const ok = await env.request("POST", `/api/invitations/by-code/${code}/accept`, { token: daniel.token })
+    expect(ok.status).toBe(200)
+    expect(ok.data).toMatchObject({ role: "client", profileQuestions: true })
+    const other = await env.signUp("segundo@test.pe")
+    const twice = await env.request("POST", `/api/invitations/by-code/${code}/accept`, { token: other.token })
+    expect(twice.status).toBe(409)
+
+    const detail = await env.request("GET", `/api/clients/${daniel.id}`, { token: karla.token, org: org.id })
+    expect(detail.data.trainer).toMatchObject({ id: karla.id })
+    const assignments = await env.db
+      .select()
+      .from(clientAssignments)
+      .where(and(eq(clientAssignments.orgId, org.id), eq(clientAssignments.clientId, daniel.id)))
+    expect(assignments).toEqual([expect.objectContaining({ staffId: karla.id, discipline: "training", to: null })])
+
+    // Cambiar de entrenador cierra la asignación anterior.
+    const diego = await env.join(owner.token, org.id, "link-diego@test.pe", "trainer")
+    await env.request("PATCH", `/api/clients/${daniel.id}`, {
+      token: owner.token,
+      org: org.id,
+      json: { trainerId: diego.id },
+    })
+    const after = await env.db
+      .select()
+      .from(clientAssignments)
+      .where(and(eq(clientAssignments.orgId, org.id), eq(clientAssignments.clientId, daniel.id)))
+    expect(after.find((a) => a.staffId === karla.id)?.to).toBeTruthy()
+    expect(after.find((a) => a.staffId === diego.id)?.to).toBeNull()
+  })
+
+  it("reenviar cambia el código; el equipo por enlace entra con su disciplina", async () => {
+    const owner = await env.signUp("resend-dueno@test.pe")
+    const org = await env.createOrg(owner.token, "Gym Resend")
+    const inv = await env.request("POST", "/api/invitations", {
+      token: owner.token,
+      org: org.id,
+      json: { channel: "link", role: "nutritionist", name: "Valeria Torres" },
+    })
+    const first = inv.data.link
+    const again = await env.request("POST", `/api/invitations/${inv.data.invitation.id}/resend`, {
+      token: owner.token,
+      org: org.id,
+    })
+    expect(again.status).toBe(200)
+    expect(again.data.link).not.toBe(first)
+    expect(again.data.whatsappText).toContain("como nutricionista")
+    const oldCode = first.split("/i/")[1]
+    expect((await env.request("GET", `/api/public/invitations/by-code/${oldCode}`)).status).toBe(404)
+    const valeria = await env.signUp("resend-valeria@test.pe")
+    const code = again.data.link.split("/i/")[1]
+    await env.request("POST", `/api/invitations/by-code/${code}/accept`, { token: valeria.token })
+    const team = await env.request("GET", "/api/team", { token: owner.token, org: org.id })
+    expect(team.data.find((m: { person: { id: string } }) => m.person.id === valeria.id)).toMatchObject({
+      role: "nutritionist",
+      disciplines: ["nutrition"],
+    })
+    // El dueño ajusta las disciplinas (también las suyas).
+    const mine = await env.request("PATCH", `/api/team/${owner.id}`, {
+      token: owner.token,
+      org: org.id,
+      json: { disciplines: ["training"] },
+    })
+    expect(mine.status).toBe(200)
+  })
+})
+
+describe("eliminar la cuenta", () => {
+  it("se borran la ficha, las lesiones, las señales, el PAR-Q y su espacio personal", async () => {
+    const p = await env.signUp("borrar-directo@test.pe", "Borrar")
+    const res = await env.request("POST", "/api/onboarding/direct", {
+      token: p.token,
+      json: {
+        profile: { goal: "energia", injuries: [{ joint: "hombro", description: "Molesta" }] },
+        parq: { ...NO_PARQ, joints: true },
+      },
+    })
+    const orgId = res.data.org.id
+    const del = await env.request("POST", "/api/auth/delete-user", {
+      token: p.token,
+      json: { password: "clave-segura-1" },
+    })
+    expect(del.status).toBe(200)
+    expect(await env.db.select().from(clientProfiles).where(eq(clientProfiles.userId, p.id))).toHaveLength(0)
+    expect(await env.db.select().from(clientInjuries).where(eq(clientInjuries.userId, p.id))).toHaveLength(0)
+    expect(await env.db.select().from(riskSignals).where(eq(riskSignals.userId, p.id))).toHaveLength(0)
+    expect(await env.db.select().from(parqResponses).where(eq(parqResponses.userId, p.id))).toHaveLength(0)
+    expect(await env.db.select().from(orgs).where(eq(orgs.id, orgId))).toHaveLength(0)
+  })
+})
