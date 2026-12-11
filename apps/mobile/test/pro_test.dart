@@ -8,6 +8,7 @@ import 'package:easygym/ui/hilo/hilo.dart';
 import 'package:easygym/ui/pro/thread_screen.dart';
 import 'package:flutter/semantics.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'support/fake_api.dart';
@@ -414,78 +415,289 @@ void main() {
     });
   });
 
-  group('Entrada por caminos', () {
-    FakeApi newApi({required Map<String, dynamic>? org}) {
+  group('Entrada por caminos (API real)', () {
+    Map<String, dynamic> orgOf(String name, String kind) => {
+      ...((_me()['memberships'] as List)[1]['org'] as Map<String, dynamic>),
+      'id': 'o-$kind',
+      'name': name,
+      'kind': kind,
+    };
+
+    // Preguntas como las de la API: el último paso del directo es el filtro de salud.
+    List<Map<String, Object?>> questions(String context) => [
+      {
+        'key': 'objetivo', 'index': 1, 'total': 3, 'title': '¿Qué quieres lograr?', 'hint': 'Con esto arma tu primer plan.',
+        'fields': [
+          {'key': 'goal', 'kind': 'single', 'label': 'Objetivo', 'optional': false, 'options': [
+            {'value': 'bajar_grasa', 'label': 'Bajar grasa'}, {'value': 'ganar_musculo', 'label': 'Ganar músculo'},
+          ]},
+        ],
+      },
+      {
+        'key': 'lesiones', 'index': 2, 'total': 3, 'title': '¿Te duele algo?', 'hint': null,
+        'fields': [
+          {'key': 'injuries', 'kind': 'multi', 'label': 'Lesiones o molestias', 'optional': false, 'options': [
+            {'value': 'ninguna', 'label': 'Ninguna'}, {'value': 'rodilla', 'label': 'Rodilla'}, {'value': 'hombro', 'label': 'Hombro'},
+          ]},
+          {'key': 'injuriesNote', 'kind': 'text', 'label': '¿Algo más?', 'optional': true},
+        ],
+      },
+      if (context == 'direct')
+        {
+          'key': 'salud', 'index': 3, 'total': 3, 'title': 'Antes de empezar, tu salud', 'hint': null,
+          'fields': [
+            for (final (k, label) in const [('heart', '¿Un médico te dijo que tienes algo en el corazón?'), ('joints', '¿Tienes un problema en huesos o articulaciones?')])
+              {'key': 'parq.$k', 'kind': 'single', 'label': label, 'optional': false, 'options': [
+                {'value': 'si', 'label': 'Sí'}, {'value': 'no', 'label': 'No'},
+              ]},
+          ],
+        }
+      else
+        {
+          'key': 'alergias', 'index': 3, 'total': 3, 'title': '¿Alguna alergia?', 'hint': null,
+          'fields': [
+            {'key': 'allergies', 'kind': 'multi', 'label': 'Alergias', 'optional': false, 'options': [
+              {'value': 'ninguna', 'label': 'Ninguna'}, {'value': 'lactosa', 'label': 'Lactosa'},
+            ]},
+          ],
+        },
+    ];
+
+    /// Una API que recuerda lo creado: /me devuelve los espacios según lo que se hizo.
+    FakeApi newApi() {
       final api = demoApi();
-      var created = false;
+      final memberships = <Map<String, Object?>>[];
+      Map<String, Object?>? clearance;
+      var pending = false;
       api
         ..on('POST', '/api/auth/sign-up/email', (_) => const FakeResponse(200, {'token': 't'}, {'set-auth-token': 't'}))
-        ..on('POST', '/api/orgs', (r) {
-          created = true;
-          return FakeResponse(201, {...org!, 'name': r.json['name'], 'kind': r.json['kind']});
+        ..on('POST', '/api/auth/sign-in/email', (_) => const FakeResponse(200, {'token': 't'}, {'set-auth-token': 't'}))
+        ..on('POST', '/api/onboarding/professional', (r) {
+          final o = orgOf(r.json['spaceName'] as String, 'trainer');
+          memberships.add({'org': o, 'role': 'owner', 'clientStatus': null, 'disciplines': r.json['disciplines']});
+          return FakeResponse(201, {'org': o});
+        })
+        ..on('POST', '/api/onboarding/gym', (r) {
+          final o = orgOf(r.json['name'] as String, 'gym');
+          memberships.add({'org': o, 'role': 'owner', 'clientStatus': null, 'disciplines': ['training', 'nutrition']});
+          return FakeResponse(201, {'org': o});
+        })
+        ..on('GET', '/api/me/profile/questions', (r) => questions(r.query['context'] ?? 'invited'))
+        ..on('PUT', '/api/me/profile/answers', (_) => {'profile': {}, 'next': null})
+        ..on('POST', '/api/onboarding/direct', (r) {
+          final parq = (r.json['parq'] as Map).cast<String, bool>();
+          final flags = [for (final e in parq.entries) if (e.value) e.key];
+          clearance = {'status': flags.isEmpty ? 'clear' : 'needs_clearance', 'flags': flags, 'attestedAt': null};
+          memberships.add({'org': orgOf('Karla Mendoza', 'personal'), 'role': 'client', 'clientStatus': 'active'});
+          return FakeResponse(201, {'org': orgOf('Karla Mendoza', 'personal'), 'profile': {}, 'clearance': clearance});
+        })
+        ..on('POST', '/api/me/clearance/attest', (_) {
+          clearance = {'status': 'self_attested', 'flags': clearance?['flags'] ?? [], 'attestedAt': '2026-12-10T12:00:00Z'};
+          return clearance;
+        })
+        ..on('GET', '/api/public/invitations/by-code/nnKRwiEx', (_) => {
+          'id': 'inv-link', 'email': null, 'name': 'Rosa Díaz', 'role': 'client', 'status': 'pending',
+          'expiresAt': '2026-12-17T12:00:00Z',
+          'org': {'name': 'Coach Karla', 'kind': 'trainer', 'brand': {'color': '#ff5a1f'}},
+          'invitedBy': {'name': 'Karla Mendoza', 'image': null},
+        })
+        ..on('POST', '/api/invitations/by-code/nnKRwiEx/accept', (_) {
+          pending = true;
+          memberships.add({'org': orgOf('Coach Karla', 'trainer'), 'role': 'client', 'clientStatus': 'active'});
+          return {'org': orgOf('Coach Karla', 'trainer'), 'profileQuestions': true};
         })
         ..on('GET', '/api/me', (_) => {
           'user': {'id': 'u-k', 'name': 'Karla Mendoza', 'email': 'k@x.pe', 'phone': null, 'image': null},
-          'memberships': [
-            if (created) {'org': {...org!, 'name': 'Coach Karla', 'kind': 'trainer'}, 'role': 'owner', 'clientStatus': null},
-          ],
+          'memberships': memberships,
+          'profileComplete': 0,
+          'clearance': clearance,
+          'pendingProfileQuestions': pending,
         });
       return api;
     }
 
-    Future<void> signUp(WidgetTester tester, String path) async {
+    Future<void> fill(WidgetTester tester) async {
+      await tester.enterText(find.byKey(const Key('signup-name')), 'Karla Mendoza');
+      await tester.enterText(find.byKey(const Key('signup-email')), 'k@x.pe');
+      await tester.enterText(find.byKey(const Key('signup-password')), 'Pesas2026!x!');
+    }
+
+    Future<void> choose(WidgetTester tester, String path) async {
       await tester.tap(find.byKey(const Key('go-start')));
       await settle(tester);
       expect(find.text('¿Cómo vas a usar Rutina Club?'), findsOneWidget);
       await tester.tap(find.byKey(Key(path)));
       await settle(tester);
-      await tester.enterText(find.byKey(const Key('signup-name')), 'Karla Mendoza');
-      await tester.enterText(find.byKey(const Key('signup-email')), 'k@x.pe');
-      await tester.enterText(find.byKey(const Key('signup-password')), 'Pesas2026!x!');
+    }
+
+    Future<void> submit(WidgetTester tester) async {
+      await scrollTo(tester, find.byKey(const Key('signup-submit')), const Key('entry-sheet'));
       await tester.tap(find.byKey(const Key('signup-submit')));
       await settle(tester, 40);
     }
 
-    testWidgets('soy entrenadora: crea su espacio y entra a su Inicio', (tester) async {
-      final org = (_me()['memberships'] as List)[1]['org'] as Map<String, dynamic>;
-      final api = newApi(org: org);
+    Future<void> tapKey(WidgetTester tester, String key) async {
+      await tester.ensureVisible(find.byKey(Key(key)));
+      await tester.tap(find.byKey(Key(key)));
+      await settle(tester);
+    }
+
+    testWidgets('soy entrenadora: elige qué arma y la API crea su espacio', (tester) async {
+      final api = newApi();
       await pumpApp(tester, api, signedIn: false);
-      await signUp(tester, 'go-pro');
-      expect(api.calls('POST', '/api/orgs').single.json, {'name': 'Coach Karla', 'kind': 'trainer'});
+      await choose(tester, 'go-pro');
+      await fill(tester);
+      await tapKey(tester, 'discipline-both');
+      await submit(tester);
+      expect(api.calls('POST', '/api/onboarding/professional').single.json, {
+        'spaceName': 'Coach Karla',
+        'disciplines': ['training', 'nutrition'],
+      });
       expect(find.byKey(const Key('pro-home')), findsOneWidget);
     });
 
-    testWidgets('tengo un gym: pide el nombre del gym', (tester) async {
-      await pumpApp(tester, newApi(org: null), signedIn: false);
-      await tester.tap(find.byKey(const Key('go-start')));
-      await settle(tester);
-      await tester.tap(find.byKey(const Key('go-gym')));
-      await settle(tester);
-      expect(find.byKey(const Key('signup-space')), findsOneWidget);
-      await tester.enterText(find.byKey(const Key('signup-name')), 'Karla Mendoza');
-      await tester.enterText(find.byKey(const Key('signup-email')), 'k@x.pe');
-      await tester.enterText(find.byKey(const Key('signup-password')), 'Pesas2026!x!');
-      await tester.tap(find.byKey(const Key('signup-submit')));
-      await settle(tester);
+    testWidgets('nutricionista: su espacio se llama "Nutri"', (tester) async {
+      final api = newApi();
+      await pumpApp(tester, api, signedIn: false);
+      await choose(tester, 'go-pro');
+      await fill(tester);
+      await tapKey(tester, 'discipline-nutrition');
+      await submit(tester);
+      expect(api.calls('POST', '/api/onboarding/professional').single.json['spaceName'], 'Nutri Karla');
+    });
+
+    testWidgets('tengo un gym: nombre, distrito y tamaño del equipo', (tester) async {
+      final api = newApi();
+      await pumpApp(tester, api, signedIn: false);
+      await choose(tester, 'go-gym');
+      await fill(tester);
+      await submit(tester);
       expect(find.text('Escribe el nombre de tu gym.'), findsOneWidget);
-      // Atrás vuelve a los caminos, no a la bienvenida.
+      expect(find.text('Escribe el distrito.'), findsOneWidget);
+      expect(find.text('Elige cuántos son.'), findsOneWidget);
+      expect(api.calls('POST', '/api/onboarding/gym'), isEmpty);
+
+      await tester.enterText(find.byKey(const Key('signup-space')), 'Gym Titan');
+      await tester.enterText(find.byKey(const Key('signup-district')), 'Miraflores');
+      await tapKey(tester, 'team-4-10');
+      await submit(tester);
+      expect(api.calls('POST', '/api/onboarding/gym').single.json, {
+        'name': 'Gym Titan',
+        'district': 'Miraflores',
+        'teamSize': '4-10',
+      });
+      expect(find.byKey(const Key('pro-home')), findsOneWidget);
+    });
+
+    testWidgets('atrás desde el formulario vuelve a los caminos', (tester) async {
+      await pumpApp(tester, newApi(), signedIn: false);
+      await choose(tester, 'go-gym');
       await tester.tap(find.byKey(const Key('entry-back')));
       await settle(tester);
       expect(find.byKey(const Key('go-pro')), findsOneWidget);
     });
 
-    testWidgets('sin espacio no es un callejón: puede empezar por su cuenta', (tester) async {
-      await pumpApp(tester, newApi(org: null));
+    testWidgets('por mi cuenta: ficha guiada, filtro de salud con un «Sí», visto bueno y a su inicio', (tester) async {
+      final api = newApi();
+      await pumpApp(tester, api, signedIn: false);
+      await choose(tester, 'go-signup');
+      await fill(tester);
+      await submit(tester);
+      expect(find.byKey(const Key('ficha-objetivo')), findsOneWidget, reason: 'sin espacio aún: primero su ficha');
+      expect(api.calls('GET', '/api/me/profile/questions').single.query['context'], 'direct');
+      expect(find.text('1 de 3'), findsOneWidget);
+
+      // Sin responder no avanza.
+      await tapKey(tester, 'ficha-next');
+      expect(find.byKey(const Key('ficha-missing-goal')), findsOneWidget);
+      await tapKey(tester, 'opt-goal-bajar_grasa');
+      await tapKey(tester, 'ficha-next');
+      expect(api.calls('PUT', '/api/me/profile/answers').single.json, {'stepKey': 'objetivo', 'answers': {'goal': 'bajar_grasa'}});
+
+      // «Ninguna» excluye al resto.
+      await tapKey(tester, 'opt-injuries-rodilla');
+      await tapKey(tester, 'opt-injuries-ninguna');
+      await tapKey(tester, 'ficha-next');
+      expect(api.calls('PUT', '/api/me/profile/answers').last.json, {'stepKey': 'lesiones', 'answers': {'injuries': ['ninguna']}});
+
+      // La salud no va a la ficha: crea su espacio con el PAR-Q.
+      await tapKey(tester, 'opt-parq.heart-no');
+      await tapKey(tester, 'opt-parq.joints-si');
+      await tapKey(tester, 'ficha-next');
+      expect(api.calls('PUT', '/api/me/profile/answers').length, 2);
+      expect(api.calls('POST', '/api/onboarding/direct').single.json, {
+        'profile': <String, Object>{},
+        'parq': {'heart': false, 'joints': true},
+      });
+      expect(find.byKey(const Key('ficha-clearance')), findsOneWidget);
+      expect(find.text('¿Tienes un problema en huesos o articulaciones?'), findsOneWidget);
+
+      await tapKey(tester, 'clearance-attest');
+      expect(api.calls('POST', '/api/me/clearance/attest').single.json, {'confirm': true});
+      expect(find.byKey(const Key('direct-home')), findsOneWidget);
+      expect(find.byKey(const Key('direct-clearance')), findsNothing);
+    });
+
+    testWidgets('sin espacio no es un callejón: por su cuenta abre la ficha; como profesional elige qué arma', (tester) async {
+      final api = newApi();
+      await pumpApp(tester, api);
       await scrollTo(tester, find.byKey(const Key('noorg-direct')), const Key('noorg-list'));
       await tester.tap(find.byKey(const Key('noorg-direct')));
       await settle(tester, 30);
-      expect(find.byKey(const Key('direct-home')), findsOneWidget);
+      expect(find.byKey(const Key('ficha-objetivo')), findsOneWidget);
     });
 
-    testWidgets('por mi cuenta: entra al modo directo', (tester) async {
-      await pumpApp(tester, newApi(org: null), signedIn: false);
-      await signUp(tester, 'go-signup');
-      expect(find.byKey(const Key('direct-home')), findsOneWidget);
+    testWidgets('sin espacio, como profesional: hoja con qué arma y crea su espacio', (tester) async {
+      final api = newApi();
+      await pumpApp(tester, api);
+      await scrollTo(tester, find.byKey(const Key('noorg-pro')), const Key('noorg-list'));
+      await tester.tap(find.byKey(const Key('noorg-pro')));
+      await settle(tester);
+      await tester.tap(find.byKey(const Key('noorg-pro-create')));
+      await settle(tester, 30);
+      expect(api.calls('POST', '/api/onboarding/professional').single.json, {
+        'spaceName': 'Coach Karla',
+        'disciplines': ['training'],
+      });
+      expect(find.byKey(const Key('pro-home')), findsOneWidget);
+    });
+
+    testWidgets('invitación por enlace: código, su propio correo, se une y responde su ficha', (tester) async {
+      final api = newApi();
+      await pumpApp(tester, api, signedIn: false);
+      await choose(tester, 'go-invitation');
+      await tester.enterText(find.byKey(const Key('invitation-code')), 'Mira: https://rutinaclub.com/i/nnKRwiEx');
+      await tester.tap(find.byKey(const Key('invitation-search')));
+      await settle(tester, 30);
+      expect(find.text('Para Rosa Díaz'), findsOneWidget);
+      await tester.tap(find.byKey(const Key('invitation-accept')));
+      await settle(tester);
+      expect(tester.widget<EditableText>(find.descendant(of: find.byKey(const Key('signup-name')), matching: find.byType(EditableText))).controller.text, 'Rosa Díaz');
+      await tester.enterText(find.byKey(const Key('signup-email')), 'rosa@x.pe');
+      await tester.enterText(find.byKey(const Key('signup-password')), 'Pesas2026!x!');
+      await tester.tap(find.byKey(const Key('signup-submit')));
+      await settle(tester, 60);
+      expect(api.calls('POST', '/api/auth/sign-up/email').single.json['email'], 'rosa@x.pe');
+      expect(api.calls('POST', '/api/invitations/by-code/nnKRwiEx/accept'), hasLength(1));
+      expect(find.byKey(const Key('ficha-objetivo')), findsOneWidget, reason: 'el cliente responde su ficha al entrar');
+      expect(api.calls('GET', '/api/me/profile/questions').single.query['context'], 'invited');
+
+      await tapKey(tester, 'opt-goal-ganar_musculo');
+      await tapKey(tester, 'ficha-next');
+      await tapKey(tester, 'opt-injuries-hombro');
+      await tester.enterText(find.byKey(const Key('input-injuriesNote')), 'Me lo disloqué en 2023');
+      await tapKey(tester, 'ficha-next');
+      expect(api.calls('PUT', '/api/me/profile/answers').last.json, {
+        'stepKey': 'lesiones',
+        'answers': {'injuries': ['hombro'], 'injuriesNote': 'Me lo disloqué en 2023'},
+      });
+      await tapKey(tester, 'opt-allergies-lactosa');
+      await tapKey(tester, 'ficha-next');
+      expect(find.byKey(const Key('ficha-done')), findsOneWidget);
+      await tapKey(tester, 'ficha-finish');
+      await settle(tester, 30);
+      expect(find.byKey(const Key('ficha-done')), findsNothing, reason: 'termina en Hoy y no vuelve a abrirla');
+      expect(GoRouter.of(tester.element(find.byType(Scaffold).first)).routerDelegate.currentConfiguration.uri.path, '/hoy');
     });
   });
 }

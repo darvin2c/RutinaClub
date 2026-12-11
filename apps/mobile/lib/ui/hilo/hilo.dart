@@ -701,11 +701,9 @@ class DraftRowTile extends StatelessWidget {
                               overflow: TextOverflow.ellipsis,
                               style: TextStyle(fontSize: 14, color: g.mutedForeground),
                             ),
-                            Positioned(
-                              left: 0,
-                              right: 0,
-                              top: 9.5,
-                              child: Container(height: 1.4, color: g.mutedForeground),
+                            // Al centro del texto, crezca o no la letra del sistema.
+                            Positioned.fill(
+                              child: Center(child: Container(height: 1.4, color: g.mutedForeground)),
                             ),
                           ],
                         ),

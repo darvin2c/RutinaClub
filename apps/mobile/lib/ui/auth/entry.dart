@@ -9,6 +9,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../core/api/api_client.dart';
 import '../../core/theme/app_theme.dart' show RcFont;
 import '../../models/org.dart';
+import '../../models/profile.dart';
 import '../../state/services.dart';
 import '../../state/mode.dart';
 import '../../state/session.dart';
@@ -19,6 +20,7 @@ import '../fx/confetti.dart';
 import '../fx/kit.dart';
 import '../fx/mesh.dart';
 import '../fx/motion.dart';
+import '../pro/discipline_picker.dart';
 import '../shell.dart' show OrgAvatar;
 import 'auth_screens.dart';
 
@@ -868,11 +870,18 @@ class _EntryScreenState extends ConsumerState<EntryScreen> {
   final _passwordFocus = FocusNode();
   final _name = TextEditingController();
   final _space = TextEditingController();
+  final _district = TextEditingController();
   final _newPassword = TextEditingController();
 
   /// El camino elegido antes de crear la cuenta (entrenador, gym o por su cuenta).
   StartPath? _start;
   String? _spaceError;
+  String? _districtError;
+
+  /// Profesional: qué arma. Gym: cuántos son en el equipo.
+  List<String> _disciplines = const ['training'];
+  String? _teamSize;
+  String? _teamError;
   bool _busy = false;
   String? _nameError;
   String? _emailError;
@@ -910,6 +919,7 @@ class _EntryScreenState extends ConsumerState<EntryScreen> {
     _password.dispose();
     _name.dispose();
     _space.dispose();
+    _district.dispose();
     _newPassword.dispose();
     _resendTimer?.cancel();
     super.dispose();
@@ -921,7 +931,7 @@ class _EntryScreenState extends ConsumerState<EntryScreen> {
       _mode = mode;
       _error = null;
       _taken = false;
-      _nameError = _emailError = _passwordError = _spaceError = null;
+      _nameError = _emailError = _passwordError = _spaceError = _districtError = _teamError = null;
     });
   }
 
@@ -995,22 +1005,27 @@ class _EntryScreenState extends ConsumerState<EntryScreen> {
       _error = null;
       _taken = false;
       _nameError = _name.text.trim().length < 2 ? 'Escribe tu nombre.' : null;
-      _spaceError = _start == StartPath.gym && _space.text.trim().isEmpty ? 'Escribe el nombre de tu gym.' : null;
+      final gym = _start == StartPath.gym;
+      _spaceError = gym && _space.text.trim().isEmpty ? 'Escribe el nombre de tu gym.' : null;
+      _districtError = gym && _district.text.trim().isEmpty ? 'Escribe el distrito.' : null;
+      _teamError = gym && _teamSize == null ? 'Elige cuántos son.' : null;
       _emailError = _emailProblem(email);
       _passwordError = _newPassword.text.length < 8 ? 'Usa al menos 8 caracteres.' : null;
     });
-    if (_nameError != null || _emailError != null || _passwordError != null || _spaceError != null) return _fail();
-    await _run(
-      () => ref
-          .read(sessionProvider.notifier)
-          .signUp(
-            _name.text.trim(),
-            email,
-            _newPassword.text,
-            start: _start,
-            spaceName: _start == StartPath.gym ? _space.text.trim() : null,
-          ),
-    );
+    if ([_nameError, _emailError, _passwordError, _spaceError, _districtError, _teamError].any((e) => e != null)) {
+      return _fail();
+    }
+    final name = _name.text.trim();
+    final Start? start = switch (_start) {
+      StartPath.professional => StartProfessional(
+        spaceName: spaceNameFor(name, disciplines: _disciplines),
+        disciplines: _disciplines,
+      ),
+      StartPath.gym => StartGym(name: _space.text.trim(), district: _district.text.trim(), teamSize: _teamSize!),
+      StartPath.direct => const StartDirect(),
+      null => null,
+    };
+    await _run(() => ref.read(sessionProvider.notifier).signUp(name, email, _newPassword.text, start: start));
   }
 
   Future<void> _forgot() async {
@@ -1267,6 +1282,43 @@ class _EntryScreenState extends ConsumerState<EntryScreen> {
                   onChanged: (_) => setState(() => _spaceError = null),
                 ),
                 const SizedBox(height: 12),
+                AuthField(
+                  fieldKey: const Key('signup-district'),
+                  controller: _district,
+                  label: 'Distrito',
+                  icon: Icons.place_outlined,
+                  textCapitalization: TextCapitalization.words,
+                  error: _districtError,
+                  onChanged: (_) => setState(() => _districtError = null),
+                ),
+                const SizedBox(height: 14),
+                _PickLabel('¿Cuántos son en tu equipo?', error: _teamError),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: [
+                    for (final (v, label) in const [('1-3', '1 a 3'), ('4-10', '4 a 10'), ('10+', 'Más de 10')])
+                      Pill(
+                        key: Key('team-$v'),
+                        label: label,
+                        selected: _teamSize == v,
+                        onTap: () => setState(() {
+                          _teamSize = v;
+                          _teamError = null;
+                        }),
+                      ),
+                  ],
+                ),
+                const SizedBox(height: 16),
+              ],
+              if (_start == StartPath.professional) ...[
+                const _PickLabel('¿Qué armas para tus clientes?'),
+                DisciplinePicker(
+                  key: const Key('signup-disciplines'),
+                  selected: _disciplines,
+                  onChanged: (v) => setState(() => _disciplines = v),
+                ),
+                const SizedBox(height: 16),
               ],
               AuthField(
                 fieldKey: const Key('signup-email'),
@@ -1465,9 +1517,13 @@ class _InvitationScreenState extends ConsumerState<InvitationScreen> {
   final _confetti = ConfettiController();
   late _Step _step = widget.id != null ? _Step.loading : _Step.code;
   PublicInvitation? _inv;
+
+  /// Cómo se abrió: por id (correo) o por código (enlace de WhatsApp). Con esto se acepta.
+  InviteRef? _ref;
   InvitationBrand? _brand;
   bool _busy = false;
   String? _codeError;
+  String? _emailError;
   String? _nameError;
   String? _passwordError;
   String? _error;
@@ -1502,7 +1558,7 @@ class _InvitationScreenState extends ConsumerState<InvitationScreen> {
     setState(() {
       _step = step;
       _error = null;
-      _nameError = _passwordError = null;
+      _nameError = _passwordError = _emailError = null;
     });
   }
 
@@ -1526,9 +1582,9 @@ class _InvitationScreenState extends ConsumerState<InvitationScreen> {
   }
 
   Future<void> _look() async {
-    final id = invitationIdFrom(_code.text);
+    final ref0 = inviteRefFrom(_code.text);
     FocusManager.instance.primaryFocus?.unfocus();
-    if (id == null) {
+    if (ref0 == null) {
       setState(() {
         _step = _Step.code;
         _codeError = _code.text.trim().isEmpty
@@ -1543,7 +1599,8 @@ class _InvitationScreenState extends ConsumerState<InvitationScreen> {
       _error = null;
     });
     try {
-      final inv = await ref.read(servicesProvider).account.invitation(id);
+      final inv = await ref.read(servicesProvider).account.invitationOf(ref0);
+      _ref = ref0;
       if (!mounted) return;
       HapticFeedback.mediumImpact();
       // Toda la app pasa a la marca de quien invita (y se queda así al unirse).
@@ -1551,6 +1608,8 @@ class _InvitationScreenState extends ConsumerState<InvitationScreen> {
       brand.show(inv.brand);
       _brand = brand;
       _invEmail.text = inv.email;
+      // Por enlace, quien invita ya escribió su nombre.
+      if (_name.text.isEmpty && inv.name != null) _name.text = inv.name!;
       setState(() {
         _inv = inv;
         _step = _Step.card;
@@ -1573,25 +1632,25 @@ class _InvitationScreenState extends ConsumerState<InvitationScreen> {
   Future<void> _join() async {
     final signedIn = ref.read(sessionProvider).status == SessionStatus.ready;
     if (!signedIn) return _go(_Step.join);
-    await _attempt(() => ref.read(sessionProvider.notifier).acceptInvitation(_inv!.id));
+    await _attempt(() => ref.read(sessionProvider.notifier).acceptInvitation(_ref!));
   }
 
   Future<void> _signUp() async {
     setState(() {
       _error = null;
       _nameError = _name.text.trim().length < 2 ? 'Escribe tu nombre.' : null;
+      _emailError = _emailProblem(_invEmail.text.trim());
       _passwordError = _password.text.length < 8 ? 'Usa al menos 8 caracteres.' : null;
     });
-    if (_nameError != null || _passwordError != null) return _fail();
-    final inv = _inv!;
+    if (_nameError != null || _emailError != null || _passwordError != null) return _fail();
+    final email = _invEmail.text.trim();
     await _attempt(
-      () =>
-          ref.read(sessionProvider.notifier).signUp(_name.text.trim(), inv.email, _password.text, invitationId: inv.id),
+      () => ref.read(sessionProvider.notifier).signUp(_name.text.trim(), email, _password.text, invite: _ref),
       onTaken: () {
         // Ya tiene cuenta con ese correo: solo falta su contraseña.
         _password.clear();
         _go(_Step.password);
-        setState(() => _hint = 'Ya tienes una cuenta con ${inv.email}. Escribe tu contraseña para unirte.');
+        setState(() => _hint = 'Ya tienes una cuenta con $email. Escribe tu contraseña para unirte.');
       },
     );
   }
@@ -1599,11 +1658,13 @@ class _InvitationScreenState extends ConsumerState<InvitationScreen> {
   Future<void> _signIn() async {
     setState(() {
       _error = null;
+      _emailError = _emailProblem(_invEmail.text.trim());
       _passwordError = _password.text.isEmpty ? 'Escribe tu contraseña.' : null;
     });
-    if (_passwordError != null) return _fail();
-    final inv = _inv!;
-    await _attempt(() => ref.read(sessionProvider.notifier).signIn(inv.email, _password.text, invitationId: inv.id));
+    if (_emailError != null || _passwordError != null) return _fail();
+    await _attempt(
+      () => ref.read(sessionProvider.notifier).signIn(_invEmail.text.trim(), _password.text, invite: _ref),
+    );
   }
 
   /// Corre [action]; si sale bien celebra y abre Hoy (el avatar vuela a su cabecera).
@@ -1617,6 +1678,7 @@ class _InvitationScreenState extends ConsumerState<InvitationScreen> {
       _go(_Step.joined);
       _confetti.burst(origin: const Offset(0.5, 0.3), count: 110);
       await Future<void>.delayed(const Duration(milliseconds: 1600));
+      // Por enlace, el router abre antes la ficha guiada (ver `askProfile`).
       if (mounted) context.go('/hoy');
     } catch (e) {
       if (!mounted) return;
@@ -1765,7 +1827,7 @@ class _InvitationScreenState extends ConsumerState<InvitationScreen> {
         if (inv.status == 'accepted' && !signedIn)
           BrandButton(
             label: 'Entrar',
-            onTap: () => context.go('/entrar', extra: EntryArgs(email: inv.email)),
+            onTap: () => context.go('/entrar', extra: EntryArgs(email: inv.isLink ? null : inv.email)),
           )
         else
           _TonalButton(label: 'Volver', onTap: _back),
@@ -1782,7 +1844,7 @@ class _InvitationScreenState extends ConsumerState<InvitationScreen> {
         _TonalButton(label: 'Volver', onTap: _back),
       ]);
     } else {
-      final mismatch = signedIn && myEmail != null && myEmail != inv.email.toLowerCase();
+      final mismatch = !inv.isLink && signedIn && myEmail != null && myEmail != inv.email.toLowerCase();
       children.addAll([
         _SheetTitle(
           'Entrena con ${inv.orgName}',
@@ -1792,7 +1854,10 @@ class _InvitationScreenState extends ConsumerState<InvitationScreen> {
           spacing: 8,
           runSpacing: 8,
           children: [
-            _Fact(icon: Icons.alternate_email_rounded, text: inv.email, verified: !mismatch),
+            if (inv.isLink)
+              _Fact(icon: Icons.link_rounded, text: inv.name == null ? 'Enlace personal' : 'Para ${inv.name}')
+            else
+              _Fact(icon: Icons.alternate_email_rounded, text: inv.email, verified: !mismatch),
             if (inv.expiresAt != null) _Fact(icon: Icons.schedule_rounded, text: _expiry(inv.expiresAt)),
           ],
         ),
@@ -1841,25 +1906,39 @@ class _InvitationScreenState extends ConsumerState<InvitationScreen> {
     );
   }
 
+  /// Por correo, el de la invitación (fijo). Por enlace, el suyo: la invitación no trae correo.
+  Widget _inviteEmailField(Key key) {
+    final link = _inv?.isLink ?? false;
+    return AuthField(
+      fieldKey: key,
+      controller: _invEmail,
+      label: link ? 'Tu correo' : 'Correo de la invitación',
+      icon: Icons.alternate_email_rounded,
+      readOnly: !link,
+      keyboardType: TextInputType.emailAddress,
+      autofillHints: const [AutofillHints.email, AutofillHints.username],
+      error: _emailError,
+      onChanged: (_) => setState(() => _emailError = null),
+    );
+  }
+
   Widget _joinForm() {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        const _SheetTitle('Solo falta tu nombre', 'Y una contraseña para entrar la próxima vez.'),
+        _SheetTitle(
+          _inv?.isLink ?? false ? 'Crea tu cuenta' : 'Solo falta tu nombre',
+          _inv?.isLink ?? false
+              ? 'Tu correo y una contraseña para entrar la próxima vez.'
+              : 'Y una contraseña para entrar la próxima vez.',
+        ),
         Shake(
           trigger: _shake,
           child: AutofillGroup(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                AuthField(
-                  fieldKey: const Key('signup-email'),
-                  controller: _invEmail,
-                  label: 'Correo de la invitación',
-                  icon: Icons.alternate_email_rounded,
-                  readOnly: true,
-                  autofillHints: const [AutofillHints.username],
-                ),
+                _inviteEmailField(const Key('signup-email')),
                 const SizedBox(height: 12),
                 AuthField(
                   fieldKey: const Key('signup-name'),
@@ -1908,7 +1987,6 @@ class _InvitationScreenState extends ConsumerState<InvitationScreen> {
   }
 
   Widget _passwordForm() {
-    final inv = _inv!;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -1919,14 +1997,7 @@ class _InvitationScreenState extends ConsumerState<InvitationScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                AuthField(
-                  fieldKey: const Key('login-email'),
-                  controller: _invEmail,
-                  label: 'Correo de la invitación',
-                  icon: Icons.alternate_email_rounded,
-                  readOnly: true,
-                  autofillHints: const [AutofillHints.username],
-                ),
+                _inviteEmailField(const Key('login-email')),
                 const SizedBox(height: 12),
                 AuthField(
                   fieldKey: const Key('login-password'),
@@ -1952,7 +2023,7 @@ class _InvitationScreenState extends ConsumerState<InvitationScreen> {
             key: const Key('go-forgot'),
             onPressed: () => context.push(
               '/entrar',
-              extra: EntryArgs(mode: EntryMode.forgot, email: inv.email),
+              extra: EntryArgs(mode: EntryMode.forgot, email: _invEmail.text.trim()),
             ),
             style: TextButton.styleFrom(minimumSize: const Size(48, 44)),
             child: Text(
@@ -2133,4 +2204,27 @@ class _PasteButton extends StatelessWidget {
       ),
     );
   }
+}
+
+/// El título de una elección en el formulario (con su error debajo, si falta).
+class _PickLabel extends StatelessWidget {
+  const _PickLabel(this.text, {this.error});
+  final String text;
+  final String? error;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.only(left: 4, bottom: 10),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(text, style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: context.brand.grays.foreground)),
+        if (error != null)
+          Padding(
+            padding: const EdgeInsets.only(top: 4),
+            child: Text(error!, style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700, color: Color(0xFFB42318))),
+          ),
+      ],
+    ),
+  );
 }

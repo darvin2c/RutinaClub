@@ -10,6 +10,7 @@ import 'pro/models.dart' show Draft;
 import 'state/mode.dart';
 import 'state/notifications.dart';
 import 'state/session.dart';
+import 'ui/ficha/ficha_screen.dart';
 import 'ui/boot_screen.dart';
 import 'ui/direct/direct_home.dart';
 import 'ui/auth/auth_screens.dart';
@@ -41,6 +42,7 @@ class _SessionListenable extends ChangeNotifier {
       notifyListeners();
     });
     ref.listen(modeProvider, (_, _) => notifyListeners());
+    ref.listen(sessionProvider.select((s) => s.askProfile), (_, _) => notifyListeners());
   }
 }
 
@@ -119,7 +121,8 @@ final routerProvider = Provider<GoRouter>((ref) {
       if (uri.scheme == 'rutinaclub') return '/${uri.host}${uri.path}';
       final status = ref.read(sessionProvider).status;
       final path = state.matchedLocation;
-      bool isPublic(String p) => p == '/entrar' || p == '/invitacion' || p.startsWith('/invitacion/');
+      bool isPublic(String p) =>
+          p == '/entrar' || p == '/invitacion' || p.startsWith('/invitacion/') || p.startsWith('/i/');
       if (status == SessionStatus.loading) {
         if (path == '/cargando') return null;
         // Un enlace abierto con la app cerrada (p. ej. una invitación) espera a que cargue la sesión.
@@ -134,6 +137,8 @@ final routerProvider = Provider<GoRouter>((ref) {
       final mode = ref.read(modeProvider);
       if (from != null && Uri.parse(from).path != '/entrar' && mode.owns(Uri.parse(from).path)) return from;
       if (path == '/cargando' || path == '/entrar') return mode.home;
+      // Al unirse por un enlace (o si dejó la ficha a medias), la ficha va antes que Hoy.
+      if (path == '/hoy' && mode == AppMode.client && ref.read(sessionProvider).askProfile) return '/ficha';
       // Cada modo tiene su app: si la ruta es de otra (p. ej. cambió de espacio), va a su inicio.
       if (!mode.owns(path)) return mode.home;
       return null;
@@ -160,6 +165,16 @@ final routerProvider = Provider<GoRouter>((ref) {
           ),
         ],
       ),
+      // Por enlace de WhatsApp: /i/<código> (o rutinaclub://i/<código>).
+      GoRoute(
+        path: '/i/:code',
+        pageBuilder: (_, s) => _authPage(
+          s,
+          InvitationScreen(key: ValueKey(s.pathParameters['code']), id: 'i/${s.pathParameters['code']}'),
+        ),
+      ),
+      // La ficha guiada del cliente invitado (por su cuenta, la ficha está en /directo).
+      GoRoute(path: '/ficha', pageBuilder: (_, s) => _authPage(s, const FichaScreen())),
       GoRoute(path: '/avisos', pageBuilder: (_, s) => _authPage(s, const NotificationsScreen())),
       GoRoute(path: '/avisos/ajustes', pageBuilder: (_, s) => _authPage(s, const NotificationPrefsScreen())),
       GoRoute(path: '/perfil', builder: (_, _) => const ProfileScreen()),

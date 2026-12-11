@@ -4,13 +4,21 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../core/api/api_client.dart';
 import '../models/org.dart';
+import '../models/profile.dart';
 import 'mode.dart';
 import 'services.dart';
 
 enum SessionStatus { loading, signedOut, ready }
 
 class SessionState {
-  const SessionState({required this.status, this.me, this.activeOrgId, this.offline = false, this.direct = false});
+  const SessionState({
+    required this.status,
+    this.me,
+    this.activeOrgId,
+    this.offline = false,
+    this.direct = false,
+    this.askProfile = false,
+  });
 
   final SessionStatus status;
   final Me? me;
@@ -21,6 +29,10 @@ class SessionState {
 
   /// Empezó a entrenar por su cuenta (sin gym ni profesional).
   final bool direct;
+
+  /// Como cliente, le faltan preguntas de su ficha y aún no las dejó para después: la app abre la
+  /// ficha guiada antes que Hoy (al unirse por un enlace, o si salió a la mitad).
+  final bool askProfile;
 
   /// Todos sus espacios: donde trabaja (profesional) y donde entrena (cliente).
   List<Membership> get memberships => me?.memberships ?? const [];
@@ -34,14 +46,21 @@ class SessionState {
     return memberships.firstOrNull;
   }
 
-  SessionState copyWith({SessionStatus? status, Me? me, String? activeOrgId, bool? offline, bool? direct}) =>
-      SessionState(
-        status: status ?? this.status,
-        me: me ?? this.me,
-        activeOrgId: activeOrgId ?? this.activeOrgId,
-        offline: offline ?? this.offline,
-        direct: direct ?? this.direct,
-      );
+  SessionState copyWith({
+    SessionStatus? status,
+    Me? me,
+    String? activeOrgId,
+    bool? offline,
+    bool? direct,
+    bool? askProfile,
+  }) => SessionState(
+    status: status ?? this.status,
+    me: me ?? this.me,
+    activeOrgId: activeOrgId ?? this.activeOrgId,
+    offline: offline ?? this.offline,
+    direct: direct ?? this.direct,
+    askProfile: askProfile ?? this.askProfile,
+  );
 }
 
 const _tokenKey = 'auth.token';
@@ -58,6 +77,9 @@ class SessionNotifier extends Notifier<SessionState> {
   Services get _s => ref.read(servicesProvider);
 
   Timer? _reconnect;
+
+  /// Dejó la ficha para después en esta sesión de la app: no se le vuelve a abrir sola.
+  bool _profileLater = false;
 
   @override
   SessionState build() {
@@ -100,7 +122,14 @@ class SessionNotifier extends Notifier<SessionState> {
     final orgId = orgs.any((m) => m.org.id == savedOrg) ? savedOrg : orgs.firstOrNull?.org.id;
     _s.api.orgId = orgId;
     final direct = await _s.local.read(directKey) == '1';
-    state = SessionState(status: SessionStatus.ready, me: me, activeOrgId: orgId, offline: offline, direct: direct);
+    state = SessionState(
+      status: SessionStatus.ready,
+      me: me,
+      activeOrgId: orgId,
+      offline: offline,
+      direct: direct,
+      askProfile: me.pendingProfileQuestions && !_profileLater,
+    );
     _reconnect?.cancel();
     // Sin red: se reintenta solo; al volver, los datos que miran `offline` se recargan.
     if (offline) _reconnect = Timer(const Duration(seconds: 15), _retryOnline);
@@ -115,15 +144,15 @@ class SessionNotifier extends Notifier<SessionState> {
     }
   }
 
-  /// Con [invitationId] acepta la invitación antes de abrir la sesión: la app entra directo a esa
+  /// Con [invite] acepta la invitación antes de abrir la sesión: la app entra directo a esa
   /// organización (sin pasar por "sin gym") y, si la invitación no sirve con esta cuenta, el error
   /// sale en la misma pantalla y no queda la sesión a medias.
-  Future<void> signIn(String email, String password, {String? invitationId}) async {
+  Future<void> signIn(String email, String password, {InviteRef? invite}) async {
     final token = await _s.auth.signIn(email: email, password: password);
-    if (invitationId != null) {
+    if (invite != null) {
       _s.api.token = token;
       try {
-        await _accept(invitationId);
+        await _accept(invite);
       } catch (_) {
         _s.api.token = null;
         rethrow;
@@ -133,51 +162,80 @@ class SessionNotifier extends Notifier<SessionState> {
     await _loadMe();
   }
 
-  /// Igual que [signIn]; la cuenta ya quedó creada, así que si aceptar falla igual se entra.
-  /// Crea la cuenta. Con [invitationId] entra a ese espacio; con [start], empieza por ese camino
-  /// ([spaceName] es el nombre del gym). Si el camino falla, la cuenta queda y "sin espacio" lo ofrece de nuevo.
-  Future<void> signUp(
-    String name,
-    String email,
-    String password, {
-    String? invitationId,
-    StartPath? start,
-    String? spaceName,
-  }) async {
+  /// Crea la cuenta. Con [invite] entra a ese espacio; con [start], empieza por ese camino.
+  /// La cuenta ya quedó creada, así que si aceptar o el camino fallan igual se entra: "sin espacio"
+  /// lo ofrece de nuevo.
+  Future<void> signUp(String name, String email, String password, {InviteRef? invite, Start? start}) async {
     final token = await _s.auth.signUp(name: name, email: email, password: password);
     await _saveToken(token);
-    if (invitationId != null) {
+    if (invite != null) {
       try {
-        await _accept(invitationId);
+        await _accept(invite);
       } catch (_) {}
     }
     if (start != null) {
       try {
-        await _begin(start, spaceName ?? spaceNameFor(name));
+        await _begin(start);
       } catch (_) {}
     }
     await _loadMe();
   }
 
   /// Empieza por [start] ya con sesión (desde "sin espacio").
-  Future<void> begin(StartPath start, {String? spaceName}) async {
-    await _begin(start, spaceName ?? spaceNameFor(state.me?.user.name ?? ''));
+  Future<void> begin(Start start) async {
+    await _begin(start);
     await _loadMe();
   }
 
-  Future<void> _begin(StartPath start, String spaceName) async {
+  Future<void> _begin(Start start) async {
     switch (start) {
-      case StartPath.direct:
+      case StartDirect():
         await _s.local.write(directKey, '1');
-      case StartPath.professional || StartPath.gym:
-        final org = await _s.account.createOrg(name: spaceName, kind: start == StartPath.gym ? 'gym' : 'trainer');
+      case StartProfessional(:final spaceName, :final disciplines):
+        final org = await _s.account.onboardProfessional(spaceName: spaceName, disciplines: disciplines);
+        await _s.local.write(_orgKey, org.id);
+      case StartGym(:final name, :final district, :final teamSize):
+        final org = await _s.account.onboardGym(name: name, district: district, teamSize: teamSize);
         await _s.local.write(_orgKey, org.id);
     }
   }
 
-  Future<void> _accept(String invitationId) async {
-    final org = await _s.account.acceptInvitation(invitationId);
-    await _s.local.write(_orgKey, org.id);
+  Future<void> _accept(InviteRef invite) async {
+    final joined = await _s.account.acceptInvitation(invite);
+    await _s.local.write(_orgKey, joined.org.id);
+  }
+
+  /// Terminó la ficha guiada por su cuenta: la API crea su espacio personal con el filtro de salud.
+  /// Si ya lo tenía (un reintento), sigue igual.
+  Future<Clearance?> finishDirect(Map<String, bool> parq) async {
+    Clearance? clearance;
+    try {
+      clearance = await _s.account.onboardDirect(parq);
+    } on ApiException catch (e) {
+      if (e.status != 409) rethrow;
+    }
+    return clearance;
+  }
+
+  /// Entra a su espacio personal ya creado (al salir de la ficha). Hasta entonces la ficha sigue a
+  /// la vista, con el resultado del filtro de salud.
+  Future<void> enterDirect() async {
+    await _s.local.write(directKey, null);
+    await _loadMe();
+    final personal = state.memberships.where((m) => m.org.kind == 'personal').firstOrNull;
+    if (personal != null) await selectOrg(personal.org.id);
+  }
+
+  /// Respondió su ficha o la dejó para después: Hoy ya no la abre sola.
+  void profileAsked() {
+    _profileLater = true;
+    state = state.copyWith(askProfile: false);
+  }
+
+  /// Confirma el visto bueno del médico (tras responder «Sí» en el filtro de salud).
+  Future<void> attestClearance() async {
+    await _s.account.attestClearance();
+    await _loadMe();
   }
 
   Future<void> _saveToken(String token) async {
@@ -186,8 +244,8 @@ class SessionNotifier extends Notifier<SessionState> {
   }
 
   /// Acepta una invitación (ya con sesión) y deja activa esa organización.
-  Future<void> acceptInvitation(String id) async {
-    await _accept(id);
+  Future<void> acceptInvitation(InviteRef invite) async {
+    await _accept(invite);
     await _loadMe();
   }
 
@@ -218,7 +276,7 @@ class SessionNotifier extends Notifier<SessionState> {
       image: p.image,
       emailVerified: p.emailVerified ?? before?.emailVerified,
     );
-    final me = Me(user: user, memberships: state.me?.memberships ?? const []);
+    final me = state.me?.copyWith(user: user) ?? Me(user: user, memberships: const []);
     await _s.local.writeJson(_meKey, me.toJson());
     state = state.copyWith(me: me);
   }
@@ -256,6 +314,7 @@ class SessionNotifier extends Notifier<SessionState> {
     await _s.local.write(_meKey, null);
     await _s.local.write(pushTokenKey, null);
     await _s.local.write(directKey, null);
+    _profileLater = false;
     state = const SessionState(status: SessionStatus.signedOut);
   }
 }
@@ -298,10 +357,12 @@ final offlineProvider = Provider<bool>((ref) => ref.watch(sessionProvider.select
 
 final meProvider = Provider<Person?>((ref) => ref.watch(sessionProvider).me?.user);
 
-/// El nombre del espacio de un profesional independiente: "Coach Karla".
-String spaceNameFor(String personName) {
+/// El nombre del espacio de un profesional independiente: "Coach Karla" (o "Nutri Karla").
+String spaceNameFor(String personName, {List<String> disciplines = const ['training']}) {
   final first = personName.trim().split(RegExp(r'\s+')).first;
-  return first.isEmpty ? 'Mi espacio' : 'Coach $first';
+  if (first.isEmpty) return 'Mi espacio';
+  final nutritionOnly = disciplines.length == 1 && disciplines.single == 'nutrition';
+  return nutritionOnly ? 'Nutri $first' : 'Coach $first';
 }
 
 /// Qué app se ve: profesional, cliente, por su cuenta o sin espacio.

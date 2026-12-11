@@ -19,8 +19,9 @@ enum AppMode {
 /// pregunta por el modo.
 ///
 /// El usuario directo tiene su espacio `personal`, donde es cliente y la IA hace de profesional
-/// (docs/API-IA.md, D15). Mientras la API no crea ese espacio, [direct] (guardado en el teléfono al
-/// elegir "por mi cuenta") hace lo mismo para quien aún no tiene ninguno.
+/// (docs/API-IA.md, D15). La API lo crea al terminar la ficha y el filtro de salud; mientras tanto,
+/// [direct] (guardado en el teléfono al elegir "por mi cuenta") lo deja en ese camino: su inicio es
+/// la ficha guiada, no un espacio a medias.
 AppMode modeOf(Membership? active, {bool direct = false}) {
   if (active != null) {
     if (active.isStaff) return AppMode.professional;
@@ -62,3 +63,38 @@ enum StartPath {
   /// Entrena por su cuenta: la IA hace de entrenador.
   direct,
 }
+
+/// Cómo empieza, con lo que pide la API para cada camino (docs/API-IA.md §2.2).
+sealed class Start {
+  const Start();
+  StartPath get path;
+}
+
+/// Su espacio de profesional independiente. [disciplines]: `training` y/o `nutrition`.
+class StartProfessional extends Start {
+  const StartProfessional({required this.spaceName, required this.disciplines});
+  final String spaceName;
+  final List<String> disciplines;
+  @override
+  StartPath get path => StartPath.professional;
+}
+
+/// La organización. [teamSize]: `1-3`, `4-10` o `10+`.
+class StartGym extends Start {
+  const StartGym({required this.name, required this.district, required this.teamSize});
+  final String name;
+  final String district;
+  final String teamSize;
+  @override
+  StartPath get path => StartPath.gym;
+}
+
+/// Por su cuenta: primero la ficha guiada; la API crea su espacio al terminarla.
+class StartDirect extends Start {
+  const StartDirect();
+  @override
+  StartPath get path => StartPath.direct;
+}
+
+/// Las disciplinas de un profesional, como las nombra la app.
+const disciplineLabels = {'training': 'Entrenamiento', 'nutrition': 'Nutrición'};

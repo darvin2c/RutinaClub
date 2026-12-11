@@ -19,6 +19,7 @@ import 'food/nutrition.dart' show EmptyPlate;
 import 'fx/glass_sheet.dart';
 import 'fx/kit.dart';
 import 'fx/motion.dart';
+import 'pro/discipline_picker.dart';
 
 /// Una pestaña de la barra inferior.
 typedef NavTab = ({String path, String label, IconData icon, IconData selected});
@@ -554,12 +555,46 @@ class _NoOrgViewState extends ConsumerState<NoOrgView> {
     }
   }
 
-  Future<void> _begin(StartPath path) async {
+  Future<void> _begin(Start start) async {
     try {
-      await ref.read(sessionProvider.notifier).begin(path);
+      await ref.read(sessionProvider.notifier).begin(start);
     } catch (_) {
       if (mounted) showToast(context, 'No se pudo. Revisa tu conexión e intenta de nuevo.', error: true);
     }
+  }
+
+  /// Profesional: solo falta qué arma (rutinas, dietas o las dos); el nombre del espacio sale del suyo.
+  Future<void> _beginPro() async {
+    var disciplines = const ['training'];
+    final go = await showModalBottomSheet<bool>(
+      context: context,
+      showDragHandle: true,
+      builder: (context) => StatefulBuilder(
+        builder: (context, set) => SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(20, 0, 20, 16),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                const Text('¿Qué armas para tus clientes?', style: TextStyle(fontSize: 22, fontWeight: FontWeight.w800)),
+                const SizedBox(height: 14),
+                DisciplinePicker(selected: disciplines, onChanged: (v) => set(() => disciplines = v)),
+                const SizedBox(height: 20),
+                BrandButton(
+                  key: const Key('noorg-pro-create'),
+                  label: 'Crear mi espacio',
+                  onTap: () => Navigator.of(context).pop(true),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+    if (go != true || !mounted) return;
+    final name = ref.read(meProvider)?.name ?? '';
+    await _begin(StartProfessional(spaceName: spaceNameFor(name, disciplines: disciplines), disciplines: disciplines));
   }
 
   @override
@@ -617,12 +652,12 @@ class _NoOrgViewState extends ConsumerState<NoOrgView> {
         _OtherPath(
           key: const Key('noorg-pro'),
           text: 'Soy entrenador o nutricionista',
-          onTap: () => _begin(StartPath.professional),
+          onTap: _beginPro,
         ),
         _OtherPath(
           key: const Key('noorg-direct'),
           text: 'Quiero entrenar por mi cuenta',
-          onTap: () => _begin(StartPath.direct),
+          onTap: () => _begin(const StartDirect()),
         ),
       ],
       const SizedBox(height: 10),

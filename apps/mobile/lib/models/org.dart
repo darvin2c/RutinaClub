@@ -1,4 +1,5 @@
 import 'json.dart';
+import 'profile.dart';
 
 enum Role { owner, admin, trainer, nutritionist, client }
 
@@ -110,41 +111,77 @@ class Org {
 }
 
 class Membership {
-  const Membership({required this.org, required this.role, this.clientStatus});
+  const Membership({required this.org, required this.role, this.clientStatus, this.disciplines = const []});
 
   factory Membership.fromJson(Json j) => Membership(
         org: Org.fromJson(asJson(j['org'])),
         role: roleOf(j['role']),
         clientStatus: str(j['clientStatus']),
+        disciplines: strings(j['disciplines']),
       );
 
   final Org org;
   final Role role;
   final String? clientStatus;
+
+  /// `training` y/o `nutrition`: qué arma en ese espacio (solo el equipo).
+  final List<String> disciplines;
   bool get isClient => role == Role.client;
 
   /// Dueño, administrador, entrenador o nutricionista: trabaja con clientes.
   bool get isStaff => !isClient;
   bool get inactive => clientStatus == 'inactive';
 
-  Json toJson() => {'org': org.toJson(), 'role': role.name, 'clientStatus': clientStatus};
+  Json toJson() => {'org': org.toJson(), 'role': role.name, 'clientStatus': clientStatus, 'disciplines': disciplines};
 }
 
 class Me {
-  const Me({required this.user, required this.memberships});
+  const Me({
+    required this.user,
+    required this.memberships,
+    this.profileComplete = 0,
+    this.clearance,
+    this.pendingProfileQuestions = false,
+  });
 
   factory Me.fromJson(Json j) => Me(
         user: Person.fromJson(asJson(j['user'])),
         memberships: listOf(j['memberships'], Membership.fromJson),
+        profileComplete: toInt(j['profileComplete']) ?? 0,
+        clearance: j['clearance'] is Map ? Clearance.fromJson(asJson(j['clearance'])) : null,
+        pendingProfileQuestions: j['pendingProfileQuestions'] == true,
       );
 
   final Person user;
   final List<Membership> memberships;
 
+  /// 0..100: cuánto de su ficha está respondido.
+  final int profileComplete;
+
+  /// El filtro de salud (solo quien entrena por su cuenta).
+  final Clearance? clearance;
+
+  /// Le faltan preguntas de su ficha: la app se las ofrece.
+  final bool pendingProfileQuestions;
+
+  Me copyWith({Person? user}) => Me(
+        user: user ?? this.user,
+        memberships: memberships,
+        profileComplete: profileComplete,
+        clearance: clearance,
+        pendingProfileQuestions: pendingProfileQuestions,
+      );
+
   /// Donde es cliente (la app del cliente solo pide datos a estas).
   List<Membership> get clientMemberships => memberships.where((m) => m.isClient).toList();
 
-  Json toJson() => {'user': user.toJson(), 'memberships': memberships.map((m) => m.toJson()).toList()};
+  Json toJson() => {
+        'user': user.toJson(),
+        'memberships': memberships.map((m) => m.toJson()).toList(),
+        'profileComplete': profileComplete,
+        'clearance': clearance?.toJson(),
+        'pendingProfileQuestions': pendingProfileQuestions,
+      };
 }
 
 class StaffRef {
@@ -186,6 +223,7 @@ class PublicInvitation {
     this.orgKind = 'gym',
     this.inviterName,
     this.inviterImage,
+    this.name,
   });
 
   factory PublicInvitation.fromJson(Json j) {
@@ -202,8 +240,15 @@ class PublicInvitation {
       brand: Brand.fromJson(asJson(org['brand'])),
       inviterName: by == null ? null : str(by['name']),
       inviterImage: by == null ? null : str(by['image']),
+      name: str(j['name']),
     );
   }
+
+  /// El nombre que puso quien invita (invitaciones por enlace).
+  final String? name;
+
+  /// Por enlace (WhatsApp): no lleva correo; entra la primera cuenta que la acepta.
+  bool get isLink => email.isEmpty;
 
   final String id;
   final String email;
