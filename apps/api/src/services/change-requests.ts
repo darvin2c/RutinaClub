@@ -15,12 +15,23 @@ import {
   workouts,
 } from "@easygym/db"
 import { estimateDayMinutes, INJURY_LOAD_MIN } from "@easygym/shared/ai/clinical"
-import type { ChangeRequest, ChangeRequestKind, Joint, RoutineDraft, RoutineRow } from "@easygym/shared/api-ia-types"
+import type { CatalogExercise } from "@easygym/shared/ai/routine"
+import { EQUIPMENT_LABEL, MUSCLE_LABEL, samePattern } from "@easygym/shared/ai/swap"
+import type {
+  ChangeRequest,
+  ChangeRequestKind,
+  Joint,
+  RoutineDraft,
+  RoutineRow,
+  SafetyWarning,
+} from "@easygym/shared/api-ia-types"
 import { and, desc, eq, inArray, isNotNull, isNull, ne, or } from "drizzle-orm"
 import { uuidv7 } from "uuidv7"
+import { trackDecider } from "../ai/decider"
 import type { Deps } from "../deps"
 import { HttpError } from "../lib/http"
 import { alternativesFor, replaceRow } from "./ai-chat"
+import { usageRecorder } from "./ai-generate"
 import { type PainResult, painOf, screenText } from "./ai-pain"
 import { planWorld, type ThreadWorld } from "./ai-threads"
 import { activePlanId, type PlanDraft, planDraftOf } from "./plan-draft"
@@ -48,7 +59,7 @@ const ONLY = /\bs[oó]lo\b/
 const norm = (s: string) => s.toLowerCase()
 
 /** Qué equipo hay ese día según el texto (regla, no IA): «no tengo barra», «solo mancuernas», «en casa». */
-export function equipmentFromText(text: string): { places: string[]; items: string[] } {
+export function equipmentFromText(text: string): { places: string[]; items: string[]; stated: string[] } {
   const clauses = norm(text).split(/[.,;]|\by\b|\bpero\b/)
   const missing = new Set<string>()
   const only = new Set<string>()
@@ -66,9 +77,11 @@ export function equipmentFromText(text: string): { places: string[]; items: stri
       }
   }
   const atHome = /\b(en casa|casa|hotel|parque|viaje|viajando)\b/.test(norm(text))
-  if (only.size) return { places: ["casa"], items: [...only] }
-  if (atHome) return { places: ["casa"], items: [...mentioned].filter((k) => !missing.has(k)) }
-  return { places: ["casa"], items: ALL_EQUIPMENT.filter((k) => !missing.has(k)) }
+  // `stated`: el equipo que dijo tener, en orden (los reemplazos lo prefieren).
+  if (only.size) return { places: ["casa"], items: [...only], stated: [...only] }
+  const has = [...mentioned].filter((k) => !missing.has(k))
+  if (atHome) return { places: ["casa"], items: has, stated: has }
+  return { places: ["casa"], items: ALL_EQUIPMENT.filter((k) => !missing.has(k)), stated: has }
 }
 
 /** Minutos que tiene hoy: «tengo 30 minutos», «media hora», «una hora». */
@@ -99,19 +112,40 @@ export async function dayForDate(deps: Deps, orgId: string, clientId: string, pl
   return plan.days[(idx + 1) % plan.days.length] ?? null
 }
 
-type Built = { after: RoutineDraft; title: string; why: string; onlyReplaced: boolean }
+type Built = {
+  after: RoutineDraft
+  title: string
+  /** Para el profesional; nombra el pedido. */
+  why: string
+  /** Base de la nota al cliente (Luna la reescribe; el profesional la edita). */
+  note: string
+  /** Avisos para el profesional (dolor: lo que todavía usa esa zona). */
+  warnings?: SafetyWarning[]
+  onlyReplaced: boolean
+}
 
-function swapDay(
+/** Jev ordena: entre los candidatos válidos (mismo músculo y patrón), cuál va mejor con el pedido. */
+export type SwapPicker = (row: RoutineRow, candidates: CatalogExercise[]) => Promise<CatalogExercise | undefined>
+const firstPick: SwapPicker = async (_row, c) => c[0]
+
+async function swapDay(
   plan: RoutineDraft,
   dayKey: string,
   w: ThreadWorld,
   bad: (row: RoutineRow) => boolean,
-): { after: RoutineDraft; swaps: string[]; removed: string[] } {
+  opts: { prefer?: string[]; pick?: SwapPicker } = {},
+): Promise<{
+  after: RoutineDraft
+  swaps: string[]
+  removed: string[]
+  swapped: { rowId: string; ex: CatalogExercise }[]
+}> {
   const after = structuredClone(plan)
   const day = after.days.find((d) => d.key === dayKey)
   const swaps: string[] = []
   const removed: string[] = []
-  if (!day) return { after, swaps, removed }
+  const swapped: { rowId: string; ex: CatalogExercise }[] = []
+  if (!day) return { after, swaps, removed, swapped }
   const inDay = new Set(day.rows.map((r) => r.exerciseId))
   const kept: RoutineRow[] = []
   for (const row of day.rows) {
@@ -119,64 +153,111 @@ function swapDay(
       kept.push(row)
       continue
     }
-    const alt = alternativesFor(row, inDay, w)[0]
+    const alt = await (opts.pick ?? firstPick)(row, alternativesFor(row, inDay, w, opts.prefer))
     if (alt) {
       const before = row.exercise.name
+      // Segundo nivel (mismo músculo, patrón compatible): se dice que es parecido, no igual.
+      const close = samePattern(row, alt)
       replaceRow(row, alt, w, RULE_PICK)
       inDay.add(alt.id)
       kept.push(row)
-      swaps.push(`${before.toLowerCase()} por ${alt.name.toLowerCase()}`)
+      swapped.push({ rowId: row.rowId, ex: alt })
+      swaps.push(`${before.toLowerCase()} por ${alt.name.toLowerCase()}${close ? "" : " (parecido, no igual)"}`)
     } else removed.push(row.exercise.name.toLowerCase())
   }
   day.rows = kept
   day.estMinutes = estimateDayMinutes(kept)
-  return { after, swaps, removed }
+  return { after, swaps, removed, swapped }
 }
 
 function describe(swaps: string[], removed: string[]) {
   const parts = []
   if (swaps.length) parts.push(`cambio ${swaps.join("; ")}`)
-  if (removed.length) parts.push(`quito ${removed.join(", ")}`)
+  if (removed.length) parts.push(`quito ${removed.join(", ")} (no hay otro del mismo músculo que pueda hacer)`)
   return parts.join(" y ")
 }
 
-export function buildAlternative(
+const JOINT_LABEL: Record<Joint, string> = {
+  rodilla: "la rodilla",
+  espalda_baja: "la espalda baja",
+  hombro: "el hombro",
+  codo: "el codo",
+  muneca: "la muñeca",
+  cadera: "la cadera",
+  tobillo: "el tobillo",
+  cuello: "el cuello",
+}
+
+const listEs = (xs: string[]) => (xs.length <= 1 ? (xs[0] ?? "") : `${xs.slice(0, -1).join(", ")} y ${xs.at(-1)}`)
+
+export async function buildAlternative(
   kind: ChangeRequestKind,
   text: string,
   plan: RoutineDraft,
   dayKey: string,
   w: ThreadWorld,
   joint: Joint | null,
-): Built {
+  pick?: SwapPicker,
+): Promise<Built> {
   const day = plan.days.find((d) => d.key === dayKey)
   const dayName = day?.name ?? "día"
   if (kind === "equipment") {
     const equipment = equipmentFromText(text)
     const ctxW: ThreadWorld = { ...w, routineCtx: { ...w.routineCtx, equipment } }
     const allowed = new Set(["peso_corporal", ...equipment.items])
-    const { after, swaps, removed } = swapDay(plan, dayKey, ctxW, (r) => !allowed.has(r.exercise.equipment))
-    const label = equipment.items.length ? `Con ${equipment.items.join(", ")}` : "Sin equipo"
+    const { after, swaps, removed } = await swapDay(plan, dayKey, ctxW, (r) => !allowed.has(r.exercise.equipment), {
+      prefer: equipment.stated,
+      pick,
+    })
+    const named = equipment.stated.map((k) => (EQUIPMENT_LABEL[k] ?? k).toLowerCase())
+    const how = named.length ? `con ${listEs(named)}` : "sin ese equipo"
+    const label = named.length ? `Con ${listEs(named)}` : "Sin equipo"
+    const changed = swaps.length || removed.length
     return {
       after,
       title: `${label} · ${dayName}`,
-      why:
-        swaps.length || removed.length
-          ? `Para el ${dayName} sin ese equipo: ${describe(swaps, removed)}. Mismo patrón de movimiento.`
-          : `Todo el ${dayName} se puede hacer con lo que tiene; no hace falta cambiar nada.`,
+      why: changed
+        ? `Pidió entrenar ${how} el ${dayName}: ${describe(swaps, removed)}. Cada cambio trabaja el mismo músculo con el mismo movimiento.`
+        : `Pidió entrenar ${how}: todo el ${dayName} se puede hacer así; no hace falta cambiar nada.`,
+      note: changed
+        ? `Ajusté tu ${dayName} para que lo hagas ${how}: ${describe(swaps, removed)}. ¡Buen entrenamiento!`
+        : `Tu ${dayName} se puede hacer ${how} tal como está. ¡Buen entrenamiento!`,
       onlyReplaced: removed.length === 0,
     }
   }
   if (kind === "pain") {
     const loads = (r: RoutineRow) =>
       !!joint && (w.exercises.get(r.exerciseId)?.safety?.jointLoad[joint] ?? 0) >= INJURY_LOAD_MIN
-    const { after, swaps, removed } = swapDay(plan, dayKey, w, loads)
+    const painW: ThreadWorld = joint
+      ? { ...w, routineCtx: { ...w.routineCtx, injuredJoints: [...new Set([...w.routineCtx.injuredJoints, joint])] } }
+      : w
+    const { after, swaps, removed, swapped } = await swapDay(plan, dayKey, painW, loads, { pick })
+    const where = joint ? JOINT_LABEL[joint] : "la zona que le molesta"
+    // Lo que queda y todavía usa esa articulación (aunque poco): pasa, pero con aviso al profesional.
+    const warnings: SafetyWarning[] = joint
+      ? swapped
+          .filter(({ ex }) => (ex.safety?.jointLoad[joint] ?? 0) >= 1)
+          .map(({ rowId, ex }) => ({
+            code: "PAIN_REVIEW" as const,
+            severity: "warn" as const,
+            overridable: true,
+            message: `Revisa: dolor de ${JOINT_LABEL[joint].replace(/^(el|la) /, "")}. ${ex.name} todavía usa esa zona, con poca carga.`,
+            rowId,
+            facts: { joint, exerciseId: ex.id, load: ex.safety?.jointLoad[joint] ?? 0 },
+          }))
+      : []
     return {
+      warnings,
       after,
       title: `Cuidar la molestia · ${dayName}`,
       why:
         swaps.length || removed.length
-          ? `Por la molestia que contó: ${describe(swaps, removed)}.`
-          : `Ningún ejercicio del ${dayName} carga esa zona; revisa con el cliente antes de decidir.`,
+          ? `Contó una molestia en ${where}: ${describe(swaps, removed)}, para no cargar esa zona.`
+          : `Contó una molestia en ${where}, pero ningún ejercicio del ${dayName} la carga; revisa con el cliente antes de decidir.`,
+      note:
+        swaps.length || removed.length
+          ? `Por la molestia en ${where}, ajusté tu ${dayName}: ${describe(swaps, removed)}. Si el dolor sigue o aumenta, para y me avisas.`
+          : `Revisé tu ${dayName} por la molestia en ${where}: ningún ejercicio la carga. Si el dolor sigue o aumenta, para y me avisas.`,
       onlyReplaced: false,
     }
   }
@@ -194,15 +275,21 @@ export function buildAlternative(
       after,
       title: minutes ? `${dayName} en ${minutes} min` : `${dayName} más corto`,
       why: dropped.length
-        ? `Para que entre en ${minutes} minutos quito ${dropped.join(", ")} y dejo lo principal.`
-        : "No pude leer cuánto tiempo tiene; ajusta las filas a mano.",
+        ? `Pidió hacerlo en ${minutes} minutos: quito ${listEs(dropped)} y dejo lo principal.`
+        : minutes
+          ? `Pidió hacerlo en ${minutes} minutos y el ${dayName} ya entra en ese tiempo.`
+          : "Pidió un día más corto, pero no dijo cuánto tiempo tiene; ajusta las filas a mano.",
+      note: dropped.length
+        ? `Para que tu ${dayName} entre en ${minutes} minutos, hoy quité ${listEs(dropped)}. Lo demás sigue igual.`
+        : `Tu ${dayName} queda como está. ¡Buen entrenamiento!`,
       onlyReplaced: false,
     }
   }
   return {
     after: structuredClone(plan),
     title: `Pedido · ${dayName}`,
-    why: "Lee el pedido y ajusta lo que haga falta.",
+    why: `Pidió: «${text.slice(0, 140)}». Lee el pedido y ajusta lo que haga falta.`,
+    note: `Revisé tu pedido para el ${dayName}.`,
     onlyReplaced: false,
   }
 }
@@ -372,6 +459,32 @@ export async function rebuildWaitingRequests(deps: Deps, orgId: string, clientId
   await inboxChangedFor(deps, orgId, clientId, ["proposals"])
 }
 
+/**
+ * Jev ordena los reemplazos de un pedido: elige, entre los 5 primeros candidatos válidos (todos del mismo músculo y
+ * movimiento), el que va mejor con lo que escribió el cliente. Nunca sale de esa lista.
+ */
+function jevPicker(deps: Deps, orgId: string, clientId: string, request: string): SwapPicker {
+  const decider = trackDecider(deps.decider, usageRecorder(deps), { orgId, userId: clientId, threadId: null })
+  return async (row, candidates) => {
+    const top = candidates.slice(0, 5)
+    if (top.length < 2) return top[0]
+    const { answers } = await decider.ask({
+      purpose: "client_request",
+      state: { request },
+      questions: {
+        replacement: {
+          type: "choice",
+          instructions: `El cliente pidió esto para hoy. ¿Qué ejercicio reemplaza mejor ${row.exercise.name} con lo que tiene? Todos trabajan ${MUSCLE_LABEL[row.exercise.primaryMuscle] ?? row.exercise.primaryMuscle} con el mismo movimiento.`,
+          options: Object.fromEntries(
+            top.map((ex) => [ex.id, `${ex.name} (${EQUIPMENT_LABEL[ex.equipment] ?? ex.equipment})`]),
+          ),
+        },
+      },
+    })
+    return top.find((ex) => ex.id === answers.replacement.choice) ?? top[0]
+  }
+}
+
 /** Arma la tarjeta de un pedido sobre el día que toca esa fecha (y la aplica sola si D6 lo permite). */
 async function proposeForRequest(
   deps: Deps,
@@ -391,14 +504,23 @@ async function proposeForRequest(
   let auto = false
   if (base?.kind === "routine" && day) {
     const w = await planWorld(deps, org, "routine", clientId, null)
-    const built = alarm
+    const built: Built = alarm
       ? {
           after: structuredClone(base.draft),
           title: `Revisar a tiempo · ${day.name}`,
-          why: "Escribió algo que puede ser una señal de alarma. No se armó ninguna alternativa.",
+          why: `Pidió: «${input.text.slice(0, 140)}». Puede ser una señal de alarma: no se armó ninguna alternativa.`,
+          note: "Vi lo que me contaste. Te escribo por el chat.",
           onlyReplaced: false,
         }
-      : buildAlternative(kind, input.text, base.draft, day.key, w, pain?.joint ?? null)
+      : await buildAlternative(
+          kind,
+          input.text,
+          base.draft,
+          day.key,
+          w,
+          pain?.joint ?? null,
+          jevPicker(deps, org.id, clientId, input.text),
+        )
     const permanent = PERMANENT.test(norm(input.text))
     const proposal = await createProposal(deps, org, {
       clientId,
@@ -410,6 +532,9 @@ async function proposeForRequest(
       title: built.title,
       reason: `Pidió: «${input.text.slice(0, 140)}»`,
       why: built.why,
+      note: built.note,
+      extraWarnings: built.warnings,
+      request: input.text,
       evidence: [{ type: "quote", source: "request", refId: req.id, date, text: input.text }],
       base: base as PlanDraft,
       after: built.after,
@@ -443,10 +568,7 @@ async function proposeForRequest(
           org,
           proposal,
           { id: professionalId, name: pro?.name ?? "Tu profesional" },
-          {
-            auto: true,
-            clientNote: "Se ajustó tu día al equipo que tienes.",
-          },
+          { auto: true },
         )
         auto = true
       }

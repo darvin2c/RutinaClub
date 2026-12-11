@@ -13,6 +13,7 @@ import {
   recomputeDiet,
 } from "@easygym/shared/ai/diet"
 import { type CatalogExercise, excludedBecause, prescribe, startWeight } from "@easygym/shared/ai/routine"
+import { EQUIPMENT_LABEL } from "@easygym/shared/ai/swap"
 import type {
   Alternative,
   DietDraft,
@@ -121,18 +122,6 @@ function dietItem(
 }
 
 /** Etiqueta en español del equipo (la clave `equipment` va sin tildes). */
-const EQUIPMENT_LABEL: Record<string, string> = {
-  barra: "Barra",
-  mancuernas: "Mancuernas",
-  maquina: "Máquina",
-  polea: "Polea",
-  peso_corporal: "Peso corporal",
-  kettlebell: "Pesa rusa",
-  banda: "Banda elástica",
-  banco: "Banco",
-  otro: "Otro equipo",
-}
-
 export function aiDraftRoutes(deps: Deps) {
   const r = new Hono<AppEnv>()
   const auth = requireAuth(deps)

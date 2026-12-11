@@ -259,6 +259,7 @@ export const SAFETY_SEVERITY: Record<SafetyCode, Record<Actor, Severity>> = {
   RISK_OPEN: { profesional: warn, directo: block },
   NOT_IN_CATALOG: { profesional: block, directo: block },
   UNTAGGED: { profesional: warn, directo: block },
+  PAIN_REVIEW: { profesional: warn, directo: block },
 }
 
 // ─── El vigilante (§6.2) ────────────────────────────────────────────────────────────────────────
