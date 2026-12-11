@@ -129,11 +129,11 @@ Músculos (`primaryMuscle`): `pecho, espalda, hombros, biceps, triceps, antebraz
 - `POST /api/routines/:id/assign` `{ clientId, startDate }` → `Routine` (copia del cliente; reemplaza la activa anterior)
 
 ```ts
-type RoutineInput = { name: string; description?: string; isTemplate: boolean; days: { name: string; exercises: { exerciseId: string; sets: number; repsMin: number; repsMax: number; restSeconds: number; targetWeightKg?: number | null; notes?: string | null }[] }[] }
+type RoutineInput = { name: string; description?: string; isTemplate: boolean; days: { name: string; exercises: { exerciseId: string; sets: number; repsMin: number; repsMax: number; restSeconds: number; targetWeightKg?: number | null; notes?: string | null; durationS?: number | null }[] }[] }
 type Routine = { id: string; name: string; description: string | null; isTemplate: boolean; clientId: string | null; startDate: string | null; createdBy: { id: string; name: string }
   days: { id: string; name: string; order: number; exercises: { id: string; order: number; exercise: Exercise; sets: number; repsMin: number; repsMax: number; restSeconds: number; targetWeightKg: number | null; notes: string | null }[] }[] }
 ```
-Rutinas hechas con IA (`docs/API-IA.md` §4–5) suman `source: "ia" | "manual" | "legado"`, `version`, `approvedAt`; por día, `weekday` (1 = lunes) y `estMinutes`; y por ejercicio, `durationS` (por tiempo: entonces `repsMin` y `repsMax` vienen en 0).
+Rutinas hechas con IA (`docs/API-IA.md` §4–5) suman `source: "ia" | "manual" | "legado"`, `version`, `approvedAt`; por día, `weekday` (1 = lunes) y `estMinutes`; y por ejercicio, `durationS` (por tiempo: entonces `repsMin` y `repsMax` vienen en 0; al editar a mano, `RoutineInput` acepta `durationS` con las repeticiones en 0). Cada `PUT` de una rutina o dieta de un cliente sube `version`; lo que la IA había preparado sobre la anterior queda superado.
 
 ## Plan del cliente y entrenamientos 🏢
 
