@@ -137,13 +137,41 @@ const REGION_MUSCLE = new Map<number, MeshMuscle>()
 /** grupo anatómico de cada región (las cabezas de un mismo músculo comparten grupo) */
 const REGION_GROUP = new Map<number, string>()
 
+const UNTRACKED_GROUP: Record<string, string> = { sartorius: "quads", fibularis: "calves" }
+
+/** Cierre morfológico (dilatar y erosionar R texeles) de un campo binario: tapa rendijas finas entre regiones. */
+function close(a: Float32Array, N: number, R: number) {
+  const pass = (src: Float32Array, grow: boolean) => {
+    const tmp = new Float32Array(N * N)
+    const out = new Float32Array(N * N)
+    const pick = grow ? Math.max : Math.min
+    for (let y = 0; y < N; y++)
+      for (let x = 0; x < N; x++) {
+        let v = src[y * N + x] as number
+        for (let k = -R; k <= R; k++) v = pick(v, src[y * N + Math.min(N - 1, Math.max(0, x + k))] as number)
+        tmp[y * N + x] = v
+      }
+    for (let y = 0; y < N; y++)
+      for (let x = 0; x < N; x++) {
+        let v = tmp[y * N + x] as number
+        for (let k = -R; k <= R; k++) v = pick(v, tmp[Math.min(N - 1, Math.max(0, y + k)) * N + x] as number)
+        out[y * N + x] = v
+      }
+    return out
+  }
+  a.set(pass(pass(a, true), false))
+}
+
 async function loadAtlasMeta() {
   const meta = (await (await fetch("/models/atlas.json")).json()) as {
-    regions: { index: number; group: string | null }[]
+    regions: { index: number; group: string | null; untracked?: string }[]
   }
   for (const r of meta.regions) {
-    if (r.group) REGION_GROUP.set(r.index, r.group)
-    const m = r.group ? ATLAS_GROUP_TO_MUSCLE[r.group] : undefined
+    // sartorio y peroneos no tienen grupo en tenset: se pintan con su vecino (muslo anterior, pierna), si no quedan
+    // franjas grises cruzando el músculo resaltado
+    const group = r.group ?? (r.untracked ? UNTRACKED_GROUP[r.untracked] : undefined) ?? null
+    if (group) REGION_GROUP.set(r.index, group)
+    const m = group ? ATLAS_GROUP_TO_MUSCLE[group] : undefined
     if (m) REGION_MUSCLE.set(r.index, m)
   }
 }
@@ -292,6 +320,8 @@ async function anatomyMaps(reg: Regions, muscles: MeshMuscle[]): Promise<Anatomy
       const ry = id(x, Math.min(N - 1, y + 1))
       edge[p] = Math.max(groove(r, rx), groove(r, ry))
     }
+  close(prim, N, 6)
+  close(any, N, 6)
   blur(prim, N, 4)
   blur(any, N, 4)
   blur(edge, N, 2)

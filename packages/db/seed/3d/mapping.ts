@@ -11,6 +11,9 @@ export type Source = ({ tenset: number; tweak?: Tweak } | { custom: string }) & 
   note?: string
   /** cámara con la que abre la app: azimut en grados (0 = de frente) y elevación (y del vector de dirección) */
   view?: { az: number; elev: number }
+  /** vista lateral del video (azimut y elevación); por defecto, 55° más allá de la principal */
+  sideAz?: number
+  sideElev?: number
   /** "bottom": el bucle arranca en la posición estirada (curl, jalón...); por defecto, en la contracción */
   start?: "top" | "bottom"
   /** accesorios de tenset que no se exportan (claves de la escena) */
@@ -27,7 +30,7 @@ export const SOURCES: Record<string, Source> = {
     // tenset toca el pecho alto (-0.05): se baja a la línea de los pezones, con antebrazos verticales abajo
     tweak: { touchY: -0.1, params: { gripWidth: 1.55 } },
     hide: ["rack"], // sin rack: la barra se cruzaba visualmente con los parantes
-    view: { az: 155, elev: 0.9 },
+    view: { az: -30, elev: 0.45 },
   },
   "press-de-banca-inclinado-con-barra": t(103),
   "press-de-banca-declinado-con-barra": t(116),
@@ -97,7 +100,11 @@ export const SOURCES: Record<string, Source> = {
   // bíceps
   "curl-biceps-barra": { tenset: 710, start: "bottom" },
   "curl-barra-z": t(701),
-  "curl-alterno-mancuernas": t(711),
+  "curl-alterno-mancuernas": {
+    tenset: 711,
+    start: "bottom",
+    note: "tenset 711 es el curl con mancuernas simultáneo: el alterno es el mismo gesto, un brazo a la vez",
+  },
   "curl-martillo": t(703),
   "curl-martillo-polea-cuerda": t(719),
   "curl-concentrado": t(724),

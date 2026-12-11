@@ -1,30 +1,43 @@
-// Videos de demostración de cada ejercicio (tarea 07): exporta la animación de tenset con los ajustes de easyGym y
-// los mapas anatómicos, y la renderiza en Blender (blender/render.py) en vista 3/4 y lateral, con pase de máscara.
+// Videos de demostración de cada ejercicio (tarea 07, fase 1): exporta la animación de tenset con los ajustes de
+// easyGym y los mapas anatómicos, y la renderiza en Blender Cycles (blender/render.py): vista 3/4 y lateral a
+// 1080×1350, una repetición en bucle perfecto, pase de máscara por vista y póster JPG.
 // Uso:
-//   node packages/db/seed/3d/render.ts --only a,b            # MP4 completos
-//   node packages/db/seed/3d/render.ts --only a --test       # 3 cuadros sueltos por vista, a mitad de resolución
-//   node packages/db/seed/3d/render.ts --body                # el cuerpo solo, de pie: frente y 3/4, claro y oscuro
-// Variables: EASYGYM_BLENDER (por defecto C:/src/blender/blender.exe), EASYGYM_3D_WORK (C:/src/3dsrc/work).
+//   node packages/db/seed/3d/render.ts --only a,b                 # exporta y renderiza los clips completos
+//   node packages/db/seed/3d/render.ts --only a --stills 1,30,60  # solo esos cuadros (revisión rápida)
+//   node packages/db/seed/3d/render.ts --only a --skip-export      # reusa anim.glb y los mapas ya exportados
+//   node packages/db/seed/3d/render.ts --body                     # el cuerpo solo, de pie
+// Variables: EASYGYM_BLENDER (C:/src/blender/blender.exe), EASYGYM_3D_WORK (C:/src/3dsrc/work) y
+// EASYGYM_3D_OUT (salida-3d/ en la raíz del worktree, fuera de git: los MP4 no se versionan).
 
 import { execFileSync } from "node:child_process"
-import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs"
+import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from "node:fs"
 import { resolve } from "node:path"
 import { demoMuscles, SOURCES } from "./mapping.ts"
-import { openSession } from "./session.ts"
 import { here, seedDir } from "./tenset.ts"
 
 type Exercise = { key: string; name: string; primaryMuscle: string; secondaryMuscles: string[] }
 
 const BLENDER = process.env.EASYGYM_BLENDER ?? "C:/src/blender/blender.exe"
 const WORK = resolve(process.env.EASYGYM_3D_WORK ?? "C:/src/3dsrc/work")
-/** ≈1 s excéntrica, pausa breve, ≈1 s concéntrica, pausa breve arriba */
-const TEMPO: [number, number, number, number] = [1.1, 0.25, 1.0, 0.35]
-const REPS = 2
+const OUT = resolve(process.env.EASYGYM_3D_OUT ?? resolve(seedDir, "../../../salida-3d"))
+/** ≈1.2 s excéntrica, pausa breve abajo, ≈1 s concéntrica, pausa breve arriba */
+const TEMPO: [number, number, number, number] = [1.2, 0.3, 1.0, 0.4]
 const FPS = 30
+const W = 1080
+const H = 1350
+/** límite por clip (encargo): 2 MB */
+const MAX_BYTES = 2 * 1024 * 1024
 
 const args = process.argv.slice(2)
-const only = args.includes("--only") ? new Set((args[args.indexOf("--only") + 1] ?? "").split(",")) : null
-const test = args.includes("--test")
+const arg = (name: string) => (args.includes(name) ? (args[args.indexOf(name) + 1] ?? "") : null)
+const only = arg("--only") ? new Set((arg("--only") ?? "").split(",")) : null
+const stills = arg("--stills")
+  ?.split(",")
+  .map(Number)
+  .filter((n) => n > 0)
+const skipExport = args.includes("--skip-export")
+const samples = Number(arg("--samples") ?? 64)
+const viewsArg = arg("--views")?.split(",")
 /** revisión del cuerpo: pose de pie (inicio del curl, brazos extendidos), sin equipo ni resaltado */
 const bodyOnly = args.includes("--body")
 const BODY_POSE = "curl-biceps-barra"
@@ -32,91 +45,96 @@ const BODY_POSE = "curl-biceps-barra"
 const exercises: Exercise[] = JSON.parse(readFileSync(resolve(seedDir, "data/exercises.json"), "utf8"))
 const todo = exercises.filter((e) => (bodyOnly ? e.key === BODY_POSE : !only || only.has(e.key)))
 for (const e of todo) if (!SOURCES[e.key]) throw new Error(`sin fuente de animación: ${e.key}`)
+if (!todo.length) throw new Error("ningún ejercicio coincide con --only")
 
 const png = (dataUrl: string) => Buffer.from(dataUrl.split(",")[1] ?? "", "base64")
+const workDir = (e: Exercise) => resolve(WORK, bodyOnly ? "_cuerpo" : e.key)
 
-const { page, close } = await openSession()
-const exported: { e: Exercise; dir: string; durationS: number }[] = []
-try {
-  for (const e of todo) {
-    const src = SOURCES[e.key]
-    if (!src) continue
-    const res = await page.evaluate((req) => window.exportExercise(req), {
-      key: e.key,
-      source:
-        "tenset" in src
-          ? { kind: "tenset" as const, id: src.tenset, tweak: src.tweak }
-          : { kind: "custom" as const, name: src.custom },
-      muscles: bodyOnly ? [] : demoMuscles(e),
-      start: src.start,
-      hide: src.hide,
-      forBlender: true,
-      tempo: TEMPO,
-      loops: REPS,
-    })
-    if (!res.maps) throw new Error("el exportador no devolvió los mapas")
-    const dir = resolve(WORK, bodyOnly ? "_cuerpo" : e.key)
-    mkdirSync(dir, { recursive: true })
-    writeFileSync(resolve(dir, "anim.glb"), Buffer.from(res.glb, "base64"))
-    writeFileSync(resolve(dir, "mask.png"), png(res.maps.mask))
-    writeFileSync(resolve(dir, "height.png"), png(res.maps.height))
-    exported.push({ e, dir, durationS: res.durationS * REPS })
-    console.log(`${e.key}: exportado (${(res.durationS * REPS).toFixed(2)} s)`)
+if (!skipExport) {
+  const { openSession } = await import("./session.ts")
+  const { page, close } = await openSession()
+  try {
+    for (const e of todo) {
+      const src = SOURCES[e.key]
+      if (!src) continue
+      const res = await page.evaluate((req) => window.exportExercise(req), {
+        key: e.key,
+        source:
+          "tenset" in src
+            ? { kind: "tenset" as const, id: src.tenset, tweak: src.tweak }
+            : { kind: "custom" as const, name: src.custom },
+        // el principal y a lo sumo dos secundarios: más rojo que eso ya no dice qué trabaja
+        muscles: bodyOnly ? [] : demoMuscles(e).slice(0, 3),
+        start: src.start,
+        hide: src.hide,
+        forBlender: true,
+        tempo: TEMPO,
+        loops: 1,
+      })
+      if (!res.maps) throw new Error("el exportador no devolvió los mapas")
+      const dir = workDir(e)
+      mkdirSync(dir, { recursive: true })
+      writeFileSync(resolve(dir, "anim.glb"), Buffer.from(res.glb, "base64"))
+      writeFileSync(resolve(dir, "mask.png"), png(res.maps.mask))
+      writeFileSync(resolve(dir, "height.png"), png(res.maps.height))
+      writeFileSync(resolve(dir, "export.json"), JSON.stringify({ durationS: res.durationS, frames: res.frames }))
+      console.log(`${e.key}: exportado (${res.durationS.toFixed(2)} s, ${res.frames} cuadros de tenset)`)
+    }
+  } finally {
+    await close()
   }
-} finally {
-  await close()
 }
 
-for (const { e, dir, durationS } of exported) {
+for (const e of todo) {
   const src = SOURCES[e.key]
+  const dir = workDir(e)
+  const { durationS } = JSON.parse(readFileSync(resolve(dir, "export.json"), "utf8")) as { durationS: number }
   const view = src?.view ?? { az: -35, elev: 0.3 }
+  // una repetición: el último cuadro es el anterior al primero (el bucle no repite el cuadro 1)
   const frames = Math.round(durationS * FPS)
-  const k = test ? 0.5 : 1
+  const sideAz = src?.sideAz ?? (view.az < 0 ? view.az - 55 : view.az + 55)
+  const allViews = bodyOnly
+    ? [
+        { name: "frente", az: 0, elev: 0.08, width: W, height: H },
+        { name: "tres-cuartos", az: -35, elev: 0.12, width: W, height: H },
+      ]
+    : [
+        { name: "front", az: view.az, elev: view.elev, width: W, height: H },
+        { name: "side", az: sideAz, elev: src?.sideElev ?? 0.12, width: W, height: H },
+      ]
+  const views = viewsArg ? allViews.filter((v) => viewsArg.includes(v.name)) : allViews
   const job = {
     glb: resolve(dir, "anim.glb"),
     mask: resolve(dir, "mask.png"),
     height: resolve(dir, "height.png"),
     heightRangeMm: [-2, 8],
-    out: resolve(dir, test || bodyOnly ? "prueba" : "cuadros"),
-    studios: ["light", "dark"],
+    out: resolve(dir, stills || bodyOnly ? "prueba" : "cuadros"),
+    studios: ["light"],
     hideEquipment: bodyOnly,
     fps: FPS,
     frames,
-    samples: test ? 48 : 64,
-    stills: bodyOnly ? [1] : test ? [1, Math.round(frames * 0.2), Math.round(frames * 0.35)] : undefined,
-    views: bodyOnly
-      ? [
-          { name: "frente", az: 0, elev: 0.08, width: 1080, height: 1350 },
-          { name: "tres-cuartos", az: -35, elev: 0.12, width: 1080, height: 1350 },
-        ]
-      : [
-          { name: "front", az: view.az, elev: view.elev, width: Math.round(1920 * k), height: Math.round(1350 * k) },
-          {
-            name: "side",
-            az: view.az < 0 ? view.az - 75 : view.az + 75,
-            elev: 0.15,
-            width: Math.round(1920 * k),
-            height: Math.round(1080 * k),
-          },
-        ],
+    durationS,
+    samples,
+    stills: bodyOnly ? [1] : stills,
+    views,
+    timings: resolve(dir, stills ? "tiempos-prueba.json" : "tiempos.json"),
   }
   const jobFile = resolve(dir, "job.json")
   writeFileSync(jobFile, JSON.stringify(job, null, 2))
-  const t0 = Date.now()
   execFileSync(BLENDER, ["-b", "--factory-startup", "--python", resolve(here, "blender/render.py"), "--", jobFile], {
     stdio: ["ignore", "inherit", "inherit"],
   })
-  const s = (Date.now() - t0) / 1000
-  const n = (job.stills?.length ?? frames) * job.views.length
-  console.log(`${e.key}: ${n} cuadros en ${s.toFixed(0)} s (${(s / n).toFixed(2)} s por cuadro)`)
-  if (!test && !bodyOnly) encode(e.key, job.out, durationS)
+  const t = JSON.parse(readFileSync(job.timings, "utf8")) as { perFrame: number[] }
+  const avg = t.perFrame.reduce((a, b) => a + b, 0) / t.perFrame.length
+  console.log(`${e.key}: ${t.perFrame.length} cuadros, ${avg.toFixed(2)} s por cuadro (solo render)`)
+  if (!stills && !bodyOnly) encode(e.key, job.out, views.map((v) => v.name))
 }
 
-/** PNG → MP4 H.264: 3/4 (1920×1080 y vertical 1080×1350 recortados del mismo render), lateral y máscara. */
-function encode(key: string, frames: string, _durationS: number) {
-  const out = resolve(seedDir, "data/3d", key)
+/** PNG → MP4 H.264 ≤2 MB por clip (sube el CRF si hace falta), máscara en gris y póster JPG del primer cuadro. */
+function encode(key: string, frames: string, views: string[]) {
+  const out = resolve(OUT, key)
   mkdirSync(out, { recursive: true })
-  const ff = (input: string, filter: string, file: string, crf = 23) =>
+  const ff = (input: string, file: string, crf: number, gray = false) =>
     execFileSync(
       "ffmpeg",
       [
@@ -127,14 +145,17 @@ function encode(key: string, frames: string, _durationS: number) {
         String(FPS),
         "-i",
         input,
-        "-vf",
-        filter,
+        ...(gray ? ["-vf", "format=gray"] : []),
         "-c:v",
         "libx264",
         "-preset",
-        "slow",
+        "veryslow",
+        "-tune",
+        "animation",
         "-crf",
         String(crf),
+        "-g",
+        String(FPS * 2),
         "-pix_fmt",
         "yuv420p",
         "-movflags",
@@ -143,15 +164,46 @@ function encode(key: string, frames: string, _durationS: number) {
       ],
       { stdio: "inherit" },
     )
-  const front = resolve(frames, "front/%04d.png")
-  ff(front, "crop=1920:1080:0:(ih-1080)/2", resolve(out, "front.mp4"))
-  ff(front, "crop=1080:1350:(iw-1080)/2:0", resolve(out, "front-vertical.mp4"))
-  ff(resolve(frames, "side/%04d.png"), "null", resolve(out, "side.mp4"))
-  const maskDir = resolve(frames, "front/mascara")
-  const first = readdirSync(maskDir).sort()[0] ?? ""
-  const pattern = first.replace(/\d{4}/, "%04d")
-  ff(resolve(maskDir, pattern), "crop=1920:1080:0:(ih-1080)/2,format=gray", resolve(out, "mask-front.mp4"), 28)
-  copyFileSync(resolve(frames, "front/0001.png"), resolve(out, "poster-front.png"))
-  copyFileSync(resolve(frames, "side/0001.png"), resolve(out, "poster-side.png"))
+  for (const v of views) {
+    const file = resolve(out, `${v}.mp4`)
+    let crf = 20
+    for (;;) {
+      ff(resolve(frames, v, "%04d.png"), file, crf)
+      if (statSync(file).size <= MAX_BYTES || crf >= 30) break
+      crf += 2
+    }
+    console.log(`  ${v}.mp4: ${(statSync(file).size / 1024).toFixed(0)} KB (crf ${crf})`)
+    const maskDir = resolve(frames, v, "mascara")
+    const first = readdirSync(maskDir).sort()[0] ?? ""
+    ff(resolve(maskDir, first.replace(/\d{4}/, "%04d")), resolve(out, `mask-${v}.mp4`), 26, true)
+    // hoja de contacto para revisar el bucle cuadro a cuadro: 1 de cada 3 cuadros, numerados
+    execFileSync("ffmpeg", [
+      "-y",
+      "-loglevel",
+      "error",
+      "-framerate",
+      String(FPS),
+      "-i",
+      resolve(frames, v, "%04d.png"),
+      "-vf",
+      "select='not(mod(n\\,3))',scale=270:-1,drawtext=text='%{eif\\:n*3+1\\:d}':x=8:y=8:fontsize=18:fontcolor=black,tile=10x3:padding=4:color=white",
+      "-frames:v",
+      "1",
+      "-q:v",
+      "3",
+      resolve(out, `hoja-${v}.jpg`),
+    ])
+    execFileSync("ffmpeg", [
+      "-y",
+      "-loglevel",
+      "error",
+      "-i",
+      resolve(frames, v, "0001.png"),
+      "-q:v",
+      "3",
+      resolve(out, `poster-${v}.jpg`),
+    ])
+  }
+  copyFileSync(resolve(frames, "..", "tiempos.json"), resolve(out, "tiempos.json"))
   if (!existsSync(resolve(out, "front.mp4"))) throw new Error(`no se generó ${key}/front.mp4`)
 }

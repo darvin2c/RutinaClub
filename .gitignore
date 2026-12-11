@@ -19,3 +19,5 @@ apps/mobile/**/GeneratedPluginRegistrant.*
 apps/mobile/android/.gradle/
 apps/mobile/android/local.properties
 apps/mobile/ios/Pods/
+# Videos 3D renderizados (pesan; se suben al VPS, no a git)
+salida-3d/

@@ -19,15 +19,15 @@ from mathutils import Vector
 
 ARGS = json.load(open(sys.argv[sys.argv.index("--") + 1], encoding="utf-8"))
 
-CLAY = "#a9b1b6"  # gris azulado
+CLAY = ARGS.get("clay", "#a0a6a4")  # gris arcilla neutro (la figura de MoveKit mide ~#858d87 iluminada)
 RED = "#e8453c"  # músculo trabajado
 STUDIOS = {
     # estilo lámina (MoveKit): blanco roto infinito, sombra de contacto
-    "light": {"bg": "#eef0ef", "world": 0.3, "key": 300, "fill": 80, "rim": 260, "rimColor": "#eef3ff"},
+    "light": {"bg": "#eef0ef", "world": 0.22, "key": 150, "fill": 35, "rim": 160, "rimColor": "#eef3ff"},
     # estilo vitrina: fondo casi negro azulado, principal suave desde arriba y contraluz azul frío, pedestal oscuro
-    "dark": {"bg": "#14161c", "world": 0.04, "key": 520, "fill": 30, "rim": 1400, "rimColor": "#5b7cff"},
+    "dark": {"bg": "#14161c", "world": 0.04, "key": 700, "fill": 45, "rim": 2600, "rimColor": "#5b7cff"},
 }
-SECONDARY = 0.5  # cuánto rojo llevan los secundarios
+SECONDARY = 0.45  # cuánto rojo llevan los secundarios
 EXAGGERATE = 2.2  # el relieve real (0-6 mm) se acentúa para la lectura tipo écorché
 
 
@@ -145,16 +145,26 @@ def body_material():
     # brillo: el principal emite más (el compositor lo convierte en halo), los secundarios apenas
     gl2 = nt.nodes.new("ShaderNodeMath")
     gl2.operation = "MULTIPLY_ADD"
-    gl2.inputs[1].default_value = 2.4  # principal
+    gl2.inputs[1].default_value = ARGS.get("glow", 0.6)  # principal
     L.new(sep.outputs["Red"], gl2.inputs[0])
-    L.new(sec.outputs["Value"], gl2.inputs[2])  # secundarios: 0.5 × 1
+    sec2 = nt.nodes.new("ShaderNodeMath")
+    sec2.operation = "MULTIPLY"
+    sec2.inputs[1].default_value = 0.3
+    L.new(sec.outputs["Value"], sec2.inputs[0])
+    L.new(sec2.outputs["Value"], gl2.inputs[2])  # secundarios: casi sin brillo
     bsdf.inputs["Emission Color"].default_value = lin(RED)
     L.new(gl2.outputs["Value"], bsdf.inputs["Emission Strength"])
 
     # relieve fino como bump (superficie lisa satinada: sin estrías de fibra, que se ven como ruido)
     hgt = tex(ARGS["height"])
     bump = nt.nodes.new("ShaderNodeBump")
-    bump.inputs["Strength"].default_value = 0.3
+    relieve = nt.nodes.new("ShaderNodeAttribute")
+    relieve.attribute_name = "relieve"
+    bs = nt.nodes.new("ShaderNodeMath")
+    bs.operation = "MULTIPLY"
+    bs.inputs[1].default_value = 0.3
+    L.new(relieve.outputs["Fac"], bs.inputs[0])
+    L.new(bs.outputs["Value"], bump.inputs["Strength"])
     bump.inputs["Distance"].default_value = 0.004
     L.new(hgt.outputs["Color"], bump.inputs["Height"])
     L.new(bump.outputs["Normal"], bsdf.inputs["Normal"])
@@ -212,16 +222,91 @@ def athletic_proportions():
         if t <= 0:
             continue
         zr = (v.co.z - z0) / H
-        s = 1 - 0.09 * math.exp(-(((zr - 0.6) / 0.05) ** 2)) + 0.05 * math.exp(-(((zr - 0.73) / 0.045) ** 2))
+        s = 1 - 0.08 * math.exp(-(((zr - 0.6) / 0.05) ** 2))
         k = 1 + (s - 1) * t
         ys = band_y.get(round(zr * 50))
         cy = sum(ys) / len(ys) if ys else 0.0
         deltas[v.index] = Vector((v.co.x * (k - 1), (v.co.y - cy) * (k - 1), 0))
+    move(deltas)
+
+
+def move(deltas):
+    """Mueve vértices en reposo, y en cada shape key (guardan posiciones absolutas)."""
+    vs = body.data.vertices
     keys = body.data.shape_keys.key_blocks if body.data.shape_keys else []
     for i, d in deltas.items():
         vs[i].co += d
         for kb in keys:
             kb.data[i].co += d
+
+
+def axis_center(idx, z, ws, band=0.01):
+    """Centro (x, y) de los vértices `idx` cercanos a la altura z."""
+    vs = body.data.vertices
+    near = [vs[i].co for i in idx if abs(vs[i].co.z - z) < band]
+    if not near:
+        return None
+    return Vector((sum(p.x for p in near) / len(near), sum(p.y for p in near) / len(near), z))
+
+
+def sculpt():
+    """Retoques de proporción sobre la malla en reposo: cuello más grueso y corto, trapecios que unan cuello y
+    hombros, y gemelos con volumen (sobre todo hacia atrás). El frente del cuerpo es -Y."""
+    vs = body.data.vertices
+    neck = weights(["neck01", "neck02", "neck03"])
+    head = weights(["head"])
+    deltas = {}
+
+    def add(i, d):
+        deltas[i] = deltas.get(i, Vector()) + d
+
+    # cuello: engrosar alrededor de su eje y bajar la cabeza ~2.5 cm (el cuello se comprime)
+    nidx = [v.index for v in vs if neck[v.index] > 0.3]
+    nz = [vs[i].co.z for i in nidx]
+    zb, zt = min(nz), max(nz)
+    for v in vs:
+        w = min(1.0, neck[v.index])
+        if w > 0:
+            c = axis_center(nidx, v.co.z, None, 0.015)
+            if c:
+                r = v.co - c
+                r.z = 0
+                add(v.index, r * 0.2 * w)
+        t = (v.co.z - zb) / max(1e-6, zt - zb)
+        if t > 0 and (neck[v.index] > 0 or head[v.index] > 0):
+            k = min(1.0, t)
+            add(v.index, Vector((0, 0, -0.025 * k * k * (3 - 2 * k))))
+
+    # trapecio: loma entre la base del cuello y el acromion, más marcada por detrás
+    shoulder_z = zb - 0.01
+    for v in vs:
+        ax = abs(v.co.x)
+        if 0.03 < ax < 0.2 and v.normal.z > 0.2:
+            g = math.exp(-(((ax - 0.085) / 0.05) ** 2)) * math.exp(-(((v.co.z - shoulder_z) / 0.05) ** 2))
+            back = 1.0 if v.co.y > 0.02 else 0.55
+            add(v.index, Vector((0, 0.004 * back * g, 0.022 * back * g)))
+
+    # gemelos: volumen en el tercio alto de la pierna, sobre todo atrás
+    for side in ("L", "R"):
+        legw = weights([f"lowerleg01_{side}", f"lowerleg02_{side}"])
+        lidx = [v.index for v in vs if legw[v.index] > 0.5]
+        if not lidx:
+            continue
+        lz = [vs[i].co.z for i in lidx]
+        z0, z1 = min(lz), max(lz)
+        for i in lidx:
+            v = vs[i]
+            t = (v.co.z - z0) / (z1 - z0)
+            bump = math.exp(-(((t - 0.68) / 0.18) ** 2))
+            c = axis_center(lidx, v.co.z, None, 0.012)
+            if not c:
+                continue
+            r = v.co - c
+            r.z = 0
+            rl = r.length or 1
+            back = max(0.0, r.y / rl)
+            add(i, r * bump * (0.06 + 0.22 * back) * min(1.0, legw[i]))
+    move(deltas)
 
 
 def smooth_head():
@@ -248,10 +333,130 @@ def smooth_head():
     return egg
 
 
+def faceless_head():
+    """Cabeza de maniquí sin rostro, horneada una sola vez en la malla en reposo (y en cada shape key):
+    1) una copia del cuerpo se remalla en vóxeles y se suaviza fuerte: el molde (cráneo, mandíbula y cuello, sin nariz,
+       labios, párpados ni orejas);
+    2) se borra la geometría que queda por dentro del molde (bolsa de la boca, cuencas de los ojos) y se tapan huecos;
+    3) cada vértice de la cabeza se lleva al molde según su peso del grupo "head" (el cuello hace la transición) y se
+       relaja sobre él para que los rellenos no queden arrugados."""
+    from mathutils.bvhtree import BVHTree
+
+    tmp = bpy.data.objects.new("cabeza_molde", body.data.copy())
+    scene.collection.objects.link(tmp)
+    tmp.shape_key_clear()
+    rm = tmp.modifiers.new("vox", "REMESH")
+    rm.mode = "VOXEL"
+    rm.voxel_size = ARGS.get("headVoxel", 0.009)
+    sm = tmp.modifiers.new("lisa", "SMOOTH")
+    sm.factor = 1.0
+    sm.iterations = ARGS.get("headSmooth", 40)
+    dg = bpy.context.evaluated_depsgraph_get()
+    tree = BVHTree.FromObject(tmp.evaluated_get(dg), dg)
+    bpy.data.objects.remove(tmp)
+
+    def edit(fn):
+        bpy.ops.object.select_all(action="DESELECT")
+        bpy.context.view_layer.objects.active = body
+        body.select_set(True)
+        bpy.ops.object.mode_set(mode="EDIT")
+        fn()
+        bpy.ops.object.mode_set(mode="OBJECT")
+
+    hw = weights(["head"])
+    vs = body.data.vertices
+    deep = 0
+    for f in body.data.polygons:
+        f.select = False
+    for e in body.data.edges:
+        e.select = False
+    for v in vs:
+        v.select = False
+        if hw[v.index] > 0.8:
+            hit, nrm, _, dist = tree.find_nearest(v.co)
+            if hit is not None and (v.co - hit).dot(nrm) < -ARGS.get("headDeep", 0.005):
+                v.select = True
+                deep += 1
+
+    edit(lambda: bpy.ops.mesh.delete(type="VERT"))
+
+    # tapar ojos y boca con triángulos subdivididos: así el relleno tiene vértices propios que se relajan sobre el molde
+    # (un relleno solo de borde corta la curva de la cara y deja una línea)
+    import bmesh
+
+    bm = bmesh.new()
+    bm.from_mesh(body.data)
+    holes = [e for e in bm.edges if e.is_boundary]
+    filled = bmesh.ops.holes_fill(bm, edges=holes, sides=0)["faces"]
+    tri = bmesh.ops.triangulate(bm, faces=filled, quad_method="BEAUTY", ngon_method="BEAUTY")["faces"]
+    edges = list({e for f in tri for e in f.edges})
+    bmesh.ops.subdivide_edges(bm, edges=edges, cuts=2, use_grid_fill=True)
+    bmesh.ops.beautify_fill(bm, faces=[f for f in bm.faces if f.select] or [], edges=[])
+    bm.to_mesh(body.data)
+    bm.free()
+    body.data.update()
+
+    hw = weights(["head"])
+    nw = weights(["neck03"])
+    vs = body.data.vertices
+    pos = {}
+    wt = {}
+    for v in vs:
+        w = min(1.0, hw[v.index] + 0.5 * nw[v.index])
+        if w <= 0.02:
+            continue
+        hit = tree.find_nearest(v.co)[0]
+        if hit is None:
+            continue
+        wt[v.index] = w * w * (3 - 2 * w)
+        pos[v.index] = v.co + (hit - v.co) * wt[v.index]
+    nb = {i: [] for i in pos}
+    for e in body.data.edges:
+        a, b = e.vertices
+        if a in nb and b in nb:
+            nb[a].append(b)
+            nb[b].append(a)
+    for _ in range(ARGS.get("headRelax", 25)):
+        new = {}
+        for i, p in pos.items():
+            if wt[i] < 0.9 or not nb[i]:
+                new[i] = p
+                continue
+            avg = sum((pos[j] for j in nb[i]), Vector()) / len(nb[i])
+            hit = tree.find_nearest(p * 0.3 + avg * 0.7)[0]
+            new[i] = hit if hit is not None else p
+        pos = new
+    move({i: p - vs[i].co for i, p in pos.items()})
+    # sin relieve muscular en la cabeza (el mapa trae rasgos de la cara) y que el cuello lo recupere de a poco
+    g = body.vertex_groups.new(name="relieve")
+    attr = body.data.color_attributes.new("relieve", "FLOAT_COLOR", "POINT")
+    for v in vs:
+        k = 1.0 - min(1.0, hw[v.index] + 0.6 * nw[v.index])
+        attr.data[v.index].color = (k, k, k, 1.0)
+        if k > 0:
+            g.add([v.index], k, "REPLACE")
+    import bmesh
+
+    bm = bmesh.new()
+    bm.from_mesh(body.data)
+    open_edges = [e for e in bm.edges if not e.is_manifold and hw[e.verts[0].index] > 0.5]
+    wire = [e for e in bm.edges if e.is_wire and hw[e.verts[0].index] > 0.5]
+    print(f"CABEZA bordes abiertos={len(open_edges)} sueltos={len(wire)} " + str([len(e.link_faces) for e in open_edges[:20]]))
+    bm.free()
+    print(f"CABEZA {deep} vertices interiores borrados, {len(pos)} llevados a la cabeza lisa")
+
+
 athletic_proportions()
+sculpt()
+if ARGS.get("shapeKeysOff") and body.data.shape_keys:
+    body.data.shape_keys.use_relative = True
+    for kb in body.data.shape_keys.key_blocks[1:]:
+        kb.mute = True
 mods = body.modifiers
 armature_mod = next((m for m in mods if m.type == "ARMATURE"), None)
-egg = smooth_head()
+egg = smooth_head() if ARGS.get("head") == "egg" else None
+if not egg:
+    faceless_head()
 if egg:
     sw = mods.new("cabeza_lisa", "SHRINKWRAP")
     sw.target = egg
@@ -272,12 +477,28 @@ disp.texture = tex
 disp.texture_coords = "UV"
 disp.uv_layer = body.data.uv_layers[0].name
 disp.direction = "NORMAL"
+if "relieve" in body.vertex_groups:
+    disp.vertex_group = "relieve"
 lo, hi = ARGS["heightRangeMm"]
 disp.mid_level = (0 - lo) / (hi - lo)
-disp.strength = (hi - lo) / 1000 * EXAGGERATE
-# el armature va al final: deforma la malla ya esculpida
+disp.strength = (hi - lo) / 1000 * ARGS.get("exaggerate", EXAGGERATE)
+# orden: cabeza (reposo) → armature → suavizado correctivo (quita las arrugas que el skinning lineal deja en
+# hombro y pecho al bajar los brazos) → subdivisión → relieve (desplazado ya sobre la pose)
 if armature_mod:
-    mods.move(list(mods).index(armature_mod), len(mods) - 1)
+    i = list(mods).index(armature_mod)
+    mods.move(i, len([m for m in mods if m.type in ("SHRINKWRAP", "SMOOTH", "LAPLACIANSMOOTH")]))
+    cs = mods.new("correctivo", "CORRECTIVE_SMOOTH")
+    cs.smooth_type = "LENGTH_WEIGHTED"
+    cs.iterations = ARGS.get("corrective", 12)
+    cs.factor = 0.5
+    cs.rest_source = "ORCO"
+    cs.use_only_smooth = False
+    mods.move(len(mods) - 1, list(mods).index(armature_mod) + 1)
+    armature_mod.use_deform_preserve_volume = bool(ARGS.get("dqs", False))
+    if ARGS.get("noCorrective"):
+        cs.show_render = cs.show_viewport = False
+if ARGS.get("noDisplace"):
+    disp.show_render = disp.show_viewport = False
 print("MODIFICADORES", [m.name for m in mods])
 
 
@@ -344,7 +565,8 @@ def area(name, size):
 
 key = area("principal", 3.5)
 fill = area("relleno", 5.0)
-rim = area("contraluz", 2.5)
+rim = area("contraluz", 1.6)
+rim2 = area("contraluz2", 1.6)
 
 
 def set_studio(name):
@@ -354,6 +576,8 @@ def set_studio(name):
     key.data.energy, key.data.color = st["key"], lin("#fff6ee")[:3]
     fill.data.energy, fill.data.color = st["fill"], lin("#f2f6ff")[:3]
     rim.data.energy, rim.data.color = st["rim"], lin(st["rimColor"])[:3]
+    # dos contraluces detrás, uno a cada lado: recortan toda la silueta (hombros, brazos, piernas)
+    rim2.data.energy, rim2.data.color = st["rim"] * 0.85, lin(st["rimColor"])[:3]
     dark = name == "dark"
     pedestal.hide_render = not dark
     floor.hide_render = dark
@@ -382,6 +606,7 @@ for d in prefs.devices:
     d.use = d.type == "OPTIX"
 scene.cycles.device = "GPU"
 scene.cycles.samples = ARGS["samples"]
+scene.render.use_persistent_data = True
 scene.cycles.use_adaptive_sampling = True
 scene.cycles.use_denoising = True
 scene.cycles.denoiser = "OPTIX"
@@ -428,14 +653,30 @@ def frame_camera(view, w, h):
     d = Vector((math.sin(a), -math.cos(a), view["elev"])).normalized()
     scene.render.resolution_x = w
     scene.render.resolution_y = h
-    target = center.copy()
+    pts = PTS
+    if view.get("focus"):
+        # primer plano de un hueso (p. ej. la mano): cubo de lado 2r alrededor de su cabeza en el cuadro pedido
+        scene.frame_set(view.get("frame", 1))
+        b = arm.pose.bones[view["focus"]]
+        c = arm.matrix_world @ b.head
+        r = view.get("radius", 0.12)
+        pts = [c + Vector((x, y, z)) for x in (-r, r) for y in (-r, r) for z in (-r, r)]
+    elif view.get("band"):
+        # primer plano: solo los vértices del cuerpo entre dos alturas (fracción de la estatura)
+        ev = body.evaluated_get(bpy.context.evaluated_depsgraph_get())
+        ws = [ev.matrix_world @ v.co for i, v in enumerate(ev.data.vertices) if i % 7 == 0]
+        z0 = min(q.z for q in ws)
+        H = max(q.z for q in ws) - z0
+        b0, b1 = view["band"]
+        pts = [q for q in ws if z0 + b0 * H <= q.z <= z0 + b1 * H]
+    target = sum(pts, Vector()) / len(pts)
     dist = 4.0
     for _ in range(6):
         cam.location = target + d * dist
         aim(cam, target)
         bpy.context.view_layer.update()
         xs, ys = [], []
-        for p in PTS:
+        for p in pts:
             v = world_to_camera_view(scene, cam, p)
             xs.append(v.x)
             ys.append(v.y)
@@ -456,14 +697,95 @@ def frame_camera(view, w, h):
     flat = Vector((d.x, d.y, 0)).normalized()
     key.location = center + flat * 3.2 - right * 2.6 + Vector((0, 0, 4.0))
     fill.location = center + flat * 4.0 + right * 3.5 + Vector((0, 0, 1.2))
-    rim.location = center - flat * 3.6 + right * 1.4 + Vector((0, 0, 3.6))
+    rim.location = center - flat * 2.6 + right * 2.2 + Vector((0, 0, 1.6))
+    rim2.location = center - flat * 2.6 - right * 2.2 + Vector((0, 0, 1.6))
     for l in (key, fill):
         aim(l, center)
     # el contraluz apunta a la espalda/hombros, no al piso: recorta la silueta sin manchar el pedestal
-    aim(rim, center + Vector((0, 0, 0.35)))
+    aim(rim, center + Vector((0, 0, 0.2)))
+    aim(rim2, center + Vector((0, 0, 0.2)))
 
 
 os.makedirs(ARGS["out"], exist_ok=True)
+import time
+
+
+def check():
+    """Revisión numérica de cada cuadro (sin render): manos o pies dentro del equipo, pies que flotan o se hunden,
+    rodillas hacia adentro y codos imposibles. Escribe check.json en la carpeta de salida."""
+    from mathutils.bvhtree import BVHTree
+
+    hand = {s: [i for i, w in enumerate(weights([f"wrist_{s}"] + [f"finger{f}-{k}_{s}" for f in range(1, 6) for k in (1, 2, 3)] + [f"metacarpal{m}_{s}" for m in range(1, 5)])) if w > 0.5] for s in "LR"}
+    # falanges medias y distales: si estas entran en la barra se ve; la almohadilla del nudillo queda dentro del puño
+    tips = {s: [i for i, w in enumerate(weights([f"finger{f}-{k}_{s}" for f in range(1, 6) for k in (2, 3)])) if w > 0.5] for s in "LR"}
+    foot = {s: [i for i, w in enumerate(weights([f"foot_{s}", f"toe1-1_{s}"])) if w > 0.5] for s in "LR"}
+    skin = [i for i, w in enumerate(weights([g.name for g in body.vertex_groups if not g.name.startswith(("wrist", "finger", "metacarpal"))])) if w > 0.5]
+    for m in body.modifiers:
+        if m.type in ("SUBSURF", "DISPLACE"):
+            m.show_viewport = False
+    rows = []
+    P = lambda name: arm.matrix_world @ arm.pose.bones[name].head
+    for f in (ARGS.get("checkFrames") or range(1, ARGS["frames"] + 1)):
+        scene.frame_set(f)
+        dg = bpy.context.evaluated_depsgraph_get()
+        ev = body.evaluated_get(dg)
+        co = [body.matrix_world @ v.co for v in ev.data.vertices]
+        eq = []
+        for o in equipment:
+            e = o.evaluated_get(dg)
+            eq.append(BVHTree.FromPolygons([e.matrix_world @ v.co for v in e.data.vertices], [p.vertices for p in e.data.polygons]))
+
+        def inside(idx, tag=""):
+            worst, who = 0.0, None
+            for i in idx:
+                for k, t in enumerate(eq):
+                    hit, nrm, _, d = t.find_nearest(co[i], 0.05)
+                    if hit is not None and (co[i] - hit).dot(nrm) < 0 and d > worst:
+                        worst, who = d, (i, k)
+            if who and f == 1 and ARGS.get("checkVerbose"):
+                i, k = who
+                v = ev.data.vertices[i] if i < len(ev.data.vertices) else None
+                gs = sorted(((body.vertex_groups[g.group].name, round(g.weight, 2)) for g in body.data.vertices[i].groups), key=lambda x: -x[1])[:3]
+                print(f"CHEQUEO detalle {tag} vertice {i} grupos {gs} pieza {equipment[k].name} dims {tuple(round(x, 3) for x in equipment[k].dimensions)} prof {worst * 1000:.1f} mm")
+            return worst * 1000
+
+        def gap(idx):
+            best = 1e9
+            for i in idx[::3]:
+                for t in eq:
+                    hit = t.find_nearest(co[i], 0.2)
+                    if hit[0] is not None:
+                        best = min(best, hit[3])
+            return best * 1000
+
+        row = {"f": f}
+        for s in "LR":
+            row[f"mano{s}_dentro_mm"] = round(inside(hand[s], "mano" + s), 1)
+            row[f"dedos{s}_dentro_mm"] = round(inside(tips[s], "dedos" + s), 1)
+            row[f"mano{s}_hueco_mm"] = round(gap(hand[s]), 1)
+            row[f"pie{s}_piso_mm"] = round((min(co[i].z for i in foot[s]) - floor_z) * 1000, 1)
+            row[f"pie{s}_dentro_mm"] = round(inside(foot[s]), 1)
+            ua = P(f"lowerarm01_{s}") - P(f"upperarm01_{s}")
+            fa = P(f"wrist_{s}") - P(f"lowerarm01_{s}")
+            row[f"codo{s}_grados"] = round(math.degrees(ua.angle(fa)), 1)
+            knee, ankle, hip = P(f"lowerleg01_{s}"), P(f"foot_{s}"), P(f"upperleg01_{s}")
+            # valgo: la rodilla cae hacia la línea media respecto de la línea cadera-tobillo (en el plano frontal)
+            mid = (hip.x + ankle.x) / 2
+            out = 1 if ankle.x > 0 else -1
+            row[f"rodilla{s}_afuera_mm"] = round((knee.x - mid) * out * 1000, 1)
+        rows.append(row)
+    json.dump(rows, open(os.path.join(ARGS["out"], "check.json"), "w"), indent=0)
+    keys = [k for k in rows[0] if k != "f"]
+    for k in keys:
+        vals = [r[k] for r in rows]
+        print(f"CHEQUEO {k}: min {min(vals)} max {max(vals)}")
+
+
+if ARGS.get("check"):
+    check()
+    raise SystemExit(0)
+
+per_frame = []
 for studio, view in [(s, v) for s in ARGS.get("studios", ["light"]) for v in ARGS["views"]]:
     set_studio(studio)
     frame_camera(view, view["width"], view["height"])
@@ -475,5 +797,9 @@ for studio, view in [(s, v) for s in ARGS.get("studios", ["light"]) for v in ARG
     for f in frames:
         scene.frame_set(f)
         scene.render.filepath = os.path.join(base, f"{f:04d}.png")
+        t0 = time.perf_counter()
         bpy.ops.render.render(write_still=True)
+        per_frame.append(time.perf_counter() - t0)
     print(f"LISTO {view['name']} {studio} {len(frames)} cuadros")
+if ARGS.get("timings"):
+    json.dump({"samples": ARGS["samples"], "perFrame": per_frame}, open(ARGS["timings"], "w"))
