@@ -16,7 +16,7 @@ import {
 } from "@easygym/db"
 import { estimateDayMinutes, INJURY_LOAD_MIN } from "@easygym/shared/ai/clinical"
 import type { ChangeRequest, ChangeRequestKind, Joint, RoutineDraft, RoutineRow } from "@easygym/shared/api-ia-types"
-import { and, desc, eq, inArray, isNotNull, isNull } from "drizzle-orm"
+import { and, desc, eq, inArray, isNotNull, isNull, ne, or } from "drizzle-orm"
 import type { Deps } from "../deps"
 import { HttpError } from "../lib/http"
 import { alternativesFor, replaceRow } from "./ai-chat"
@@ -210,14 +210,17 @@ export function buildAlternative(
 
 /** Mediana de minutos que tardó en decidir sus últimos pedidos (null si no hay historia). */
 async function typicalMinutes(deps: Deps, orgId: string, professionalId: string) {
+  // Lo aplicado solo (D6) no cuenta: nadie lo decidió.
   const rows = await deps.db
     .select({ createdAt: changeRequests.createdAt, decidedAt: changeRequests.decidedAt })
     .from(changeRequests)
+    .leftJoin(proposals, eq(proposals.id, changeRequests.proposalId))
     .where(
       and(
         eq(changeRequests.orgId, orgId),
         eq(changeRequests.decidedBy, professionalId),
         inArray(changeRequests.status, ["approved", "rejected"]),
+        or(isNull(proposals.status), ne(proposals.status, "auto_applied")),
       ),
     )
     .orderBy(desc(changeRequests.decidedAt))
@@ -285,6 +288,9 @@ export async function createChangeRequest(
     ;(err as HttpError & { retryAfter?: number }).retryAfter = 3600
     throw err
   }
+  // Sin rutina activa no hay sobre qué armar el cambio: se lo pide por el chat.
+  if (!(await activePlanId(deps.db, org.id, clientId, "routine")))
+    throw new HttpError("invalid", "Todavía no tienes una rutina activa. Escríbele a tu profesional por el chat.")
   const [c] = await deps.db
     .select()
     .from(clients)

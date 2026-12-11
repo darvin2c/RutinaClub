@@ -3,7 +3,17 @@
  * las filas sin cambios conservan su id (así `nextDayId`, el «previo» de cada serie y los récords siguen andando) y
  * las cambiadas entran con id nuevo. Lo usan las propuestas, los hilos `adjust_*` y los cambios aprobados solos (D6).
  */
-import { dietMealItems, dietMeals, diets, exercises, foods, routineDays, routineExercises, routines } from "@easygym/db"
+import {
+  dietMealItems,
+  dietMeals,
+  diets,
+  exercises,
+  foods,
+  proposals,
+  routineDays,
+  routineExercises,
+  routines,
+} from "@easygym/db"
 import { addMacros, ZERO } from "@easygym/shared/ai/diet"
 import type {
   DietDraft,
@@ -14,7 +24,7 @@ import type {
   RoutineRow,
 } from "@easygym/shared/api-ia-types"
 import type { Diet, Routine } from "@easygym/shared/api-types"
-import { and, asc, eq, inArray, sql } from "drizzle-orm"
+import { and, asc, eq, inArray, ne, sql } from "drizzle-orm"
 import type { Deps } from "../deps"
 import { dietsOut } from "./diets"
 import { routinesOut } from "./routines"
@@ -190,7 +200,38 @@ export async function planDraftOf(db: DbLike, orgId: string, ref: Pick<PlanRef, 
   return ref.kind === "routine" ? routineDraftOf(db, orgId, ref.id) : dietDraftOf(db, orgId, ref.id)
 }
 
-type ApplyMeta = { approvedBy: string; approvedAt: Date; threadId?: string | null; draftVersionId?: string | null }
+type ApplyMeta = {
+  approvedBy: string
+  approvedAt: Date
+  threadId?: string | null
+  draftVersionId?: string | null
+  /** La propuesta que se está decidiendo (no se marca como superada). */
+  keepProposalId?: string | null
+}
+
+/**
+ * Las propuestas pendientes armadas sobre una versión que ya no existe quedan `superseded` (el vigilante las recalcula
+ * en su próxima pasada). Se llama al cambiar la versión de un plan o al reemplazarlo por uno nuevo.
+ */
+export async function supersedePending(
+  db: DbLike,
+  where: { planId: string } | { orgId: string; clientId: string; kind: "routine" | "diet" },
+  keepProposalId?: string | null,
+) {
+  const conds = [eq(proposals.status, "pending")]
+  if ("planId" in where) conds.push(eq(proposals.planId, where.planId))
+  else
+    conds.push(
+      eq(proposals.orgId, where.orgId),
+      eq(proposals.clientId, where.clientId),
+      eq(proposals.planKind, where.kind),
+    )
+  if (keepProposalId) conds.push(ne(proposals.id, keepProposalId))
+  await db
+    .update(proposals)
+    .set({ status: "superseded" })
+    .where(and(...conds))
+}
 
 /**
  * Aplica `after` sobre el plan `ref` si sigue activo y en `ref.version`; si no → 409 SUPERSEDED.
@@ -226,6 +267,7 @@ export async function applyInPlace(
     const [now] = await tx.select({ version: t.version }).from(t).where(eq(t.id, ref.id))
     throw superseded(now?.version ?? null)
   }
+  await supersedePending(tx, { planId: ref.id }, meta.keepProposalId)
   if (ref.kind === "routine") await syncRoutine(tx, ref.id, after as RoutineDraft)
   else await syncDiet(tx, ref.id, after as DietDraft)
   return claimed.version
@@ -256,8 +298,19 @@ const sameRoutineRow = (a: typeof routineExercises.$inferSelect, b: RoutineRow, 
   (a.notes ?? null) === (b.notes ?? null) &&
   a.order === order
 
-async function syncRoutine(tx: Tx, routineId: string, d: RoutineDraft) {
-  const days = await tx.select().from(routineDays).where(eq(routineDays.routineId, routineId))
+async function syncRoutine(tx: Tx, routineId: string, draft: RoutineDraft) {
+  const days = (await tx.select().from(routineDays).where(eq(routineDays.routineId, routineId))).sort(
+    (a, b) => a.order - b.order,
+  )
+  // Un día con clave nueva (al rehacer la rutina en un ajuste) toma el id del día que estaba en su lugar: así los
+  // días conservan su id (D19) y `nextDayId` sigue andando.
+  const ids = new Set(days.map((x) => x.id))
+  const claimed = new Set(draft.days.map((x) => x.key).filter((k) => ids.has(k)))
+  const free = days.filter((x) => !claimed.has(x.id))
+  const d = {
+    ...draft,
+    days: draft.days.map((day) => (ids.has(day.key) ? day : { ...day, key: free.shift()?.id ?? day.key })),
+  }
   const keep = new Set(d.days.map((x) => x.key))
   const gone = days.filter((x) => !keep.has(x.id)).map((x) => x.id)
   if (gone.length) await tx.delete(routineDays).where(inArray(routineDays.id, gone))

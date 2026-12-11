@@ -6,6 +6,7 @@ import {
   aiDrafts,
   aiMessages,
   aiThreads,
+  changeRequests,
   clients,
   dietMealItems,
   dietMeals,
@@ -45,7 +46,8 @@ import {
   threadWorld,
   versionChanged,
 } from "../services/ai-threads"
-import { applyInPlace, planOut } from "../services/plan-draft"
+import { applyInPlace, planOut, supersedePending } from "../services/plan-draft"
+import { afterDecision, writeOverride } from "../services/proposals"
 
 type Tx = Parameters<Parameters<Deps["db"]["transaction"]>[0]>[0]
 
@@ -150,6 +152,11 @@ export function aiApproveRoutes(deps: Deps) {
     // chocan aquí, y una caída no deja una clave sin resultado.
     const now = deps.now()
     const subject = thread.clientId ? await loadSubject(deps, ctx.org, thread.clientId) : null
+    // Un ajuste que nació de una propuesta «solo por hoy» sigue siendo de un día: deja el override, no toca el plan.
+    const [fromProposal] = thread.proposalId
+      ? await deps.db.select().from(proposals).where(eq(proposals.id, thread.proposalId))
+      : []
+    const oneDay = !!draft.base && fromProposal?.status === "pending" && fromProposal.appliesTo.kind === "date"
     const result = await deps.db.transaction(async (tx) => {
       const [key] = await tx
         .insert(aiApprovals)
@@ -174,25 +181,42 @@ export function aiApproveRoutes(deps: Deps) {
       }
       // Un ajuste (hilo `adjust_*`) se aplica EN EL SITIO sobre el plan base (D19); un plan nuevo es una copia.
       const base = draft.base
-      const newVersion = base
-        ? await applyInPlace(tx, base, current.content as RoutineDraft | DietDraft, {
-            approvedBy: ctx.user.id,
-            approvedAt: now,
-            threadId: thread.id,
-            draftVersionId: current.id,
-          })
-        : 1
+      if (oneDay && fromProposal) await writeOverride(tx, fromProposal, current.content as RoutineDraft, now)
+      const newVersion = oneDay
+        ? (base?.version ?? 1)
+        : base
+          ? await applyInPlace(tx, base, current.content as RoutineDraft | DietDraft, {
+              approvedBy: ctx.user.id,
+              approvedAt: now,
+              threadId: thread.id,
+              draftVersionId: current.id,
+              keepProposalId: thread.proposalId,
+            })
+          : 1
       const planId = base
         ? base.id
         : kind === "routine"
           ? await insertRoutine(tx, current.content as RoutineDraft, meta)
           : await insertDiet(tx, current.content as DietDraft, meta)
+      // Un plan nuevo reemplaza al anterior: lo pendiente sobre el viejo queda superado.
+      if (!base && thread.clientId) await supersedePending(tx, { orgId: ctx.org.id, clientId: thread.clientId, kind })
       // Si el ajuste nació de una propuesta, la propuesta queda «editada y aprobada» (§6.4).
-      if (base)
+      if (base) {
         await tx
           .update(proposals)
-          .set({ status: "edited_approved", decidedBy: ctx.user.id, decidedAt: now })
+          .set({
+            status: "edited_approved",
+            decidedBy: ctx.user.id,
+            decidedAt: now,
+            clientNote: input.clientNote || null,
+          })
           .where(and(eq(proposals.threadId, thread.id), eq(proposals.status, "pending")))
+        if (fromProposal?.requestId)
+          await tx
+            .update(changeRequests)
+            .set({ status: "approved", decidedBy: ctx.user.id, decisionNote: input.clientNote || null, decidedAt: now })
+            .where(eq(changeRequests.id, fromProposal.requestId))
+      }
       await tx.update(aiDrafts).set({ approvedVersion: current.number }).where(eq(aiDrafts.id, draft.id))
       const txDeps: Deps = { ...deps, db: tx as unknown as Deps["db"] }
       const plan = await planOut(txDeps, kind, planId)
@@ -214,8 +238,12 @@ export function aiApproveRoutes(deps: Deps) {
     const { message, planId, ref } = result
     const approved = { planId }
 
-    // 3. Después de confirmar: aviso al cliente y eventos del hilo.
-    if (thread.clientId && input.notifyClient)
+    // 3. Después de confirmar: aviso al cliente y eventos del hilo. Si venía de una propuesta, el aviso es el de ella.
+    if (fromProposal && draft.base) {
+      const [decided] = await deps.db.select().from(proposals).where(eq(proposals.id, fromProposal.id))
+      if (decided?.status === "edited_approved" && input.notifyClient)
+        await afterDecision(deps, ctx.org, decided, { id: ctx.user.id, name: ctx.user.name }, input.clientNote || null)
+    } else if (thread.clientId && input.notifyClient)
       deps.notifier.emit({
         userIds: [thread.clientId],
         orgId: ctx.org.id,

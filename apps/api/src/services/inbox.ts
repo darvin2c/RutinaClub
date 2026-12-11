@@ -11,6 +11,7 @@ import {
   diets,
   foodLogs,
   notificationPrefs,
+  proposals,
   routineDays,
   routines,
   startOfDayInZone,
@@ -283,7 +284,9 @@ export async function inboxFor(deps: Deps, ctx: OrgCtx): Promise<Inbox> {
   day.sort((a, b) => (a.time || "99").localeCompare(b.time || "99"))
 
   // ─── Propuestas y resumen ──────────────────────────────────────────────────────────────────────
-  const pending = (await visibleProposals(deps, ctx, [])).filter((p) => p.status === "pending").sort(deckOrder)
+  const pending = (await visibleProposals(deps, ctx, [inArray(proposals.status, ["pending", "blocked_risk"])])).sort(
+    deckOrder,
+  )
   const items = await proposalsOut(deps, tz, pending.slice(0, 20))
   const training = day.filter((d) => d.kind !== "checkin_review").length
   const facts = { training, clients: people.length, proposals: pending.length, attention: attention.length }

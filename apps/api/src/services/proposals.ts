@@ -105,6 +105,13 @@ export async function createProposal(deps: Deps, org: OrgRow, p: NewProposal): P
       .limit(1)
     if (cooling) return null
   }
+  const dedupeKey = p.requestId ? `request:${p.requestId}` : `${p.clientId}:${p.rule}:${p.target}:${mondayOf(today)}`
+  // Ya hay una pendiente igual: no se gasta en redactar otra.
+  const [same] = await deps.db
+    .select({ id: proposals.id })
+    .from(proposals)
+    .where(and(eq(proposals.orgId, org.id), eq(proposals.dedupeKey, dedupeKey), eq(proposals.status, "pending")))
+  if (same) return null
   const kind = p.base.kind
   const changes = diffDrafts(kind, p.base.draft, p.after)
   if (!changes.length && p.kind !== "change_request") return null
@@ -126,7 +133,6 @@ export async function createProposal(deps: Deps, org: OrgRow, p: NewProposal): P
     60,
     null,
   )
-  const dedupeKey = p.requestId ? `request:${p.requestId}` : `${p.clientId}:${p.rule}:${p.target}:${mondayOf(today)}`
   const [row] = await deps.db
     .insert(proposals)
     .values({
@@ -268,6 +274,32 @@ export function overrideRows(after: RoutineDraft, dayId: string): RoutineRow[] {
   return (day?.rows ?? []).map((r) => ({ ...r, rowId: r.rowId.startsWith("ovr_") ? r.rowId : `ovr_${r.rowId}` }))
 }
 
+type Tx = Parameters<Parameters<Deps["db"]["transaction"]>[0]>[0]
+
+/** Deja (o reemplaza) el cambio «solo por hoy» de la fecha de la propuesta con las filas de `after`. */
+export async function writeOverride(tx: Tx, row: ProposalRow, after: RoutineDraft, now: Date) {
+  const appliesTo = row.appliesTo
+  const dayId = row.scope.dayId
+  if (appliesTo.kind !== "date" || row.planKind !== "routine" || !dayId)
+    throw new Error("Un cambio de un día es sobre un día de la rutina")
+  const values = {
+    orgId: row.orgId,
+    clientId: row.clientId,
+    date: appliesTo.date,
+    routineDayId: dayId,
+    rows: overrideRows(after, dayId),
+    proposalId: row.id,
+    label: row.title,
+  }
+  await tx
+    .insert(planOverrides)
+    .values(values)
+    .onConflictDoUpdate({
+      target: [planOverrides.orgId, planOverrides.clientId, planOverrides.date],
+      set: { routineDayId: dayId, rows: values.rows, proposalId: row.id, label: row.title, createdAt: now },
+    })
+}
+
 /**
  * Aprueba (o aplica sola, D6) una propuesta pendiente. Idempotente: una ya aprobada devuelve lo mismo.
  * 409 EXPIRED / SUPERSEDED / SAFETY_BLOCK / NOT_PENDING.
@@ -280,6 +312,8 @@ export async function approveProposal(
   opts: { clientNote?: string; auto?: boolean } = {},
 ) {
   if (DECIDED.has(row.status)) return { proposal: row, plan: await planOut(deps, row.planKind, row.planId) }
+  if (row.status === "superseded")
+    throw new HttpError("conflict", "El plan cambió desde que se armó esta propuesta.", { reason: "SUPERSEDED" })
   if (row.status !== "pending")
     throw new HttpError("conflict", "Esta propuesta ya se decidió.", { reason: "NOT_PENDING", status: row.status })
   const now = deps.now()
@@ -317,24 +351,7 @@ export async function approveProposal(
       .returning()
     if (!claimed) return null
     if (appliesTo.kind === "date") {
-      const dayId = row.scope.dayId
-      if (row.planKind !== "routine" || !dayId) throw new Error("Un cambio de un día es sobre un día de la rutina")
-      const values = {
-        orgId: org.id,
-        clientId: row.clientId,
-        date: appliesTo.date,
-        routineDayId: dayId,
-        rows: overrideRows(after as RoutineDraft, dayId),
-        proposalId: row.id,
-        label: row.title,
-      }
-      await tx
-        .insert(planOverrides)
-        .values(values)
-        .onConflictDoUpdate({
-          target: [planOverrides.orgId, planOverrides.clientId, planOverrides.date],
-          set: { routineDayId: dayId, rows: values.rows, proposalId: row.id, label: row.title, createdAt: now },
-        })
+      await writeOverride(tx, row, after as RoutineDraft, now)
     } else {
       await applyInPlace(tx, ref, after, { approvedBy: by.id, approvedAt: now })
     }
@@ -347,11 +364,18 @@ export async function approveProposal(
   })
   const [fresh] = await deps.db.select().from(proposals).where(eq(proposals.id, row.id))
   const proposal = fresh ?? row
-  if (decided) await afterDecision(deps, org, proposal, by, note)
+  if (decided) await afterDecision(deps, org, proposal, by, note, { auto: opts.auto })
   return { proposal, plan: await planOut(deps, row.planKind, row.planId) }
 }
 
-async function afterDecision(deps: Deps, org: OrgRow, row: ProposalRow, by: Decider, note: string | null) {
+export async function afterDecision(
+  deps: Deps,
+  org: OrgRow,
+  row: ProposalRow,
+  by: Decider,
+  note: string | null,
+  opts: { auto?: boolean } = {},
+) {
   const first = by.name.split(" ")[0]
   if (row.requestId)
     deps.notifier.emit({
@@ -359,7 +383,8 @@ async function afterDecision(deps: Deps, org: OrgRow, row: ProposalRow, by: Deci
       orgId: org.id,
       kind: "change_request_decided",
       category: "plan",
-      title: `${first} aprobó tu cambio`,
+      // D6: aplicado solo, sin que nadie lo decida; no se le atribuye a una persona.
+      title: opts.auto ? "Tu día ya tiene el cambio" : `${first} aprobó tu cambio`,
       body: note || "Tu plan de hoy ya tiene el cambio.",
       data: { requestId: row.requestId, status: "approved" },
     })
@@ -384,7 +409,8 @@ export async function discardProposal(
   input: { reason: "no_aplica" | "ya_lo_hice" | "otro"; note?: string },
 ) {
   if (row.status === "discarded") return row
-  if (row.status !== "pending")
+  // Una con señal de alarma (`blocked_risk`) no se aprueba, pero el profesional la cierra con una nota.
+  if (row.status !== "pending" && row.status !== "blocked_risk")
     throw new HttpError("conflict", "Esta propuesta ya se decidió.", { reason: "NOT_PENDING", status: row.status })
   const now = deps.now()
   const [done] = await deps.db
@@ -396,7 +422,7 @@ export async function discardProposal(
       decidedBy: by.id,
       decidedAt: now,
     })
-    .where(and(eq(proposals.id, row.id), eq(proposals.status, "pending")))
+    .where(and(eq(proposals.id, row.id), inArray(proposals.status, ["pending", "blocked_risk"])))
     .returning()
   if (!done) return (await deps.db.select().from(proposals).where(eq(proposals.id, row.id)))[0] ?? row
   if (row.requestId) {
@@ -410,7 +436,7 @@ export async function discardProposal(
       kind: "change_request_decided",
       category: "plan",
       title: `${by.name.split(" ")[0]} revisó tu pedido`,
-      body: input.note || "Hoy sigue tu plan normal.",
+      body: input.note || (row.status === "blocked_risk" ? "Te escribo por el chat." : "Hoy sigue tu plan normal."),
       data: { requestId: row.requestId, status: "rejected" },
     })
   }
@@ -430,6 +456,12 @@ export async function expireDue(deps: Deps): Promise<number> {
     .where(and(eq(proposals.status, "pending"), lt(proposals.expiresAt, now)))
     .returning()
   const reqIds = due.map((d) => d.requestId).filter((x): x is string => !!x)
+  // Los pedidos con alarma no reciben «Hoy sigue tu plan normal»: los resuelve el profesional en persona.
+  const alarmed = new Set(
+    (await deps.db.select({ id: proposals.requestId }).from(proposals).where(eq(proposals.status, "blocked_risk")))
+      .map((x) => x.id)
+      .filter((x): x is string => !!x),
+  )
   // Pedidos sin propuesta (se cayó al prepararla) que ya pasaron su día.
   const stale = await deps.db
     .select()
@@ -445,7 +477,7 @@ export async function expireDue(deps: Deps): Promise<number> {
         .set({ status: "expired", decidedAt: now })
         .where(and(eq(changeRequests.id, r.id), inArray(changeRequests.status, ["preparing", "waiting"])))
         .returning()
-      if (done)
+      if (done && !alarmed.has(r.id))
         deps.notifier.emit({
           userIds: [r.clientId],
           orgId: r.orgId,

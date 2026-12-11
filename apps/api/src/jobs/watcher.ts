@@ -18,7 +18,8 @@ export async function runWatcherTick(deps: Deps, now = deps.now()) {
   let ran = 0
   for (const o of list) {
     const { minutes } = localClock(now, o.timezone)
-    if (Math.floor(minutes / 60) !== WATCH_HOUR) continue
+    // Desde las 03:00 (una vez al día gracias a la marca): un reinicio a esa hora no se salta el día.
+    if (Math.floor(minutes / 60) < WATCH_HOUR) continue
     const [mark] = await deps.db
       .insert(aiCache)
       .values({ key: `watcher:${o.id}:${todayInZone(o.timezone, now)}`, orgId: o.id, value: { at: now.toISOString() } })

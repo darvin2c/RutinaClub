@@ -39,6 +39,7 @@ export async function iaWorld(prefix: string, opts: { env?: TestEnv } = {}): Pro
 }
 
 const NO_INJURIES = [{ field: "injuries", label: "Lesiones", value: [], confidence: 1, saveToProfile: true }]
+const NO_ALLERGIES = [{ field: "allergies", label: "Alergias", value: [], confidence: 1, saveToProfile: true }]
 
 /** Genera y aprueba un plan con la IA (modo simulado). Devuelve el plan aprobado. */
 export async function approvedPlan(w: IaWorld, kind: "routine" | "diet") {
@@ -46,7 +47,7 @@ export async function approvedPlan(w: IaWorld, kind: "routine" | "diet") {
   const res = await w.env.request("POST", "/api/ai/threads", {
     token: who.token,
     org: w.orgId,
-    json: { kind, clientId: w.client.id, facts: NO_INJURIES },
+    json: { kind, clientId: w.client.id, facts: kind === "routine" ? NO_INJURIES : NO_ALLERGIES },
   })
   expect(res.status).toBe(201)
   await w.env.deps.aiRuns.idle()

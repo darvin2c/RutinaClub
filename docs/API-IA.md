@@ -1,6 +1,6 @@
 # Rutina Club — diseño de la API con IA (v2, propuesta)
 
-Diseño de datos y endpoints para el producto del 10 de diciembre de 2026 (`docs/PRODUCTO.md`), con el prototipo aprobado como referencia (`apps/prototipo-ia` en la rama `prototipo-ia`, dirección B «Mesa de trabajo»). **Aún no hay código**: este documento se revisa y se aprueba antes de implementar. Cuando se implemente, lo que aquí queda fijado pasa a `docs/API.md` y este archivo se borra.
+Diseño de datos y endpoints para el producto del 10 de diciembre de 2026 (`docs/PRODUCTO.md`), con el prototipo aprobado como referencia (`apps/prototipo-ia` en la rama `prototipo-ia`, dirección B «Mesa de trabajo»). Aprobado e implementándose por fases (ver «Estado de la implementación»). Cuando esté todo, lo que aquí queda fijado pasa a `docs/API.md` y este archivo se borra.
 
 **Estado de la implementación.** Fase 1 (§2, §3) y fase 2 (§1, §4, §5, §18): integradas. **Fase 3 (§6, §7, §11, avisos del §19): implementada**, con estas precisiones:
 

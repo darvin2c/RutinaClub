@@ -12,7 +12,7 @@ import {
   user,
 } from "@easygym/db"
 import type { DietInput, FoodLog, FoodLogDay, Macros, PhotoAnalysis } from "@easygym/shared/api-types"
-import { and, asc, count, desc, eq, ilike, isNotNull, isNull, or, type SQL } from "drizzle-orm"
+import { and, asc, count, desc, eq, ilike, isNotNull, isNull, or, type SQL, sql } from "drizzle-orm"
 import { Hono } from "hono"
 import { uuidv7 } from "uuidv7"
 import { z } from "zod"
@@ -26,6 +26,7 @@ import { decodeCursor, encodeCursor, likeEscape, offsetCursor, setNextCursor, zL
 import { fileUrl, iso, round1 } from "../lib/serialize"
 import { readImageFile } from "../lib/upload"
 import { dietsOut, dietToInput, foodOut, writeDietMeals } from "../services/diets"
+import { supersedePending } from "../services/plan-draft"
 
 type FoodRow = typeof foods.$inferSelect
 type ClientRowDb = typeof clients.$inferSelect
@@ -411,6 +412,7 @@ export function nutritionRoutes(deps: Deps) {
         .set({
           name: input.name,
           isTemplate: row.clientId ? false : input.isTemplate,
+          version: sql`${diets.version} + 1`,
           kcalTarget: input.kcalTarget,
           proteinG: input.proteinG,
           carbsG: input.carbsG,
@@ -418,6 +420,7 @@ export function nutritionRoutes(deps: Deps) {
           notes: input.notes ?? null,
         })
         .where(eq(diets.id, row.id))
+      await supersedePending(tx, { planId: row.id })
       await writeDietMeals(tx, row.id, input)
     })
     const [fresh] = await deps.db.select().from(diets).where(eq(diets.id, row.id))
@@ -455,6 +458,7 @@ export function nutritionRoutes(deps: Deps) {
         .update(diets)
         .set({ active: false })
         .where(and(eq(diets.orgId, ctx.org.id), eq(diets.clientId, input.clientId), eq(diets.active, true)))
+      await supersedePending(tx, { orgId: ctx.org.id, clientId: input.clientId, kind: "diet" })
       const [created] = await tx
         .insert(diets)
         .values({

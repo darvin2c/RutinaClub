@@ -198,6 +198,7 @@ export async function writeRoutineDays(tx: Tx, routineId: string, input: Routine
         restSeconds: ex.restSeconds,
         targetWeightKg: ex.targetWeightKg ?? null,
         notes: ex.notes ?? null,
+        durationS: ex.durationS ?? null,
       }
       const current = existingEx[ei]
       if (current) {
@@ -241,6 +242,7 @@ export function routineToInput(r: Routine): RoutineInput {
         restSeconds: e.restSeconds,
         targetWeightKg: e.targetWeightKg,
         notes: e.notes,
+        durationS: e.durationS ?? null,
       })),
     })),
   }

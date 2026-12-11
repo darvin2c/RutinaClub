@@ -254,6 +254,8 @@ export type RoutineInput = {
       restSeconds: number
       targetWeightKg?: number | null
       notes?: string | null
+      /** Por tiempo: segundos por serie, con `repsMin` y `repsMax` en 0. */
+      durationS?: number | null
     }[]
   }[]
 }

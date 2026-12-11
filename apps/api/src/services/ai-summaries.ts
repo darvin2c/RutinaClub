@@ -24,7 +24,7 @@ import type { Deps } from "../deps"
 import type { OrgCtx } from "../lib/context"
 import { stripNames } from "./ai-context"
 import { authorText, usageRecorder } from "./ai-generate"
-import { ALARM_OPEN, PAIN_MENTION, PAIN_OPEN, painOf } from "./ai-pain"
+import { ALARM_OPEN, detectPain, PAIN_MENTION, PAIN_OPEN, painOf } from "./ai-pain"
 
 type OrgRow = OrgCtx["org"]
 type CheckinRow = typeof checkins.$inferSelect
@@ -74,7 +74,11 @@ export async function replySuggestion(deps: Deps, ctx: OrgCtx, clientId: string)
   const [who] = await deps.db.select({ name: user.name }).from(user).where(eq(user.id, clientId))
   const fullName = who?.name ?? ""
   const first = fullName.split(" ")[0] ?? ""
-  const pain = await painOf(deps, "message", last.id)
+  // Si la detección del mensaje todavía no terminó (corre de fondo), se hace aquí: no se guarda una sugerencia
+  // genérica para un mensaje con alarma.
+  const pain =
+    (await painOf(deps, "message", last.id)) ??
+    (await detectPain(deps, { orgId: ctx.org.id, userId: clientId }, stripNames(last.body, [fullName, ctx.user.name])))
   const risk: ReplySuggestion["risk"] =
     (pain?.alarm ?? 0) >= ALARM_OPEN ? "alarm" : (pain?.pain ?? 0) >= PAIN_MENTION ? "pain" : "none"
   const basedOn = { messageId: last.id, facts: ["Último mensaje del cliente"] }

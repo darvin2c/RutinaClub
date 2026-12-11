@@ -17,11 +17,11 @@ import {
   workouts,
 } from "@easygym/db"
 import { INJURY_LOAD_MIN } from "@easygym/shared/ai/clinical"
-import { recomputeDiet } from "@easygym/shared/ai/diet"
 import type { DietDraft, Joint, RoutineDraft, RoutineRow } from "@easygym/shared/api-ia-types"
 import { and, eq, gte, inArray, isNotNull, isNull } from "drizzle-orm"
 import type { Deps } from "../deps"
 import { alternativesFor, replaceRow } from "./ai-chat"
+import { retargetKcal } from "./ai-chat-more"
 import { planWorld, type ThreadWorld } from "./ai-threads"
 import { activePlanId, type PlanDraft, planDraftOf } from "./plan-draft"
 import { createProposal, expireDue, type NewProposal, orgRow } from "./proposals"
@@ -53,7 +53,13 @@ const JOINT_NAME: Record<Joint, string> = {
 
 export type SessionSet = { rowId: string; done: boolean; reps: number | null; weightKg: number | null }
 export type Session = { id: string; date: string; dayId: string; sets: SessionSet[] }
-export type PainSignal = { id: string; joint: Joint; quote: string | null; date: string }
+export type PainSignal = {
+  id: string
+  joint: Joint
+  quote: string | null
+  date: string
+  source: "checkin" | "message" | "request"
+}
 
 export type ClientData = {
   clientId: string
@@ -356,26 +362,10 @@ export function painReported(data: ClientData): Draft[] {
 
 // ─── Reglas de dieta ────────────────────────────────────────────────────────────────────────────
 
-/** Lleva la dieta a otra meta de kcal escalando las porciones (las proteínas se mantienen). */
-export function scaleDiet(d: DietDraft, kcal: number, w: ThreadWorld): DietDraft {
-  const factor = d.totals.kcal > 0 ? kcal / d.totals.kcal : 1
-  const after = clone(d)
-  for (const meal of after.meals)
-    for (const it of meal.items) {
-      it.portion.grams = Math.max(1, Math.round(it.portion.grams * factor))
-      it.portion.count = Math.max(0.5, Math.round(it.portion.count * factor * 2) / 2)
-      it.pick = RULE_PICK
-    }
-  const fixed = recomputeDiet(after, w.foods)
-  const t = d.targets
-  const rest = factor
-  fixed.targets = {
-    kcal,
-    proteinG: t.proteinG,
-    carbsG: Math.round(t.carbsG * rest),
-    fatG: Math.round(t.fatG * rest),
-  }
-  return fixed
+/** La dieta con otra meta (mismo motor que el chat: piso absoluto y porciones resueltas otra vez). */
+function retarget(d: DietDraft, n: number, w: ThreadWorld) {
+  const out = retargetKcal(d, n, w)
+  return out.kcal === d.targets.kcal ? null : out
 }
 
 function weeklyPct(points: { date: string; kg: number }[]) {
@@ -401,7 +391,9 @@ export function weightRules(data: ClientData): Draft[] {
     fast < -WEIGHT_FAST_PCT &&
     (Date.parse(two.at(-1)?.date ?? "") - Date.parse(two[0]?.date ?? "")) / 86_400_000 >= 12
   ) {
-    const kcal = target + KCAL_STEP_UP
+    const next = retarget(plan.draft, target + KCAL_STEP_UP, w)
+    if (!next) return []
+    const kcal = next.kcal
     return [
       {
         kind: "diet_adjust",
@@ -410,10 +402,10 @@ export function weightRules(data: ClientData): Draft[] {
         priority: "risk",
         title: `Subir a ${kcal} kcal`,
         reason: `Baja ${round1(-fast)} % de su peso por semana.`,
-        why: `En 2 semanas bajó ${round1(-fast)} % por semana, más rápido de lo prudente. Subir ${KCAL_STEP_UP} kcal cuida su masa muscular.`,
+        why: `En 2 semanas bajó ${round1(-fast)} % por semana, más rápido de lo prudente. Pasar de ${target} a ${kcal} kcal cuida su masa muscular.`,
         evidence: [{ type: "weight_trend", points: two, weeklyPct: round1(fast) }],
         base: plan,
-        after: scaleDiet(plan.draft, kcal, w),
+        after: next.draft,
       },
     ]
   }
@@ -425,7 +417,9 @@ export function weightRules(data: ClientData): Draft[] {
   const span = (Date.parse(three.at(-1)?.date ?? "") - Date.parse(three[0]?.date ?? "")) / 86_400_000
   const logged = data.foodDays.filter((f) => f.date > addDays(data.today, -21)).length
   if (flat == null || span < 19 || Math.abs(flat) > WEIGHT_FLAT_PCT || logged < 21 * 0.7) return []
-  const kcal = goal === "bajar_grasa" ? target - KCAL_STEP_DOWN : target + KCAL_STEP_UP
+  const next = retarget(plan.draft, goal === "bajar_grasa" ? target - KCAL_STEP_DOWN : target + KCAL_STEP_UP, w)
+  if (!next) return []
+  const kcal = next.kcal
   return [
     {
       kind: "diet_adjust",
@@ -435,11 +429,11 @@ export function weightRules(data: ClientData): Draft[] {
       reason: `Su peso no se mueve hace 3 semanas (${round1(flat)} % por semana).`,
       why:
         goal === "bajar_grasa"
-          ? `Cumple su plan, pero el peso lleva 3 semanas igual. Bajar ${KCAL_STEP_DOWN} kcal reactiva el descenso sin pasar el mínimo.`
-          : `Cumple su plan, pero el peso lleva 3 semanas igual. Subir ${KCAL_STEP_UP} kcal le da margen para ganar.`,
+          ? `Cumple su plan, pero el peso lleva 3 semanas igual. Pasar de ${target} a ${kcal} kcal reactiva el descenso sin bajar del mínimo.`
+          : `Cumple su plan, pero el peso lleva 3 semanas igual. Pasar de ${target} a ${kcal} kcal le da margen para ganar.`,
       evidence: [{ type: "weight_trend", points: three, weeklyPct: round1(flat) }],
       base: plan,
-      after: scaleDiet(plan.draft, kcal, w),
+      after: next.draft,
     },
   ]
 }
@@ -456,7 +450,11 @@ export function foodOffPlan(data: ClientData): Draft[] {
   if (Math.abs(off) <= FOOD_OFF_PCT) return []
   // Se acerca la meta a lo que de verdad come, sin moverla más de 150 kcal.
   const step = Math.max(-KCAL_STEP_UP, Math.min(KCAL_STEP_UP, Math.round((avg - target) / 2)))
-  const kcal = target + step
+  // Redondeado a 50 hacia la meta actual: el cambio nunca pasa de ±150 kcal.
+  const goal50 = step > 0 ? Math.floor((target + step) / 50) * 50 : Math.ceil((target + step) / 50) * 50
+  const next = retarget(plan.draft, goal50, w)
+  if (!next) return []
+  const kcal = next.kcal
   return [
     {
       kind: "diet_adjust",
@@ -467,7 +465,7 @@ export function foodOffPlan(data: ClientData): Draft[] {
       why: `Su registro muestra unas ${avg} kcal al día contra una meta de ${target}. Una meta más cercana a lo que come es más fácil de cumplir.`,
       evidence: [{ type: "food_logs", days: 7, loggedDays: week.length, avgKcal: avg, targetKcal: target }],
       base: plan,
-      after: scaleDiet(plan.draft, kcal, w),
+      after: next.draft,
     },
   ]
 }
@@ -563,6 +561,7 @@ export async function loadClientData(deps: Deps, org: OrgRow, clientId: string):
         joint: p.joint,
         quote: p.quote,
         date: dayInZone(p.openedAt, org.timezone),
+        source: p.sourceType === "checkin" || p.sourceType === "request" ? p.sourceType : ("message" as const),
       })),
     weights,
     foodDays: [...byDay.entries()].map(([date, kcal]) => ({ date, kcal })),
@@ -580,8 +579,21 @@ export async function watchClient(deps: Deps, org: OrgRow, clientId: string, onl
     for (const d of rule(data)) {
       const row = await createProposal(deps, org, { ...d, clientId, source: d.source ?? "watcher" })
       if (row) created.push(row)
+      // Pérdida rápida: además de la propuesta, una señal de riesgo (§6.2).
+      if (d.rule === "weight_fast") await openFastLoss(deps, org.id, clientId, d.reason)
     }
   return created
+}
+
+async function openFastLoss(deps: Deps, orgId: string, clientId: string, detail: string) {
+  const [open] = await deps.db
+    .select({ id: riskSignals.id })
+    .from(riskSignals)
+    .where(and(eq(riskSignals.userId, clientId), eq(riskSignals.kind, "perdida_rapida"), isNull(riskSignals.closedAt)))
+  if (!open)
+    await deps.db
+      .insert(riskSignals)
+      .values({ userId: clientId, orgId, kind: "perdida_rapida", detail, sourceType: "watcher", sourceRefId: null })
 }
 
 /** La pasada completa de un espacio (cada noche): vencimientos y luego cada cliente activo. */

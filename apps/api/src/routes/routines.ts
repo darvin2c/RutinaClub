@@ -1,7 +1,7 @@
 import { exercises, JOINTS, routines, workoutSets, workouts } from "@easygym/db"
 import type { MovementPattern } from "@easygym/shared/api-ia-types"
 import type { ExerciseHistory, RoutineInput } from "@easygym/shared/api-types"
-import { and, asc, desc, eq, ilike, isNotNull, isNull, or, type SQL } from "drizzle-orm"
+import { and, asc, desc, eq, ilike, isNotNull, isNull, or, type SQL, sql } from "drizzle-orm"
 import { Hono } from "hono"
 import { z } from "zod"
 import type { Deps } from "../deps"
@@ -10,6 +10,7 @@ import { type AppEnv, type OrgCtx, requireAuth, requireOrg, requireRole } from "
 import { body, forbidden, notFound, query, zBoolString, zDay } from "../lib/http"
 import { likeEscape } from "../lib/page"
 import { iso } from "../lib/serialize"
+import { supersedePending } from "../services/plan-draft"
 import { checkExercises, exerciseOut, routinesOut, routineToInput, writeRoutineDays } from "../services/routines"
 
 const MUSCLES = [
@@ -106,13 +107,19 @@ export const routineInput = z
                 .object({
                   exerciseId: z.string().min(1),
                   sets: z.number().int().min(1).max(20),
-                  repsMin: z.number().int().min(1).max(200),
-                  repsMax: z.number().int().min(1).max(200),
+                  // Por tiempo (plancha «3 × 30 s»): `durationS` y las repeticiones en 0.
+                  repsMin: z.number().int().min(0).max(200),
+                  repsMax: z.number().int().min(0).max(200),
                   restSeconds: z.number().int().min(0).max(1800),
                   targetWeightKg: z.number().min(0).max(1000).nullable().optional(),
                   notes: z.string().max(500).nullable().optional(),
+                  durationS: z.number().int().min(5).max(600).nullable().optional(),
                 })
-                .refine((e) => e.repsMax >= e.repsMin, { message: "repsMax debe ser ≥ repsMin", path: ["repsMax"] }),
+                .refine((e) => e.repsMax >= e.repsMin, { message: "repsMax debe ser ≥ repsMin", path: ["repsMax"] })
+                .refine((e) => !!e.durationS || e.repsMin >= 1, {
+                  message: "Indica las repeticiones (o los segundos, si es por tiempo)",
+                  path: ["repsMin"],
+                }),
             )
             .max(30),
         }),
@@ -342,8 +349,11 @@ export function routineRoutes(deps: Deps) {
           name: input.name,
           description: input.description ?? null,
           isTemplate: row.clientId ? false : input.isTemplate,
+          // Cada edición a mano es otra versión: lo que la IA preparó sobre la anterior queda superado (D19).
+          version: sql`${routines.version} + 1`,
         })
         .where(eq(routines.id, row.id))
+      await supersedePending(tx, { planId: row.id })
       await writeRoutineDays(tx, row.id, input)
     })
     const [fresh] = await deps.db.select().from(routines).where(eq(routines.id, row.id))
@@ -382,6 +392,7 @@ export function routineRoutes(deps: Deps) {
         .update(routines)
         .set({ active: false })
         .where(and(eq(routines.orgId, ctx.org.id), eq(routines.clientId, input.clientId), eq(routines.active, true)))
+      await supersedePending(tx, { orgId: ctx.org.id, clientId: input.clientId, kind: "routine" })
       const [row] = await tx
         .insert(routines)
         .values({

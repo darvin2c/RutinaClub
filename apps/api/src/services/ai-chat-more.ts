@@ -178,6 +178,25 @@ function rescale(d: DietDraft, kcal: number, w: ThreadWorld, weights?: number[])
   return recomputeDiet(d, w.foods)
 }
 
+/**
+ * Lleva la dieta a otra meta: pasos de 50, nunca bajo el piso absoluto (bajo el BMR queda como advertencia del §5.6),
+ * mismas comidas y alimentos con las porciones resueltas otra vez (§5.4). Lo usan el chat y el vigilante.
+ */
+export function retargetKcal(d: DietDraft, n: number, w: ThreadWorld): { draft: DietDraft; kcal: number } {
+  const sex = w.dietCtx?.body.sex ?? "x"
+  const kcal = Math.max(KCAL_FLOOR[sex], Math.round(n / 50) * 50)
+  const out = rescale(structuredClone(d), kcal, w)
+  if (d.energy.tdee) {
+    const pct = Math.round(((kcal - d.energy.tdee) / d.energy.tdee) * 1000) / 10
+    out.energy = {
+      ...d.energy,
+      adjustmentPct: pct,
+      label: pct < -1 ? "Déficit" : pct > 1 ? "Superávit" : "Mantenimiento",
+    }
+  }
+  return { draft: out, kcal }
+}
+
 export async function dietMore(
   op: string,
   request: string,
@@ -203,19 +222,8 @@ export async function dietMore(
           },
         ],
       }
-    const sex = w.dietCtx?.body.sex ?? "x"
-    // Pasos de 50 y nunca bajo el piso absoluto (bajo el BMR queda como advertencia del §5.6).
-    const kcal = Math.max(KCAL_FLOOR[sex], Math.round(n / 50) * 50)
     const before = d.totals.kcal
-    const out = rescale(d, kcal, w)
-    if (d.energy.tdee) {
-      const pct = Math.round(((kcal - d.energy.tdee) / d.energy.tdee) * 1000) / 10
-      out.energy = {
-        ...d.energy,
-        adjustmentPct: pct,
-        label: pct < -1 ? "Déficit" : pct > 1 ? "Superávit" : "Mantenimiento",
-      }
-    }
+    const { draft: out, kcal } = retargetKcal(d, n, w)
     return {
       content: out,
       summary: `Llevé la meta a ${kcal} kcal${kcal !== n ? ` (${n} quedaba fuera de lo permitido)` : ""}; antes sumaba ${before}`,
