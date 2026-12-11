@@ -544,4 +544,26 @@ describe("corridas", () => {
       .where(eq(aiRuns.id, stuck?.id as string))
     expect(after).toMatchObject({ status: "failed", error: "Se interrumpió, vuelve a intentarlo." })
   })
+
+  it("tope diario de generaciones: 429 con Retry-After y «puedes seguir editando a mano»", async () => {
+    const before = process.env.AI_DAILY_GENERATIONS
+    process.env.AI_DAILY_GENERATIONS = "1"
+    try {
+      const res = await env.request("POST", "/api/ai/threads", {
+        ...as(trainer),
+        json: { kind: "routine", clientId: sofia.id },
+      })
+      expect(res.status).toBe(429)
+      expect(res.headers.get("retry-after")).toBe("3600")
+      expect(res.data.error.message).toMatch(/editando a mano/)
+      const batch = await env.request("POST", "/api/ai/threads/batch", {
+        ...as(trainer),
+        json: { kind: "routine", clientIds: [sofia.id, lucia.id] },
+      })
+      expect(batch.status).toBe(429)
+    } finally {
+      if (before === undefined) delete process.env.AI_DAILY_GENERATIONS
+      else process.env.AI_DAILY_GENERATIONS = before
+    }
+  })
 })

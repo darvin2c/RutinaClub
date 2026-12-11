@@ -2,6 +2,14 @@
 
 Diseño de datos y endpoints para el producto del 10 de diciembre de 2026 (`docs/PRODUCTO.md`), con el prototipo aprobado como referencia (`apps/prototipo-ia` en la rama `prototipo-ia`, dirección B «Mesa de trabajo»). **Aún no hay código**: este documento se revisa y se aprueba antes de implementar. Cuando se implemente, lo que aquí queda fijado pasa a `docs/API.md` y este archivo se borra.
 
+**Estado de la implementación.** Fase 1 (§2, §3): integrada. **Fase 2 (§1, §4, §5, §18): implementada** en `apps/api/src/routes/ai*.ts` y `apps/api/src/services/ai-*.ts`, con estas precisiones:
+
+- Los hilos `adjust_routine` y `adjust_diet` (ajuste en el sitio, D19) llegan con las propuestas en la fase 3. Hoy `POST /api/ai/threads` con esos tipos responde 400.
+- `fromTemplateId` vale solo para rutinas y con cliente. El borrador sale de la versión aprobada de la plantilla (o de sus filas, si se hizo a mano), y cada fila que la seguridad del cliente excluye se cambia por la mejor del mismo patrón (o de uno parecido, como al generar), conservando series, repeticiones y descanso. Si no hay ninguna, la fila se quita. La versión 1 queda con `cause: "template"` y los `RowChange` contra la plantilla.
+- Las plantillas de dieta necesitan un cliente: sin peso ni talla no se calcula la energía (400).
+- Tope diario de generaciones por persona: `AI_DAILY_GENERATIONS` (por defecto 40). Al pasarse, 429 con `Retry-After`.
+- Variables: `AI_MODE=simulado`, `AI_SIM_DELAY_MS`, `AI_RUN_CONCURRENCY` (por defecto 2), `OPENAI_TEXT_MODEL`.
+
 Todo lo de `docs/API.md` sigue valiendo (convenciones, errores, paginación, `X-Org-Id` 🏢, SSE, avisos) salvo lo que este documento cambia o retira en el §13.
 
 ## Índice
