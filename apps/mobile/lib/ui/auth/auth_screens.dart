@@ -13,21 +13,6 @@ import '../common.dart';
 
 export 'entry.dart';
 
-/// El id de una invitación desde el enlace (`.../invitacion/<id>`) o el código pegado.
-String? invitationIdFrom(String text) {
-  final t = text.trim();
-  if (t.isEmpty) return null;
-  final uri = Uri.tryParse(t);
-  if (uri != null && uri.hasScheme && uri.pathSegments.isNotEmpty) {
-    final i = uri.pathSegments.indexOf('invitacion');
-    final id = i >= 0 && i + 1 < uri.pathSegments.length ? uri.pathSegments[i + 1] : uri.pathSegments.last;
-    return id.isEmpty ? null : id;
-  }
-  final m = RegExp(r'invitacion/([^/?#\s]+)').firstMatch(t);
-  if (m != null) return m.group(1);
-  return RegExp(r'^[A-Za-z0-9_-]+$').hasMatch(t) ? t : null;
-}
-
 /// Un correo con forma de correo (el servidor revisa el resto).
 final emailRe = RegExp(r'^[^\s@]+@[^\s@]+\.[^\s@]{2,}$');
 

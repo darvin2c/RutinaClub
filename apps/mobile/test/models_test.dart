@@ -4,9 +4,9 @@ import 'package:easygym/models/diet.dart';
 import 'package:easygym/models/json.dart';
 import 'package:easygym/models/notification.dart';
 import 'package:easygym/models/org.dart';
+import 'package:easygym/models/profile.dart';
 import 'package:easygym/models/tracking.dart';
 import 'package:easygym/models/training.dart';
-import 'package:easygym/ui/auth/auth_screens.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'support/fake_api.dart';
@@ -117,12 +117,18 @@ void main() {
   });
 
   test('id de invitación desde enlace o código', () {
-    expect(invitationIdFrom('http://localhost:3000/invitacion/abc-123'), 'abc-123');
-    expect(invitationIdFrom('https://app.rutinaclub.com/invitacion/XYZ?x=1'), 'XYZ');
-    expect(invitationIdFrom('rutinaclub://invitacion/r-1'), 'r-1');
-    expect(invitationIdFrom('  abc123  '), 'abc123');
-    expect(invitationIdFrom('hola mundo'), isNull);
-    expect(invitationIdFrom(''), isNull);
+    expect(inviteRefFrom('http://localhost:3000/invitacion/abc-123'), const InviteRef.id('abc-123'));
+    expect(inviteRefFrom('https://app.rutinaclub.com/invitacion/XYZ?x=1'), const InviteRef.id('XYZ'));
+    expect(inviteRefFrom('rutinaclub://invitacion/r-1'), const InviteRef.id('r-1'));
+    expect(inviteRefFrom('  abc123  '), const InviteRef.id('abc123'), reason: 'el 1 no está en los códigos');
+    expect(inviteRefFrom('hola mundo'), isNull);
+    expect(inviteRefFrom(''), isNull);
+    // Por enlace (WhatsApp): /i/<código>.
+    expect(inviteRefFrom('http://localhost:3000/i/nnKRwiEx'), const InviteRef.code('nnKRwiEx'));
+    expect(inviteRefFrom('Entra aquí: https://rutinaclub.com/i/nnKRwiEx'), const InviteRef.code('nnKRwiEx'));
+    expect(inviteRefFrom('rutinaclub://i/nnKRwiEx'), const InviteRef.code('nnKRwiEx'));
+    expect(inviteRefFrom('nnKRwiEx'), const InviteRef.code('nnKRwiEx'));
+    expect(inviteRefFrom('01a262e8-feb3-7b09-bd98-3c8ee30c33a2'), const InviteRef.id('01a262e8-feb3-7b09-bd98-3c8ee30c33a2'));
   });
 
   test('invitación pública: quién invita solo si viene', () {

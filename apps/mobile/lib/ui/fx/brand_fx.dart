@@ -18,19 +18,27 @@ extension BrandFx on BrandColors {
         .toColor();
   }
 
-  /// El color lleva letra oscura (grafito) y no blanca: Rutina Club, o un gym con un color claro como el
-  /// naranja de fábrica (blanco sobre él da 3,1:1). La paleta lo decide (`fillForeground`).
+  /// El color lleva letra oscura (grafito) y no blanca: solo un color claro, donde el blanco no llega
+  /// a 3:1 (un amarillo, un celeste). El naranja de Rutina Club y el de fábrica llevan blanco. La paleta
+  /// lo decide (`fillForeground`).
   bool get darkInk => fillForeground.computeLuminance() < 0.2;
 
-  /// Un tono de la malla o del degradado bajo letra grafito: si quedó más oscuro de lo que esa letra
-  /// aguanta (4,5:1), se aclara hasta que la sostenga. Bajo letra blanca, el tono tal cual.
+  /// Un tono de la malla o del degradado bajo la letra del color. Bajo grafito, si quedó más oscuro de lo
+  /// que esa letra aguanta (4,5:1), se aclara hasta que la sostenga. Bajo blanco, si quedó más claro de
+  /// lo que el blanco en negrita aguanta (3:1), se oscurece hasta llegar.
   Color _underInk(Color tone) {
-    if (!darkInk) return tone;
-    for (var i = 0; i <= 20; i++) {
-      final c = Color.lerp(tone, Colors.white, i * 0.05)!;
-      if (_contrast(c, fillForeground) >= 4.5) return c;
+    if (darkInk) {
+      for (var i = 0; i <= 20; i++) {
+        final c = Color.lerp(tone, Colors.white, i * 0.05)!;
+        if (_contrast(c, fillForeground) >= 4.5) return c;
+      }
+      return Colors.white;
     }
-    return Colors.white;
+    for (var i = 0; i <= 40; i++) {
+      final c = Color.lerp(tone, Colors.black, i * 0.02)!;
+      if (_contrast(c, Colors.white) >= 3) return c;
+    }
+    return Colors.black;
   }
 
   static double _contrast(Color a, Color b) {
@@ -39,21 +47,42 @@ extension BrandFx on BrandColors {
     return (math.max(x, y) + 0.05) / (math.min(x, y) + 0.05);
   }
 
-  // Rutina Club (Check) no oscurece su naranja: el grafito encima necesita al menos el contraste
-  // del naranja de marca (5,2:1), así que sus tonos solo van hacia más claro o hacia el amarillo.
-  // Un gym con letra grafito (un color claro) tampoco: su tono profundo es el mismo color.
+  // Rutina Club lleva letra blanca sobre su naranja, que da 3,1:1: ningún tono de su malla puede ser
+  // más claro que el naranja. Los suyos van hacia el rojo y más profundo (sin el amarillo, que bajaría
+  // del 3:1). Un gym con letra grafito (un color claro) no oscurece: su tono profundo es el mismo color.
 
   /// Tono vecino más claro (arriba a la izquierda de los degradados).
-  Color get lightTone => platform ? const Color(0xffff7a45) : _underInk(_shift(-16, light: 0.10, sat: 0.05));
+  Color get lightTone => platform ? fill : _underInk(_shift(-16, light: 0.10, sat: 0.05));
 
   /// Tono vecino más profundo (abajo a la derecha).
-  Color get deepTone => platform || darkInk ? fill : _shift(24, light: -0.16, sat: 0.02);
+  Color get deepTone => platform
+      ? const Color(0xffe8430f)
+      : darkInk
+      ? fill
+      // Más oscuro, pero el giro hacia el amarillo puede aclararlo: también pasa por el límite de la letra.
+      : _underInk(_shift(24, light: -0.16, sat: 0.02));
 
-  /// Un acento complementario sutil para la malla (en Rutina Club, el amarillo: un toque).
-  Color get accentTone => platform ? RcColor.amarillo : _underInk(_shift(48, light: 0.04, sat: 0.08));
+  /// Un acento complementario sutil para la malla (en Rutina Club, un naranja rojizo).
+  Color get accentTone => platform ? const Color(0xffe0360b) : _underInk(_shift(48, light: 0.04, sat: 0.08));
 
-  /// Lo que se escribe sobre la malla o el degradado: la letra del color (grafito en Rutina Club y en
-  /// un color claro como el naranja de fábrica), blanco en un gym de color oscuro.
+  /// La letra de la malla tiene margen sobre el color (4,5:1): admite transparencias, el brillo blanco
+  /// y chips aclarados. El naranja de Rutina Club y el de fábrica dan 3,1:1 con blanco: sin margen.
+  bool get inkHasMargin => _contrast(fill, onMesh) >= 4.5;
+
+  /// El brillo blanco de la malla aclara el color: bajo letra grafito ayuda, y bajo blanca solo si hay margen.
+  bool get shineUnderInk => darkInk || inkHasMargin;
+
+  /// La letra de la malla un poco apagada, si hay margen; si no, a pleno (apagada bajaría del 3:1).
+  Color meshInk(double alpha) => inkHasMargin ? onMesh.withValues(alpha: alpha) : onMesh;
+
+  /// El fondo de un chip sobre la malla: un velo de la letra si hay margen; si no, un velo oscuro bajo
+  /// letra blanca (aclarar el naranja la dejaría bajo 3:1) o claro bajo grafito.
+  Color meshChip(double alpha) => inkHasMargin || darkInk
+      ? onMesh.withValues(alpha: alpha)
+      : Colors.black.withValues(alpha: alpha * 0.7);
+
+  /// Lo que se escribe sobre la malla o el degradado: la letra del color (blanca en Rutina Club, en el
+  /// naranja de fábrica y en todo color fuerte; grafito en un color claro).
   Color get onMesh => darkInk ? fillForeground : Colors.white;
 
   /// Rutina Club va en bloques planos (sin degradados ni naranjas con brillo).

@@ -1,3 +1,4 @@
+import 'package:clock/clock.dart' as time;
 import 'package:intl/intl.dart';
 
 const locale = 'es_PE';
@@ -79,7 +80,7 @@ String initials(String name) {
 
 /// Hace cuánto, en corto: "ahora", "hace 5 min", "hace 3 h", "ayer", "hace 4 días", "el 3 dic".
 String agoText(DateTime t, {DateTime? now}) {
-  final n = now ?? DateTime.now();
+  final n = now ?? time.clock.now();
   final d = n.difference(t);
   if (d.inMinutes < 1) return 'ahora';
   if (d.inMinutes < 60) return 'hace ${d.inMinutes} min';

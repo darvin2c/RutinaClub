@@ -19,13 +19,18 @@ void main() {
     test('los pares de docs/MARCA.md llegan a AA, en claro y en oscuro', () {
       for (final b in [BrandColors.rutinaClubLight, BrandColors.rutinaClubDark]) {
         final g = b.grays;
-        // Texto grafito sobre el naranja (nunca blanco: 3,1:1).
-        expect(_contrast(b.fillForeground, b.fill), greaterThanOrEqualTo(4.5), reason: 'texto sobre el botón');
-        expect(_contrast(Colors.white, b.fill), lessThan(4.5), reason: 'por eso no va blanco');
-        // Sobre la malla, el tono más claro solo sube el contraste del grafito.
-        expect(_contrast(b.onMesh, b.lightTone), greaterThanOrEqualTo(4.5));
-        expect(_contrast(b.onMesh, b.deepTone), greaterThanOrEqualTo(4.5));
-        expect(b.onMesh, b.fillForeground);
+        // Letra blanca en negrita sobre el naranja (3,1:1, decisión del dueño), nunca grafito.
+        expect(b.fillForeground, Colors.white);
+        expect(_hex(b.fill), '#ff5a1f', reason: 'el mismo naranja en claro y en oscuro');
+        expect(_contrast(b.fillForeground, b.fill), greaterThanOrEqualTo(onFillContrast), reason: 'letra sobre el botón');
+        expect(_contrast(b.fillForeground, b.fillHover), greaterThanOrEqualTo(onFillContrast), reason: 'al tocar');
+        expect(b.onMesh, Colors.white);
+        // Ningún tono de la malla es más claro que lo que la letra blanca aguanta; sin brillo blanco encima.
+        for (final tone in [b.fill, b.lightTone, b.deepTone, b.accentTone]) {
+          expect(_contrast(b.onMesh, tone), greaterThanOrEqualTo(onFillContrast), reason: _hex(tone));
+        }
+        expect(b.shineUnderInk, isFalse);
+        expect(b.meshInk(0.8), Colors.white, reason: 'sin margen, la letra va a pleno');
         // Enlaces y botón suave sobre la hoja.
         expect(_contrast(b.primary, g.card), greaterThanOrEqualTo(4.5), reason: 'enlaces');
         expect(_contrast(b.softForeground, b.soft), greaterThanOrEqualTo(4.5), reason: 'botón suave');
@@ -45,32 +50,38 @@ void main() {
       expect(buildTheme(Brand.rutinaClub).textTheme.bodyMedium!.fontFamily, RcFont.text);
     });
 
-    test('un gym sin color elegido va en el naranja de fábrica con letra grafito, también en la malla', () {
+    test('un gym sin color elegido va en el naranja de fábrica con letra blanca, también en la malla', () {
       expect(Brand.defaultColor, _hex(RcColor.naranja));
       for (final dark in [false, true]) {
         final gym = BrandColors.of(Brand(color: Brand.defaultColor, appTheme: dark ? 'dark' : 'light'));
         expect(gym.platform, isFalse);
         expect(_hex(gym.fill), '#ff5a1f', reason: 'el naranja exacto');
-        expect(gym.fillForeground, dark ? RcNeutro.n950 : RcColor.grafito);
-        expect(gym.darkInk, isTrue);
-        expect(gym.onMesh, gym.fillForeground, reason: 'grafito sobre la malla, no blanco');
-        // Ningún tono de la malla o del degradado baja del 4,5:1 bajo la letra grafito.
+        expect(gym.fillForeground, Colors.white);
+        expect(gym.darkInk, isFalse);
+        expect(gym.onMesh, Colors.white, reason: 'blanco sobre la malla, no grafito');
+        // Ningún tono de la malla o del degradado baja del 3:1 bajo la letra blanca.
         for (final tone in [gym.fill, gym.lightTone, gym.deepTone, gym.accentTone, ...gym.heroGradient.colors]) {
-          expect(_contrast(gym.onMesh, tone), greaterThanOrEqualTo(4.5), reason: _hex(tone));
+          expect(_contrast(gym.onMesh, tone), greaterThanOrEqualTo(onFillContrast), reason: _hex(tone));
         }
+        expect(gym.shineUnderInk, isFalse);
+        expect(_contrast(gym.onMesh, Color.alphaBlend(gym.meshChip(0.2), gym.fill)), greaterThanOrEqualTo(onFillContrast));
       }
     });
 
-    test('cualquier color claro lleva grafito sobre la malla; uno oscuro, blanco', () {
-      for (final hex in ['#fde047', '#38bdf8', '#6ee7b7', '#a78bfa', '#14b8a6', '#ea580c']) {
+    test('un color claro lleva grafito sobre la malla; uno fuerte, blanco', () {
+      for (final hex in ['#fde047', '#38bdf8', '#6ee7b7', '#a78bfa', '#ffc233', '#14b8a6']) {
         final gym = BrandColors.of(Brand(color: hex, appTheme: 'light'));
         expect(gym.onMesh, RcColor.grafito, reason: hex);
         for (final tone in [gym.fill, gym.lightTone, gym.deepTone, gym.accentTone]) {
           expect(_contrast(gym.onMesh, tone), greaterThanOrEqualTo(4.5), reason: '$hex ${_hex(tone)}');
         }
       }
-      for (final hex in ['#2563eb', '#7c3aed', '#1e3a8a', '#15803d', '#db2777']) {
-        expect(BrandColors.of(Brand(color: hex, appTheme: 'light')).onMesh, Colors.white, reason: hex);
+      for (final hex in ['#ff5a1f', '#ea580c', '#2563eb', '#7c3aed', '#1e3a8a', '#15803d', '#db2777']) {
+        final gym = BrandColors.of(Brand(color: hex, appTheme: 'light'));
+        expect(gym.onMesh, Colors.white, reason: hex);
+        for (final tone in [gym.fill, gym.lightTone, gym.deepTone, gym.accentTone]) {
+          expect(_contrast(gym.onMesh, tone), greaterThanOrEqualTo(onFillContrast), reason: '$hex ${_hex(tone)}');
+        }
       }
     });
 

@@ -42,11 +42,11 @@ void main() {
     ) async {
       final api = demoApi();
       final s = await pumpApp(tester, api, signedIn: false);
-      expect(find.byKey(const Key('go-invitation')), findsOneWidget, reason: 'la invitación va primero');
-      expect(find.byKey(const Key('go-signup')), findsOneWidget);
+      // Empezar lleva a los caminos (invitación, profesional, gym o por su cuenta).
+      expect(find.byKey(const Key('go-start')), findsOneWidget);
       // TalkBack: cada opción es un botón con su nombre.
       final semantics = tester.ensureSemantics();
-      expect(tester.getSemantics(find.byKey(const Key('go-login'))).label, 'Entrar');
+      expect(tester.getSemantics(find.byKey(const Key('go-login'))).label, 'Ya tengo cuenta');
       semantics.dispose();
       await tester.tap(find.byKey(const Key('go-login')));
       await settle(tester);
@@ -183,47 +183,49 @@ void main() {
     });
 
     testWidgets('sesiones: reconoce cada dispositivo, cierra una y luego las demás', (tester) async {
-      Map<String, Object> session(String id, String ua, Duration ago) => {
-        'id': id,
-        'token': 'tk-$id',
-        'userAgent': ua,
-        'createdAt': DateTime.now().subtract(ago).toUtc().toIso8601String(),
-        'updatedAt': DateTime.now().subtract(ago).toUtc().toIso8601String(),
-      };
-      final api = demoApi()..on('GET', '/api/me', (_) => me());
-      api
-        ..on('GET', '/api/auth/list-sessions', (_) => [
-          session('s1', 'RutinaClub/1.0.0 (Android 14; Pixel 7)', const Duration(minutes: 2)),
-          session('s2', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36', const Duration(hours: 3)),
-          session('s3', 'easyGym/1.0.0 (Android 13; Samsung SM-A546E)', const Duration(days: 4)),
-        ])
-        ..on('GET', '/api/auth/get-session', (_) => {'session': {'id': 's1'}, 'user': {}})
-        ..on('POST', '/api/auth/revoke-session', (_) => {'status': true})
-        ..on('POST', '/api/auth/revoke-other-sessions', (_) => {'status': true});
-      await pumpApp(tester, api);
-      await openProfile(tester);
-      await scrollTo(tester, find.byKey(const Key('go-sessions')), const Key('profile-list'));
-      await tester.tap(find.byKey(const Key('go-sessions')));
-      await settle(tester, 30);
-      expect(find.descendant(of: find.byKey(const Key('session-current')), matching: find.text('Pixel 7')), findsOneWidget);
-      expect(find.text('Este teléfono'), findsOneWidget);
-      expect(find.text('Chrome'), findsOneWidget);
-      // Cerca de medianoche «hace 3 h» pasa a «ayer»: el texto sale de la misma función que usa la app.
-      expect(find.textContaining('Panel web en Windows · Activa ${agoText(DateTime.now().subtract(const Duration(hours: 3)))}'), findsOneWidget);
-      expect(find.text('Samsung SM-A546E'), findsOneWidget);
+      // A mediodía: "hace 3 h" no cruza la medianoche (de madrugada sería "ayer").
+      await withClock(Clock.fixed(DateTime(2026, 12, 10, 12)), () async {
+        Map<String, Object> session(String id, String ua, Duration ago) => {
+          'id': id,
+          'token': 'tk-$id',
+          'userAgent': ua,
+          'createdAt': DateTime(2026, 12, 10, 12).subtract(ago).toUtc().toIso8601String(),
+          'updatedAt': DateTime(2026, 12, 10, 12).subtract(ago).toUtc().toIso8601String(),
+        };
+        final api = demoApi()..on('GET', '/api/me', (_) => me());
+        api
+          ..on('GET', '/api/auth/list-sessions', (_) => [
+            session('s1', 'RutinaClub/1.0.0 (Android 14; Pixel 7)', const Duration(minutes: 2)),
+            session('s2', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36', const Duration(hours: 3)),
+            session('s3', 'easyGym/1.0.0 (Android 13; Samsung SM-A546E)', const Duration(days: 4)),
+          ])
+          ..on('GET', '/api/auth/get-session', (_) => {'session': {'id': 's1'}, 'user': {}})
+          ..on('POST', '/api/auth/revoke-session', (_) => {'status': true})
+          ..on('POST', '/api/auth/revoke-other-sessions', (_) => {'status': true});
+        await pumpApp(tester, api);
+        await openProfile(tester);
+        await scrollTo(tester, find.byKey(const Key('go-sessions')), const Key('profile-list'));
+        await tester.tap(find.byKey(const Key('go-sessions')));
+        await settle(tester, 30);
+        expect(find.descendant(of: find.byKey(const Key('session-current')), matching: find.text('Pixel 7')), findsOneWidget);
+        expect(find.text('Este teléfono'), findsOneWidget);
+        expect(find.text('Chrome'), findsOneWidget);
+        expect(find.textContaining('Panel web en Windows · Activa hace 3 h'), findsOneWidget);
+        expect(find.text('Samsung SM-A546E'), findsOneWidget);
 
-      await tester.tap(find.byKey(const Key('session-close-s2')));
-      await settle(tester, 20);
-      expect(api.calls('POST', '/api/auth/revoke-session').single.json, {'token': 'tk-s2'});
-      expect(find.text('Chrome'), findsNothing);
+        await tester.tap(find.byKey(const Key('session-close-s2')));
+        await settle(tester, 20);
+        expect(api.calls('POST', '/api/auth/revoke-session').single.json, {'token': 'tk-s2'});
+        expect(find.text('Chrome'), findsNothing);
 
-      await tester.tap(find.byKey(const Key('sessions-close-others')));
-      await settle(tester);
-      await tester.tap(find.text('Cerrar').last);
-      await settle(tester, 20);
-      expect(api.calls('POST', '/api/auth/revoke-other-sessions'), hasLength(1));
-      expect(find.byKey(const Key('sessions-only-here')), findsOneWidget);
-      await toastsGone(tester);
+        await tester.tap(find.byKey(const Key('sessions-close-others')));
+        await settle(tester);
+        await tester.tap(find.text('Cerrar').last);
+        await settle(tester, 20);
+        expect(api.calls('POST', '/api/auth/revoke-other-sessions'), hasLength(1));
+        expect(find.byKey(const Key('sessions-only-here')), findsOneWidget);
+        await toastsGone(tester);
+      });
     });
 
     testWidgets('eliminar: dueño de una organización lo dice; contraseña mala en su campo; bien, sale', (tester) async {
@@ -396,7 +398,7 @@ void main() {
       // Atrás vuelve a la bienvenida (no sale de la app).
       await tester.tap(find.byKey(const Key('entry-back')));
       await settle(tester);
-      expect(find.byKey(const Key('go-invitation')), findsOneWidget);
+      expect(find.byKey(const Key('go-start')), findsOneWidget);
     });
 
     testWidgets('olvidé mi contraseña: pide el enlace con el correo ya escrito y dice adónde llegó', (tester) async {
@@ -425,6 +427,8 @@ void main() {
     testWidgets('crear cuenta: medidor de la clave y correo ya usado con atajo a Entrar', (tester) async {
       final api = newcomerApi();
       await pumpApp(tester, api, signedIn: false);
+      await tester.tap(find.byKey(const Key('go-start')));
+      await settle(tester);
       await tester.tap(find.byKey(const Key('go-signup')));
       await settle(tester);
       expect(find.text('Al menos 8 caracteres'), findsOneWidget);
@@ -582,6 +586,8 @@ void main() {
     testWidgets('invitación vencida: lo dice y no ofrece unirse', (tester) async {
       final api = newcomerApi(status: 'expired');
       await pumpApp(tester, api, signedIn: false);
+      await tester.tap(find.byKey(const Key('go-start')));
+      await settle(tester);
       await tester.tap(find.byKey(const Key('go-invitation')));
       await settle(tester);
       await tester.enterText(find.byKey(const Key('invitation-code')), 'inv-1');
@@ -590,6 +596,39 @@ void main() {
       expect(find.text('Esta invitación venció. Pide una nueva a Coach Karla.'), findsOneWidget);
       expect(find.byKey(const Key('invitation-accept')), findsNothing);
       expect(find.byKey(const Key('invitation-inviter')), findsNothing, reason: 'vencida no muestra quién invitó');
+    });
+
+    testWidgets('al cerrar el teclado la cabecera no se ve doble ni asoma la malla bajo la hoja', (tester) async {
+      final api = newcomerApi();
+      await pumpApp(tester, api, signedIn: false);
+      await tester.binding.setSurfaceSize(const Size(412, 915));
+      await tester.tap(find.byKey(const Key('go-login')));
+      await settle(tester);
+      tester.view.viewInsets = FakeViewPadding(bottom: 330 * tester.view.devicePixelRatio);
+      addTearDown(tester.view.resetViewInsets);
+      await settle(tester);
+
+      // Opacidad efectiva de cada título "Hola de nuevo." (las de la cabecera que se va y la que llega).
+      List<double> visibles() => [
+        for (final e in find.byWidgetPredicate((w) => w is Text && w.data?.replaceAll('\n', ' ') == 'Hola de nuevo.').evaluate())
+          [
+            for (final f in find.ancestor(of: find.byWidget(e.widget), matching: find.byType(FadeTransition)).evaluate())
+              (f.widget as FadeTransition).opacity.value,
+          ].fold<double>(1, (a, b) => a * b),
+      ].where((o) => o > 0.02).toList();
+
+      tester.view.resetViewInsets();
+      for (var t = 0; t < 30; t++) {
+        await tester.pump(const Duration(milliseconds: 16));
+        expect(visibles().length, lessThanOrEqualTo(1), reason: 'cuadro $t: dos cabeceras encimadas');
+      }
+      await settle(tester);
+      expect(visibles().length, 1);
+
+      final sheet = find.ancestor(of: find.byKey(const Key('entry-sheet')), matching: find.byType(Container)).first;
+      final card = ((tester.widget<Container>(sheet).decoration) as BoxDecoration).color;
+      final scaffold = find.ancestor(of: find.byKey(const Key('entry-sheet')), matching: find.byType(Scaffold)).first;
+      expect(tester.widget<Scaffold>(scaffold).backgroundColor, card, reason: 'bajo la hoja va su mismo color');
     });
 
     testWidgets('a 360×640 con el teclado abierto nada se desborda', (tester) async {
@@ -607,7 +646,11 @@ void main() {
       await step('go-login');
       expect(find.byKey(const Key('login-submit')), findsOneWidget);
       await step('entry-back');
+      await step('go-start');
+      await tester.ensureVisible(find.byKey(const Key('go-signup')));
+      await settle(tester, 4);
       await step('go-signup');
+      await step('entry-back');
       await step('entry-back');
       await step('go-login');
       await tester.ensureVisible(find.byKey(const Key('go-forgot')));

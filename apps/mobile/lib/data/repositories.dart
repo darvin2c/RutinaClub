@@ -8,6 +8,7 @@ import '../models/diet.dart';
 import '../models/json.dart';
 import '../models/notification.dart';
 import '../models/org.dart';
+import '../models/profile.dart';
 import '../models/tracking.dart';
 import '../models/training.dart';
 
@@ -76,6 +77,12 @@ class AuthRepository {
   }
 }
 
+/// Al aceptar una invitación.
+typedef Joined = ({Org org, bool profileQuestions});
+
+/// Una invitación por enlace recién creada: el enlace y el texto listo para WhatsApp.
+typedef LinkInvitation = ({String link, String whatsappText});
+
 /// Yo, organizaciones, invitaciones.
 class AccountRepository {
   AccountRepository(this.api);
@@ -96,10 +103,75 @@ class AccountRepository {
   Future<PublicInvitation> invitation(String id) async =>
       PublicInvitation.fromJson(asJson(await api.get('/api/public/invitations/${Uri.encodeComponent(id)}')));
 
-  Future<Org> acceptInvitation(String id) async {
-    final res = asJson(await api.post('/api/invitations/${Uri.encodeComponent(id)}/accept'));
-    return Org.fromJson(asJson(res['org']));
+  Future<PublicInvitation> invitationByCode(String code) async => PublicInvitation.fromJson(
+        asJson(await api.get('/api/public/invitations/by-code/${Uri.encodeComponent(code)}')),
+      );
+
+  Future<PublicInvitation> invitationOf(InviteRef ref) => ref.isLink ? invitationByCode(ref.code!) : invitation(ref.id!);
+
+  /// Invita por enlace a un cliente del espacio activo (docs/API-IA.md §2.4). [phone] es opcional.
+  Future<LinkInvitation> createLinkInvitation({required String name, String? phone}) async {
+    final res = asJson(
+      await api.post('/api/invitations', body: {'channel': 'link', 'role': 'client', 'name': name, 'phone': ?phone}),
+    );
+    return (link: res['link'] as String, whatsappText: res['whatsappText'] as String);
   }
+
+  /// Acepta y devuelve el espacio. [Joined.profileQuestions]: el cliente responde su ficha al entrar.
+  Future<Joined> acceptInvitation(InviteRef ref) async {
+    final res = asJson(
+      await api.post(
+        ref.isLink
+            ? '/api/invitations/by-code/${Uri.encodeComponent(ref.code!)}/accept'
+            : '/api/invitations/${Uri.encodeComponent(ref.id!)}/accept',
+      ),
+    );
+    return (org: Org.fromJson(asJson(res['org'])), profileQuestions: res['profileQuestions'] == true);
+  }
+
+  /// «Soy entrenador o nutricionista»: su espacio, donde es dueño. [disciplines]: `training`, `nutrition`.
+  Future<Org> onboardProfessional({
+    required String spaceName,
+    required List<String> disciplines,
+    String? brandColor,
+  }) async => Org.fromJson(
+        asJson(
+          asJson(
+            await api.post('/api/onboarding/professional', body: {
+              'spaceName': spaceName,
+              'disciplines': disciplines,
+              'brandColor': ?brandColor,
+            }),
+          )['org'],
+        ),
+      );
+
+  /// «Tengo un gym». [teamSize]: `1-3`, `4-10` o `10+`.
+  Future<Org> onboardGym({required String name, required String district, required String teamSize}) async =>
+      Org.fromJson(
+        asJson(
+          asJson(
+            await api.post('/api/onboarding/gym', body: {'name': name, 'district': district, 'teamSize': teamSize}),
+          )['org'],
+        ),
+      );
+
+  /// «Quiero entrenar por mi cuenta»: crea su espacio personal con el filtro de salud. La ficha ya se
+  /// guardó paso a paso con [saveAnswers].
+  Future<Clearance> onboardDirect(Map<String, bool> parq) async => Clearance.fromJson(
+        asJson(asJson(await api.post('/api/onboarding/direct', body: {'profile': <String, Object>{}, 'parq': parq}))['clearance']),
+      );
+
+  /// Las preguntas de la ficha: `invited` (cliente de un profesional) o `direct` (por su cuenta).
+  Future<List<ProfileStep>> profileQuestions(String context) async =>
+      listOf(await api.get('/api/me/profile/questions', query: {'context': context}), ProfileStep.fromJson);
+
+  Future<void> saveAnswers(String stepKey, Map<String, Object?> answers) async =>
+      api.put('/api/me/profile/answers', body: {'stepKey': stepKey, 'answers': answers});
+
+  /// Confirma que tiene el visto bueno de un médico para entrenar solo con la IA.
+  Future<Clearance> attestClearance() async =>
+      Clearance.fromJson(asJson(await api.post('/api/me/clearance/attest', body: {'confirm': true})));
 
   /// Mi ficha en la organización activa: el equipo asignado, con su teléfono.
   Future<ClientTeam> myTeam(String userId) async =>

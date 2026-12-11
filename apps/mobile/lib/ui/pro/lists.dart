@@ -1,0 +1,499 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../../core/theme/app_theme.dart';
+import '../../pro/models.dart';
+import '../../state/services.dart';
+import '../../state/session.dart';
+import '../common.dart';
+import '../fx/brand_fx.dart';
+import '../fx/kit.dart';
+import '../hilo/hilo.dart';
+import 'pro_common.dart';
+import 'invite_sheet.dart';
+
+final proClientsProvider = FutureProvider<List<ClientRow>>((ref) {
+  ref.watch(activeOrgIdProvider);
+  return ref.read(servicesProvider).pro.clients();
+});
+
+final proConversationsProvider = FutureProvider<List<Conversation>>((ref) {
+  ref.watch(activeOrgIdProvider);
+  return ref.read(servicesProvider).pro.conversations();
+});
+
+final proLibraryProvider = FutureProvider<List<LibraryItem>>((ref) {
+  ref.watch(activeOrgIdProvider);
+  return ref.read(servicesProvider).pro.library();
+});
+
+/// Una pestaña del profesional: título grande y su lista.
+class _TabPage extends StatelessWidget {
+  const _TabPage({required this.listKey, required this.title, this.subtitle, this.action, required this.children});
+  final Key listKey;
+  final String title;
+
+  /// A la derecha del título (por ejemplo, "Invitar").
+  final Widget? action;
+  final String? subtitle;
+  final List<Widget> children;
+
+  @override
+  Widget build(BuildContext context) => BrandBackdrop(
+    child: SafeArea(
+      bottom: false,
+      child: ListView(
+        key: listKey,
+        padding: EdgeInsets.fromLTRB(16, 18, 16, MediaQuery.paddingOf(context).bottom + 16),
+        children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(4, 0, 4, 6),
+            child: Row(
+              children: [
+                Expanded(
+                  child: Semantics(header: true, child: Text(title, style: RcFont.title(32, color: context.grays.foreground))),
+                ),
+                ?action,
+              ],
+            ),
+          ),
+          if (subtitle != null) Padding(padding: const EdgeInsets.fromLTRB(4, 0, 4, 8), child: Muted(subtitle!, size: 15)),
+          ...children,
+        ],
+      ),
+    ),
+  );
+}
+
+Widget _async<T>(AsyncValue<T> v, Widget Function(T) data) => switch (v) {
+  AsyncData(:final value) => data(value),
+  AsyncError() => const Notice(icon: Icons.cloud_off_rounded, text: 'No pudimos cargar esto. Desliza hacia abajo para reintentar.'),
+  _ => const Padding(padding: EdgeInsets.all(40), child: Center(child: CircularProgressIndicator())),
+};
+
+class _PersonTile extends StatelessWidget {
+  const _PersonTile({super.key, required this.name, required this.detail, this.trailing, this.onTap, this.badge = 0});
+  final String name;
+  final String detail;
+  final String? trailing;
+  final VoidCallback? onTap;
+  final int badge;
+
+  @override
+  Widget build(BuildContext context) {
+    final b = context.brand;
+    return InkWell(
+      onTap: onTap,
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(14, 12, 16, 12),
+        child: Row(
+          children: [
+            PersonAvatar(name: name, size: 42),
+            const SizedBox(width: 14),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(name, style: const TextStyle(fontSize: 15.5, fontWeight: FontWeight.w800)),
+                  const SizedBox(height: 1),
+                  Muted(detail, size: 14, maxLines: 1),
+                ],
+              ),
+            ),
+            if (trailing != null || badge > 0) const SizedBox(width: 10),
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.end,
+              children: [
+                if (trailing != null) Muted(trailing!, size: 12.5),
+                if (badge > 0)
+                  Container(
+                    margin: const EdgeInsets.only(top: 4),
+                    padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+                    decoration: BoxDecoration(color: b.fill, borderRadius: BorderRadius.circular(10)),
+                    child: Text(
+                      '$badge',
+                      style: TextStyle(color: b.fillForeground, fontSize: 12, fontWeight: FontWeight.w800),
+                    ),
+                  ),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+Widget _group(BuildContext context, List<Widget> tiles) {
+  final g = context.grays;
+  return Surface(
+    padding: const EdgeInsets.symmetric(vertical: 4),
+    child: Column(
+      children: [
+        for (var i = 0; i < tiles.length; i++) ...[
+          if (i > 0) Divider(height: 1, indent: 70, color: g.border.withValues(alpha: 0.7)),
+          tiles[i],
+        ],
+      ],
+    ),
+  );
+}
+
+/// Clientes, ordenados por lo que piden: propuestas, atención, sin plan y al día.
+class ProClientsScreen extends ConsumerWidget {
+  const ProClientsScreen({super.key});
+
+  static const _groups = {
+    ClientState.proposal: 'Por aprobar',
+    ClientState.attention: 'Necesitan atención',
+    ClientState.noPlan: 'Sin plan',
+    ClientState.onTrack: 'Al día',
+  };
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final list = ref.watch(proClientsProvider);
+    return _TabPage(
+      listKey: const Key('pro-clients'),
+      title: 'Clientes',
+      subtitle: list.whenOrNull(data: (l) => '${l.length} activos'),
+      action: FilledButton.icon(
+        key: const Key('invite-client'),
+        onPressed: () => showInviteClient(context),
+        style: FilledButton.styleFrom(
+          backgroundColor: context.grays.foreground,
+          foregroundColor: context.grays.card,
+          minimumSize: const Size(48, 48),
+          padding: const EdgeInsets.symmetric(horizontal: 18),
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+          textStyle: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800),
+        ),
+        icon: const Icon(Icons.person_add_alt_1_rounded, size: 20),
+        label: const Text('Invitar'),
+      ),
+      children: [
+        _async(list, (clients) {
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              for (final e in _groups.entries)
+                if (clients.any((c) => c.state == e.key)) ...[
+                  SectionLabel(e.value, trailing: '${clients.where((c) => c.state == e.key).length}'),
+                  _group(context, [
+                    for (final c in clients.where((c) => c.state == e.key))
+                      _PersonTile(
+                        key: Key('client-${c.id}'),
+                        name: c.name,
+                        detail: c.detail,
+                        onTap: () => c.state == ClientState.noPlan
+                            ? context.push('/pro/hilo', extra: 'Rutina para ${c.name.split(' ').first}')
+                            : context.push('/pro/mensajes/${c.id}'),
+                      ),
+                  ]),
+                ],
+            ],
+          );
+        }),
+      ],
+    );
+  }
+}
+
+class ProMessagesScreen extends ConsumerWidget {
+  const ProMessagesScreen({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final list = ref.watch(proConversationsProvider);
+    return _TabPage(
+      listKey: const Key('pro-messages'),
+      title: 'Mensajes',
+      children: [
+        const SizedBox(height: 8),
+        _async(
+          list,
+          (cs) => _group(context, [
+            for (final c in cs)
+              _PersonTile(
+                key: Key('conversation-${c.clientId}'),
+                name: c.name,
+                detail: c.last,
+                trailing: c.when,
+                badge: c.unread,
+                onTap: () => context.push('/pro/mensajes/${c.clientId}'),
+              ),
+          ]),
+        ),
+      ],
+    );
+  }
+}
+
+/// El chat con un cliente. "Sugerir respuesta" pide a la IA un borrador que nunca se envía solo:
+/// se envía tal cual, se edita o se descarta.
+class ProChatScreen extends ConsumerStatefulWidget {
+  const ProChatScreen({super.key, required this.clientId});
+  final String clientId;
+
+  @override
+  ConsumerState<ProChatScreen> createState() => _ProChatScreenState();
+}
+
+class _ProChatScreenState extends ConsumerState<ProChatScreen> {
+  List<ChatLine>? _lines;
+  String _name = '';
+  String? _suggestion;
+  bool _streaming = false;
+  final _text = TextEditingController();
+  final _scroll = ScrollController();
+
+  /// Lo nuevo entra por abajo: la lista lo sigue.
+  void _follow() => WidgetsBinding.instance.addPostFrameCallback((_) {
+    if (_scroll.hasClients) _scroll.jumpTo(_scroll.position.maxScrollExtent);
+  });
+
+  @override
+  void initState() {
+    super.initState();
+    final pro = ref.read(servicesProvider).pro;
+    pro.chat(widget.clientId).then((l) {
+      if (mounted) setState(() => _lines = l);
+      _follow();
+    });
+    pro.clients().then((cs) {
+      final c = cs.where((c) => c.id == widget.clientId).firstOrNull;
+      if (mounted && c != null) setState(() => _name = c.name);
+    });
+  }
+
+  @override
+  void dispose() {
+    _text.dispose();
+    _scroll.dispose();
+    super.dispose();
+  }
+
+  Future<void> _suggest() async {
+    setState(() {
+      _suggestion = '';
+      _streaming = true;
+    });
+    await for (final e in ref.read(servicesProvider).ai.suggestReply(widget.clientId)) {
+      if (!mounted) return;
+      if (e is AiText) setState(() => _suggestion = _suggestion! + e.chunk);
+      _follow();
+    }
+    if (mounted) setState(() => _streaming = false);
+    _follow();
+  }
+
+  void _send(String text) {
+    if (text.trim().isEmpty) return;
+    setState(() {
+      _lines = [...?_lines, ChatLine(mine: true, text: text.trim(), time: 'ahora')];
+      _suggestion = null;
+      _text.clear();
+    });
+    _follow();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final g = context.grays;
+    final first = _name.split(' ').first;
+    return Scaffold(
+      backgroundColor: g.canvas,
+      appBar: ProAppBar(title: _name.isEmpty ? 'Mensajes' : _name, subtitle: 'Lo que sugiere la IA no se envía sin ti'),
+      body: Column(
+        children: [
+          Expanded(
+            child: ListView(
+              key: const Key('pro-chat'),
+              controller: _scroll,
+              padding: const EdgeInsets.fromLTRB(16, 18, 16, 18),
+              children: [
+                for (final l in _lines ?? const <ChatLine>[]) ...[
+                  l.mine ? MyBubble(l.text) : OtherBubble(name: _name, text: l.text, time: l.time),
+                  const SizedBox(height: 14),
+                ],
+                if (_suggestion != null)
+                  DashedBorder(
+                    child: ColoredBox(
+                      color: g.card,
+                      child: Padding(
+                        padding: const EdgeInsets.all(18),
+                        child: Column(
+                          key: const Key('suggestion'),
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            const Eyebrow('Respuesta sugerida', dot: true),
+                            const SizedBox(height: 4),
+                            Row(
+                              children: [
+                                Icon(Icons.visibility_off_outlined, size: 16, color: g.mutedForeground),
+                                const SizedBox(width: 6),
+                                Muted('$first aún no la ve', size: 13.5),
+                              ],
+                            ),
+                            const SizedBox(height: 10),
+                            StreamingText(_suggestion!, streaming: _streaming),
+                            if (!_streaming) ...[
+                              const SizedBox(height: 14),
+                              Row(
+                                children: [
+                                  Expanded(
+                                    child: BrandButton(
+                                      key: const Key('suggestion-edit'),
+                                      label: 'Editar',
+                                      secondary: true,
+                                      height: 48,
+                                      onTap: () => setState(() {
+                                        _text.text = _suggestion!;
+                                        _suggestion = null;
+                                      }),
+                                    ),
+                                  ),
+                                  const SizedBox(width: 10),
+                                  Expanded(
+                                    child: BrandButton(
+                                      key: const Key('suggestion-send'),
+                                      label: 'Enviar',
+                                      height: 48,
+                                      onTap: () => _send(_suggestion!),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ],
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+          ),
+          DecoratedBox(
+            decoration: BoxDecoration(
+              color: g.card,
+              border: Border(top: BorderSide(color: g.border.withValues(alpha: 0.7))),
+            ),
+            child: SafeArea(
+              top: false,
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(14, 10, 14, 12),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    if (_suggestion == null)
+                      Align(
+                        alignment: Alignment.centerLeft,
+                        child: TextButton.icon(
+                          key: const Key('suggest'),
+                          onPressed: _suggest,
+                          icon: const Icon(Icons.auto_awesome_rounded, size: 18),
+                          label: const Text('Sugerir respuesta'),
+                        ),
+                      ),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: TextField(
+                            key: const Key('pro-chat-input'),
+                            controller: _text,
+                            minLines: 1,
+                            maxLines: 4,
+                            decoration: InputDecoration(
+                              hintText: 'Escribe a $first…',
+                              filled: true,
+                              fillColor: g.secondary,
+                              border: OutlineInputBorder(borderRadius: BorderRadius.circular(28), borderSide: BorderSide.none),
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        RoundIconButton(
+                          key: const Key('pro-chat-send'),
+                          icon: Icons.arrow_upward_rounded,
+                          tooltip: 'Enviar',
+                          filled: true,
+                          onTap: () => _send(_text.text),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Biblioteca: el catálogo de ejercicios con buscador.
+class ProLibraryScreen extends ConsumerStatefulWidget {
+  const ProLibraryScreen({super.key});
+
+  @override
+  ConsumerState<ProLibraryScreen> createState() => _ProLibraryScreenState();
+}
+
+class _ProLibraryScreenState extends ConsumerState<ProLibraryScreen> {
+  String _q = '';
+
+  static String _plain(String s) => s
+      .toLowerCase()
+      .replaceAll(RegExp('[áà]'), 'a')
+      .replaceAll(RegExp('[éè]'), 'e')
+      .replaceAll(RegExp('[íì]'), 'i')
+      .replaceAll(RegExp('[óò]'), 'o')
+      .replaceAll(RegExp('[úù]'), 'u');
+
+  @override
+  Widget build(BuildContext context) {
+    final g = context.grays;
+    final list = ref.watch(proLibraryProvider);
+    return _TabPage(
+      listKey: const Key('pro-library'),
+      title: 'Biblioteca',
+      subtitle: 'Ejercicios con su técnica, para tus rutinas.',
+      children: [
+        const SizedBox(height: 8),
+        TextField(
+          key: const Key('library-search'),
+          onChanged: (v) => setState(() => _q = _plain(v.trim())),
+          decoration: InputDecoration(
+            hintText: 'Buscar ejercicio o músculo',
+            prefixIcon: const Icon(Icons.search_rounded),
+            filled: true,
+            fillColor: g.card,
+            border: OutlineInputBorder(borderRadius: BorderRadius.circular(18), borderSide: BorderSide(color: g.border)),
+          ),
+        ),
+        const SizedBox(height: 14),
+        _async(list, (items) {
+          final shown = items.where((i) => _q.isEmpty || _plain('${i.name} ${i.detail}').contains(_q)).toList();
+          if (shown.isEmpty) return const Padding(padding: EdgeInsets.all(24), child: Muted('Nada con ese nombre.', align: TextAlign.center));
+          return _group(context, [
+            for (final i in shown)
+              ListTile(
+                key: Key('library-${i.name}'),
+                leading: Container(
+                  width: 40,
+                  height: 40,
+                  decoration: BoxDecoration(color: g.secondary, borderRadius: BorderRadius.circular(12)),
+                  child: Icon(Icons.fitness_center_rounded, size: 20, color: g.foreground),
+                ),
+                title: Text(i.name, style: const TextStyle(fontWeight: FontWeight.w700)),
+                subtitle: Text(i.detail),
+              ),
+          ]);
+        }),
+      ],
+    );
+  }
+}
