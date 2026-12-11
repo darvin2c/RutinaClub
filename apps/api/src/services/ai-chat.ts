@@ -506,7 +506,12 @@ async function routineEdit(decider: Decider, request: string, d: RoutineDraft, w
         },
       ]
     : []
-  return { content: d, summary: `Cambié ${oldName} por ${ex.name} en el ${day.name}`, parts }
+  const close = ex.safety?.pattern === row.exercise.pattern
+  return {
+    content: d,
+    summary: `Cambié ${oldName} por ${ex.name} en el ${day.name}${close ? "" : " (parecido, no igual: mismo músculo, otro movimiento)"}`,
+    parts,
+  }
 }
 
 // ─── Dieta ──────────────────────────────────────────────────────────────────────────────────────

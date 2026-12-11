@@ -60,6 +60,8 @@ export type NewProposal = {
   note?: string
   /** Lo que escribió el cliente, si la propuesta nace de un pedido: el «por qué» tiene que nombrarlo. */
   request?: string
+  /** Avisos que arma quien propone (p. ej. `PAIN_REVIEW`), además de los de seguridad. */
+  extraWarnings?: SafetyWarning[]
   evidence: Evidence[]
   base: PlanDraft
   after: DraftContent
@@ -120,7 +122,7 @@ export async function createProposal(deps: Deps, org: OrgRow, p: NewProposal): P
   const changes = diffDrafts(kind, p.base.draft, p.after)
   if (!changes.length && p.kind !== "change_request") return null
   const world = await planWorld(deps, org, kind, p.clientId, null)
-  const warnings = evaluate(kind, p.after, world)
+  const warnings = [...evaluate(kind, p.after, world), ...(p.extraWarnings ?? [])]
   const subject = world.subject
   const appliesTo = p.appliesTo ?? { kind: "permanent" as const }
   const expiresAt =

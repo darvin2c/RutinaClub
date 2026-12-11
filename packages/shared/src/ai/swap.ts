@@ -1,7 +1,8 @@
 // Reemplazos de un ejercicio por otro (chat, pedidos del cliente, vigilante y la ruta de alternativas).
 //
-// Regla dura: el reemplazo trabaja el MISMO músculo principal con el MISMO patrón de movimiento, y le sirve al
-// cliente (equipo, nivel, lesiones, impacto: `excludedBecause`). Si no hay ninguno, no se inventa: se propone quitar.
+// Regla dura: el reemplazo trabaja el MISMO músculo principal y le sirve al cliente (equipo, nivel, lesiones,
+// impacto: `excludedBecause`). Primer nivel: el mismo patrón de movimiento. Segundo nivel, solo si no hay del primero:
+// un patrón compatible (`COMPATIBLE`), y el porqué lo dice («parecido, no igual»). Quitar es el último recurso.
 // Dentro de esa lista, el orden prefiere el equipo que el cliente dijo tener, luego lo que no necesita equipo, luego
 // la misma familia del ejercicio («Sentadilla …» por otra sentadilla) y el nivel más parecido. Jev reordena encima.
 
@@ -51,6 +52,29 @@ export const MUSCLE_LABEL: Record<string, string> = {
   cuerpo_completo: "cuerpo completo",
 }
 
+/** Patrones que se pueden cubrir entre sí cuando el músculo principal es el mismo (segundo nivel). */
+export const COMPATIBLE: Record<string, string[]> = {
+  aislamiento_pierna: ["zancada", "sentadilla", "bisagra"],
+  sentadilla: ["zancada", "aislamiento_pierna"],
+  zancada: ["sentadilla", "aislamiento_pierna"],
+  bisagra: ["aislamiento_pierna", "core_estabilidad"],
+  aislamiento_brazo: ["empuje_h", "empuje_v", "jalon_h"],
+  empuje_h: ["aislamiento_brazo", "jalon_v"],
+  empuje_v: ["aislamiento_brazo"],
+  jalon_h: ["jalon_v", "aislamiento_brazo"],
+  jalon_v: ["jalon_h", "empuje_h"],
+  core_estabilidad: ["core_rotacion", "bisagra"],
+  core_rotacion: ["core_estabilidad"],
+  gemelo: [],
+  cardio: [],
+  movilidad: [],
+}
+
+/** Si el reemplazo es del mismo patrón (true) o solo parecido (segundo nivel). */
+export function samePattern(src: SwapSource, ex: CatalogExercise): boolean {
+  return ex.safety?.pattern === src.exercise.pattern
+}
+
 const LEVEL = { principiante: 0, intermedio: 1, avanzado: 2 } as const
 const fold = (s: string) => s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase()
 const family = (name: string) => fold(name).split(/\s+/)[0] ?? ""
@@ -70,7 +94,10 @@ export function swapScore(src: SwapSource, ex: CatalogExercise, prefer: string[]
   return score
 }
 
-/** Candidatos válidos, de mejor a peor. Vacío: no hay reemplazo honesto (se propone quitar). */
+/**
+ * Candidatos válidos, de mejor a peor: primero todos los del mismo patrón, después los de un patrón compatible.
+ * Vacío: no hay reemplazo honesto (se propone quitar).
+ */
 export function replacementCandidates(
   src: SwapSource,
   catalog: CatalogExercise[],
@@ -84,11 +111,13 @@ export function replacementCandidates(
       ({ ex }) =>
         ex.id !== src.exerciseId &&
         !exclude.has(ex.id) &&
-        ex.safety?.pattern === src.exercise.pattern &&
         ex.primaryMuscle === src.exercise.primaryMuscle &&
+        !!ex.safety &&
+        (ex.safety.pattern === src.exercise.pattern ||
+          (COMPATIBLE[src.exercise.pattern] ?? []).includes(ex.safety.pattern)) &&
         excludedBecause(ex, ctx) === null,
     )
-    .map(({ ex, i }) => ({ ex, i, score: swapScore(src, ex, opts.prefer) }))
-    .sort((a, b) => b.score - a.score || a.i - b.i)
+    .map(({ ex, i }) => ({ ex, i, tier: samePattern(src, ex) ? 0 : 1, score: swapScore(src, ex, opts.prefer) }))
+    .sort((a, b) => a.tier - b.tier || b.score - a.score || a.i - b.i)
     .map((x) => x.ex)
 }

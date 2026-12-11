@@ -6,7 +6,7 @@ import type { ExerciseSafety, Goal, Joint } from "../api-ia-types"
 import { INJURY_LOAD_MIN } from "./clinical"
 import { SimulatedDecider } from "./decider"
 import { type CatalogExercise, generateRoutine, type RoutineContext } from "./routine"
-import { replacementCandidates, type SwapSource } from "./swap"
+import { COMPATIBLE, replacementCandidates, type SwapSource, samePattern } from "./swap"
 
 const data = (f: string) => JSON.parse(readFileSync(new URL(`../../../db/seed/data/${f}`, import.meta.url), "utf8"))
 const exSafety = data("exercise-safety.json") as Record<string, ExerciseSafety>
@@ -113,21 +113,45 @@ async function commonExercises(n: number): Promise<{ ex: CatalogExercise; count:
 }
 
 describe("reemplazos", () => {
-  it("nunca cambian de músculo principal ni de patrón (todo el catálogo, los 4 casos)", () => {
+  it("nunca cambian de músculo principal; el patrón es el mismo o uno compatible, y el mismo va primero", () => {
     for (const c of cases)
-      for (const ex of catalog.filter((e) => e.safety && c.needs(e)))
-        for (const alt of replacementCandidates(src(ex), catalog, c.ctx, { prefer: c.prefer })) {
+      for (const ex of catalog.filter((e) => e.safety && c.needs(e))) {
+        const alts = replacementCandidates(src(ex), catalog, c.ctx, { prefer: c.prefer })
+        for (const alt of alts) {
           expect(alt.primaryMuscle, `${ex.name} → ${alt.name}`).toBe(ex.primaryMuscle)
-          expect(alt.safety?.pattern, `${ex.name} → ${alt.name}`).toBe(ex.safety?.pattern)
+          const p = alt.safety?.pattern as string
+          expect(
+            p === ex.safety?.pattern || (COMPATIBLE[ex.safety?.pattern as string] ?? []).includes(p),
+            `${ex.name} → ${alt.name}`,
+          ).toBe(true)
         }
+        const firstClose = alts.findIndex((a) => !samePattern(src(ex), a))
+        if (firstClose >= 0) expect(alts.slice(firstClose).every((a) => !samePattern(src(ex), a))).toBe(true)
+      }
   })
 
   it("los casos que vio la app con el pedido de Sofía", () => {
     const home = cases[0] as Case
     const first = (key: string) =>
       replacementCandidates(src(byId.get(key) as CatalogExercise), catalog, home.ctx, { prefer: home.prefer })[0]?.name
-    // Extensión de cuádriceps no tiene par con mancuernas: se propone quitar, no una abducción de cadera.
-    expect(first("extension-de-cuadriceps")).toBeUndefined()
+    // Extensión de cuádriceps: con mancuernas no hay del mismo patrón; va un cuádriceps parecido (nunca una
+    // abducción de cadera), y se marca como parecido.
+    const ext = byId.get("extension-de-cuadriceps") as CatalogExercise
+    const alt = replacementCandidates(src(ext), catalog, home.ctx, { prefer: home.prefer })[0]
+    expect(alt?.primaryMuscle).toBe("cuadriceps")
+    expect(alt && samePattern(src(ext), alt)).toBe(false)
+    // Con banda sí hay una extensión de cuádriceps.
+    const band = { ...home.ctx, equipment: { places: ["casa"], items: ["banda"] } }
+    expect(replacementCandidates(src(ext), catalog, band, { prefer: ["banda"] })[0]?.name).toBe(
+      "Extensión de cuádriceps con banda",
+    )
+    // Las dominadas necesitan barra fija: en casa sin ella no se proponen.
+    for (const c of cases.filter(
+      (x) => x.ctx.equipment.places.includes("casa") && !x.ctx.equipment.items.includes("otro"),
+    ))
+      for (const ex of catalog.filter((e) => e.safety?.pattern === "jalon_v"))
+        for (const a of replacementCandidates(src(ex), catalog, c.ctx, { prefer: c.prefer }))
+          expect(a.name, c.label).not.toMatch(/^Dominadas(?! asistidas)/)
     // Fondos en máquina (tríceps) no pasa a aperturas (pecho).
     expect(first("fondos-maquina")).toBe("Flexiones diamante")
     // Con mancuernas, la sentadilla va con mancuerna antes que libre.
@@ -140,9 +164,15 @@ describe("reemplazos", () => {
     const cell = (c: Case, ex: CatalogExercise) => {
       if (!c.needs(ex)) return "—"
       const alts = replacementCandidates(src(ex), catalog, c.ctx, { prefer: c.prefer })
-      if (!alts.length) return "**quitar** (no hay del mismo músculo y patrón)"
+      if (!alts.length) return "**quitar** (no hay del mismo músculo)"
+      const name = (a: CatalogExercise) => {
+        const close = samePattern(src(ex), a) ? "" : " _(parecido)_"
+        const joint = c.ctx.injuredJoints[0]
+        const warn = joint && (a.safety?.jointLoad[joint] ?? 0) >= 1 ? " ⚠ revisa" : ""
+        return `${a.name}${close}${warn}`
+      }
       const [a, b] = alts
-      return `${a?.name}${b ? ` · luego ${b.name}` : ""}`
+      return `${name(a as CatalogExercise)}${b ? ` · luego ${name(b)}` : ""}`
     }
     const lines = [
       "# Reemplazos de ejercicios: tabla de revisión",
@@ -150,8 +180,11 @@ describe("reemplazos", () => {
       "Generada con `REEMPLAZOS_MD=../../docs/REEMPLAZOS.md pnpm --filter @easygym/shared test swap` a partir del catálogo",
       "real y la regla de `packages/shared/src/ai/swap.ts`:",
       "",
-      "- **Regla dura:** el reemplazo trabaja el mismo músculo principal con el mismo patrón de movimiento y le sirve al",
-      "  cliente (equipo, nivel, lesiones, impacto). Si no hay ninguno, se propone quitar el ejercicio; no se inventa.",
+      "- **Regla dura:** el reemplazo trabaja el mismo músculo principal y le sirve al cliente (equipo, nivel, lesiones,",
+      "  impacto). Primero, el mismo patrón de movimiento. Si no hay, un patrón compatible del mismo músculo, marcado",
+      "  _(parecido)_ y dicho en el porqué («parecido, no igual»). Quitar es el último recurso.",
+      "- **Dolor:** ⚠ revisa = el reemplazo todavía usa esa articulación (poca carga). Queda, con el aviso `PAIN_REVIEW`",
+      "  al profesional; un pedido por dolor nunca se aprueba solo.",
       "- **Orden:** primero el equipo que el cliente dijo tener, luego sin equipo, luego la misma familia («Sentadilla …»)",
       "  y el nivel más parecido. En los pedidos del cliente, Jev elige entre los 5 primeros con el texto del pedido.",
       "",
@@ -165,17 +198,13 @@ describe("reemplazos", () => {
           `| ${i + 1} | ${ex.name} | ${ex.primaryMuscle} · ${ex.safety?.pattern} | ${count} | ${cases.map((c) => cell(c, ex)).join(" | ")} |`,
       ),
       "",
-      "## Para revisar",
+      "## Decisiones de la revisión",
       "",
-      "- **Dominadas en casa.** En el catálogo, las dominadas son «peso corporal», pero necesitan una barra fija. En",
-      "  casa con mancuernas, el jalón pasa a «Dominadas con agarre supino». ¿Se marca el equipo como «otro» (barra",
-      "  fija) para que en casa se proponga quitar el jalón?",
-      "- **Dolor de hombro y empujes de pecho.** El press de pecho con banda pasa el filtro porque su carga de hombro",
-      "  está bajo el umbral (2). Revisar con un entrenador si en dolor de hombro conviene quitar todo empuje.",
-      "- **Lo que se quita.** «Hiperextensiones en banco romano» y «Extensión de cuádriceps» no tienen par en casa con",
-      "  mancuernas: se proponen quitar. Si se quiere un par, hay que agregarlo al catálogo (mismo músculo y patrón).",
-      "- **Catálogo nuevo:** «Sentadilla goblet con mancuerna» y «Sentadilla con mancuernas» (antes, con solo",
-      "  mancuernas, las sentadillas caían a «Sentadilla libre»).",
+      "- **Dominadas** y ejercicios colgados: equipo «otro» (barra fija), no peso corporal; en casa sin ella no se proponen.",
+      "- **Dolor de hombro:** los empujes con banda quedan, con aviso «Revisa: dolor de hombro» al profesional.",
+      "- **Catálogo nuevo:** sentadilla goblet con mancuerna, sentadilla con mancuernas, sentadilla búlgara con",
+      "  mancuernas, sissy squat, extensión de cuádriceps con banda, extensión lumbar en el piso y pullover en el piso",
+      "  con mancuerna (las elevaciones laterales con banda ya estaban).",
       "",
     ]
     writeFileSync(process.env.REEMPLAZOS_MD as string, lines.join("\n"))

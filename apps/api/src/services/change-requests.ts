@@ -16,8 +16,15 @@ import {
 } from "@easygym/db"
 import { estimateDayMinutes, INJURY_LOAD_MIN } from "@easygym/shared/ai/clinical"
 import type { CatalogExercise } from "@easygym/shared/ai/routine"
-import { EQUIPMENT_LABEL, MUSCLE_LABEL } from "@easygym/shared/ai/swap"
-import type { ChangeRequest, ChangeRequestKind, Joint, RoutineDraft, RoutineRow } from "@easygym/shared/api-ia-types"
+import { EQUIPMENT_LABEL, MUSCLE_LABEL, samePattern } from "@easygym/shared/ai/swap"
+import type {
+  ChangeRequest,
+  ChangeRequestKind,
+  Joint,
+  RoutineDraft,
+  RoutineRow,
+  SafetyWarning,
+} from "@easygym/shared/api-ia-types"
 import { and, desc, eq, inArray, isNotNull, isNull, ne, or } from "drizzle-orm"
 import { uuidv7 } from "uuidv7"
 import { trackDecider } from "../ai/decider"
@@ -112,6 +119,8 @@ type Built = {
   why: string
   /** Base de la nota al cliente (Luna la reescribe; el profesional la edita). */
   note: string
+  /** Avisos para el profesional (dolor: lo que todavía usa esa zona). */
+  warnings?: SafetyWarning[]
   onlyReplaced: boolean
 }
 
@@ -125,12 +134,18 @@ async function swapDay(
   w: ThreadWorld,
   bad: (row: RoutineRow) => boolean,
   opts: { prefer?: string[]; pick?: SwapPicker } = {},
-): Promise<{ after: RoutineDraft; swaps: string[]; removed: string[] }> {
+): Promise<{
+  after: RoutineDraft
+  swaps: string[]
+  removed: string[]
+  swapped: { rowId: string; ex: CatalogExercise }[]
+}> {
   const after = structuredClone(plan)
   const day = after.days.find((d) => d.key === dayKey)
   const swaps: string[] = []
   const removed: string[] = []
-  if (!day) return { after, swaps, removed }
+  const swapped: { rowId: string; ex: CatalogExercise }[] = []
+  if (!day) return { after, swaps, removed, swapped }
   const inDay = new Set(day.rows.map((r) => r.exerciseId))
   const kept: RoutineRow[] = []
   for (const row of day.rows) {
@@ -141,22 +156,24 @@ async function swapDay(
     const alt = await (opts.pick ?? firstPick)(row, alternativesFor(row, inDay, w, opts.prefer))
     if (alt) {
       const before = row.exercise.name
+      // Segundo nivel (mismo músculo, patrón compatible): se dice que es parecido, no igual.
+      const close = samePattern(row, alt)
       replaceRow(row, alt, w, RULE_PICK)
       inDay.add(alt.id)
       kept.push(row)
-      swaps.push(`${before.toLowerCase()} por ${alt.name.toLowerCase()}`)
+      swapped.push({ rowId: row.rowId, ex: alt })
+      swaps.push(`${before.toLowerCase()} por ${alt.name.toLowerCase()}${close ? "" : " (parecido, no igual)"}`)
     } else removed.push(row.exercise.name.toLowerCase())
   }
   day.rows = kept
   day.estMinutes = estimateDayMinutes(kept)
-  return { after, swaps, removed }
+  return { after, swaps, removed, swapped }
 }
 
 function describe(swaps: string[], removed: string[]) {
   const parts = []
   if (swaps.length) parts.push(`cambio ${swaps.join("; ")}`)
-  if (removed.length)
-    parts.push(`quito ${removed.join(", ")} (no hay otro del mismo músculo y movimiento que pueda hacer)`)
+  if (removed.length) parts.push(`quito ${removed.join(", ")} (no hay otro del mismo músculo que pueda hacer)`)
   return parts.join(" y ")
 }
 
@@ -214,9 +231,23 @@ export async function buildAlternative(
     const painW: ThreadWorld = joint
       ? { ...w, routineCtx: { ...w.routineCtx, injuredJoints: [...new Set([...w.routineCtx.injuredJoints, joint])] } }
       : w
-    const { after, swaps, removed } = await swapDay(plan, dayKey, painW, loads, { pick })
+    const { after, swaps, removed, swapped } = await swapDay(plan, dayKey, painW, loads, { pick })
     const where = joint ? JOINT_LABEL[joint] : "la zona que le molesta"
+    // Lo que queda y todavía usa esa articulación (aunque poco): pasa, pero con aviso al profesional.
+    const warnings: SafetyWarning[] = joint
+      ? swapped
+          .filter(({ ex }) => (ex.safety?.jointLoad[joint] ?? 0) >= 1)
+          .map(({ rowId, ex }) => ({
+            code: "PAIN_REVIEW" as const,
+            severity: "warn" as const,
+            overridable: true,
+            message: `Revisa: dolor de ${JOINT_LABEL[joint].replace(/^(el|la) /, "")}. ${ex.name} todavía usa esa zona, con poca carga.`,
+            rowId,
+            facts: { joint, exerciseId: ex.id, load: ex.safety?.jointLoad[joint] ?? 0 },
+          }))
+      : []
     return {
+      warnings,
       after,
       title: `Cuidar la molestia · ${dayName}`,
       why:
@@ -502,6 +533,7 @@ async function proposeForRequest(
       reason: `Pidió: «${input.text.slice(0, 140)}»`,
       why: built.why,
       note: built.note,
+      extraWarnings: built.warnings,
       request: input.text,
       evidence: [{ type: "quote", source: "request", refId: req.id, date, text: input.text }],
       base: base as PlanDraft,

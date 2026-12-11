@@ -287,6 +287,24 @@
     "license": "propio"
   },
   {
+    "key": "pullover-en-el-piso-con-mancuerna",
+    "name": "Pullover en el piso con mancuerna",
+    "primaryMuscle": "pecho",
+    "secondaryMuscles": ["espalda", "triceps"],
+    "equipment": "mancuernas",
+    "level": "principiante",
+    "instructions": [
+      "Acuéstate boca arriba en el piso con las rodillas dobladas y los pies apoyados.",
+      "Sujeta una mancuerna con las dos manos sobre el pecho, brazos casi estirados.",
+      "Lleva la mancuerna hacia atrás por encima de la cabeza hasta que los brazos toquen o casi toquen el piso.",
+      "Vuelve a subirla sobre el pecho sin doblar más los codos."
+    ],
+    "tips": ["El piso limita el recorrido: es una versión más segura para el hombro que en el banco."],
+    "mediaUrl": null,
+    "source": "Rutina Club",
+    "license": "propio"
+  },
+  {
     "key": "pullover-con-mancuerna",
     "name": "Pullover con mancuerna",
     "primaryMuscle": "pecho",
@@ -598,7 +616,7 @@
     "name": "Dominadas",
     "primaryMuscle": "espalda",
     "secondaryMuscles": ["biceps", "hombros", "abdomen"],
-    "equipment": "peso_corporal",
+    "equipment": "otro",
     "level": "avanzado",
     "instructions": [
       "Cuélgate de la barra con las palmas hacia adelante, un poco más abierto que tus hombros.",
@@ -616,7 +634,7 @@
     "name": "Dominadas con agarre supino",
     "primaryMuscle": "espalda",
     "secondaryMuscles": ["biceps"],
-    "equipment": "peso_corporal",
+    "equipment": "otro",
     "level": "intermedio",
     "instructions": [
       "Cuélgate de la barra con las palmas hacia ti, al ancho de los hombros.",
@@ -1868,7 +1886,7 @@
     "name": "Colgarse de la barra",
     "primaryMuscle": "antebrazos",
     "secondaryMuscles": ["espalda", "hombros"],
-    "equipment": "peso_corporal",
+    "equipment": "otro",
     "level": "principiante",
     "instructions": [
       "Agarra la barra de dominadas con las palmas hacia adelante, al ancho de los hombros.",
@@ -2087,7 +2105,7 @@
     "name": "Elevación de piernas colgado",
     "primaryMuscle": "abdomen",
     "secondaryMuscles": ["antebrazos"],
-    "equipment": "peso_corporal",
+    "equipment": "otro",
     "level": "avanzado",
     "instructions": [
       "Cuélgate de la barra de dominadas con los brazos estirados.",
@@ -2482,6 +2500,88 @@
       "No dejes que la cadera se despegue del asiento al bajar.",
       "Nunca bloquees las rodillas de golpe al extender.",
       "Pon los seguros antes de bajarte de la máquina."
+    ],
+    "mediaUrl": null,
+    "source": "Rutina Club",
+    "license": "propio"
+  },
+  {
+    "key": "extension-de-cuadriceps-con-banda",
+    "name": "Extensión de cuádriceps con banda",
+    "primaryMuscle": "cuadriceps",
+    "secondaryMuscles": [],
+    "equipment": "banda",
+    "level": "principiante",
+    "instructions": [
+      "Siéntate en una silla firme y amarra la banda a la pata de la silla y a tu tobillo.",
+      "Apoya la espalda y sujeta el borde del asiento con las manos.",
+      "Estira la rodilla hasta dejar la pierna recta, sin bloquearla de golpe.",
+      "Aguanta un segundo arriba y baja lento."
+    ],
+    "tips": ["Si la banda queda floja, acorta el nudo: debe costar en la última parte del movimiento."],
+    "mediaUrl": null,
+    "source": "Rutina Club",
+    "license": "propio"
+  },
+  {
+    "key": "sissy-squat",
+    "name": "Sissy squat",
+    "primaryMuscle": "cuadriceps",
+    "secondaryMuscles": ["abdomen"],
+    "equipment": "peso_corporal",
+    "level": "avanzado",
+    "instructions": [
+      "Párate con los pies al ancho de cadera y sujétate de una pared o un marco con una mano.",
+      "Ponte en puntas de pie y lleva las rodillas hacia adelante mientras inclinas el cuerpo hacia atrás.",
+      "Mantén la línea recta de rodillas a hombros: la cadera no se dobla.",
+      "Baja solo hasta donde controles y vuelve empujando con los muslos."
+    ],
+    "tips": [
+      "Carga mucho la rodilla: hazlo solo sin molestias y con poco recorrido al principio.",
+      "Usa el apoyo para equilibrarte, no para jalarte."
+    ],
+    "mediaUrl": null,
+    "source": "Rutina Club",
+    "license": "propio"
+  },
+  {
+    "key": "sentadilla-bulgara-con-mancuernas",
+    "name": "Sentadilla búlgara con mancuernas",
+    "primaryMuscle": "cuadriceps",
+    "secondaryMuscles": ["gluteos", "isquiotibiales"],
+    "equipment": "mancuernas",
+    "level": "intermedio",
+    "instructions": [
+      "Sujeta una mancuerna en cada mano y apoya el empeine de un pie en una silla o un sofá detrás de ti.",
+      "Da un paso largo adelante con el otro pie.",
+      "Baja la rodilla de atrás hacia el piso manteniendo el tronco firme.",
+      "Sube empujando con el talón de la pierna de adelante.",
+      "Haz todas las repeticiones y cambia de pierna."
+    ],
+    "tips": [
+      "La rodilla de adelante sigue la dirección de la punta del pie.",
+      "Si pierdes el equilibrio, empieza sin mancuernas o con una sola."
+    ],
+    "mediaUrl": null,
+    "source": "Rutina Club",
+    "license": "propio"
+  },
+  {
+    "key": "extension-lumbar-en-el-piso",
+    "name": "Extensión lumbar en el piso",
+    "primaryMuscle": "espalda",
+    "secondaryMuscles": ["gluteos"],
+    "equipment": "peso_corporal",
+    "level": "principiante",
+    "instructions": [
+      "Acuéstate boca abajo con las manos a los lados de la cabeza o sobre la nuca.",
+      "Aprieta los glúteos y deja las piernas apoyadas en el piso.",
+      "Levanta el pecho unos centímetros usando la espalda baja.",
+      "Aguanta un segundo arriba y baja lento."
+    ],
+    "tips": [
+      "Mira al piso todo el tiempo: el cuello sigue la línea de la espalda.",
+      "No subas de golpe ni más de lo cómodo."
     ],
     "mediaUrl": null,
     "source": "Rutina Club",

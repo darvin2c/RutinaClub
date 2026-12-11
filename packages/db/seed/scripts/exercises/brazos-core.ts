@@ -593,7 +593,7 @@ export const exercises: ExerciseDraft[] = [
     name: "Colgarse de la barra",
     primaryMuscle: "antebrazos",
     secondaryMuscles: ["espalda", "hombros"],
-    equipment: "peso_corporal",
+    equipment: "otro",
     level: "principiante",
     instructions: [
       "Agarra la barra de dominadas con las palmas hacia adelante, al ancho de los hombros.",
@@ -778,7 +778,7 @@ export const exercises: ExerciseDraft[] = [
     name: "Elevación de piernas colgado",
     primaryMuscle: "abdomen",
     secondaryMuscles: ["antebrazos"],
-    equipment: "peso_corporal",
+    equipment: "otro",
     level: "avanzado",
     instructions: [
       "Cuélgate de la barra de dominadas con los brazos estirados.",
