@@ -101,6 +101,10 @@ class AccountRepository {
     return Org.fromJson(asJson(res['org']));
   }
 
+  /// Crea un espacio: `gym` (organización) o `trainer` (profesional independiente). Quien lo crea es dueño.
+  Future<Org> createOrg({required String name, required String kind}) async =>
+      Org.fromJson(asJson(await api.post('/api/orgs', body: {'name': name, 'kind': kind})));
+
   /// Mi ficha en la organización activa: el equipo asignado, con su teléfono.
   Future<ClientTeam> myTeam(String userId) async =>
       ClientTeam.fromJson(asJson(await api.get('/api/clients/${Uri.encodeComponent(userId)}')));

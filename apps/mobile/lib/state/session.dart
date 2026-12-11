@@ -4,12 +4,13 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../core/api/api_client.dart';
 import '../models/org.dart';
+import 'mode.dart';
 import 'services.dart';
 
 enum SessionStatus { loading, signedOut, ready }
 
 class SessionState {
-  const SessionState({required this.status, this.me, this.activeOrgId, this.offline = false});
+  const SessionState({required this.status, this.me, this.activeOrgId, this.offline = false, this.direct = false});
 
   final SessionStatus status;
   final Me? me;
@@ -18,7 +19,13 @@ class SessionState {
   /// Se abrió con lo guardado en el teléfono porque no hubo red.
   final bool offline;
 
-  List<Membership> get memberships => me?.clientMemberships ?? const [];
+  /// Empezó a entrenar por su cuenta (sin gym ni profesional).
+  final bool direct;
+
+  /// Todos sus espacios: donde trabaja (profesional) y donde entrena (cliente).
+  List<Membership> get memberships => me?.memberships ?? const [];
+
+  AppMode get mode => modeOf(active, direct: direct);
 
   Membership? get active {
     for (final m in memberships) {
@@ -27,17 +34,22 @@ class SessionState {
     return memberships.firstOrNull;
   }
 
-  SessionState copyWith({SessionStatus? status, Me? me, String? activeOrgId, bool? offline}) => SessionState(
+  SessionState copyWith({SessionStatus? status, Me? me, String? activeOrgId, bool? offline, bool? direct}) =>
+      SessionState(
         status: status ?? this.status,
         me: me ?? this.me,
         activeOrgId: activeOrgId ?? this.activeOrgId,
         offline: offline ?? this.offline,
+        direct: direct ?? this.direct,
       );
 }
 
 const _tokenKey = 'auth.token';
 const _meKey = 'cache.me';
 const _orgKey = 'session.org';
+
+/// Eligió entrenar por su cuenta. Lo guarda el teléfono hasta que la API lo sepa (ver docs/PRODUCTO.md).
+const directKey = 'mode.direct';
 
 /// El token de push registrado en la API con esta sesión (se borra al salir).
 const pushTokenKey = 'push.token';
@@ -84,10 +96,11 @@ class SessionNotifier extends Notifier<SessionState> {
       me = Me.fromJson(cached);
       offline = true;
     }
-    final orgs = me.clientMemberships;
+    final orgs = me.memberships;
     final orgId = orgs.any((m) => m.org.id == savedOrg) ? savedOrg : orgs.firstOrNull?.org.id;
     _s.api.orgId = orgId;
-    state = SessionState(status: SessionStatus.ready, me: me, activeOrgId: orgId, offline: offline);
+    final direct = await _s.local.read(directKey) == '1';
+    state = SessionState(status: SessionStatus.ready, me: me, activeOrgId: orgId, offline: offline, direct: direct);
     _reconnect?.cancel();
     // Sin red: se reintenta solo; al volver, los datos que miran `offline` se recargan.
     if (offline) _reconnect = Timer(const Duration(seconds: 15), _retryOnline);
@@ -121,7 +134,16 @@ class SessionNotifier extends Notifier<SessionState> {
   }
 
   /// Igual que [signIn]; la cuenta ya quedó creada, así que si aceptar falla igual se entra.
-  Future<void> signUp(String name, String email, String password, {String? invitationId}) async {
+  /// Crea la cuenta. Con [invitationId] entra a ese espacio; con [start], empieza por ese camino
+  /// ([spaceName] es el nombre del gym). Si el camino falla, la cuenta queda y "sin espacio" lo ofrece de nuevo.
+  Future<void> signUp(
+    String name,
+    String email,
+    String password, {
+    String? invitationId,
+    StartPath? start,
+    String? spaceName,
+  }) async {
     final token = await _s.auth.signUp(name: name, email: email, password: password);
     await _saveToken(token);
     if (invitationId != null) {
@@ -129,7 +151,28 @@ class SessionNotifier extends Notifier<SessionState> {
         await _accept(invitationId);
       } catch (_) {}
     }
+    if (start != null) {
+      try {
+        await _begin(start, spaceName ?? spaceNameFor(name));
+      } catch (_) {}
+    }
     await _loadMe();
+  }
+
+  /// Empieza por [start] ya con sesión (desde "sin espacio").
+  Future<void> begin(StartPath start, {String? spaceName}) async {
+    await _begin(start, spaceName ?? spaceNameFor(state.me?.user.name ?? ''));
+    await _loadMe();
+  }
+
+  Future<void> _begin(StartPath start, String spaceName) async {
+    switch (start) {
+      case StartPath.direct:
+        await _s.local.write(directKey, '1');
+      case StartPath.professional || StartPath.gym:
+        final org = await _s.account.createOrg(name: spaceName, kind: start == StartPath.gym ? 'gym' : 'trainer');
+        await _s.local.write(_orgKey, org.id);
+    }
   }
 
   Future<void> _accept(String invitationId) async {
@@ -155,6 +198,7 @@ class SessionNotifier extends Notifier<SessionState> {
   }
 
   Future<void> refresh() => _loadMe();
+
 
   Future<void> updateProfile({String? name, String? phone}) async =>
       _setUser(await _s.account.updateMe(name: name, phone: phone));
@@ -211,6 +255,7 @@ class SessionNotifier extends Notifier<SessionState> {
     await _s.secure.write(_tokenKey, null);
     await _s.local.write(_meKey, null);
     await _s.local.write(pushTokenKey, null);
+    await _s.local.write(directKey, null);
     state = const SessionState(status: SessionStatus.signedOut);
   }
 }
@@ -252,3 +297,12 @@ final activeOrgIdProvider = Provider<String?>((ref) => ref.watch(activeMembershi
 final offlineProvider = Provider<bool>((ref) => ref.watch(sessionProvider.select((s) => s.offline)));
 
 final meProvider = Provider<Person?>((ref) => ref.watch(sessionProvider).me?.user);
+
+/// El nombre del espacio de un profesional independiente: "Coach Karla".
+String spaceNameFor(String personName) {
+  final first = personName.trim().split(RegExp(r'\s+')).first;
+  return first.isEmpty ? 'Mi espacio' : 'Coach $first';
+}
+
+/// Qué app se ve: profesional, cliente, por su cuenta o sin espacio.
+final modeProvider = Provider<AppMode>((ref) => ref.watch(sessionProvider.select((s) => s.mode)));

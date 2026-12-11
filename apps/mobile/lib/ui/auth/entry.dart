@@ -10,6 +10,7 @@ import '../../core/api/api_client.dart';
 import '../../core/theme/app_theme.dart' show RcFont;
 import '../../models/org.dart';
 import '../../state/services.dart';
+import '../../state/mode.dart';
 import '../../state/session.dart';
 import '../brand/rc_logo.dart';
 import '../common.dart';
@@ -685,6 +686,76 @@ class _SheetLink extends StatelessWidget {
 
 /// Botón de segundo plano sobre la hoja blanca: con el tono suave de la marca y su borde (uno
 /// blanco sobre blanco se perdía).
+/// Un camino de entrada: ícono, qué es y para quién.
+class PathCard extends StatelessWidget {
+  const PathCard({
+    super.key,
+    required this.icon,
+    required this.title,
+    required this.text,
+    required this.onTap,
+    this.highlight = false,
+  });
+  final IconData icon;
+  final String title;
+  final String text;
+  final VoidCallback onTap;
+
+  /// El camino de la venta directa: el ícono va en el naranja.
+  final bool highlight;
+
+  @override
+  Widget build(BuildContext context) {
+    final b = context.brand;
+    final g = b.grays;
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 10),
+      child: Semantics(
+        button: true,
+        label: '$title. $text',
+        excludeSemantics: true,
+        child: Pressable(
+          onTap: onTap,
+          child: Container(
+            padding: const EdgeInsets.fromLTRB(14, 14, 10, 14),
+            decoration: BoxDecoration(
+              color: g.card,
+              borderRadius: BorderRadius.circular(22),
+              border: Border.all(color: b.dark ? Colors.white.withValues(alpha: 0.08) : g.border.withValues(alpha: 0.7)),
+              boxShadow: b.softShadow,
+            ),
+            child: Row(
+              children: [
+                Container(
+                  width: 46,
+                  height: 46,
+                  decoration: BoxDecoration(
+                    color: highlight ? b.fill : g.secondary,
+                    borderRadius: BorderRadius.circular(14),
+                  ),
+                  child: Icon(icon, size: 24, color: highlight ? b.fillForeground : g.foreground),
+                ),
+                const SizedBox(width: 14),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(title, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800, height: 1.2)),
+                      const SizedBox(height: 3),
+                      Text(text, style: TextStyle(fontSize: 13.5, height: 1.3, color: g.mutedForeground)),
+                    ],
+                  ),
+                ),
+                Icon(Icons.chevron_right_rounded, color: g.mutedForeground),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 class _TonalButton extends StatelessWidget {
   const _TonalButton({super.key, required this.label, required this.onTap, this.icon});
   final String label;
@@ -769,7 +840,7 @@ String? _emailProblem(String email) =>
 
 // ── Entrar, crear cuenta, olvidé mi contraseña ────────────────────────────
 
-enum EntryMode { welcome, login, signup, forgot, sent, farewell }
+enum EntryMode { welcome, paths, login, signup, forgot, sent, farewell }
 
 /// Cómo abrir Entrar: en qué paso y con qué correo ya escrito.
 class EntryArgs {
@@ -796,7 +867,12 @@ class _EntryScreenState extends ConsumerState<EntryScreen> {
   final _password = TextEditingController();
   final _passwordFocus = FocusNode();
   final _name = TextEditingController();
+  final _space = TextEditingController();
   final _newPassword = TextEditingController();
+
+  /// El camino elegido antes de crear la cuenta (entrenador, gym o por su cuenta).
+  StartPath? _start;
+  String? _spaceError;
   bool _busy = false;
   String? _nameError;
   String? _emailError;
@@ -833,6 +909,7 @@ class _EntryScreenState extends ConsumerState<EntryScreen> {
     _passwordFocus.dispose();
     _password.dispose();
     _name.dispose();
+    _space.dispose();
     _newPassword.dispose();
     _resendTimer?.cancel();
     super.dispose();
@@ -844,13 +921,19 @@ class _EntryScreenState extends ConsumerState<EntryScreen> {
       _mode = mode;
       _error = null;
       _taken = false;
-      _nameError = _emailError = _passwordError = null;
+      _nameError = _emailError = _passwordError = _spaceError = null;
     });
+  }
+
+  void _choose(StartPath path) {
+    _start = path;
+    _go(EntryMode.signup);
   }
 
   /// Atrás: al paso anterior; desde la bienvenida (o si se llegó directo aquí) cierra.
   EntryMode? get _previous => switch (_mode) {
-    EntryMode.login || EntryMode.signup || EntryMode.farewell => EntryMode.welcome,
+    EntryMode.signup when _start != null => EntryMode.paths,
+    EntryMode.paths || EntryMode.login || EntryMode.signup || EntryMode.farewell => EntryMode.welcome,
     EntryMode.forgot || EntryMode.sent => EntryMode.login,
     EntryMode.welcome => null,
   };
@@ -912,11 +995,22 @@ class _EntryScreenState extends ConsumerState<EntryScreen> {
       _error = null;
       _taken = false;
       _nameError = _name.text.trim().length < 2 ? 'Escribe tu nombre.' : null;
+      _spaceError = _start == StartPath.gym && _space.text.trim().isEmpty ? 'Escribe el nombre de tu gym.' : null;
       _emailError = _emailProblem(email);
       _passwordError = _newPassword.text.length < 8 ? 'Usa al menos 8 caracteres.' : null;
     });
-    if (_nameError != null || _emailError != null || _passwordError != null) return _fail();
-    await _run(() => ref.read(sessionProvider.notifier).signUp(_name.text.trim(), email, _newPassword.text));
+    if (_nameError != null || _emailError != null || _passwordError != null || _spaceError != null) return _fail();
+    await _run(
+      () => ref
+          .read(sessionProvider.notifier)
+          .signUp(
+            _name.text.trim(),
+            email,
+            _newPassword.text,
+            start: _start,
+            spaceName: _start == StartPath.gym ? _space.text.trim() : null,
+          ),
+    );
   }
 
   Future<void> _forgot() async {
@@ -961,18 +1055,24 @@ class _EntryScreenState extends ConsumerState<EntryScreen> {
       EntryMode.welcome => EntryHeader(
         id: 'welcome',
         mark: mark,
-        title: 'Tu gym,\nen tu bolsillo.',
-        subtitle: 'Tu rutina, tu dieta y tu entrenador.',
+        title: 'Tu plan, armado\ncon IA.',
+        subtitle: 'Rutinas y dietas hechas a tu medida, con tu entrenador o por tu cuenta.',
         centered: true,
         big: true,
       ),
+      EntryMode.paths => EntryHeader(id: 'paths', mark: mark, title: '¿Cómo vas a usar Rutina Club?'),
       EntryMode.farewell => EntryHeader(id: 'farewell', mark: mark, title: 'Hasta pronto.', centered: true, big: true),
       EntryMode.login => EntryHeader(id: 'login', mark: mark, title: 'Hola de nuevo.'),
       EntryMode.signup => EntryHeader(
         id: 'signup',
         mark: mark,
         title: 'Crea tu cuenta.',
-        subtitle: 'Luego tu gym o tu entrenador te invita.',
+        subtitle: switch (_start) {
+          StartPath.professional => 'Y arma tu primer plan con la IA.',
+          StartPath.gym => 'Luego invitas a tu equipo.',
+          StartPath.direct => 'La IA arma tu rutina y tu dieta.',
+          null => 'Luego tu gym o tu entrenador te invita.',
+        },
       ),
       EntryMode.forgot => EntryHeader(
         id: 'forgot',
@@ -1000,6 +1100,7 @@ class _EntryScreenState extends ConsumerState<EntryScreen> {
             : _back,
         sheet: switch (_mode) {
           EntryMode.welcome => _welcome(),
+          EntryMode.paths => _paths(),
           EntryMode.farewell => _farewell(),
           EntryMode.login => _loginForm(),
           EntryMode.signup => _signUpForm(),
@@ -1013,20 +1114,50 @@ class _EntryScreenState extends ConsumerState<EntryScreen> {
   Widget _welcome() => Column(
     crossAxisAlignment: CrossAxisAlignment.stretch,
     children: [
-      BrandButton(
+      BrandButton(key: const Key('go-start'), label: 'Empezar', onTap: () => _go(EntryMode.paths)),
+      const SizedBox(height: 10),
+      _TonalButton(key: const Key('go-login'), label: 'Ya tengo cuenta', onTap: () => _go(EntryMode.login)),
+    ],
+  );
+
+  /// Los cuatro caminos: invitación, profesional, gym o por su cuenta.
+  Widget _paths() => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      PathCard(
         key: const Key('go-invitation'),
-        label: 'Tengo una invitación',
-        icon: Icons.mark_email_unread_rounded,
+        icon: Icons.mail_outline_rounded,
+        title: 'Tengo una invitación',
+        text: 'Me invitó mi entrenador, mi nutricionista o mi gym.',
         onTap: () => context.push('/invitacion'),
       ),
-      const SizedBox(height: 10),
-      _TonalButton(key: const Key('go-login'), label: 'Entrar', onTap: () => _go(EntryMode.login)),
-      const SizedBox(height: 10),
-      _SheetLink(
+      PathCard(
+        key: const Key('go-pro'),
+        icon: Icons.check_circle_outline_rounded,
+        title: 'Soy entrenador o nutricionista',
+        text: 'Armo planes con IA para mis clientes.',
+        onTap: () => _choose(StartPath.professional),
+      ),
+      PathCard(
+        key: const Key('go-gym'),
+        icon: Icons.apartment_rounded,
+        title: 'Tengo un gym',
+        text: 'Mi equipo arma los planes; yo veo reportes.',
+        onTap: () => _choose(StartPath.gym),
+      ),
+      PathCard(
         key: const Key('go-signup'),
-        lead: '¿Aún sin gym? ',
-        action: 'Crear cuenta',
-        onTap: () => _go(EntryMode.signup),
+        icon: Icons.track_changes_rounded,
+        title: 'Quiero entrenar por mi cuenta',
+        text: 'La IA arma mi rutina y mi dieta, y las va ajustando.',
+        highlight: true,
+        onTap: () => _choose(StartPath.direct),
+      ),
+      _SheetLink(
+        key: const Key('paths-to-login'),
+        lead: '¿Ya tienes cuenta? ',
+        action: 'Entrar',
+        onTap: () => _go(EntryMode.login),
       ),
     ],
   );
@@ -1125,6 +1256,18 @@ class _EntryScreenState extends ConsumerState<EntryScreen> {
                 onChanged: (_) => setState(() => _nameError = null),
               ),
               const SizedBox(height: 12),
+              if (_start == StartPath.gym) ...[
+                AuthField(
+                  fieldKey: const Key('signup-space'),
+                  controller: _space,
+                  label: 'Nombre del gym',
+                  icon: Icons.apartment_rounded,
+                  textCapitalization: TextCapitalization.words,
+                  error: _spaceError,
+                  onChanged: (_) => setState(() => _spaceError = null),
+                ),
+                const SizedBox(height: 12),
+              ],
               AuthField(
                 fieldKey: const Key('signup-email'),
                 controller: _email,

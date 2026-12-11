@@ -122,6 +122,9 @@ class Membership {
   final Role role;
   final String? clientStatus;
   bool get isClient => role == Role.client;
+
+  /// Dueño, administrador, entrenador o nutricionista: trabaja con clientes.
+  bool get isStaff => !isClient;
   bool get inactive => clientStatus == 'inactive';
 
   Json toJson() => {'org': org.toJson(), 'role': role.name, 'clientStatus': clientStatus};
@@ -138,7 +141,7 @@ class Me {
   final Person user;
   final List<Membership> memberships;
 
-  /// La app es para el rol cliente: solo esas organizaciones se eligen aquí.
+  /// Donde es cliente (la app del cliente solo pide datos a estas).
   List<Membership> get clientMemberships => memberships.where((m) => m.isClient).toList();
 
   Json toJson() => {'user': user.toJson(), 'memberships': memberships.map((m) => m.toJson()).toList()};
