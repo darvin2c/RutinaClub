@@ -9,6 +9,7 @@ import { mailerFromEnv } from "./mailer"
 import { pusherFromEnv } from "./push"
 import { Realtime } from "./realtime"
 import { authLimitsFromEnv } from "./routes/auth"
+import { RunQueue } from "./services/ai-runs"
 import { Notifier } from "./services/notify"
 import { LocalStorage } from "./storage"
 
@@ -16,7 +17,7 @@ import { LocalStorage } from "./storage"
 export function depsFromEnv(handle: DbHandle): Deps {
   const config = configFromEnv()
   const log = (m: string) => console.log(m)
-  const { classifier, writer } = aiFromEnv(log)
+  const { classifier, writer, decider, author } = aiFromEnv(log)
   const mailer = mailerFromEnv(log)
   const pusher = pusherFromEnv(log)
   const realtime = new Realtime()
@@ -29,6 +30,10 @@ export function depsFromEnv(handle: DbHandle): Deps {
     mailer,
     classifier,
     writer,
+    decider,
+    author,
+    aiRuns: new RunQueue({ db: handle.db, log, concurrency: Number(process.env.AI_RUN_CONCURRENCY ?? 2) || 2 }),
+    now: () => new Date(),
     pusher,
     realtime,
     notifier: new Notifier({ db: handle.db, pusher, realtime, log }),

@@ -35,7 +35,7 @@ export default defineConfig({
             command: "pnpm --filter @easygym/api exec tsx src/index.ts",
             url: `${api}/api/health`,
             reuseExistingServer: !process.env.CI,
-            env: { PORT: apiPort, AUTH_RATE_LIMIT: "off", WEB_ORIGIN: "http://localhost:3000" },
+            env: { PORT: apiPort, AUTH_RATE_LIMIT: "off", WEB_ORIGIN: "http://localhost:3000", AI_MODE: "simulado" },
             timeout: 120_000,
           },
         ]),

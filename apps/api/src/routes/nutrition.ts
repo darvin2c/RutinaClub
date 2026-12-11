@@ -1,4 +1,5 @@
 import {
+  ALLERGENS,
   type clients,
   diets,
   exchangeGroups,
@@ -66,7 +67,37 @@ const foodInput = z.object({
     .max(10)
     .default([]),
   source: z.string().trim().max(160).optional(),
+  /**
+   * Alérgenos (lista vacía explícita si no tiene) y si sirve para planes (§5.1, §5.6). Sin ellos el alimento queda
+   * `UNTAGGED`: se puede poner a mano y la IA nunca lo elige.
+   */
+  safety: z
+    .object({
+      allergens: z.array(z.enum(ALLERGENS)).max(ALLERGENS.length),
+      planner: z.boolean(),
+      diet: z
+        .array(z.enum(["vegetariana", "vegana"]))
+        .max(2)
+        .default([]),
+      mealTypes: z
+        .array(z.enum(["desayuno", "media_manana", "almuerzo", "media_tarde", "cena"]))
+        .max(5)
+        .default([]),
+      defaultPortion: z.string().trim().min(1).max(60).nullable().default(null),
+    })
+    .optional(),
 })
+
+function foodSafetyColumns(s: z.infer<typeof foodInput>["safety"]) {
+  if (!s) return {}
+  return {
+    allergens: [...new Set(s.allergens)],
+    planner: s.planner,
+    diet: s.diet,
+    mealTypes: s.mealTypes,
+    defaultPortion: s.defaultPortion,
+  }
+}
 
 const macrosOf = (food: Pick<FoodRow, "kcal" | "proteinG" | "carbsG" | "fatG">, grams: number): Macros => {
   const f = grams / 100
@@ -264,9 +295,42 @@ export function nutritionRoutes(deps: Deps) {
         fiberG: input.per100g.fiberG ?? null,
         portions: input.portions.length ? input.portions : [{ label: "100 g", grams: 100 }],
         source: input.source || ctx.org.name,
+        ...foodSafetyColumns(input.safety),
       })
       .returning()
     return c.json(foodOut(row as FoodRow), 201)
+  })
+
+  /** Solo los alimentos propios del espacio; sirve también para completar los datos de seguridad (`UNTAGGED`). */
+  r.patch("/foods/:id", auth, org, async (c) => {
+    const ctx = c.get("ctx")
+    await requireDietWriter(ctx)
+    const [row] = await deps.db
+      .select()
+      .from(foods)
+      .where(and(eq(foods.id, c.req.param("id")), eq(foods.orgId, ctx.org.id)))
+    if (!row) throw notFound("No encontramos ese alimento en tu espacio.")
+    const input = await body(c, foodInput.partial().strict())
+    const portions = input.portions?.length ? input.portions : undefined
+    const set = Object.fromEntries(
+      Object.entries({
+        name: input.name,
+        group: input.group,
+        isDish: input.isDish,
+        kcal: input.per100g?.kcal,
+        proteinG: input.per100g?.proteinG,
+        carbsG: input.per100g?.carbsG,
+        fatG: input.per100g?.fatG,
+        fiberG: input.per100g ? (input.per100g.fiberG ?? null) : undefined,
+        portions,
+        source: input.source,
+        ...foodSafetyColumns(input.safety),
+      }).filter(([, v]) => v !== undefined),
+    )
+    const [updated] = Object.keys(set).length
+      ? await deps.db.update(foods).set(set).where(eq(foods.id, row.id)).returning()
+      : [row]
+    return c.json(foodOut((updated ?? row) as FoodRow))
   })
 
   // ── Dietas ────────────────────────────────────────────────────────────────

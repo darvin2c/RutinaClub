@@ -1,0 +1,410 @@
+{
+  "sentadilla-con-barra": {
+    "pattern": "sentadilla",
+    "jointLoad": {
+      "rodilla": 3,
+      "espalda_baja": 3,
+      "hombro": 1,
+      "codo": 0,
+      "muneca": 0,
+      "cadera": 2,
+      "tobillo": 1,
+      "cuello": 0
+    },
+    "impact": false,
+    "timed": false,
+    "stance": "de_pie",
+    "freeWeight": true
+  },
+  "prensa-de-piernas": {
+    "pattern": "sentadilla",
+    "jointLoad": {
+      "rodilla": 3,
+      "espalda_baja": 1,
+      "hombro": 0,
+      "codo": 0,
+      "muneca": 0,
+      "cadera": 2,
+      "tobillo": 0,
+      "cuello": 0
+    },
+    "impact": false,
+    "timed": false,
+    "stance": "apoyado",
+    "freeWeight": false
+  },
+  "peso-muerto-rumano": {
+    "pattern": "bisagra",
+    "jointLoad": {
+      "rodilla": 1,
+      "espalda_baja": 3,
+      "hombro": 0,
+      "codo": 0,
+      "muneca": 1,
+      "cadera": 2,
+      "tobillo": 0,
+      "cuello": 0
+    },
+    "impact": false,
+    "timed": false,
+    "stance": "de_pie",
+    "freeWeight": true
+  },
+  "hip-thrust": {
+    "pattern": "bisagra",
+    "jointLoad": {
+      "rodilla": 1,
+      "espalda_baja": 1,
+      "hombro": 0,
+      "codo": 0,
+      "muneca": 0,
+      "cadera": 2,
+      "tobillo": 0,
+      "cuello": 0
+    },
+    "impact": false,
+    "timed": false,
+    "stance": "apoyado",
+    "freeWeight": true
+  },
+  "pantorrilla-de-pie": {
+    "pattern": "aislamiento",
+    "jointLoad": {
+      "rodilla": 1,
+      "espalda_baja": 0,
+      "hombro": 0,
+      "codo": 0,
+      "muneca": 0,
+      "cadera": 0,
+      "tobillo": 2,
+      "cuello": 0
+    },
+    "impact": false,
+    "timed": false,
+    "stance": "de_pie",
+    "freeWeight": false
+  },
+  "press-de-banca-plano": {
+    "pattern": "empuje_h",
+    "jointLoad": {
+      "rodilla": 0,
+      "espalda_baja": 0,
+      "hombro": 3,
+      "codo": 2,
+      "muneca": 1,
+      "cadera": 0,
+      "tobillo": 0,
+      "cuello": 0
+    },
+    "impact": false,
+    "timed": false,
+    "stance": "apoyado",
+    "freeWeight": true
+  },
+  "press-inclinado-mancuernas": {
+    "pattern": "empuje_h",
+    "jointLoad": {
+      "rodilla": 0,
+      "espalda_baja": 0,
+      "hombro": 2,
+      "codo": 2,
+      "muneca": 1,
+      "cadera": 0,
+      "tobillo": 0,
+      "cuello": 0
+    },
+    "impact": false,
+    "timed": false,
+    "stance": "apoyado",
+    "freeWeight": true
+  },
+  "aperturas-en-polea": {
+    "pattern": "empuje_h",
+    "jointLoad": {
+      "rodilla": 0,
+      "espalda_baja": 0,
+      "hombro": 3,
+      "codo": 1,
+      "muneca": 1,
+      "cadera": 0,
+      "tobillo": 0,
+      "cuello": 0
+    },
+    "impact": false,
+    "timed": false,
+    "stance": "de_pie",
+    "freeWeight": false
+  },
+  "jalon-al-pecho": {
+    "pattern": "jalon_v",
+    "jointLoad": {
+      "rodilla": 0,
+      "espalda_baja": 0,
+      "hombro": 2,
+      "codo": 2,
+      "muneca": 1,
+      "cadera": 0,
+      "tobillo": 0,
+      "cuello": 0
+    },
+    "impact": false,
+    "timed": false,
+    "stance": "sentado",
+    "freeWeight": false
+  },
+  "remo-con-barra": {
+    "pattern": "jalon_h",
+    "jointLoad": {
+      "rodilla": 0,
+      "espalda_baja": 3,
+      "hombro": 1,
+      "codo": 1,
+      "muneca": 0,
+      "cadera": 1,
+      "tobillo": 0,
+      "cuello": 0
+    },
+    "impact": false,
+    "timed": false,
+    "stance": "de_pie",
+    "freeWeight": true
+  },
+  "dominadas": {
+    "pattern": "jalon_v",
+    "jointLoad": {
+      "rodilla": 0,
+      "espalda_baja": 0,
+      "hombro": 3,
+      "codo": 2,
+      "muneca": 1,
+      "cadera": 0,
+      "tobillo": 0,
+      "cuello": 0
+    },
+    "impact": false,
+    "timed": false,
+    "stance": "de_pie",
+    "freeWeight": false
+  },
+  "press-militar-mancuernas": {
+    "pattern": "empuje_v",
+    "jointLoad": {
+      "rodilla": 0,
+      "espalda_baja": 0,
+      "hombro": 3,
+      "codo": 2,
+      "muneca": 1,
+      "cadera": 0,
+      "tobillo": 0,
+      "cuello": 0
+    },
+    "impact": false,
+    "timed": false,
+    "stance": "apoyado",
+    "freeWeight": true
+  },
+  "elevaciones-laterales": {
+    "pattern": "aislamiento_brazo",
+    "jointLoad": {
+      "rodilla": 0,
+      "espalda_baja": 0,
+      "hombro": 2,
+      "codo": 1,
+      "muneca": 0,
+      "cadera": 0,
+      "tobillo": 0,
+      "cuello": 0
+    },
+    "impact": false,
+    "timed": false,
+    "stance": "de_pie",
+    "freeWeight": true
+  },
+  "curl-con-barra": {
+    "pattern": "aislamiento_brazo",
+    "jointLoad": {
+      "rodilla": 0,
+      "espalda_baja": 0,
+      "hombro": 0,
+      "codo": 2,
+      "muneca": 2,
+      "cadera": 0,
+      "tobillo": 0,
+      "cuello": 0
+    },
+    "impact": false,
+    "timed": false,
+    "stance": "de_pie",
+    "freeWeight": true
+  },
+  "curl-martillo": {
+    "pattern": "aislamiento_brazo",
+    "jointLoad": {
+      "rodilla": 0,
+      "espalda_baja": 0,
+      "hombro": 0,
+      "codo": 2,
+      "muneca": 1,
+      "cadera": 0,
+      "tobillo": 0,
+      "cuello": 0
+    },
+    "impact": false,
+    "timed": false,
+    "stance": "de_pie",
+    "freeWeight": true
+  },
+  "extension-triceps-polea": {
+    "pattern": "aislamiento_brazo",
+    "jointLoad": {
+      "rodilla": 0,
+      "espalda_baja": 0,
+      "hombro": 0,
+      "codo": 2,
+      "muneca": 1,
+      "cadera": 0,
+      "tobillo": 0,
+      "cuello": 0
+    },
+    "impact": false,
+    "timed": false,
+    "stance": "de_pie",
+    "freeWeight": false
+  },
+  "fondos-en-banco": {
+    "pattern": "empuje_h",
+    "jointLoad": {
+      "rodilla": 0,
+      "espalda_baja": 0,
+      "hombro": 3,
+      "codo": 2,
+      "muneca": 2,
+      "cadera": 0,
+      "tobillo": 0,
+      "cuello": 0
+    },
+    "impact": false,
+    "timed": false,
+    "stance": "apoyado",
+    "freeWeight": false
+  },
+  "plancha": {
+    "pattern": "core_estabilidad",
+    "jointLoad": {
+      "rodilla": 0,
+      "espalda_baja": 1,
+      "hombro": 1,
+      "codo": 1,
+      "muneca": 0,
+      "cadera": 0,
+      "tobillo": 0,
+      "cuello": 0
+    },
+    "impact": false,
+    "timed": true,
+    "stance": "suelo",
+    "freeWeight": false
+  },
+  "crunch-en-polea": {
+    "pattern": "core_estabilidad",
+    "jointLoad": {
+      "rodilla": 1,
+      "espalda_baja": 1,
+      "hombro": 0,
+      "codo": 0,
+      "muneca": 0,
+      "cadera": 0,
+      "tobillo": 0,
+      "cuello": 0
+    },
+    "impact": false,
+    "timed": false,
+    "stance": "suelo",
+    "freeWeight": false
+  },
+  "bicicleta-estatica": {
+    "pattern": "cardio",
+    "jointLoad": {
+      "rodilla": 1,
+      "espalda_baja": 0,
+      "hombro": 0,
+      "codo": 0,
+      "muneca": 0,
+      "cadera": 0,
+      "tobillo": 0,
+      "cuello": 0
+    },
+    "impact": false,
+    "timed": true,
+    "stance": "sentado",
+    "freeWeight": false
+  },
+  "swing-kettlebell": {
+    "pattern": "bisagra",
+    "jointLoad": {
+      "rodilla": 1,
+      "espalda_baja": 3,
+      "hombro": 1,
+      "codo": 0,
+      "muneca": 1,
+      "cadera": 2,
+      "tobillo": 0,
+      "cuello": 0
+    },
+    "impact": false,
+    "timed": false,
+    "stance": "de_pie",
+    "freeWeight": true
+  },
+  "aductores-maquina": {
+    "pattern": "aislamiento",
+    "jointLoad": {
+      "rodilla": 1,
+      "espalda_baja": 0,
+      "hombro": 0,
+      "codo": 0,
+      "muneca": 0,
+      "cadera": 2,
+      "tobillo": 0,
+      "cuello": 0
+    },
+    "impact": false,
+    "timed": false,
+    "stance": "sentado",
+    "freeWeight": false
+  },
+  "curl-de-muneca": {
+    "pattern": "aislamiento_brazo",
+    "jointLoad": {
+      "rodilla": 0,
+      "espalda_baja": 0,
+      "hombro": 0,
+      "codo": 1,
+      "muneca": 2,
+      "cadera": 0,
+      "tobillo": 0,
+      "cuello": 0
+    },
+    "impact": false,
+    "timed": false,
+    "stance": "sentado",
+    "freeWeight": true
+  },
+  "sentadilla-con-banda": {
+    "pattern": "sentadilla",
+    "jointLoad": {
+      "rodilla": 3,
+      "espalda_baja": 1,
+      "hombro": 0,
+      "codo": 0,
+      "muneca": 0,
+      "cadera": 2,
+      "tobillo": 1,
+      "cuello": 0
+    },
+    "impact": false,
+    "timed": false,
+    "stance": "de_pie",
+    "freeWeight": false
+  }
+}

@@ -1,4 +1,5 @@
-import { exercises, routines, workoutSets, workouts } from "@easygym/db"
+import { exercises, JOINTS, routines, workoutSets, workouts } from "@easygym/db"
+import type { MovementPattern } from "@easygym/shared/api-ia-types"
 import type { ExerciseHistory, RoutineInput } from "@easygym/shared/api-types"
 import { and, asc, desc, eq, ilike, isNotNull, isNull, or, type SQL } from "drizzle-orm"
 import { Hono } from "hono"
@@ -39,6 +40,23 @@ const EQUIPMENT = [
   "otro",
 ] as const
 
+const MOVEMENT_PATTERNS = [
+  "sentadilla",
+  "bisagra",
+  "zancada",
+  "empuje_h",
+  "empuje_v",
+  "jalon_h",
+  "jalon_v",
+  "core_estabilidad",
+  "core_rotacion",
+  "gemelo",
+  "aislamiento_brazo",
+  "aislamiento_pierna",
+  "cardio",
+  "movilidad",
+] as const satisfies readonly MovementPattern[]
+
 const exerciseInput = z.object({
   name: z.string().trim().min(1).max(120),
   primaryMuscle: z.enum(MUSCLES),
@@ -50,7 +68,28 @@ const exerciseInput = z.object({
   mediaUrl: z.url().nullable().optional(),
   source: z.string().trim().max(120).optional(),
   license: z.string().trim().max(120).optional(),
+  /**
+   * Datos de seguridad (§5.1, §5.6). Sin ellos el ejercicio queda `UNTAGGED`: se puede poner a mano y la IA nunca
+   * lo elige. `jointLoad`: las articulaciones que no vienen valen 0.
+   */
+  safety: z
+    .object({
+      pattern: z.enum(MOVEMENT_PATTERNS),
+      jointLoad: z.partialRecord(z.enum(JOINTS), z.union([z.literal(0), z.literal(1), z.literal(2), z.literal(3)])),
+      impact: z.boolean(),
+      timed: z.boolean(),
+      stance: z.enum(["de_pie", "sentado", "apoyado", "suelo"]),
+      freeWeight: z.boolean().default(false),
+    })
+    .optional(),
 })
+
+/** `safety` → columnas del catálogo. */
+function safetyColumns(s: z.infer<typeof exerciseInput>["safety"]) {
+  if (!s) return {}
+  const jointLoad = Object.fromEntries(JOINTS.map((j) => [j, s.jointLoad[j] ?? 0])) as Record<string, 0 | 1 | 2 | 3>
+  return { pattern: s.pattern, jointLoad, impact: s.impact, timed: s.timed, stance: s.stance, freeWeight: s.freeWeight }
+}
 
 export const routineInput = z
   .object({
@@ -116,11 +155,12 @@ export function routineRoutes(deps: Deps) {
   r.post("/exercises", auth, org, async (c) => {
     const ctx = c.get("ctx")
     requireRole(ctx, [...WRITE_ROUTINES])
-    const input = await body(c, exerciseInput)
+    const { safety, ...input } = await body(c, exerciseInput)
     const [row] = await deps.db
       .insert(exercises)
       .values({
         ...input,
+        ...safetyColumns(safety),
         orgId: ctx.org.id,
         mediaUrl: input.mediaUrl ?? null,
         source: input.source || ctx.org.name,
@@ -150,8 +190,11 @@ export function routineRoutes(deps: Deps) {
     const ctx = c.get("ctx")
     requireRole(ctx, [...WRITE_ROUTINES])
     const row = await ownExercise(ctx, c.req.param("id"))
-    const input = await body(c, exerciseInput.partial())
-    const patch = Object.fromEntries(Object.entries(input).filter(([, v]) => v !== undefined))
+    const { safety, ...input } = await body(c, exerciseInput.partial())
+    const patch = {
+      ...Object.fromEntries(Object.entries(input).filter(([, v]) => v !== undefined)),
+      ...safetyColumns(safety),
+    }
     const [updated] = Object.keys(patch).length
       ? await deps.db.update(exercises).set(patch).where(eq(exercises.id, row.id)).returning()
       : [row]

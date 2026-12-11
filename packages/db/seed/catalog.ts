@@ -28,6 +28,37 @@ type FoodSeed = {
   portions?: { label: string; grams: number }[]
   source?: string
 }
+type ExerciseSafetySeed = {
+  pattern: string
+  jointLoad: Record<string, 0 | 1 | 2 | 3>
+  impact: boolean
+  timed: boolean
+  stance: "de_pie" | "sentado" | "apoyado" | "suelo"
+  freeWeight: boolean
+}
+type FoodSafetySeed = {
+  allergens: string[]
+  planner: boolean
+  diet: string[]
+  mealTypes: string[]
+  defaultPortion: string | null
+}
+
+const exerciseSafetyColumns = (s: ExerciseSafetySeed | undefined) => ({
+  pattern: s?.pattern ?? null,
+  jointLoad: s?.jointLoad ?? null,
+  impact: s?.impact ?? null,
+  timed: s?.timed ?? null,
+  stance: s?.stance ?? null,
+  freeWeight: s?.freeWeight ?? null,
+})
+const foodSafetyColumns = (s: FoodSafetySeed | undefined) => ({
+  allergens: s?.allergens ?? null,
+  planner: s?.planner ?? null,
+  diet: s?.diet ?? null,
+  mealTypes: s?.mealTypes ?? null,
+  defaultPortion: s?.defaultPortion ?? null,
+})
 type ExchangeGroupSeed = { key: string; name: string; kcal?: number; proteinG?: number; carbsG?: number; fatG?: number }
 type CatalogEntry = string | { key: string }
 
@@ -78,12 +109,16 @@ export async function seedCatalog(db: Db, options: { fixturesOnly?: boolean; log
   const fd = readSeedFile<FoodSeed[]>("foods.json", options.fixturesOnly)
   const eg = readSeedFile<ExchangeGroupSeed[]>("exchange-groups.json", options.fixturesOnly)
   const cat = readSeedFile<CatalogEntry[]>("dish-catalog.json", options.fixturesOnly)
+  // Datos de seguridad (docs/catalogo/): por clave; lo que falte queda null (`UNTAGGED`).
+  const exSafety = readSeedFile<Record<string, ExerciseSafetySeed>>("exercise-safety.json", options.fixturesOnly).data
+  const foodSafety = readSeedFile<Record<string, FoodSafetySeed>>("food-safety.json", options.fixturesOnly).data
 
   for (const part of chunk(ex.data, 100)) {
     await db
       .insert(exercises)
       .values(
         part.map((e) => ({
+          ...exerciseSafetyColumns(exSafety[e.key]),
           key: e.key,
           orgId: null,
           name: e.name,
@@ -114,6 +149,12 @@ export async function seedCatalog(db: Db, options: { fixturesOnly?: boolean; log
           demo3d: sql`excluded.demo3d`,
           source: sql`excluded.source`,
           license: sql`excluded.license`,
+          pattern: sql`excluded.pattern`,
+          jointLoad: sql`excluded.joint_load`,
+          impact: sql`excluded.impact`,
+          timed: sql`excluded.timed`,
+          stance: sql`excluded.stance`,
+          freeWeight: sql`excluded.free_weight`,
         },
       })
   }
@@ -128,6 +169,7 @@ export async function seedCatalog(db: Db, options: { fixturesOnly?: boolean; log
       .insert(foods)
       .values(
         part.map((f) => ({
+          ...foodSafetyColumns(foodSafety[f.key]),
           key: f.key,
           orgId: null,
           name: f.name,
@@ -158,6 +200,11 @@ export async function seedCatalog(db: Db, options: { fixturesOnly?: boolean; log
           portions: sql`excluded.portions`,
           source: sql`excluded.source`,
           catalogRank: sql`excluded.catalog_rank`,
+          allergens: sql`excluded.allergens`,
+          planner: sql`excluded.planner`,
+          diet: sql`excluded.diet`,
+          mealTypes: sql`excluded.meal_types`,
+          defaultPortion: sql`excluded.default_portion`,
         },
       })
   }
