@@ -46,8 +46,8 @@ import {
   threadWorld,
   versionChanged,
 } from "../services/ai-threads"
-import { applyInPlace, planOut, supersedePending } from "../services/plan-draft"
 import { afterPlanChanged } from "../services/change-requests"
+import { applyInPlace, planOut, supersedePending } from "../services/plan-draft"
 import { afterDecision, writeOverride } from "../services/proposals"
 
 type Tx = Parameters<Parameters<Deps["db"]["transaction"]>[0]>[0]
@@ -162,7 +162,11 @@ export function aiApproveRoutes(deps: Deps) {
     // como cambio permanente por la puerta del hilo.
     if (oneDay && fromProposal && fromProposal.status !== "pending") {
       const reason =
-        fromProposal.status === "expired" ? "EXPIRED" : fromProposal.status === "superseded" ? "SUPERSEDED" : "NOT_PENDING"
+        fromProposal.status === "expired"
+          ? "EXPIRED"
+          : fromProposal.status === "superseded"
+            ? "SUPERSEDED"
+            : "NOT_PENDING"
       throw new HttpError("conflict", "Esta propuesta ya no está pendiente.", { reason })
     }
     if (oneDay && !(current.content as RoutineDraft).days.some((d) => d.key === fromProposal?.scope.dayId))

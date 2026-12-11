@@ -303,7 +303,16 @@ export async function createChangeRequest(
   const kind: ChangeRequestKind = (pain?.pain ?? 0) >= 0.7 ? "pain" : input.kind
   const [row] = await deps.db
     .insert(changeRequests)
-    .values({ id: requestId, orgId: org.id, clientId, kind, text: input.text, date, status: "preparing", professionalId })
+    .values({
+      id: requestId,
+      orgId: org.id,
+      clientId,
+      kind,
+      text: input.text,
+      date,
+      status: "preparing",
+      professionalId,
+    })
     .returning()
   let req = row as RequestRow
 
@@ -348,11 +357,7 @@ export async function rebuildWaitingRequests(deps: Deps, orgId: string, clientId
     .from(changeRequests)
     .leftJoin(proposals, eq(proposals.id, changeRequests.proposalId))
     .where(
-      and(
-        eq(changeRequests.orgId, orgId),
-        eq(changeRequests.clientId, clientId),
-        eq(changeRequests.status, "waiting"),
-      ),
+      and(eq(changeRequests.orgId, orgId), eq(changeRequests.clientId, clientId), eq(changeRequests.status, "waiting")),
     )
   const stale = waiting.filter((x) => x.status === "superseded" || x.status === null)
   if (!stale.length) return inboxChangedFor(deps, orgId, clientId, ["proposals"])

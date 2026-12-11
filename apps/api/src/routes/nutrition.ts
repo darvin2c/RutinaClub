@@ -25,8 +25,8 @@ import { body, conflict, forbidden, HttpError, invalid, notFound, query, zBoolSt
 import { decodeCursor, encodeCursor, likeEscape, offsetCursor, setNextCursor, zLimit } from "../lib/page"
 import { fileUrl, iso, round1 } from "../lib/serialize"
 import { readImageFile } from "../lib/upload"
-import { dietsOut, dietToInput, foodOut, writeDietMeals } from "../services/diets"
 import { afterPlanChanged } from "../services/change-requests"
+import { dietsOut, dietToInput, foodOut, writeDietMeals } from "../services/diets"
 import { supersedePending } from "../services/plan-draft"
 
 type FoodRow = typeof foods.$inferSelect
