@@ -80,6 +80,9 @@ class AuthRepository {
 /// Al aceptar una invitación.
 typedef Joined = ({Org org, bool profileQuestions});
 
+/// Una invitación por enlace recién creada: el enlace y el texto listo para WhatsApp.
+typedef LinkInvitation = ({String link, String whatsappText});
+
 /// Yo, organizaciones, invitaciones.
 class AccountRepository {
   AccountRepository(this.api);
@@ -106,6 +109,14 @@ class AccountRepository {
 
   Future<PublicInvitation> invitationOf(InviteRef ref) => ref.isLink ? invitationByCode(ref.code!) : invitation(ref.id!);
 
+  /// Invita por enlace a un cliente del espacio activo (docs/API-IA.md §2.4). [phone] es opcional.
+  Future<LinkInvitation> createLinkInvitation({required String name, String? phone}) async {
+    final res = asJson(
+      await api.post('/api/invitations', body: {'channel': 'link', 'role': 'client', 'name': name, 'phone': ?phone}),
+    );
+    return (link: res['link'] as String, whatsappText: res['whatsappText'] as String);
+  }
+
   /// Acepta y devuelve el espacio. [Joined.profileQuestions]: el cliente responde su ficha al entrar.
   Future<Joined> acceptInvitation(InviteRef ref) async {
     final res = asJson(
@@ -119,10 +130,18 @@ class AccountRepository {
   }
 
   /// «Soy entrenador o nutricionista»: su espacio, donde es dueño. [disciplines]: `training`, `nutrition`.
-  Future<Org> onboardProfessional({required String spaceName, required List<String> disciplines}) async => Org.fromJson(
+  Future<Org> onboardProfessional({
+    required String spaceName,
+    required List<String> disciplines,
+    String? brandColor,
+  }) async => Org.fromJson(
         asJson(
           asJson(
-            await api.post('/api/onboarding/professional', body: {'spaceName': spaceName, 'disciplines': disciplines}),
+            await api.post('/api/onboarding/professional', body: {
+              'spaceName': spaceName,
+              'disciplines': disciplines,
+              'brandColor': ?brandColor,
+            }),
           )['org'],
         ),
       );

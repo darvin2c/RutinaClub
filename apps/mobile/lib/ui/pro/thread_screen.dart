@@ -33,6 +33,12 @@ class AiItem extends ThreadItem {
 /// El borrador fijado: siempre muestra la última versión.
 class DraftItem extends ThreadItem {}
 
+/// Se asignó: [start] es el día en que empieza ("lunes 14").
+class AssignedItem extends ThreadItem {
+  AssignedItem(this.start);
+  final String start;
+}
+
 class StatusItem extends ThreadItem {
   StatusItem(this.text);
   String text;
@@ -63,7 +69,25 @@ class ThreadController extends ChangeNotifier {
     return null;
   }
 
-  bool get ready => draft != null && draft!.current.complete && !busy;
+  /// Ya se asignó: el cliente lo ve y el borrador no se toca más aquí.
+  bool assigned = false;
+
+  bool get ready => draft != null && draft!.current.complete && !busy && !assigned;
+
+  /// Volvió de "Asignar": la tarjeta de asignado y lo que la IA vigila desde ahora.
+  void markAssigned(String start) {
+    if (assigned) return;
+    assigned = true;
+    editing = null;
+    final diet = draft?.kind == DraftKind.diet;
+    items.add(AssignedItem(start));
+    items.add(AiItem(
+      text: diet
+          ? 'Te aviso si no registra sus comidas o si algo no le cae bien.'
+          : 'Te aviso si no completa una sesión o si algo le molesta.',
+    ));
+    _notify();
+  }
 
   void _notify() {
     if (!_disposed) notifyListeners();
@@ -266,6 +290,12 @@ class _ThreadScreenState extends ConsumerState<ThreadScreen> {
     if (text != null && text.trim().isNotEmpty) await _c.send(text.trim());
   }
 
+  /// "Asignar" devuelve el día en que empieza; el hilo sigue con la tarjeta de asignado.
+  Future<void> _toAssign() async {
+    final start = await context.push<String>('/pro/asignar', extra: _c.draft);
+    if (start != null && mounted) _c.markAssigned(start);
+  }
+
   String get _title {
     final r = _c.request;
     if (r == null) return 'Nuevo pedido';
@@ -274,6 +304,7 @@ class _ThreadScreenState extends ConsumerState<ThreadScreen> {
   }
 
   String get _subtitle {
+    if (_c.assigned) return _c.draft?.kind == DraftKind.diet ? 'Asignada' : 'Asignado';
     if (_c.editing != null) return 'Editando en el sitio';
     final d = _c.draft;
     if (d == null) return 'Con la IA · nada se envía sin tu visto bueno';
@@ -303,7 +334,9 @@ class _ThreadScreenState extends ConsumerState<ThreadScreen> {
       showWhy: _c.draft!.versions.length == 1,
       onlyChanged: !_showAll,
       onShowAll: () => setState(() => _showAll = true),
+      assigned: _c.assigned,
     ),
+    AssignedItem(:final start) => AssignedCard(clientName: _c.draft!.clientName, title: _c.draft!.current.title, start: start),
     StatusItem(:final text) => WorkingStatus(text),
   };
 
@@ -339,12 +372,14 @@ class _ThreadScreenState extends ConsumerState<ThreadScreen> {
                   mainAxisSize: MainAxisSize.min,
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    if (_c.changedCount > 0 && _c.editing == null) ...[
+                    if (_c.changedCount > 0 && _c.editing == null && !_c.assigned) ...[
                       ChangeBar(count: _c.changedCount, onUndo: _c.undo),
                       const SizedBox(height: 10),
                     ],
                     ThreadComposer(
-                      hint: d == null
+                      hint: _c.assigned
+                          ? 'Pide algo más…'
+                          : d == null
                           ? 'Responde o pide algo…'
                           : (_c.changedCount > 0 ? 'Pide otro cambio…' : 'Pide un cambio…'),
                       enabled: !_c.busy,
@@ -358,7 +393,7 @@ class _ThreadScreenState extends ConsumerState<ThreadScreen> {
                         label: 'Listo para asignar',
                         // Con un cambio a la vista, lo primero es mirarlo (o deshacerlo).
                         secondary: _c.changedCount > 0,
-                        onTap: () => context.push('/pro/asignar', extra: _c.draft),
+                        onTap: _toAssign,
                       ),
                     ],
                   ],

@@ -5,8 +5,10 @@ import 'package:easygym/pro/fake.dart';
 import 'package:easygym/pro/models.dart';
 import 'package:easygym/state/mode.dart';
 import 'package:easygym/ui/hilo/hilo.dart';
+import 'package:easygym/ui/pro/invite_sheet.dart';
 import 'package:easygym/ui/pro/thread_screen.dart';
 import 'package:flutter/semantics.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -351,9 +353,18 @@ void main() {
         expect(find.textContaining('Sofía, empezamos con 3 días'), findsOneWidget);
         await tester.drag(find.byKey(const Key('swipe-knob')), const Offset(400, 0));
         await settle(tester);
+        // De vuelta en el hilo: la tarjeta de asignado y lo que la IA vigila desde ahora.
+        expect(find.text('Rutina para Sofía'), findsOneWidget);
+        expect(find.text('Asignado'), findsWidgets);
         expect(find.byKey(const Key('assigned')), findsOneWidget);
-        expect(find.text('Sofía ya lo ve.'), findsOneWidget);
-        await tester.tap(find.byKey(const Key('assigned-home')));
+        expect(find.text('Asignada a Sofía'), findsOneWidget);
+        expect(find.textContaining('empieza el lunes 14'), findsOneWidget);
+        expect(find.text('Te aviso si no completa una sesión o si algo le molesta.'), findsOneWidget);
+        expect(find.byKey(const Key('to-assign')), findsNothing, reason: 'ya asignado');
+        expect(find.byKey(const Key('change-bar')), findsNothing);
+        await scrollTo(tester, find.byKey(const Key('seen')), const Key('thread'));
+        expect(find.text('Sofía ya lo ve'), findsOneWidget, reason: 'el borrador pasa a asignado');
+        await tester.tap(find.byKey(const Key('pro-back')));
         await settle(tester);
         expect(find.byKey(const Key('pro-home')), findsOneWidget);
       });
@@ -412,6 +423,64 @@ void main() {
       await settle(tester, 4);
       expect(find.text('Prensa de piernas'), findsOneWidget);
       expect(find.text('Hip thrust en máquina'), findsNothing);
+    });
+  });
+
+  group('Invitar cliente (API real)', () {
+    testWidgets('nombre y WhatsApp, el mensaje que le llega y copiar el enlace: se crea una sola vez', (tester) async {
+      final api = proApi()
+        ..on('POST', '/api/invitations', (r) => FakeResponse(201, {
+          'invitation': {'id': 'inv-1', 'code': 'k8F2q', 'role': 'client', 'name': r.json['name'], 'expiresAt': '2026-12-17T12:00:00Z'},
+          'link': 'https://rutinaclub.com/i/k8F2q',
+          'whatsappText': 'Hola Daniel, soy Karla de Gym Titan. Te armé un espacio en Rutina Club para tus rutinas y tu dieta. '
+              'Entra aquí y responde 7 preguntas cortas: https://rutinaclub.com/i/k8F2q',
+        }));
+      String? copied;
+      tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(SystemChannels.platform, (call) async {
+        if (call.method == 'Clipboard.setData') copied = (call.arguments as Map)['text'] as String;
+        return null;
+      });
+      await pumpApp(tester, api);
+      await tester.tap(find.text('Clientes'));
+      await settle(tester);
+      await tester.tap(find.byKey(const Key('invite-client')));
+      await settle(tester);
+      expect(find.text('Invitar cliente'), findsOneWidget);
+
+      // Sin nombre no se crea nada.
+      await tester.tap(find.byKey(const Key('invite-copy')));
+      await settle(tester);
+      expect(find.text('Escribe su nombre.'), findsOneWidget);
+      expect(api.calls('POST', '/api/invitations'), isEmpty);
+
+      await tester.enterText(find.byKey(const Key('invite-name')), 'Daniel Ríos');
+      await tester.enterText(find.byKey(const Key('invite-phone')), '912 448 207');
+      await tester.pump();
+      expect(find.textContaining('Hola Daniel, soy Karla de Gym Titan', findRichText: true), findsOneWidget,
+          reason: 'el mensaje se arma mientras escribe');
+
+      await tester.tap(find.byKey(const Key('invite-copy')));
+      await settle(tester);
+      expect(api.calls('POST', '/api/invitations').single.json, {
+        'channel': 'link',
+        'role': 'client',
+        'name': 'Daniel Ríos',
+        'phone': '912 448 207',
+      });
+      expect(copied, 'https://rutinaclub.com/i/k8F2q');
+      expect(find.textContaining('rutinaclub.com/i/k8F2q', findRichText: true), findsOneWidget);
+
+      await tester.tap(find.byKey(const Key('invite-copy')));
+      await settle(tester);
+      expect(api.calls('POST', '/api/invitations'), hasLength(1), reason: 'mismos datos: la misma invitación');
+      await tester.pump(const Duration(seconds: 5)); // el aviso de "Enlace copiado" se va
+    });
+
+    test('número de WhatsApp: con el código del país', () {
+      expect(whatsappNumber('912 448 207'), '51912448207');
+      expect(whatsappNumber('+51 912-448-207'), '51912448207');
+      expect(whatsappNumber('+34 612 345 678'), '34612345678');
+      expect(whatsappNumber(''), isNull);
     });
   });
 
@@ -542,28 +611,66 @@ void main() {
       await settle(tester);
     }
 
-    testWidgets('soy entrenadora: elige qué arma y la API crea su espacio', (tester) async {
+    Future<void> createSpace(WidgetTester tester) async {
+      await scrollTo(tester, find.byKey(const Key('space-submit')), const Key('entry-sheet'));
+      await tester.tap(find.byKey(const Key('space-submit')));
+      await settle(tester, 40);
+    }
+
+    testWidgets('soy entrenadora: su espacio (nombre, qué arma y color) y la API lo crea', (tester) async {
       final api = newApi();
       await pumpApp(tester, api, signedIn: false);
       await choose(tester, 'go-pro');
       await fill(tester);
-      await tapKey(tester, 'discipline-both');
       await submit(tester);
+      expect(find.byKey(const Key('space-form')), findsOneWidget, reason: 'antes de crear la cuenta, su espacio');
+      expect(api.calls('POST', '/api/onboarding/professional'), isEmpty);
+      expect(find.text('Así verán tus clientes la app'), findsOneWidget);
+      await tapKey(tester, 'discipline-both');
+      await tapKey(tester, 'space-color-#2563eb');
+      await createSpace(tester);
       expect(api.calls('POST', '/api/onboarding/professional').single.json, {
         'spaceName': 'Coach Karla',
         'disciplines': ['training', 'nutrition'],
+        'brandColor': '#2563eb',
       });
       expect(find.byKey(const Key('pro-home')), findsOneWidget);
     });
 
-    testWidgets('nutricionista: su espacio se llama "Nutri"', (tester) async {
+    testWidgets('nutricionista: la app propone "Nutri"; si escribe otro nombre, se respeta', (tester) async {
       final api = newApi();
       await pumpApp(tester, api, signedIn: false);
       await choose(tester, 'go-pro');
       await fill(tester);
-      await tapKey(tester, 'discipline-nutrition');
       await submit(tester);
-      expect(api.calls('POST', '/api/onboarding/professional').single.json['spaceName'], 'Nutri Karla');
+      await tapKey(tester, 'discipline-nutrition');
+      expect(find.text('Nutri Karla'), findsWidgets);
+      await createSpace(tester);
+      expect(api.calls('POST', '/api/onboarding/professional').single.json, {
+        'spaceName': 'Nutri Karla',
+        'disciplines': ['nutrition'],
+      }, reason: 'con el naranja de fábrica no manda color');
+    });
+
+    testWidgets('su espacio: nombre propio, sin nombre no sigue, y atrás vuelve a la cuenta', (tester) async {
+      final api = newApi();
+      await pumpApp(tester, api, signedIn: false);
+      await choose(tester, 'go-pro');
+      await fill(tester);
+      await submit(tester);
+      await tester.enterText(find.byKey(const Key('space-name')), '');
+      await createSpace(tester);
+      expect(find.text('Escribe el nombre de tu espacio.'), findsOneWidget);
+      expect(api.calls('POST', '/api/onboarding/professional'), isEmpty);
+      await tester.enterText(find.byKey(const Key('space-name')), 'Karla Fit');
+      await tapKey(tester, 'discipline-both');
+      expect(find.text('Karla Fit'), findsWidgets, reason: 'lo que escribió no se pisa');
+      await tester.tap(find.byKey(const Key('entry-back')));
+      await settle(tester);
+      expect(find.byKey(const Key('signup-submit')), findsOneWidget);
+      await submit(tester);
+      await createSpace(tester);
+      expect(api.calls('POST', '/api/onboarding/professional').single.json['spaceName'], 'Karla Fit');
     });
 
     testWidgets('tengo un gym: nombre, distrito y tamaño del equipo', (tester) async {
@@ -572,6 +679,13 @@ void main() {
       await choose(tester, 'go-gym');
       await fill(tester);
       await submit(tester);
+      expect(find.byKey(const Key('gym-form')), findsOneWidget, reason: 'después de la cuenta, su gym');
+      Future<void> createGym() async {
+        await scrollTo(tester, find.byKey(const Key('gym-submit')), const Key('entry-sheet'));
+        await tester.tap(find.byKey(const Key('gym-submit')));
+        await settle(tester, 40);
+      }
+      await createGym();
       expect(find.text('Escribe el nombre de tu gym.'), findsOneWidget);
       expect(find.text('Escribe el distrito.'), findsOneWidget);
       expect(find.text('Elige cuántos son.'), findsOneWidget);
@@ -580,7 +694,7 @@ void main() {
       await tester.enterText(find.byKey(const Key('signup-space')), 'Gym Titan');
       await tester.enterText(find.byKey(const Key('signup-district')), 'Miraflores');
       await tapKey(tester, 'team-4-10');
-      await submit(tester);
+      await createGym();
       expect(api.calls('POST', '/api/onboarding/gym').single.json, {
         'name': 'Gym Titan',
         'district': 'Miraflores',

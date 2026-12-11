@@ -72,9 +72,12 @@ sealed class Start {
 
 /// Su espacio de profesional independiente. [disciplines]: `training` y/o `nutrition`.
 class StartProfessional extends Start {
-  const StartProfessional({required this.spaceName, required this.disciplines});
+  const StartProfessional({required this.spaceName, required this.disciplines, this.brandColor});
   final String spaceName;
   final List<String> disciplines;
+
+  /// El color de su espacio (`#rrggbb`); sin él, el naranja de Rutina Club.
+  final String? brandColor;
   @override
   StartPath get path => StartPath.professional;
 }

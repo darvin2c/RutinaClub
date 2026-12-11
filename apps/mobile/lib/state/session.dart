@@ -191,8 +191,12 @@ class SessionNotifier extends Notifier<SessionState> {
     switch (start) {
       case StartDirect():
         await _s.local.write(directKey, '1');
-      case StartProfessional(:final spaceName, :final disciplines):
-        final org = await _s.account.onboardProfessional(spaceName: spaceName, disciplines: disciplines);
+      case StartProfessional(:final spaceName, :final disciplines, :final brandColor):
+        final org = await _s.account.onboardProfessional(
+          spaceName: spaceName,
+          disciplines: disciplines,
+          brandColor: brandColor,
+        );
         await _s.local.write(_orgKey, org.id);
       case StartGym(:final name, :final district, :final teamSize):
         final org = await _s.account.onboardGym(name: name, district: district, teamSize: teamSize);

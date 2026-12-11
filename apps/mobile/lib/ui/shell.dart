@@ -257,11 +257,9 @@ class TopBar extends ConsumerWidget {
                                 overflow: TextOverflow.ellipsis,
                                 style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700),
                               ),
-                              Muted(
-                                session.memberships.length == 1 ? '1 organización' : '${session.memberships.length} organizaciones',
-                                size: 11,
-                                maxLines: 1,
-                              ),
+                              // Con un solo espacio no hay a dónde cambiar: solo el nombre.
+                              if (session.memberships.length > 1)
+                                Muted('${session.memberships.length} espacios', size: 11, maxLines: 1),
                             ],
                           ),
                         ),
@@ -356,7 +354,7 @@ Future<void> showOrgPicker(BuildContext context, WidgetRef ref) async {
         children: [
           const Padding(
             padding: EdgeInsets.fromLTRB(6, 0, 6, 12),
-            child: Text('Tus organizaciones', style: TextStyle(fontSize: 22, fontWeight: FontWeight.w800, letterSpacing: -0.5)),
+            child: Text('Tus espacios', style: TextStyle(fontSize: 22, fontWeight: FontWeight.w800, letterSpacing: -0.5)),
           ),
           for (var i = 0; i < session.memberships.length; i++)
             Entrance(

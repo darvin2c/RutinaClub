@@ -11,6 +11,7 @@ import '../fx/brand_fx.dart';
 import '../fx/kit.dart';
 import '../hilo/hilo.dart';
 import 'pro_common.dart';
+import 'invite_sheet.dart';
 
 final proClientsProvider = FutureProvider<List<ClientRow>>((ref) {
   ref.watch(activeOrgIdProvider);
@@ -29,9 +30,12 @@ final proLibraryProvider = FutureProvider<List<LibraryItem>>((ref) {
 
 /// Una pestaña del profesional: título grande y su lista.
 class _TabPage extends StatelessWidget {
-  const _TabPage({required this.listKey, required this.title, this.subtitle, required this.children});
+  const _TabPage({required this.listKey, required this.title, this.subtitle, this.action, required this.children});
   final Key listKey;
   final String title;
+
+  /// A la derecha del título (por ejemplo, "Invitar").
+  final Widget? action;
   final String? subtitle;
   final List<Widget> children;
 
@@ -45,7 +49,14 @@ class _TabPage extends StatelessWidget {
         children: [
           Padding(
             padding: const EdgeInsets.fromLTRB(4, 0, 4, 6),
-            child: Semantics(header: true, child: Text(title, style: RcFont.title(32, color: context.grays.foreground))),
+            child: Row(
+              children: [
+                Expanded(
+                  child: Semantics(header: true, child: Text(title, style: RcFont.title(32, color: context.grays.foreground))),
+                ),
+                ?action,
+              ],
+            ),
           ),
           if (subtitle != null) Padding(padding: const EdgeInsets.fromLTRB(4, 0, 4, 8), child: Muted(subtitle!, size: 15)),
           ...children,
@@ -147,6 +158,20 @@ class ProClientsScreen extends ConsumerWidget {
       listKey: const Key('pro-clients'),
       title: 'Clientes',
       subtitle: list.whenOrNull(data: (l) => '${l.length} activos'),
+      action: FilledButton.icon(
+        key: const Key('invite-client'),
+        onPressed: () => showInviteClient(context),
+        style: FilledButton.styleFrom(
+          backgroundColor: context.grays.foreground,
+          foregroundColor: context.grays.card,
+          minimumSize: const Size(48, 48),
+          padding: const EdgeInsets.symmetric(horizontal: 18),
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+          textStyle: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800),
+        ),
+        icon: const Icon(Icons.person_add_alt_1_rounded, size: 20),
+        label: const Text('Invitar'),
+      ),
       children: [
         _async(list, (clients) {
           return Column(

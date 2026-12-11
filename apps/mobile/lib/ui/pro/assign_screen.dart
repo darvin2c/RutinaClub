@@ -1,10 +1,10 @@
 import 'package:clock/clock.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../core/theme/app_theme.dart';
 import '../../pro/models.dart';
 import '../../state/services.dart';
 import '../common.dart';
@@ -32,7 +32,6 @@ class _AssignScreenState extends ConsumerState<AssignScreen> {
   _When _when = _When.monday;
   DateTime? _picked;
   bool _busy = false;
-  bool _done = false;
 
   late final DateTime _today = DateUtils.dateOnly(clock.now());
   /// El próximo lunes (si hoy es lunes, el de la semana que viene).
@@ -87,7 +86,9 @@ class _AssignScreenState extends ConsumerState<AssignScreen> {
       await ref.read(servicesProvider).ai.assign(widget.draft, start: _start, note: _note.text.trim());
       if (!mounted) return;
       ref.invalidate(proHomeProvider);
-      setState(() => _done = true);
+      HapticFeedback.mediumImpact();
+      // De vuelta al hilo, que sigue con la tarjeta de asignado (dirección B del prototipo).
+      context.pop(_day(_start).toLowerCase());
     } catch (_) {
       if (!mounted) return;
       setState(() => _busy = false);
@@ -103,7 +104,6 @@ class _AssignScreenState extends ConsumerState<AssignScreen> {
   @override
   Widget build(BuildContext context) {
     final g = context.grays;
-    if (_done) return _Done(draft: widget.draft, start: _day(_start));
     final v = widget.draft.current;
     final diet = widget.draft.kind == DraftKind.diet;
     final rows = v.rows.length;
@@ -181,6 +181,8 @@ class _AssignScreenState extends ConsumerState<AssignScreen> {
                       focusedBorder: InputBorder.none,
                       filled: false,
                       isCollapsed: true,
+                      // Sin el relleno del tema: el texto alinea con la etiqueta de la IA.
+                      contentPadding: EdgeInsets.zero,
                       counterText: '',
                     ),
                   ),
@@ -192,7 +194,7 @@ class _AssignScreenState extends ConsumerState<AssignScreen> {
             children: [
               Icon(Icons.notifications_none_rounded, size: 18, color: g.mutedForeground),
               const SizedBox(width: 8),
-              Muted('Le llegará un aviso al asignarla.', size: 14),
+              Expanded(child: Muted('Le llegará un aviso al asignarla.', size: 14)),
             ],
           ),
         ],
@@ -201,57 +203,6 @@ class _AssignScreenState extends ConsumerState<AssignScreen> {
         child: Padding(
           padding: const EdgeInsets.fromLTRB(18, 8, 18, 14),
           child: SwipeToConfirm(label: 'Desliza para asignar', busy: _busy || !_noteReady, onConfirm: _assign),
-        ),
-      ),
-    );
-  }
-}
-
-class _Done extends StatelessWidget {
-  const _Done({required this.draft, required this.start});
-  final Draft draft;
-  final String start;
-
-  @override
-  Widget build(BuildContext context) {
-    final b = context.brand;
-    final first = draft.clientName.split(' ').first;
-    final diet = draft.kind == DraftKind.diet;
-    return Scaffold(
-      body: BrandBackdrop(
-        child: SafeArea(
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(24, 40, 24, 20),
-            child: Column(
-              key: const Key('assigned'),
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                const Spacer(),
-                Center(
-                  child: Container(
-                    width: 84,
-                    height: 84,
-                    decoration: BoxDecoration(color: b.fill, shape: BoxShape.circle),
-                    child: Icon(Icons.check_rounded, size: 46, color: b.fillForeground),
-                  ),
-                ),
-                const SizedBox(height: 24),
-                Text(
-                  '$first ya ${diet ? 'la' : 'lo'} ve.',
-                  textAlign: TextAlign.center,
-                  style: RcFont.title(32, color: b.grays.foreground),
-                ),
-                const SizedBox(height: 8),
-                Muted(
-                  '${draft.current.title} empieza el ${start.toLowerCase()}. Le llegó un aviso con tu nota.',
-                  size: 15.5,
-                  align: TextAlign.center,
-                ),
-                const Spacer(),
-                BrandButton(key: const Key('assigned-home'), label: 'Volver al inicio', onTap: () => context.go('/pro')),
-              ],
-            ),
-          ),
         ),
       ),
     );

@@ -269,6 +269,8 @@ class _FichaScreenState extends ConsumerState<FichaScreen> {
           child: ListView(
             padding: const EdgeInsets.fromLTRB(20, 22, 20, 20),
             children: [
+              Eyebrow(_whoFor, dot: true),
+              const SizedBox(height: 10),
               Text(step.title, style: RcFont.title(30, color: g.foreground)),
               if (step.hint != null) ...[const SizedBox(height: 8), Muted(step.hint!, size: 15.5)],
               const SizedBox(height: 22),
@@ -327,13 +329,50 @@ class _FichaScreenState extends ConsumerState<FichaScreen> {
     );
   }
 
+  /// Para quién es la ficha: su profesional (o su gym) y la IA, o solo la IA si va por su cuenta.
+  String get _whoFor {
+    if (widget.direct) return 'Para que la IA te conozca';
+    final org = ref.read(sessionProvider).active?.org.name;
+    return org == null ? 'Para que la IA te conozca' : 'Para que $org y la IA te conozcan';
+  }
+
+  /// Una sola pregunta de pocas opciones: tarjetas grandes, con su ícono y su detalle.
+  bool _asCards(ProfileField f) => _step.fields.length == 1 && f.kind == FieldKind.single && f.options.length <= 6;
+
   Widget _field(ProfileField f) => switch (f.kind) {
+    FieldKind.single when _asCards(f) => _cards(f),
     FieldKind.single => _options(f, multi: false),
     FieldKind.multi => _options(f, multi: true),
     FieldKind.number => _input(f, number: true),
     FieldKind.text when f.key == 'birthDate' => _date(f),
     FieldKind.text || FieldKind.chipsText => _input(f),
   };
+
+  Widget _cards(ProfileField f) {
+    final value = _answers[f.key];
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        for (final o in f.options) ...[
+          _OptionCard(
+            key: Key('opt-${f.key}-${o.value}'),
+            label: o.label,
+            hint: o.hint,
+            icon: _optionIcons[o.value],
+            selected: value == o.value,
+            onTap: () {
+              HapticFeedback.selectionClick();
+              setState(() {
+                _missing.remove(f.key);
+                _answers[f.key] = o.value;
+              });
+            },
+          ),
+          const SizedBox(height: 10),
+        ],
+      ],
+    );
+  }
 
   Widget _options(ProfileField f, {required bool multi}) {
     final value = _answers[f.key];
@@ -584,4 +623,87 @@ const _months = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio',
 String _longDate(String iso) {
   final d = DateTime.tryParse(iso);
   return d == null ? iso : '${d.day} de ${_months[d.month - 1]} de ${d.year}';
+}
+
+/// Íconos de las opciones que se muestran en tarjeta (objetivo y nivel).
+const _optionIcons = <String, IconData>{
+  'bajar_grasa': Icons.trending_down_rounded,
+  'ganar_musculo': Icons.fitness_center_rounded,
+  'energia': Icons.favorite_border_rounded,
+  'rendimiento': Icons.track_changes_rounded,
+  'rehabilitacion': Icons.healing_rounded,
+  'mantener': Icons.balance_rounded,
+  'principiante': Icons.signal_cellular_alt_1_bar_rounded,
+  'intermedio': Icons.signal_cellular_alt_2_bar_rounded,
+  'avanzado': Icons.signal_cellular_alt_rounded,
+};
+
+/// Una opción en tarjeta: la elegida lleva borde y su ícono en el color fuerte.
+class _OptionCard extends StatelessWidget {
+  const _OptionCard({super.key, required this.label, this.hint, this.icon, required this.selected, required this.onTap});
+  final String label;
+  final String? hint;
+  final IconData? icon;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final b = context.brand;
+    final g = b.grays;
+    return Semantics(
+      selected: selected,
+      inMutuallyExclusiveGroup: true,
+      button: true,
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 180),
+        curve: Curves.easeOut,
+        decoration: BoxDecoration(
+          color: g.card,
+          borderRadius: BorderRadius.circular(20),
+          border: Border.all(color: selected ? g.foreground : g.border, width: selected ? 2.2 : 1.2),
+        ),
+        child: Material(
+          type: MaterialType.transparency,
+          child: InkWell(
+            borderRadius: BorderRadius.circular(20),
+            onTap: onTap,
+            child: Padding(
+              padding: EdgeInsets.fromLTRB(icon == null ? 18 : 14, 14, 16, 14),
+              child: Row(
+                children: [
+                  if (icon != null) ...[
+                    AnimatedContainer(
+                      duration: const Duration(milliseconds: 180),
+                      width: 46,
+                      height: 46,
+                      decoration: BoxDecoration(
+                        color: selected ? g.foreground : g.muted,
+                        borderRadius: BorderRadius.circular(14),
+                      ),
+                      child: Icon(icon, size: 24, color: selected ? g.card : g.foreground),
+                    ),
+                    const SizedBox(width: 14),
+                  ],
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(label, style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700, color: g.foreground)),
+                        if (hint != null)
+                          Padding(
+                            padding: const EdgeInsets.only(top: 2),
+                            child: Text(hint!, style: TextStyle(fontSize: 14, height: 1.35, color: g.mutedForeground)),
+                          ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
 }

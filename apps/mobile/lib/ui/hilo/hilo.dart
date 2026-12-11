@@ -472,8 +472,12 @@ class DraftCard extends StatelessWidget {
     this.showWhy = true,
     this.onlyChanged = false,
     this.onShowAll,
+    this.assigned = false,
   });
   final Draft draft;
+
+  /// Ya se asignó: deja de ser borrador (borde entero) y el cliente ya lo ve.
+  final bool assigned;
 
   /// Conversando: solo las secciones con cambios (como en el prototipo), para ver el cambio junto
   /// a la respuesta. [onShowAll] despliega el plan entero.
@@ -504,8 +508,7 @@ class DraftCard extends StatelessWidget {
       for (final s in v.sections)
         if (!collapse || s.rows.any((r) => changed.containsKey(r.id))) s,
     ];
-    return DashedBorder(
-      child: ColoredBox(
+    final body = ColoredBox(
         color: g.card,
         child: Column(
           key: const Key('draft'),
@@ -516,17 +519,17 @@ class DraftCard extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const Eyebrow('Borrador', dot: true),
+                  Eyebrow(assigned ? (diet ? 'Asignada' : 'Asignado') : 'Borrador', dot: true),
                   const SizedBox(height: 8),
                   Text(v.title, style: RcFont.title(26, color: g.foreground)),
                   const SizedBox(height: 4),
                   Row(
-                    key: const Key('not-seen'),
+                    key: Key(assigned ? 'seen' : 'not-seen'),
                     children: [
-                      Icon(Icons.visibility_off_outlined, size: 17, color: g.mutedForeground),
+                      Icon(assigned ? Icons.visibility_outlined : Icons.visibility_off_outlined, size: 17, color: g.mutedForeground),
                       const SizedBox(width: 7),
                       Text(
-                        '$first aún no ${diet ? 'la' : 'lo'} ve',
+                        '$first ${assigned ? 'ya' : 'aún no'} ${diet ? 'la' : 'lo'} ve',
                         style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: g.mutedForeground),
                       ),
                     ],
@@ -584,6 +587,74 @@ class DraftCard extends StatelessWidget {
                   ),
                 ),
               ),
+          ],
+        ),
+      );
+    if (!assigned) return DashedBorder(child: body);
+    return DecoratedBox(
+      position: DecorationPosition.foreground,
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(24),
+        border: Border.all(color: g.border),
+      ),
+      child: ClipRRect(borderRadius: BorderRadius.circular(24), child: body),
+    );
+  }
+}
+
+/// En el hilo, al asignar: para quién, qué y desde cuándo. El check entra con un rebote.
+class AssignedCard extends StatelessWidget {
+  const AssignedCard({super.key, required this.clientName, required this.title, required this.start});
+  final String clientName;
+  final String title;
+
+  /// "lunes 14".
+  final String start;
+
+  @override
+  Widget build(BuildContext context) {
+    final b = context.brand;
+    final g = b.grays;
+    final first = clientName.split(' ').first;
+    return Semantics(
+      container: true,
+      liveRegion: true,
+      child: Container(
+        key: const Key('assigned'),
+        padding: const EdgeInsets.all(16),
+        decoration: BoxDecoration(
+          color: b.dark ? StatusColors.success.withValues(alpha: 0.22) : StatusColors.successSoft,
+          borderRadius: BorderRadius.circular(22),
+          border: Border.all(color: StatusColors.success.withValues(alpha: b.dark ? 0.6 : 0.8), width: 1.5),
+        ),
+        child: Row(
+          children: [
+            TweenAnimationBuilder<double>(
+              tween: Tween(begin: 0, end: 1),
+              duration: const Duration(milliseconds: 650),
+              curve: Motion.bouncyCurve,
+              builder: (_, t, child) => Transform.scale(scale: t, child: child),
+              child: Container(
+                width: 46,
+                height: 46,
+                decoration: const BoxDecoration(color: StatusColors.success, shape: BoxShape.circle),
+                child: const Icon(Icons.check_rounded, color: Colors.white, size: 26),
+              ),
+            ),
+            const SizedBox(width: 14),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text('Asignada a $first', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800, color: g.foreground)),
+                  const SizedBox(height: 2),
+                  Text(
+                    '$title · empieza el $start',
+                    style: TextStyle(fontSize: 14.5, height: 1.35, fontWeight: FontWeight.w600, color: g.mutedForeground),
+                  ),
+                ],
+              ),
+            ),
           ],
         ),
       ),

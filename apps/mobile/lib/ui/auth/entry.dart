@@ -7,7 +7,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/api/api_client.dart';
-import '../../core/theme/app_theme.dart' show RcFont;
+import '../../core/theme/app_theme.dart' show BrandColors, RcFont;
 import '../../models/org.dart';
 import '../../models/profile.dart';
 import '../../state/services.dart';
@@ -842,7 +842,17 @@ String? _emailProblem(String email) =>
 
 // ── Entrar, crear cuenta, olvidé mi contraseña ────────────────────────────
 
-enum EntryMode { welcome, paths, login, signup, forgot, sent, farewell }
+enum EntryMode { welcome, paths, login, signup, space, gym, forgot, sent, farewell }
+
+/// Los colores para el espacio de un profesional (el primero, el naranja de Rutina Club).
+const spaceColors = {
+  '#ff5a1f': 'Naranja',
+  '#db2777': 'Rosa',
+  '#15803d': 'Verde',
+  '#2563eb': 'Azul',
+  '#7c3aed': 'Morado',
+  '#1f2128': 'Grafito',
+};
 
 /// Cómo abrir Entrar: en qué paso y con qué correo ya escrito.
 class EntryArgs {
@@ -880,6 +890,10 @@ class _EntryScreenState extends ConsumerState<EntryScreen> {
 
   /// Profesional: qué arma. Gym: cuántos son en el equipo.
   List<String> _disciplines = const ['training'];
+  String _spaceColor = spaceColors.keys.first;
+
+  /// El nombre del espacio que propuso la app ("Coach Rosa"); si no lo cambió, sigue a lo que arma.
+  String _autoSpace = '';
   String? _teamSize;
   String? _teamError;
   bool _busy = false;
@@ -942,6 +956,7 @@ class _EntryScreenState extends ConsumerState<EntryScreen> {
 
   /// Atrás: al paso anterior; desde la bienvenida (o si se llegó directo aquí) cierra.
   EntryMode? get _previous => switch (_mode) {
+    EntryMode.space || EntryMode.gym => EntryMode.signup,
     EntryMode.signup when _start != null => EntryMode.paths,
     EntryMode.paths || EntryMode.login || EntryMode.signup || EntryMode.farewell => EntryMode.welcome,
     EntryMode.forgot || EntryMode.sent => EntryMode.login,
@@ -1005,27 +1020,61 @@ class _EntryScreenState extends ConsumerState<EntryScreen> {
       _error = null;
       _taken = false;
       _nameError = _name.text.trim().length < 2 ? 'Escribe tu nombre.' : null;
-      final gym = _start == StartPath.gym;
-      _spaceError = gym && _space.text.trim().isEmpty ? 'Escribe el nombre de tu gym.' : null;
-      _districtError = gym && _district.text.trim().isEmpty ? 'Escribe el distrito.' : null;
-      _teamError = gym && _teamSize == null ? 'Elige cuántos son.' : null;
       _emailError = _emailProblem(email);
       _passwordError = _newPassword.text.length < 8 ? 'Usa al menos 8 caracteres.' : null;
     });
-    if ([_nameError, _emailError, _passwordError, _spaceError, _districtError, _teamError].any((e) => e != null)) {
+    if ([_nameError, _emailError, _passwordError].any((e) => e != null)) {
       return _fail();
     }
     final name = _name.text.trim();
-    final Start? start = switch (_start) {
-      StartPath.professional => StartProfessional(
-        spaceName: spaceNameFor(name, disciplines: _disciplines),
-        disciplines: _disciplines,
-      ),
-      StartPath.gym => StartGym(name: _space.text.trim(), district: _district.text.trim(), teamSize: _teamSize!),
-      StartPath.direct => const StartDirect(),
-      null => null,
-    };
+    if (_start == StartPath.professional) {
+      // Antes de crear la cuenta, su espacio: nombre, qué arma y color.
+      _proposeSpace();
+      return _go(EntryMode.space);
+    }
+    // El gym también: nombre, distrito y equipo, antes de crear la cuenta.
+    if (_start == StartPath.gym) return _go(EntryMode.gym);
+    final Start? start = _start == StartPath.direct ? const StartDirect() : null;
     await _run(() => ref.read(sessionProvider.notifier).signUp(name, email, _newPassword.text, start: start));
+  }
+
+  /// Propone "Coach Rosa" (o "Nutri Rosa") mientras no haya escrito otro nombre.
+  void _proposeSpace() {
+    final proposed = spaceNameFor(_name.text.trim(), disciplines: _disciplines);
+    if (_space.text.trim().isEmpty || _space.text == _autoSpace) _space.text = proposed;
+    _autoSpace = proposed;
+  }
+
+  Future<void> _createGym() async {
+    setState(() {
+      _error = null;
+      _taken = false;
+      _spaceError = _space.text.trim().isEmpty ? 'Escribe el nombre de tu gym.' : null;
+      _districtError = _district.text.trim().isEmpty ? 'Escribe el distrito.' : null;
+      _teamError = _teamSize == null ? 'Elige cuántos son.' : null;
+    });
+    if ([_spaceError, _districtError, _teamError].any((e) => e != null)) return _fail();
+    final start = StartGym(name: _space.text.trim(), district: _district.text.trim(), teamSize: _teamSize!);
+    await _run(
+      () => ref.read(sessionProvider.notifier).signUp(_name.text.trim(), _email.text.trim(), _newPassword.text, start: start),
+    );
+  }
+
+  Future<void> _createSpace() async {
+    setState(() {
+      _error = null;
+      _taken = false;
+      _spaceError = _space.text.trim().isEmpty ? 'Escribe el nombre de tu espacio.' : null;
+    });
+    if (_spaceError != null) return _fail();
+    final start = StartProfessional(
+      spaceName: _space.text.trim(),
+      disciplines: _disciplines,
+      brandColor: _spaceColor == spaceColors.keys.first ? null : _spaceColor,
+    );
+    await _run(
+      () => ref.read(sessionProvider.notifier).signUp(_name.text.trim(), _email.text.trim(), _newPassword.text, start: start),
+    );
   }
 
   Future<void> _forgot() async {
@@ -1089,6 +1138,18 @@ class _EntryScreenState extends ConsumerState<EntryScreen> {
           null => 'Luego tu gym o tu entrenador te invita.',
         },
       ),
+      EntryMode.space => EntryHeader(
+        id: 'space',
+        mark: mark,
+        title: 'Tu espacio.',
+        subtitle: 'Tus clientes verán la app con tu nombre y tu color.',
+      ),
+      EntryMode.gym => EntryHeader(
+        id: 'gym',
+        mark: mark,
+        title: 'Tu gym.',
+        subtitle: 'Tu equipo arma los planes en la app; tú ves los reportes.',
+      ),
       EntryMode.forgot => EntryHeader(
         id: 'forgot',
         mark: mark,
@@ -1119,6 +1180,8 @@ class _EntryScreenState extends ConsumerState<EntryScreen> {
           EntryMode.farewell => _farewell(),
           EntryMode.login => _loginForm(),
           EntryMode.signup => _signUpForm(),
+          EntryMode.space => _spaceForm(),
+          EntryMode.gym => _gymForm(),
           EntryMode.forgot => _forgotForm(),
           EntryMode.sent => _sent(),
         },
@@ -1271,55 +1334,6 @@ class _EntryScreenState extends ConsumerState<EntryScreen> {
                 onChanged: (_) => setState(() => _nameError = null),
               ),
               const SizedBox(height: 12),
-              if (_start == StartPath.gym) ...[
-                AuthField(
-                  fieldKey: const Key('signup-space'),
-                  controller: _space,
-                  label: 'Nombre del gym',
-                  icon: Icons.apartment_rounded,
-                  textCapitalization: TextCapitalization.words,
-                  error: _spaceError,
-                  onChanged: (_) => setState(() => _spaceError = null),
-                ),
-                const SizedBox(height: 12),
-                AuthField(
-                  fieldKey: const Key('signup-district'),
-                  controller: _district,
-                  label: 'Distrito',
-                  icon: Icons.place_outlined,
-                  textCapitalization: TextCapitalization.words,
-                  error: _districtError,
-                  onChanged: (_) => setState(() => _districtError = null),
-                ),
-                const SizedBox(height: 14),
-                _PickLabel('¿Cuántos son en tu equipo?', error: _teamError),
-                Wrap(
-                  spacing: 8,
-                  runSpacing: 8,
-                  children: [
-                    for (final (v, label) in const [('1-3', '1 a 3'), ('4-10', '4 a 10'), ('10+', 'Más de 10')])
-                      Pill(
-                        key: Key('team-$v'),
-                        label: label,
-                        selected: _teamSize == v,
-                        onTap: () => setState(() {
-                          _teamSize = v;
-                          _teamError = null;
-                        }),
-                      ),
-                  ],
-                ),
-                const SizedBox(height: 16),
-              ],
-              if (_start == StartPath.professional) ...[
-                const _PickLabel('¿Qué armas para tus clientes?'),
-                DisciplinePicker(
-                  key: const Key('signup-disciplines'),
-                  selected: _disciplines,
-                  onChanged: (v) => setState(() => _disciplines = v),
-                ),
-                const SizedBox(height: 16),
-              ],
               AuthField(
                 fieldKey: const Key('signup-email'),
                 controller: _email,
@@ -1357,7 +1371,12 @@ class _EntryScreenState extends ConsumerState<EntryScreen> {
         },
       ),
       const SizedBox(height: 22),
-      BrandButton(key: const Key('signup-submit'), label: 'Crear cuenta', busy: _busy, onTap: _signUp),
+      BrandButton(
+        key: const Key('signup-submit'),
+        label: _start == StartPath.professional || _start == StartPath.gym ? 'Seguir' : 'Crear cuenta',
+        busy: _busy,
+        onTap: _signUp,
+      ),
       const SizedBox(height: 8),
       _SheetLink(
         key: const Key('signup-to-login'),
@@ -1367,6 +1386,214 @@ class _EntryScreenState extends ConsumerState<EntryScreen> {
       ),
     ],
   );
+
+  /// El gym: nombre, distrito y cuántos son; qué hace cada uno en la app y en el panel.
+  Widget _gymForm() {
+    final b = context.brand;
+    Widget where(IconData icon, String title, String text) => Expanded(
+      child: Container(
+        padding: const EdgeInsets.all(14),
+        decoration: BoxDecoration(
+          color: b.grays.card,
+          borderRadius: BorderRadius.circular(18),
+          border: Border.all(color: b.grays.border),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Icon(icon, color: b.primary, size: 24),
+            const SizedBox(height: 10),
+            Text(title, style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: b.grays.foreground)),
+            const SizedBox(height: 2),
+            Text(text, style: TextStyle(fontSize: 13.5, height: 1.35, fontWeight: FontWeight.w600, color: b.grays.mutedForeground)),
+          ],
+        ),
+      ),
+    );
+    return Column(
+      key: const Key('gym-form'),
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Shake(
+          trigger: _shake,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              AuthField(
+                fieldKey: const Key('signup-space'),
+                controller: _space,
+                label: 'Nombre del gym',
+                icon: Icons.apartment_rounded,
+                textCapitalization: TextCapitalization.words,
+                error: _spaceError,
+                onChanged: (_) => setState(() => _spaceError = null),
+              ),
+              const SizedBox(height: 12),
+              AuthField(
+                fieldKey: const Key('signup-district'),
+                controller: _district,
+                label: 'Distrito',
+                icon: Icons.place_outlined,
+                textCapitalization: TextCapitalization.words,
+                textInputAction: TextInputAction.done,
+                error: _districtError,
+                onChanged: (_) => setState(() => _districtError = null),
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 16),
+        _PickLabel('¿Cuántos entrenadores y nutricionistas?', error: _teamError),
+        Wrap(
+          spacing: 8,
+          runSpacing: 8,
+          children: [
+            for (final (v, label) in const [('1-3', '1 a 3'), ('4-10', '4 a 10'), ('10+', 'Más de 10')])
+              Pill(
+                key: Key('team-$v'),
+                label: label,
+                selected: _teamSize == v,
+                onTap: () => setState(() {
+                  _teamSize = v;
+                  _teamError = null;
+                }),
+              ),
+          ],
+        ),
+        const SizedBox(height: 18),
+        IntrinsicHeight(
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              where(Icons.fitness_center_rounded, 'En la app', 'Tu equipo arma con IA y aprueba los planes.'),
+              const SizedBox(width: 10),
+              where(Icons.bar_chart_rounded, 'En el panel web', 'Reportes, equipo e invitaciones.'),
+            ],
+          ),
+        ),
+        _errorSlot(
+          _error,
+          action: _taken ? 'Entrar' : null,
+          onAction: () {
+            _password.clear();
+            _go(EntryMode.login);
+          },
+        ),
+        const SizedBox(height: 22),
+        BrandButton(key: const Key('gym-submit'), label: 'Crear el gym', busy: _busy, onTap: _createGym),
+      ],
+    );
+  }
+
+  /// El espacio del profesional: así lo verán sus clientes.
+  Widget _spaceForm() {
+    final b = context.brand;
+    final preview = Org(
+      id: '',
+      name: _space.text.trim().isEmpty ? _autoSpace : _space.text.trim(),
+      kind: 'trainer',
+      timezone: 'America/Lima',
+      dailyPhotoLimit: 0,
+      brand: Brand(color: _spaceColor, appTheme: 'light'),
+    );
+    return Column(
+      key: const Key('space-form'),
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Shake(
+          trigger: _shake,
+          child: AuthField(
+            fieldKey: const Key('space-name'),
+            controller: _space,
+            label: 'Nombre del espacio',
+            icon: Icons.storefront_outlined,
+            textCapitalization: TextCapitalization.words,
+            textInputAction: TextInputAction.done,
+            error: _spaceError,
+            onChanged: (_) => setState(() => _spaceError = null),
+          ),
+        ),
+        const SizedBox(height: 16),
+        const _PickLabel('¿Qué armas para tus clientes?'),
+        DisciplinePicker(
+          key: const Key('signup-disciplines'),
+          selected: _disciplines,
+          onChanged: (v) => setState(() {
+            _disciplines = v;
+            _proposeSpace();
+          }),
+        ),
+        const SizedBox(height: 18),
+        const _PickLabel('Color'),
+        Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            for (final MapEntry(key: c, value: name) in spaceColors.entries)
+              _Swatch(
+                key: Key('space-color-$c'),
+                color: c,
+                name: name,
+                selected: c == _spaceColor,
+                onTap: () {
+                  HapticFeedback.selectionClick();
+                  setState(() => _spaceColor = c);
+                },
+              ),
+          ],
+        ),
+        const SizedBox(height: 18),
+        Container(
+          padding: const EdgeInsets.all(14),
+          decoration: BoxDecoration(
+            color: b.grays.card,
+            borderRadius: BorderRadius.circular(20),
+            border: Border.all(color: b.grays.border),
+          ),
+          child: Row(
+            children: [
+              OrgAvatar(org: preview, size: 52),
+              const SizedBox(width: 14),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      preview.name,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800, color: b.grays.foreground),
+                    ),
+                    Text(
+                      'Así verán tus clientes la app',
+                      style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: b.grays.mutedForeground),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 14),
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 4),
+          child: Text(
+            'Tu primera prueba es gratis. Luego pagas por cada cliente que usa la app.',
+            style: TextStyle(fontSize: 14, height: 1.4, fontWeight: FontWeight.w600, color: b.grays.mutedForeground),
+          ),
+        ),
+        _errorSlot(
+          _error,
+          action: _taken ? 'Entrar' : null,
+          onAction: () {
+            _password.clear();
+            _go(EntryMode.login);
+          },
+        ),
+        const SizedBox(height: 22),
+        BrandButton(key: const Key('space-submit'), label: 'Crear mi espacio', busy: _busy, onTap: _createSpace),
+      ],
+    );
+  }
 
   Widget _forgotForm() => Column(
     crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -2207,6 +2434,46 @@ class _PasteButton extends StatelessWidget {
 }
 
 /// El título de una elección en el formulario (con su error debajo, si falta).
+/// Un color para elegir: el elegido lleva un anillo y un check.
+class _Swatch extends StatelessWidget {
+  const _Swatch({super.key, required this.color, required this.name, required this.selected, required this.onTap});
+  final String color;
+  final String name;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = BrandColors.of(Brand(color: color, appTheme: 'light'));
+    return Semantics(
+      button: true,
+      selected: selected,
+      label: name,
+      child: GestureDetector(
+        onTap: onTap,
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 180),
+          width: 48,
+          height: 48,
+          padding: const EdgeInsets.all(4),
+          decoration: BoxDecoration(
+            shape: BoxShape.circle,
+            border: Border.all(color: selected ? context.brand.grays.foreground : Colors.transparent, width: 2.5),
+          ),
+          child: DecoratedBox(
+            decoration: BoxDecoration(color: colors.fill, shape: BoxShape.circle),
+            child: AnimatedOpacity(
+              duration: const Duration(milliseconds: 180),
+              opacity: selected ? 1 : 0,
+              child: Icon(Icons.check_rounded, color: colors.fillForeground, size: 22),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 class _PickLabel extends StatelessWidget {
   const _PickLabel(this.text, {this.error});
   final String text;
