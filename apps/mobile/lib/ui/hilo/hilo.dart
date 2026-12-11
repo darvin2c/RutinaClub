@@ -470,8 +470,15 @@ class DraftCard extends StatelessWidget {
     this.onEdit,
     this.alternatives = const [],
     this.showWhy = true,
+    this.onlyChanged = false,
+    this.onShowAll,
   });
   final Draft draft;
+
+  /// Conversando: solo las secciones con cambios (como en el prototipo), para ver el cambio junto
+  /// a la respuesta. [onShowAll] despliega el plan entero.
+  final bool onlyChanged;
+  final VoidCallback? onShowAll;
 
   /// La fila abierta.
   final String? editing;
@@ -492,6 +499,11 @@ class DraftCard extends StatelessWidget {
     final changed = draft.changed;
     final first = draft.clientName.split(' ').first;
     final diet = draft.kind == DraftKind.diet;
+    final collapse = onlyChanged && changed.isNotEmpty;
+    final sections = [
+      for (final s in v.sections)
+        if (!collapse || s.rows.any((r) => changed.containsKey(r.id))) s,
+    ];
     return DashedBorder(
       child: ColoredBox(
         color: g.card,
@@ -519,7 +531,7 @@ class DraftCard extends StatelessWidget {
                       ),
                     ],
                   ),
-                  if (showWhy && v.why != null) ...[
+                  if (showWhy && !collapse && v.why != null) ...[
                     const SizedBox(height: 14),
                     Container(
                       padding: const EdgeInsets.only(left: 12),
@@ -528,16 +540,17 @@ class DraftCard extends StatelessWidget {
                     ),
                   ],
                   if (v.totals != null) ...[const SizedBox(height: 16), DietTotalsView(v.totals!)],
+                  if (collapse) const SizedBox(height: 4),
                 ],
               ),
             ),
-            for (var i = 0; i < v.sections.length; i++) ...[
+            for (var i = 0; i < sections.length; i++) ...[
               if (i > 0) Divider(height: 1, color: g.border.withValues(alpha: 0.7)),
               Padding(
                 padding: const EdgeInsets.fromLTRB(20, 14, 20, 6),
-                child: Eyebrow(v.sections[i].title, trailing: v.sections[i].trailing),
+                child: Eyebrow(sections[i].title, trailing: sections[i].trailing),
               ),
-              for (final r in v.sections[i].rows)
+              for (final r in sections[i].rows)
                 editing == r.id
                     ? RowEditor(
                         key: Key('editor-${r.id}'),
@@ -559,6 +572,18 @@ class DraftCard extends StatelessWidget {
             ],
             if (!v.complete)
               const Padding(padding: EdgeInsets.fromLTRB(20, 0, 20, 14), child: SkeletonRows()),
+            if (collapse && sections.length < v.sections.length)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(8, 0, 8, 8),
+                child: TextButton(
+                  key: const Key('draft-show-all'),
+                  onPressed: onShowAll,
+                  child: Text(
+                    diet ? 'Ver la dieta entera' : 'Ver los ${v.sections.length} días',
+                    style: TextStyle(fontWeight: FontWeight.w800, color: b.primary),
+                  ),
+                ),
+              ),
           ],
         ),
       ),
@@ -595,7 +620,7 @@ class DietTotalsView extends StatelessWidget {
     final kcal = totals.kcal.toDouble();
     return Row(
       children: [
-        CalorieRing(key: const Key('kcal-ring'), value: kcal, target: kcal, size: 96, caption: 'kcal al día'),
+        CalorieRing(key: const Key('kcal-ring'), value: kcal, target: kcal, size: 96, caption: 'kcal al día', figure: '${totals.kcal}'),
         const SizedBox(width: 16),
         Expanded(
           child: Column(
@@ -664,15 +689,25 @@ class DraftRowTile extends StatelessWidget {
                     if (changed && (old.name != row.name || old.amount != row.amount))
                       Padding(
                         padding: const EdgeInsets.only(top: 3),
-                        child: Text(
-                          old.name != row.name ? old.name : old.amount,
+                        // El tachado se dibuja aparte: en el equipo, la decoración del texto no
+                        // siempre se pinta (pasaba con los alimentos de la dieta).
+                        child: Stack(
                           key: Key('struck-${row.id}'),
-                          style: TextStyle(
-                            fontSize: 14,
-                            color: g.mutedForeground,
-                            decoration: TextDecoration.lineThrough,
-                            decorationColor: g.mutedForeground,
-                          ),
+                          alignment: Alignment.centerLeft,
+                          children: [
+                            Text(
+                              old.name != row.name ? old.name : old.amount,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(fontSize: 14, color: g.mutedForeground),
+                            ),
+                            Positioned(
+                              left: 0,
+                              right: 0,
+                              top: 9.5,
+                              child: Container(height: 1.4, color: g.mutedForeground),
+                            ),
+                          ],
                         ),
                       ),
                   ],
@@ -1048,6 +1083,8 @@ class _ThreadComposerState extends State<ThreadComposer> {
   void _send() {
     final t = _text.text.trim();
     if (t.isEmpty || !widget.enabled) return;
+    // La respuesta cambia el borrador de arriba: sin el teclado se ve el cambio.
+    FocusScope.of(context).unfocus();
     _text.clear();
     setState(() {});
     widget.onSend(t);

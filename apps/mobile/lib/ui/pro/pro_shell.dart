@@ -1,6 +1,8 @@
+import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../common.dart';
 import '../shell.dart';
 
 /// Las pestañas del profesional (prototipo B): crear es el pedido libre de Inicio, no una pestaña.
@@ -23,9 +25,14 @@ class ProShell extends StatelessWidget {
     for (var i = 1; i < proTabs.length; i++) {
       if (location.startsWith(proTabs[i].path)) index = i;
     }
+    // Íconos de la barra de estado según el fondo (la entrada los deja blancos sobre el naranja).
+    final style = context.brand.dark ? SystemUiOverlayStyle.light : SystemUiOverlayStyle.dark;
     return Scaffold(
       extendBody: true,
-      body: child,
+      body: AnnotatedRegion<SystemUiOverlayStyle>(
+        value: style.copyWith(statusBarColor: Colors.transparent),
+        child: child,
+      ),
       bottomNavigationBar: GlassNavBar(
         items: proTabs,
         index: index,

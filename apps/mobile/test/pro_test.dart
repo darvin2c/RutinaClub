@@ -192,16 +192,19 @@ void main() {
       await pumpPiece(tester, DraftCard(draft: d));
       expect(find.text('Sofía aún no lo ve'), findsOneWidget);
       expect(find.byKey(const Key('changed-a1')), findsOneWidget);
-      final struck = tester.widget<Text>(find.byKey(const Key('struck-a1')));
-      expect(struck.data, 'Sentadilla goblet con kettlebell');
-      expect(struck.style!.decoration, TextDecoration.lineThrough);
+      final struck = find.byKey(const Key('struck-a1'));
+      expect(find.descendant(of: struck, matching: find.text('Sentadilla goblet con kettlebell')), findsOneWidget);
+      final line = tester.getRect(find.descendant(of: struck, matching: find.byType(Container)));
+      final text = tester.getRect(find.descendant(of: struck, matching: find.byType(Text)));
+      expect(line.width, text.width, reason: 'la raya cruza todo lo de antes');
+      expect(line.center.dy, closeTo(text.center.dy, 2));
       expect(find.byKey(const Key('changed-a2')), findsNothing);
     });
 
     testWidgets('dieta: anillo de kcal y macros; "la ve" en femenino', (tester) async {
       await pumpPiece(tester, const DraftCard(draft: Draft(kind: DraftKind.diet, clientName: 'Milagros Chávez', versions: [milagrosDiet])));
       expect(find.byKey(const Key('kcal-ring')), findsOneWidget);
-      expect(find.text('1,565'), findsOneWidget);
+      expect(find.text('1565'), findsOneWidget);
       expect(find.text('kcal al día'), findsOneWidget);
       expect(find.text('116 g'), findsOneWidget);
       expect(find.text('Milagros aún no la ve'), findsOneWidget);
@@ -317,7 +320,13 @@ void main() {
         expect(find.textContaining('Hecho en el Día A', findRichText: true), findsOneWidget);
         expect(find.byKey(const Key('changed-a1')), findsOneWidget);
         expect(find.text('1 fila cambiada'), findsOneWidget);
-        expect(find.text('1 cambio desde el borrador'), findsOneWidget);
+        expect(find.text('Versión 2 del borrador'), findsOneWidget);
+        expect(find.byKey(const Key('row-b1')), findsNothing, reason: 'conversando, solo el día cambiado');
+        await scrollTo(tester, find.byKey(const Key('draft-show-all')), const Key('thread'));
+        await tester.tap(find.byKey(const Key('draft-show-all')));
+        await settle(tester);
+        expect(find.byKey(const Key('draft-show-all')), findsNothing);
+        await scrollTo(tester, find.byKey(const Key('row-b1')), const Key('thread'));
 
         await tester.tap(find.byKey(const Key('undo')));
         await settle(tester);

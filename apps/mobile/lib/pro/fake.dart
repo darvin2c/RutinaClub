@@ -71,7 +71,7 @@ class FakeProRepository implements ProRepository {
       Idea(
         clientId: 'milagros',
         initials: 'MC',
-        text: 'Milagros necesita dieta',
+        text: 'Milagros Chávez necesita dieta',
         action: 'Armar dieta',
         request: 'Dieta para Milagros. Desayuna rápido y almuerza de táper. Quiere bajar 4 kg para marzo.',
       ),
@@ -207,7 +207,7 @@ class FakeAiRepository implements AiRepository {
     final v = draft.current;
     if (draft.kind == DraftKind.routine && t.contains('prensa') && v.row('a1')?.name != 'Prensa de piernas') {
       yield* typed(
-        'Hecho en el Día A: Prensa de piernas 3 × 10. Sofía la aprende más rápido y descansa la espalda. '
+        'Hecho en el Día A: **Prensa de piernas 3 × 10**. Sofía la aprende más rápido y descansa la espalda. '
         'El viernes tiene sentadilla hack, que es guiada en máquina: ¿la cambio también?',
         pace,
       );
@@ -216,8 +216,8 @@ class FakeAiRepository implements AiRepository {
     }
     if (draft.kind == DraftKind.diet && (t.contains('lácte') || t.contains('lacte'))) {
       yield* typed(
-        'Quité los 2 lácteos: bebida de soya en el desayuno y palta en la media tarde. '
-        'Queda en 1529 kcal y baja 5 g de proteína; sigue dentro de su meta.',
+        'Quité los 2 lácteos: **bebida de soya** en el desayuno y **palta** en la media tarde. '
+        'Queda en **1529 kcal** y baja 5 g de proteína; sigue dentro de su meta.',
         pace,
       );
       yield AiDraft(milagrosSinLacteos);

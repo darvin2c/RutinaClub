@@ -218,6 +218,13 @@ class _ThreadScreenState extends ConsumerState<ThreadScreen> {
   int _seenItems = 0;
   int _seenText = 0;
 
+  /// El borrador: cuando llega, la lista va a su comienzo (título y por qué), no a su final.
+  final _draftKey = GlobalKey();
+
+  /// Conversando, el borrador muestra solo lo cambiado hasta que se pide verlo entero.
+  bool _showAll = false;
+  bool _draftShown = false;
+
   void _changed() {
     if (!mounted) return;
     setState(() {});
@@ -225,10 +232,20 @@ class _ThreadScreenState extends ConsumerState<ThreadScreen> {
     // lista: quien edita no pierde su lugar.
     final last = _c.items.lastOrNull;
     final text = last is AiItem ? last.text.length : 0;
-    final grew = _c.items.length != _seenItems || text != _seenText;
+    // Solo si llegó algo (quitar el "trabajando…" no cuenta).
+    final grew = _c.items.length > _seenItems || text > _seenText;
     _seenItems = _c.items.length;
     _seenText = text;
+    if (_c.changedCount == 0) _showAll = false;
     if (!grew) return;
+    if (!_draftShown && _c.draft != null) {
+      _draftShown = true;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        final ctx = _draftKey.currentContext;
+        if (ctx != null) Scrollable.ensureVisible(ctx, duration: const Duration(milliseconds: 380), curve: Curves.easeOutCubic);
+      });
+      return;
+    }
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (_scroll.hasClients) {
         _scroll.animateTo(_scroll.position.maxScrollExtent, duration: const Duration(milliseconds: 280), curve: Curves.easeOut);
@@ -261,8 +278,8 @@ class _ThreadScreenState extends ConsumerState<ThreadScreen> {
     final d = _c.draft;
     if (d == null) return 'Con la IA · nada se envía sin tu visto bueno';
     if (!d.current.complete) return 'Armando el borrador…';
-    final n = d.versions.length - 1;
-    if (n > 0) return n == 1 ? '1 cambio desde el borrador' : '$n cambios desde el borrador';
+    // Cuenta versiones, no filas (eso lo dice la barra de cambios).
+    if (d.versions.length > 1) return 'Versión ${d.versions.length} del borrador';
     return d.kind == DraftKind.diet ? 'Borrador listo · toca un alimento para cambiarlo' : 'Borrador listo · toca una fila para cambiarla';
   }
 
@@ -277,12 +294,15 @@ class _ThreadScreenState extends ConsumerState<ThreadScreen> {
       ],
     ),
     DraftItem() => DraftCard(
+      key: _draftKey,
       draft: _c.draft!,
       editing: _c.editing,
       alternatives: _c.alternatives,
       onTapRow: _c.ready || _c.editing != null ? _c.open : null,
       onEdit: _c.edit,
       showWhy: _c.draft!.versions.length == 1,
+      onlyChanged: !_showAll,
+      onShowAll: () => setState(() => _showAll = true),
     ),
     StatusItem(:final text) => WorkingStatus(text),
   };

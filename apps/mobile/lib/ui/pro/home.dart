@@ -138,7 +138,7 @@ class _ComposerState extends ConsumerState<_Composer> {
           ),
           const SizedBox(height: 18),
           Container(
-            padding: const EdgeInsets.fromLTRB(16, 6, 8, 8),
+            padding: const EdgeInsets.fromLTRB(18, 6, 8, 8),
             decoration: BoxDecoration(color: g.secondary, borderRadius: BorderRadius.circular(22)),
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.end,
@@ -156,8 +156,13 @@ class _ComposerState extends ConsumerState<_Composer> {
                     decoration: InputDecoration(
                       hintText: 'Rutina para Sofía, 3 días, empieza de cero…',
                       hintStyle: TextStyle(color: g.mutedForeground),
+                      // Sin el borde ni el relleno del tema: el campo es la píldora gris.
                       border: InputBorder.none,
+                      enabledBorder: InputBorder.none,
+                      focusedBorder: InputBorder.none,
                       filled: false,
+                      isCollapsed: true,
+                      contentPadding: const EdgeInsets.only(top: 12, bottom: 12),
                     ),
                   ),
                 ),
