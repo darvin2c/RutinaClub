@@ -128,7 +128,7 @@ class _SessionScreenState extends ConsumerState<SessionScreen> {
         value: plan,
         onRetry: () => ref.invalidate(planProvider),
         builder: (p) {
-          final day = p.routine?.dayById(widget.dayId);
+          final day = p.dayFor(widget.dayId);
           if (day == null || orgId == null) {
             return SafeArea(
               child: Center(

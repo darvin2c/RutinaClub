@@ -12,11 +12,19 @@ abstract interface class ProRepository {
   Future<void> sendMessage(String clientId, String text);
   Future<List<LibraryItem>> library();
 
-  /// Aprueba una propuesta: el cliente la ve desde ahora.
-  Future<void> approve(String proposalId);
+  /// Una propuesta entera: por qué, en qué se basa y qué cambia.
+  Future<Proposal> proposal(String proposalId);
 
-  /// La descarta: el cliente nunca la ve.
-  Future<void> discard(String proposalId);
+  /// Aprueba una propuesta: el cliente la ve desde ahora, con [clientNote] si se cambió la nota.
+  /// Con la misma [key] se puede repetir sin aplicarla dos veces. 409 con `EXPIRED`,
+  /// `SUPERSEDED`, `SAFETY_BLOCK` o `NOT_PENDING` si ya no se puede.
+  Future<ProposalOutcome> approve(String proposalId, {String? clientNote, required String key});
+
+  /// La descarta: el cliente nunca la ve. [reason]: `no_aplica`, `ya_lo_hice` u `otro`.
+  Future<ProposalOutcome> discard(String proposalId, {String reason = 'no_aplica', String? note});
+
+  /// Para cambiarla antes de aprobar: abre un hilo de ajuste con la propuesta como borrador.
+  Future<String> editProposal(String proposalId);
 
   /// Acepta (o no) a quien pidió entrenar desde el catálogo.
   Future<void> answerRequest(String requestId, {required bool accept});

@@ -14,6 +14,7 @@ import '../../state/data.dart';
 import '../../state/session.dart';
 import '../common.dart';
 import '../food/nutrition.dart';
+import 'change_request.dart';
 import '../fx/brand_fx.dart';
 import '../fx/flame.dart';
 import '../fx/mesh.dart';
@@ -93,6 +94,7 @@ class _TodayScreenState extends ConsumerState<TodayScreen> {
         await ref.read(planProvider.future).catchError((_) => const Plan());
       },
       child: ListView(
+        key: const Key('today-list'),
         controller: _scroll,
         padding: EdgeInsets.only(top: MediaQuery.paddingOf(context).top, bottom: 160),
         children: [
@@ -130,7 +132,7 @@ class _TodayScreenState extends ConsumerState<TodayScreen> {
                       const SizedBox(height: 18),
                       Entrance(
                         index: 2,
-                        child: _WorkoutHero(plan: p, scrollY: _scrollY),
+                        child: _TodayTraining(plan: p, scrollY: _scrollY),
                       ),
                       const SizedBox(height: 18),
                       Entrance(
@@ -321,9 +323,32 @@ class _DayPill extends StatelessWidget {
   }
 }
 
+/// El entrenamiento de hoy con el pedido de cambio: mientras espera, solo la espera; decidido, lo
+/// que decidió arriba y la tarjeta (con el cambio, si se aprobó).
+class _TodayTraining extends ConsumerWidget {
+  const _TodayTraining({required this.plan, required this.scrollY});
+  final Plan plan;
+  final ValueNotifier<double> scrollY;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final change = plan.routine == null ? null : ref.watch(todayChangeProvider).value;
+    if (change != null && change.open) return ChangeRequestCard(request: change);
+    final hero = _WorkoutHero(plan: plan, scrollY: scrollY, canAsk: change == null);
+    if (change == null) return hero;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [ChangeRequestCard(request: change), const SizedBox(height: 14), hero],
+    );
+  }
+}
+
 /// La tarjeta héroe: malla viva de la marca con parallax; vuela (Hero) hasta la sesión.
 class _WorkoutHero extends ConsumerWidget {
-  const _WorkoutHero({required this.plan, required this.scrollY});
+  const _WorkoutHero({required this.plan, required this.scrollY, this.canAsk = false});
+
+  /// Sin pedido de hoy todavía: se ofrece "Pedir un cambio".
+  final bool canAsk;
   final Plan plan;
   final ValueNotifier<double> scrollY;
 
@@ -334,7 +359,8 @@ class _WorkoutHero extends ConsumerWidget {
     if (plan.routine == null || day == null) return const _NoRoutine();
     // Una rutina nueva que empieza más adelante: se dice cuándo, no se ofrece entrenarla hoy.
     final starts = DateTime.tryParse(plan.routine!.startDate ?? '');
-    if (starts != null && DateUtils.dateOnly(starts).isAfter(DateUtils.dateOnly(time.clock.now()))) {
+    final override = plan.override;
+    if (override == null && starts != null && DateUtils.dateOnly(starts).isAfter(DateUtils.dateOnly(time.clock.now()))) {
       return _StartsLater(name: plan.routine!.name, starts: starts, trainer: plan.routine!.createdByName);
     }
     final saved = ref.watch(savedWorkoutProvider).value;
@@ -370,10 +396,18 @@ class _WorkoutHero extends ConsumerWidget {
                 children: [
                   Row(
                     children: [
-                      _GlassPill(
-                        color: glass,
-                        child: Text(inProgress ? 'EN CURSO' : 'HOY TOCA', style: _pill),
+                      Flexible(
+                        child: _GlassPill(
+                          color: glass,
+                          child: Text(
+                            inProgress ? 'EN CURSO' : override != null ? 'HOY TOCA · SOLO HOY' : 'HOY TOCA',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: _pill,
+                          ),
+                        ),
                       ),
+                      const SizedBox(width: 8),
                       const Spacer(),
                       _GlassPill(
                         color: glass,
@@ -399,7 +433,11 @@ class _WorkoutHero extends ConsumerWidget {
                   ),
                   const SizedBox(height: 8),
                   Text(
-                    ['${day.exercises.length} ejercicios', if (trainer.isNotEmpty) 'con $trainer'].join(' · '),
+                    [
+                      if (override?.label case final l?) l.split(' · ').first,
+                      '${day.exercises.length} ejercicios',
+                      if (trainer.isNotEmpty && override == null) 'con $trainer',
+                    ].join(' · '),
                     style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: b.meshInk(0.85)),
                   ),
                   const SizedBox(height: 18),
@@ -483,6 +521,39 @@ class _WorkoutHero extends ConsumerWidget {
                       ),
                     ),
                   ),
+                  if (canAsk && !inProgress && override == null) ...[
+                    const SizedBox(height: 10),
+                    Semantics(
+                      button: true,
+                      child: Pressable(
+                        key: const Key('ask-change'),
+                        onTap: () => showChangeRequest(
+                          context,
+                          professional: trainer.isEmpty ? 'tu entrenador' : trainer.split(' ').first,
+                        ),
+                        child: Container(
+                          height: 50,
+                          alignment: Alignment.center,
+                          decoration: BoxDecoration(color: glass, borderRadius: BorderRadius.circular(18)),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Icon(Icons.swap_horiz_rounded, color: fg, size: 20),
+                              const SizedBox(width: 8),
+                              Flexible(
+                                child: Text(
+                                  'Pedir un cambio',
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: TextStyle(fontSize: 15.5, fontWeight: FontWeight.w800, color: fg),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
                 ],
               ),
             ),

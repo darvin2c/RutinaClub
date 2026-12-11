@@ -307,6 +307,48 @@ void main() {
       await settle(tester, 100); // el aviso se va solo
     });
 
+    testWidgets('abrir una propuesta: por qué, en qué se basa, antes y después; aprobar con su nota', (tester) async {
+      await pumpApp(tester, proApi());
+      await scrollTo(tester, find.byKey(const Key('deck-open')), const Key('pro-home'));
+      await tester.tap(find.byKey(const Key('deck-open')));
+      await settle(tester);
+      expect(find.text('Ajuste para Lucía'), findsOneWidget);
+      expect(find.textContaining('Propuesto por la IA hace 2 h · 1 de 3'), findsOneWidget);
+      expect(find.byKey(const Key('evidence')), findsOneWidget);
+      expect(find.text('30 nov'), findsOneWidget);
+      expect(find.textContaining('Me duele la rodilla derecha'), findsOneWidget);
+      await scrollTo(tester, find.text('El resto de Pierna 1 queda igual'), const Key('proposal'));
+      expect(find.text('Sentadilla con barra'), findsOneWidget);
+      expect(find.text('Prensa de piernas'), findsOneWidget);
+      expect(find.text('Lucía aún no lo ve'), findsOneWidget);
+      await scrollTo(tester, find.byKey(const Key('proposal-note')), const Key('proposal'));
+      await tester.enterText(find.byKey(const Key('proposal-note')), 'Baja hasta donde no duela, Lucía.');
+      await tester.tap(find.byKey(const Key('proposal-approve')));
+      await settle(tester);
+      expect(find.byKey(const Key('proposal-approved')), findsOneWidget);
+      expect(find.text('Aprobado por ti'), findsOneWidget);
+      expect(find.text('Baja hasta donde no duela, Lucía.'), findsOneWidget);
+      expect(find.text('Lucía ya lo ve'), findsOneWidget);
+      expect(find.byKey(const Key('proposal-discard')), findsNothing);
+    });
+
+    testWidgets('descartar una propuesta: dice por qué y vuelve al inicio', (tester) async {
+      await pumpApp(tester, proApi());
+      await scrollTo(tester, find.byKey(const Key('deck-open')), const Key('pro-home'));
+      await tester.tap(find.byKey(const Key('deck-open')));
+      await settle(tester);
+      await tester.tap(find.byKey(const Key('proposal-discard')));
+      await settle(tester);
+      expect(find.text('¿Por qué la descartas?'), findsOneWidget);
+      await tester.tap(find.byKey(const Key('discard-ya_lo_hice')));
+      await tester.pump();
+      await tester.tap(find.byKey(const Key('discard-confirm')));
+      await settle(tester);
+      expect(find.text('Descartada: Lucía no la verá.'), findsOneWidget);
+      expect(find.byKey(const Key('pro-home')), findsOneWidget);
+      await settle(tester, 100);
+    });
+
     testWidgets('de la idea al cliente: ficha, pregunta, borrador, cambio conversando, deshacer, tocar fila y asignar', (tester) async {
       await withClock(Clock.fixed(DateTime(2026, 12, 10, 10, 24)), () async {
         await pumpApp(tester, proApi());

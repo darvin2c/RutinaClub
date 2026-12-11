@@ -85,7 +85,8 @@ class WorkoutTab extends ConsumerWidget {
                         child: Notice(icon: Icons.cloud_off_rounded, text: 'Una sesión terminada espera conexión para enviarse.'),
                       ),
                     const SectionTitle('Elige el día'),
-                    for (final day in routine.days)
+                    // El de hoy con su cambio "solo por hoy", si lo tiene.
+                    for (final day in [for (final d in routine.days) p.dayFor(d.id) ?? d])
                       Padding(
                         padding: const EdgeInsets.only(bottom: 10),
                         child: _DayCard(day: day, next: day.id == (p.nextDay?.id), inProgress: saved?.routineDayId == day.id && saved?.finishedAt == null),

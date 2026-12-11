@@ -631,7 +631,9 @@ class _ThreadScreenState extends ConsumerState<ThreadScreen> {
     super.initState();
     _c.addListener(_changed);
     if (widget.threadId != null) {
-      unawaited(_c.openThread(widget.threadId!));
+      // Desde una propuesta: abre el hilo de ajuste y, si se escribió algo, lo pide enseguida.
+      final first = widget.request.trim();
+      unawaited(_c.openThread(widget.threadId!).then((_) => first.isEmpty ? null : _c.send(first)));
     } else if (widget.request.trim().isNotEmpty) {
       unawaited(_c.send(widget.request.trim()));
     }

@@ -1,3 +1,5 @@
+import 'package:clock/clock.dart';
+
 import 'diet.dart';
 import 'json.dart';
 
@@ -97,6 +99,30 @@ class RoutineExercise {
     this.notes,
     this.durationS,
   });
+
+  /// Una fila de un cambio "solo por hoy" (`today.override.rows`): viene como fila del borrador
+  /// de la IA (`rowId` `ovr_…`, `restS`) y se usa igual que una del plan.
+  factory RoutineExercise.fromOverride(Json j, int order) {
+    final ex = asJson(j['exercise']);
+    return RoutineExercise(
+      id: str(j['rowId']) ?? '',
+      order: order,
+      exercise: Exercise(
+        id: str(j['exerciseId']) ?? '',
+        name: str(ex['name']) ?? '',
+        primaryMuscle: str(ex['primaryMuscle']) ?? '',
+        equipment: str(ex['equipment']) ?? 'otro',
+        level: str(ex['level']) ?? 'principiante',
+      ),
+      sets: toInt(j['sets']) ?? 3,
+      repsMin: toInt(j['repsMin']) ?? 0,
+      repsMax: toInt(j['repsMax']) ?? 0,
+      restSeconds: toInt(j['restS']) ?? 60,
+      targetWeightKg: toDouble(j['targetWeightKg']),
+      notes: str(j['notes']),
+      durationS: toInt(j['durationS']),
+    );
+  }
 
   factory RoutineExercise.fromJson(Json j) => RoutineExercise(
         id: str(j['id']) ?? '',
@@ -223,8 +249,56 @@ class WeekDay {
   final bool workedOut;
 }
 
+/// Lo que toca hoy y, si el profesional aprobó un cambio solo por hoy, sus filas.
+class TodayPlan {
+  const TodayPlan({required this.date, this.routineDayId, this.label, this.rows});
+
+  factory TodayPlan.fromJson(Json j) {
+    final o = j['override'] is Map ? asJson(j['override']) : null;
+    final rows = o == null ? null : listOf(o['rows'], (r) => r);
+    return TodayPlan(
+      date: str(j['date']) ?? '',
+      routineDayId: str(j['routineDayId']),
+      label: o == null ? null : str(o['label']),
+      rows: rows == null ? null : [for (var i = 0; i < rows.length; i++) RoutineExercise.fromOverride(rows[i], i)],
+    );
+  }
+
+  final String date;
+  final String? routineDayId;
+
+  /// "Con mancuernas · Día C · Cuerpo completo C".
+  final String? label;
+  final List<RoutineExercise>? rows;
+
+  Json toJson() => {
+        'date': date,
+        'routineDayId': routineDayId,
+        'override': rows == null
+            ? null
+            : {
+                'label': label,
+                'rows': [
+                  for (final r in rows!)
+                    {
+                      'rowId': r.id,
+                      'exerciseId': r.exercise.id,
+                      'exercise': {'name': r.exercise.name, 'primaryMuscle': r.exercise.primaryMuscle, 'equipment': r.exercise.equipment, 'level': r.exercise.level},
+                      'sets': r.sets,
+                      'repsMin': r.repsMin,
+                      'repsMax': r.repsMax,
+                      'restS': r.restSeconds,
+                      'durationS': r.durationS,
+                      'targetWeightKg': r.targetWeightKg,
+                      'notes': r.notes,
+                    },
+                ],
+              },
+      };
+}
+
 class Plan {
-  const Plan({this.routine, this.diet, this.nextDayId, this.streakDays = 0, this.week = const []});
+  const Plan({this.routine, this.diet, this.nextDayId, this.streakDays = 0, this.week = const [], this.today});
 
   factory Plan.fromJson(Json j) => Plan(
         routine: j['routine'] is Map ? Routine.fromJson(asJson(j['routine'])) : null,
@@ -232,6 +306,7 @@ class Plan {
         nextDayId: str(j['nextDayId']),
         streakDays: toInt(j['streakDays']) ?? 0,
         week: listOf(j['week'], (w) => WeekDay(date: str(w['date']) ?? '', workedOut: w['workedOut'] == true)),
+        today: j['today'] is Map ? TodayPlan.fromJson(asJson(j['today'])) : null,
       );
 
   final Routine? routine;
@@ -240,7 +315,31 @@ class Plan {
   final int streakDays;
   final List<WeekDay> week;
 
-  RoutineDay? get nextDay => routine?.dayById(nextDayId) ?? routine?.days.firstOrNull;
+  final TodayPlan? today;
+
+  /// El cambio solo por hoy, si es de hoy (al día siguiente deja de aplicarse sin hacer nada).
+  TodayPlan? get override {
+    final t = today;
+    if (t == null || t.rows == null || t.rows!.isEmpty || t.date != dayKey(clock.now())) return null;
+    return t;
+  }
+
+  /// El día con el cambio de hoy: mismo id (la sesión lo manda así) y las filas del cambio.
+  RoutineDay? get overrideDay {
+    final o = override;
+    if (o == null) return null;
+    final base = routine?.dayById(o.routineDayId);
+    return RoutineDay(id: o.routineDayId ?? base?.id ?? '', name: base?.name ?? o.label ?? '', order: base?.order ?? 0, exercises: o.rows!);
+  }
+
+  RoutineDay? get nextDay => overrideDay ?? routine?.dayById(nextDayId) ?? routine?.days.firstOrNull;
+
+  /// Un día por id; el de hoy con su cambio, si lo tiene.
+  RoutineDay? dayFor(String? id) {
+    final o = overrideDay;
+    if (o != null && o.id == id) return o;
+    return routine?.dayById(id);
+  }
 
   Json toJson() => {
         'routine': routine?.toJson(),
@@ -248,6 +347,7 @@ class Plan {
         'nextDayId': nextDayId,
         'streakDays': streakDays,
         'week': week.map((w) => {'date': w.date, 'workedOut': w.workedOut}).toList(),
+        'today': today?.toJson(),
       };
 }
 
@@ -378,3 +478,56 @@ class ExerciseHistory {
 
   final ExerciseRecord? record;
 }
+
+/// Lo que el cliente le pide a su profesional para hoy ("no tengo el equipo", "me duele algo").
+/// Mientras espera no ve la alternativa de la IA: solo el estado y quién decide (docs/API-IA.md §7).
+class ChangeRequest {
+  const ChangeRequest({
+    required this.id,
+    required this.kind,
+    required this.text,
+    required this.date,
+    required this.status,
+    required this.professional,
+    this.typicalMinutes,
+    this.decidedBy,
+    this.note,
+    this.createdAt,
+  });
+
+  factory ChangeRequest.fromJson(Json j) {
+    final pro = asJson(j['professional']);
+    final decision = j['decision'] is Map ? asJson(j['decision']) : null;
+    return ChangeRequest(
+      id: str(j['id']) ?? '',
+      kind: str(j['kind']) ?? 'other',
+      text: str(j['text']) ?? '',
+      date: str(j['date']) ?? '',
+      status: str(j['status']) ?? 'waiting',
+      professional: str(pro['name']) ?? '',
+      typicalMinutes: toInt(pro['typicalResponseMinutes']),
+      decidedBy: decision == null ? null : str(asJson(decision['by'])['name']),
+      note: decision == null ? null : str(decision['note']),
+      createdAt: parseDate(j['createdAt']),
+    );
+  }
+
+  final String id;
+
+  /// `equipment`, `pain`, `time` u `other`.
+  final String kind;
+  final String text;
+  final String date;
+
+  /// `preparing`, `waiting`, `approved`, `rejected`, `canceled` o `expired`.
+  final String status;
+  final String professional;
+  final int? typicalMinutes;
+  final String? decidedBy;
+  final String? note;
+  final DateTime? createdAt;
+
+  bool get open => status == 'preparing' || status == 'waiting';
+  String get professionalFirst => professional.split(' ').first;
+}
+

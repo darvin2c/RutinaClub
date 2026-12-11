@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/api/api_client.dart';
 import '../../core/theme/app_theme.dart';
 import '../../pro/models.dart';
 import '../../state/services.dart';
@@ -72,8 +73,8 @@ class _Body extends ConsumerWidget {
     final items = <Widget>[
       _Composer(name: name, ideas: home.ideas),
       if (p.isNotEmpty) ...[
-        SectionLabel('Por aprobar', trailing: '1 de ${p.length}'),
-        _Deck(key: ValueKey(p.first.id), proposal: p.first),
+        SectionLabel('Por aprobar', trailing: '1 de ${home.proposalsTotal ?? p.length}'),
+        _Deck(key: ValueKey(p.first.id), proposal: p.first, position: '1 de ${home.proposalsTotal ?? p.length}'),
       ],
       if (home.requests.isNotEmpty) ...[
         const SectionLabel('Solicitud del catálogo'),
@@ -192,7 +193,12 @@ class _ComposerState extends ConsumerState<_Composer> {
           const SizedBox(height: 6),
           for (var i = 0; i < widget.ideas.length; i++) ...[
             if (i > 0) Divider(height: 1, color: g.border.withValues(alpha: 0.7)),
-            _IdeaRow(idea: widget.ideas[i], onTap: () => _open(widget.ideas[i].request)),
+            _IdeaRow(
+              idea: widget.ideas[i],
+              onTap: () => widget.ideas[i].chat
+                  ? context.push('/pro/mensajes/${widget.ideas[i].clientId}')
+                  : _open(widget.ideas[i].request),
+            ),
           ],
         ],
       ),
@@ -220,7 +226,7 @@ class _IdeaRow extends StatelessWidget {
         padding: const EdgeInsets.symmetric(vertical: 12),
         child: Row(
           children: [
-            PersonAvatar(name: who, size: 38),
+            PersonAvatar(name: idea.name ?? who, size: 38),
             const SizedBox(width: 12),
             Expanded(
               child: Text.rich(
@@ -245,8 +251,11 @@ class _IdeaRow extends StatelessWidget {
 /// La propuesta de arriba del mazo: oscura, con lo de ahora tachado y lo propuesto. Aprobar la manda;
 /// "Abrir" muestra el detalle y permite descartarla.
 class _Deck extends ConsumerStatefulWidget {
-  const _Deck({super.key, required this.proposal});
+  const _Deck({super.key, required this.proposal, this.position});
   final Proposal proposal;
+
+  /// "1 de 3".
+  final String? position;
 
   @override
   ConsumerState<_Deck> createState() => _DeckState();
@@ -255,32 +264,34 @@ class _Deck extends ConsumerStatefulWidget {
 class _DeckState extends ConsumerState<_Deck> {
   bool _busy = false;
 
-  Future<void> _decide({required bool approve}) async {
+  /// Una por pantalla del mazo: repetir el toque no la aplica dos veces.
+  late final _key = 'deck-${widget.proposal.id}-${DateTime.now().microsecondsSinceEpoch}';
+
+  Future<void> _approve() async {
     setState(() => _busy = true);
     final p = widget.proposal;
-    final pro = ref.read(servicesProvider).pro;
     try {
-      approve ? await pro.approve(p.id) : await pro.discard(p.id);
+      await ref.read(servicesProvider).pro.approve(p.id, key: _key);
       if (!mounted) return;
       HapticFeedback.mediumImpact();
-      final first = p.clientName.split(' ').first;
-      showToast(context, approve ? 'Aprobado: $first ya lo ve.' : 'Descartado: $first no lo verá.');
-      ref.invalidate(proHomeProvider);
+      showToast(context, 'Aprobado: ${p.firstName} ya lo ve.');
+    } on ApiException catch (e) {
+      if (!mounted) return;
+      // Con un 409 (venció, cambió el plan, la seguridad) se abre para ver qué pasó.
+      if (e.status == 409) return _open();
+      showToast(context, e.message, error: true);
     } catch (_) {
       if (mounted) showToast(context, 'No se pudo. Intenta de nuevo.', error: true);
     } finally {
       if (mounted) setState(() => _busy = false);
+      ref.invalidate(proHomeProvider);
     }
   }
 
   Future<void> _open() async {
-    final approve = await showModalBottomSheet<bool>(
-      context: context,
-      showDragHandle: true,
-      backgroundColor: context.grays.card,
-      builder: (_) => _ProposalSheet(proposal: widget.proposal),
-    );
-    if (approve != null) await _decide(approve: approve);
+    final p = widget.proposal;
+    await context.push('/pro/propuesta/${p.id}${widget.position == null ? '' : '?pos=${Uri.encodeComponent(widget.position!)}'}', extra: p);
+    ref.invalidate(proHomeProvider);
   }
 
   @override
@@ -378,7 +389,7 @@ class _DeckState extends ConsumerState<_Deck> {
               Expanded(
                 child: FilledButton(
                   key: const Key('deck-approve'),
-                  onPressed: _busy ? null : () => _decide(approve: true),
+                  onPressed: _busy || widget.proposal.blocked ? null : _approve,
                   style: FilledButton.styleFrom(
                     backgroundColor: b.fill,
                     foregroundColor: b.fillForeground,
@@ -392,53 +403,6 @@ class _DeckState extends ConsumerState<_Deck> {
             ],
           ),
         ],
-      ),
-    );
-  }
-}
-
-class _ProposalSheet extends StatelessWidget {
-  const _ProposalSheet({required this.proposal});
-  final Proposal proposal;
-
-  @override
-  Widget build(BuildContext context) {
-    final p = proposal;
-    final first = p.clientName.split(' ').first;
-    return SafeArea(
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(22, 0, 22, 16),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Eyebrow('${p.kind} · ${p.clientName}', dot: true),
-            const SizedBox(height: 10),
-            Text(p.reason, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800, height: 1.3)),
-            const SizedBox(height: 16),
-            DraftRowTile(
-              row: DraftRow(id: 'p', name: p.after, amount: ''),
-              before: DraftRow(id: 'p', name: p.before, amount: ''),
-            ),
-            const SizedBox(height: 10),
-            Row(
-              children: [
-                Icon(Icons.visibility_off_outlined, size: 17, color: context.grays.mutedForeground),
-                const SizedBox(width: 7),
-                Muted('$first aún no lo ve', size: 14),
-              ],
-            ),
-            const SizedBox(height: 18),
-            BrandButton(key: const Key('sheet-approve'), label: 'Aprobar', onTap: () => Navigator.pop(context, true)),
-            const SizedBox(height: 8),
-            BrandButton(
-              key: const Key('sheet-discard'),
-              label: 'Descartar',
-              secondary: true,
-              onTap: () => Navigator.pop(context, false),
-            ),
-          ],
-        ),
       ),
     );
   }
@@ -532,10 +496,17 @@ class _AttentionList extends StatelessWidget {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(items[i].name, style: const TextStyle(fontSize: 15.5, fontWeight: FontWeight.w800)),
-                          Muted(items[i].reason, size: 14),
+                          Muted(
+                            items[i].more > 0
+                                ? '${items[i].reason} · y ${items[i].more} ${items[i].more == 1 ? 'cosa' : 'cosas'} más'
+                                : items[i].reason,
+                            size: 14,
+                          ),
                         ],
                       ),
                     ),
+                    if (items[i].since.isEmpty && items[i].urgent)
+                      const Icon(Icons.priority_high_rounded, size: 20, color: StatusColors.danger),
                     const SizedBox(width: 10),
                     Text(
                       items[i].since,

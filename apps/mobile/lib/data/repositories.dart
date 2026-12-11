@@ -202,6 +202,17 @@ class TrainingRepository {
 
   Future<ExerciseHistory> history(String exerciseId) async =>
       ExerciseHistory.fromJson(asJson(await api.get('/api/exercises/$exerciseId/history')));
+
+  /// Los pedidos de cambio del cliente (los de hoy, para la tarjeta de Hoy).
+  Future<List<ChangeRequest>> changeRequests() async =>
+      listOf(await api.get('/api/me/change-requests'), ChangeRequest.fromJson);
+
+  /// Pide un cambio para hoy. 429 con 3 abiertos; 400 sin rutina (que escriba por el chat).
+  Future<ChangeRequest> requestChange({required String kind, required String text}) async =>
+      ChangeRequest.fromJson(asJson(await api.post('/api/me/change-requests', body: {'kind': kind, 'text': text})));
+
+  Future<ChangeRequest> cancelChange(String id) async =>
+      ChangeRequest.fromJson(asJson(await api.post('/api/me/change-requests/$id/cancel')));
 }
 
 /// Dieta, registro de comidas y foto del plato.

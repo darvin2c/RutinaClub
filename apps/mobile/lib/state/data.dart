@@ -47,6 +47,21 @@ final foodDayProvider = FutureProvider.family<FoodDay, String>((ref, date) async
   }
 });
 
+/// El pedido de cambio de hoy que importa mostrar: el abierto o el último decidido hoy.
+final todayChangeProvider = FutureProvider<ChangeRequest?>((ref) async {
+  final orgId = ref.watch(activeOrgIdProvider);
+  if (orgId == null) return null;
+  final today = ref.watch(todayProvider);
+  try {
+    final all = await ref.read(servicesProvider).training.changeRequests();
+    final mine = all.where((r) => r.date == today && r.status != 'canceled').toList();
+    return mine.where((r) => r.open).firstOrNull ?? mine.firstOrNull;
+  } catch (_) {
+    // Sin pedidos (o sin red): Hoy sigue igual.
+    return null;
+  }
+});
+
 final exchangeGroupsProvider = FutureProvider<Map<String, String>>((ref) async {
   ref.watch(activeOrgIdProvider);
   ref.watch(offlineProvider);

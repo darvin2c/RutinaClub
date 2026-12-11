@@ -341,6 +341,30 @@ class AiDraft extends AiEvent {
   final DraftVersion version;
 }
 
+/// Lo que la propuesta cambia en una fila: antes y después (`null` si se agrega o se quita).
+class ProposalChange {
+  const ProposalChange({required this.op, required this.where, this.before, this.after});
+  final String op;
+
+  /// "Día C · Cuerpo completo C · viernes".
+  final String where;
+  final DraftRow? before;
+  final DraftRow? after;
+}
+
+enum EvidenceKind { sets, quote, profile, stall, easy, adherence, weight, food }
+
+/// "En qué se basa": una línea, a veces con fechas o puntos marcados bien o mal.
+class Evidence {
+  const Evidence({required this.kind, required this.text, this.title, this.chips = const []});
+  final EvidenceKind kind;
+  final String? title;
+  final String text;
+  final List<({String label, bool ok})> chips;
+}
+
+enum ProposalPriority { risk, clientWaiting, normal }
+
 /// Una propuesta de la IA que espera aprobación (ajuste, pedido del cliente, dieta).
 class Proposal {
   const Proposal({
@@ -353,11 +377,25 @@ class Proposal {
     required this.before,
     required this.after,
     required this.age,
+    this.clientId = '',
+    this.title = '',
+    this.why,
+    this.evidence = const [],
+    this.changes = const [],
+    this.scope,
+    this.date,
+    this.warnings = const [],
+    this.clientNote,
+    this.request,
+    this.priority = ProposalPriority.normal,
+    this.status = 'pending',
+    this.diet = false,
   });
   final String id;
 
   /// "Ajuste", "Pedido de cambio", "Dieta".
   final String kind;
+  final String clientId;
   final String clientName;
   final String clientInitials;
 
@@ -371,6 +409,43 @@ class Proposal {
 
   /// "hace 2 h".
   final String age;
+
+  /// "Con mancuernas · Día C · Cuerpo completo C".
+  final String title;
+
+  /// El párrafo de la IA: por qué este cambio.
+  final String? why;
+  final List<Evidence> evidence;
+  final List<ProposalChange> changes;
+
+  /// El día o la comida que toca ("Día C · Cuerpo completo C").
+  final String? scope;
+
+  /// Solo por ese día; `null` si el cambio queda en el plan.
+  final DateTime? date;
+  final List<SafetyNote> warnings;
+
+  /// Lo que leerá el cliente al aprobar (la IA lo deja escrito, se puede cambiar).
+  final String? clientNote;
+
+  /// Lo que pidió el cliente, si vino de él.
+  final String? request;
+  final ProposalPriority priority;
+  final String status;
+  final bool diet;
+
+  String get firstName => clientName.split(' ').first;
+
+  /// Una alarma: no se aprueba, se cierra con una nota.
+  bool get blocked => status == 'blocked_risk';
+  bool get pending => status == 'pending' || blocked;
+}
+
+/// Al decidir: el estado nuevo y, si se aprobó, lo que cambió.
+class ProposalOutcome {
+  const ProposalOutcome({required this.status, this.note});
+  final String status;
+  final String? note;
 }
 
 /// Alguien del catálogo que quiere entrenar con el profesional.
@@ -384,7 +459,14 @@ class JoinRequest {
 
 /// Un cliente que necesita atención, con cuánto lleva así.
 class Attention {
-  const Attention({required this.clientId, required this.name, required this.since, required this.reason, this.urgent = false});
+  const Attention({
+    required this.clientId,
+    required this.name,
+    required this.since,
+    required this.reason,
+    this.urgent = false,
+    this.more = 0,
+  });
   final String clientId;
   final String name;
 
@@ -392,12 +474,29 @@ class Attention {
   final String since;
   final String reason;
   final bool urgent;
+
+  /// Otras cosas del mismo cliente que también esperan.
+  final int more;
 }
 
 /// Algo que la IA sugiere armar ("Sofía no tiene plan").
 class Idea {
-  const Idea({required this.clientId, required this.initials, required this.text, required this.action, required this.request});
+  const Idea({
+    required this.clientId,
+    required this.initials,
+    required this.text,
+    required this.action,
+    required this.request,
+    this.chat = false,
+    this.name,
+  });
   final String clientId;
+
+  /// El nombre completo, para su avatar cuando el texto lleva solo el primero.
+  final String? name;
+
+  /// Se resuelve en la conversación con el cliente, no con la IA (revisar su check-in).
+  final bool chat;
   final String initials;
   final String text;
   final String action;
@@ -413,10 +512,18 @@ class ProHome {
     required this.proposals,
     required this.requests,
     required this.attention,
+    this.summary,
+    this.proposalsTotal,
   });
   final String firstName;
   final List<Idea> ideas;
+
+  /// El día en una línea ("Hoy entrena 1 de tus 4 clientes…").
+  final String? summary;
   final List<Proposal> proposals;
+
+  /// Cuántas esperan en total (el mazo trae las primeras).
+  final int? proposalsTotal;
   final List<JoinRequest> requests;
   final List<Attention> attention;
 }

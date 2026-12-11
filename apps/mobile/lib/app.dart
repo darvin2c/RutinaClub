@@ -24,6 +24,8 @@ import 'ui/pro/assign_screen.dart';
 import 'ui/pro/home.dart';
 import 'ui/pro/lists.dart';
 import 'ui/pro/pro_shell.dart';
+import 'pro/models.dart';
+import 'ui/pro/proposal_screen.dart';
 import 'ui/pro/thread_screen.dart';
 import 'ui/profile/profile_screen.dart';
 import 'ui/progress/progress_tab.dart';
@@ -232,6 +234,14 @@ final routerProvider = Provider<GoRouter>((ref) {
         path: '/pro/asignar',
         redirect: (_, s) => s.extra is AssignArgs ? null : '/pro',
         builder: (_, s) => AssignScreen(args: s.extra! as AssignArgs),
+      ),
+      GoRoute(
+        path: '/pro/propuesta/:id',
+        builder: (_, s) => ProposalScreen(
+          id: s.pathParameters['id']!,
+          initial: s.extra is Proposal ? s.extra! as Proposal : null,
+          position: s.uri.queryParameters['pos'],
+        ),
       ),
       GoRoute(path: '/pro/mensajes/:id', builder: (_, s) => ProChatScreen(clientId: s.pathParameters['id']!)),
       ShellRoute(

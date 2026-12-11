@@ -34,6 +34,34 @@ class FakeProRepository implements ProRepository {
       before: 'Sentadilla con barra 4 × 8',
       after: 'Prensa de piernas 3 × 10',
       age: 'hace 2 h',
+      clientId: 'lucia',
+      title: 'Cambiar la sentadilla por prensa',
+      why:
+          'La rodilla le molesta al bajar con carga libre; la prensa le deja controlar el rango con la espalda apoyada. '
+          'En dos semanas reviso si puede volver.',
+      scope: 'Pierna 1',
+      evidence: [
+        Evidence(
+          kind: EvidenceKind.sets,
+          text: 'Hizo 2 de 4 series de sentadilla los 2 últimos lunes',
+          chips: [(label: '30 nov', ok: false), (label: '7 dic', ok: false)],
+        ),
+        Evidence(
+          kind: EvidenceKind.quote,
+          text: 'En su check-in del martes: «Me duele la rodilla derecha al bajar en la sentadilla, desde la semana pasada.»',
+        ),
+        Evidence(kind: EvidenceKind.profile, title: 'Su ficha', text: 'Molestia en rodilla derecha desde el 28 nov'),
+      ],
+      changes: [
+        ProposalChange(
+          op: 'replace',
+          where: 'Pierna 1 · lunes',
+          before: DraftRow(id: 'r1', name: 'Sentadilla con barra', amount: '4 × 8', sets: 4, repsMin: 8, repsMax: 8, restS: 90),
+          after: DraftRow(id: 'r1', name: 'Prensa de piernas', amount: '3 × 10', sets: 3, repsMin: 10, repsMax: 10, restS: 90),
+        ),
+      ],
+      clientNote: 'Lucía, cambié la sentadilla por prensa mientras se calma tu rodilla. Baja hasta donde no duela y avísame cómo te sientes.',
+      priority: ProposalPriority.normal,
     ),
     Proposal(
       id: 'p-lucia-barra',
@@ -45,6 +73,26 @@ class FakeProRepository implements ProRepository {
       before: 'Jalón al pecho 4 × 10',
       after: 'Remo con mancuerna 4 × 10',
       age: 'hace 12 min',
+      clientId: 'lucia',
+      title: 'En casa · con mancuernas',
+      request: 'Hoy entreno en casa, no tengo barra. Tengo mancuernas de 6 y 10 kg.',
+      scope: 'Torso 2',
+      priority: ProposalPriority.clientWaiting,
+      changes: [
+        ProposalChange(
+          op: 'replace',
+          where: 'Torso 2 · hoy',
+          before: DraftRow(id: 'j', name: 'Jalón al pecho', amount: '4 × 10'),
+          after: DraftRow(id: 'j', name: 'Remo con mancuerna a una mano', amount: '4 × 10'),
+        ),
+        ProposalChange(
+          op: 'replace',
+          where: 'Torso 2 · hoy',
+          before: DraftRow(id: 't', name: 'Extensión de tríceps en polea', amount: '3 × 12'),
+          after: DraftRow(id: 't', name: 'Extensión de tríceps tras nuca con mancuerna', amount: '3 × 12'),
+        ),
+      ],
+      clientNote: 'Dale con todo, Lucía. El 10 kg para el remo.',
     ),
     Proposal(
       id: 'p-renzo-dieta',
@@ -138,10 +186,23 @@ class FakeProRepository implements ProRepository {
   ];
 
   @override
-  Future<void> approve(String proposalId) async => _done.add(proposalId);
+  Future<Proposal> proposal(String proposalId) async => proposals.firstWhere((p) => p.id == proposalId);
 
   @override
-  Future<void> discard(String proposalId) async => _done.add(proposalId);
+  Future<ProposalOutcome> approve(String proposalId, {String? clientNote, required String key}) async {
+    _done.add(proposalId);
+    return ProposalOutcome(status: 'approved', note: clientNote ?? (await proposal(proposalId)).clientNote);
+  }
+
+  @override
+  Future<ProposalOutcome> discard(String proposalId, {String reason = 'no_aplica', String? note}) async {
+    _done.add(proposalId);
+    return const ProposalOutcome(status: 'discarded');
+  }
+
+  /// En la muestra, editar abre un hilo de ajuste nuevo con la IA de muestra.
+  @override
+  Future<String> editProposal(String proposalId) async => 'edit-$proposalId';
 
   @override
   Future<void> answerRequest(String requestId, {required bool accept}) async => _done.add(requestId);
