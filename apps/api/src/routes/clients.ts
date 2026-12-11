@@ -21,6 +21,7 @@ import { type AppEnv, isManager, requireAuth, requireOrg, requireRole } from "..
 import { body, forbidden, invalid, query, zDay } from "../lib/http"
 import { decodeCursor, encodeCursor, likeEscape, offsetCursor, setNextCursor, zLimit } from "../lib/page"
 import { markActiveMonth } from "../services/active-clients"
+import { recordAssignment } from "../services/assignments"
 import {
   buildClientDetail,
   buildClientRows,
@@ -28,6 +29,7 @@ import {
   loadClientStats,
   workoutCompliance,
 } from "../services/clients"
+import { patchProfile } from "../services/profile"
 import { CAN_NUTRI, CAN_TRAIN } from "./team"
 
 export function clientRoutes(deps: Deps) {
@@ -149,6 +151,20 @@ export function clientRoutes(deps: Deps) {
       if (input[k] !== undefined) (patch as Record<string, unknown>)[k] = input[k]
     }
     if (input.status === "active" && input.endsAt === undefined) patch.endsAt = null
+    if (input.status === "active") patch.pausedAt = null
+    if (input.status === "inactive" && row.status !== "inactive") patch.pausedAt = new Date()
+    // Lo del cuerpo y el objetivo van también a la ficha de la persona (D9); `goal` es texto libre → `goalDetail`.
+    const profilePatch: Parameters<typeof patchProfile>[2] = {}
+    if (input.goal !== undefined) profilePatch.goalDetail = input.goal
+    if (input.heightCm !== undefined) profilePatch.heightCm = input.heightCm
+    if (input.birthDate !== undefined) profilePatch.birthDate = input.birthDate
+    if (input.sex !== undefined) profilePatch.sex = input.sex
+    if (Object.keys(profilePatch).length)
+      await patchProfile(deps.db, row.userId, profilePatch, { userId: ctx.user.id, source: "profesional" })
+    if (input.trainerId !== undefined)
+      await recordAssignment(deps.db, ctx.org.id, row.userId, "training", input.trainerId)
+    if (input.nutritionistId !== undefined)
+      await recordAssignment(deps.db, ctx.org.id, row.userId, "nutrition", input.nutritionistId)
     const [updated] = Object.keys(patch).length
       ? await deps.db
           .update(clients)

@@ -1,4 +1,15 @@
-import { clients, invitations, memberships, orgs, type Role, todayInZone, user } from "@easygym/db"
+import { randomInt } from "node:crypto"
+import {
+  clients,
+  DISCIPLINES,
+  type Discipline,
+  invitations,
+  memberships,
+  orgs,
+  type Role,
+  todayInZone,
+  user,
+} from "@easygym/db"
 import type { Invitation, PublicInvitation, TeamMember } from "@easygym/shared/api-types"
 import { and, eq, gt, inArray, ne, or, sql } from "drizzle-orm"
 import { Hono } from "hono"
@@ -7,11 +18,12 @@ import type { Deps } from "../deps"
 import { isClientActive } from "../lib/access"
 import { avatarKeyOf } from "../lib/avatar"
 import { type AppEnv, isManager, type OrgCtx, requireAuth, requireOrg, requireRole } from "../lib/context"
-import { body, conflict, forbidden, notFound } from "../lib/http"
+import { body, conflict, forbidden, HttpError, notFound, parseWith } from "../lib/http"
 import { brandOf, iso, orgOut, personOut } from "../lib/serialize"
 import { orgMailBrand } from "../mail/brand"
 import { invitationMail } from "../mail/templates"
 import { markActiveMonth } from "../services/active-clients"
+import { closeStaffAssignments, recordAssignment } from "../services/assignments"
 
 const INVITE_DAYS = 7
 const ROLE_NAMES: Record<Role, string> = {
@@ -36,6 +48,22 @@ function canInvite(role: Role, target: Role) {
   return false
 }
 
+/** Disciplinas por defecto de quien entra al equipo. */
+export function defaultDisciplines(role: Role): Discipline[] {
+  if (role === "trainer") return ["training"]
+  if (role === "nutritionist") return ["nutrition"]
+  if (role === "owner" || role === "admin") return ["training", "nutrition"]
+  return []
+}
+
+const CODE_ALPHABET = "abcdefghijkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789"
+/** Código corto del enlace `/i/<code>` (sin caracteres que se confunden). */
+export function newInviteCode(length = 6) {
+  let out = ""
+  for (let i = 0; i < length; i++) out += CODE_ALPHABET[randomInt(CODE_ALPHABET.length)]
+  return out
+}
+
 /** Quién puede figurar como entrenador o nutricionista asignado. */
 export const CAN_TRAIN: Role[] = ["trainer", "owner", "admin"]
 export const CAN_NUTRI: Role[] = ["nutritionist", "owner", "admin"]
@@ -49,6 +77,9 @@ async function invitationOut(deps: Deps, ctx: Pick<OrgCtx, "org">, rows: Invitat
   return rows.map((r) => ({
     id: r.id,
     email: r.email,
+    channel: r.channel,
+    name: r.name,
+    phone: r.phone,
     role: r.role,
     status: statusOf(r),
     expiresAt: iso(r.expiresAt, ctx.org.timezone) as string,
@@ -71,20 +102,107 @@ export function teamRoutes(deps: Deps) {
   const auth = requireAuth(deps)
   const org = requireOrg(deps)
 
+  async function insertLinkInvitation(
+    ctx: OrgCtx,
+    input: { role: Role; name: string; phone?: string },
+  ): Promise<InvitationRow> {
+    for (let attempt = 0; attempt < 5; attempt++) {
+      const [row] = await deps.db
+        .insert(invitations)
+        .values({
+          orgId: ctx.org.id,
+          channel: "link",
+          code: newInviteCode(),
+          name: input.name,
+          phone: input.phone || null,
+          role: input.role,
+          invitedBy: ctx.user.id,
+          expiresAt: new Date(Date.now() + INVITE_DAYS * 86400000),
+        })
+        .onConflictDoNothing()
+        .returning()
+      if (row) return row
+    }
+    throw new Error("No se pudo generar un código de invitación único")
+  }
+
+  /** El enlace y el texto listo para WhatsApp (plantilla, no IA). */
+  function linkOut(ctx: OrgCtx, inv: InvitationRow) {
+    const link = `${deps.config.webOrigin}/i/${inv.code}`
+    const first = (inv.name ?? "").split(" ")[0] || inv.name || ""
+    const me = ctx.user.name.split(" ")[0] || ctx.user.name
+    const what =
+      inv.role === "client"
+        ? "Te armé un espacio en Rutina Club para tus rutinas y tu dieta. Entra aquí y responde 7 preguntas cortas"
+        : `Te invito a unirte al equipo de ${ctx.org.name} en Rutina Club como ${ROLE_NAMES[inv.role]}. Entra aquí`
+    return { link, whatsappText: `Hola ${first}, soy ${me} de ${ctx.org.name}. ${what}: ${link}` }
+  }
+
+  /** Une a la persona al espacio de la invitación (por correo o por enlace). */
+  async function acceptInvitation(inv: InvitationRow, o: typeof orgs.$inferSelect, u: { id: string }) {
+    const status = statusOf(inv)
+    if (status === "expired") throw new HttpError("conflict", "La invitación venció. Pide una nueva.")
+    if (status !== "pending") throw conflict("Esta invitación ya no está disponible.")
+    const [inviter] = await deps.db
+      .select({ role: memberships.role, disciplines: memberships.disciplines })
+      .from(memberships)
+      .where(and(eq(memberships.orgId, o.id), eq(memberships.userId, inv.invitedBy)))
+    await deps.db.transaction(async (tx) => {
+      const [current] = await tx
+        .select()
+        .from(memberships)
+        .where(and(eq(memberships.orgId, o.id), eq(memberships.userId, u.id)))
+      if (current && !(current.role === "client" && inv.role === "client")) {
+        throw conflict("Ya eres parte de esta organización.")
+      }
+      if (!current)
+        await tx
+          .insert(memberships)
+          .values({ orgId: o.id, userId: u.id, role: inv.role, disciplines: defaultDisciplines(inv.role) })
+      if (inv.role === "client") {
+        // Quien invita queda a cargo si arma rutinas o dietas (un entrenador independiente, las dos).
+        const d = inviter?.disciplines ?? []
+        const trains =
+          inviter?.role === "trainer" ||
+          (inviter?.role !== "nutritionist" && d.includes("training") && o.kind === "trainer")
+        const feeds =
+          inviter?.role === "nutritionist" ||
+          (inviter?.role !== "trainer" && d.includes("nutrition") && o.kind === "trainer")
+        const assign = {
+          trainerId: trains ? inv.invitedBy : undefined,
+          nutritionistId: feeds ? inv.invitedBy : undefined,
+        }
+        await tx
+          .insert(clients)
+          .values({ orgId: o.id, userId: u.id, status: "active", origin: "invited", ...assign })
+          .onConflictDoUpdate({
+            target: [clients.orgId, clients.userId],
+            set: { status: "active", endsAt: null, pausedAt: null, ...assign },
+          })
+        if (trains) await recordAssignment(tx, o.id, u.id, "training", inv.invitedBy)
+        if (feeds) await recordAssignment(tx, o.id, u.id, "nutrition", inv.invitedBy)
+      }
+      await tx.update(invitations).set({ status: "accepted", acceptedAt: new Date() }).where(eq(invitations.id, inv.id))
+    })
+    if (inv.role === "client") await markActiveMonth(deps.db, o.id, u.id, o.timezone)
+    return { org: orgOut(o, deps.config), role: inv.role }
+  }
+
   // Pública: quien abre el enlace aún no tiene cuenta. Mientras la invitación siga pendiente muestra
   // también quién invita (nombre y foto); aceptada, vencida o cancelada ya no dice nada de esa persona.
-  r.get("/public/invitations/:id", async (c) => {
+  async function publicInvitation(where: ReturnType<typeof eq>) {
     const [row] = await deps.db
       .select({ inv: invitations, org: orgs, inviter: { name: user.name, image: user.image } })
       .from(invitations)
       .innerJoin(orgs, eq(orgs.id, invitations.orgId))
       .leftJoin(user, eq(user.id, invitations.invitedBy))
-      .where(eq(invitations.id, c.req.param("id")))
+      .where(where)
     if (!row) throw notFound("No encontramos la invitación.")
     const status = statusOf(row.inv)
     const out: PublicInvitation = {
       id: row.inv.id,
       email: row.inv.email,
+      name: row.inv.name,
       role: row.inv.role,
       status,
       expiresAt: iso(row.inv.expiresAt, row.org.timezone) as string,
@@ -93,8 +211,13 @@ export function teamRoutes(deps: Deps) {
     if (status === "pending" && row.inviter) {
       out.invitedBy = { name: row.inviter.name, image: inviterImage(deps, row.inv.id, row.inviter.image) }
     }
-    return c.json(out)
-  })
+    return out
+  }
+
+  r.get("/public/invitations/by-code/:code", async (c) =>
+    c.json(await publicInvitation(eq(invitations.code, c.req.param("code")))),
+  )
+  r.get("/public/invitations/:id", async (c) => c.json(await publicInvitation(eq(invitations.id, c.req.param("id")))))
 
   // La foto de quien invita, sin sesión: solo mientras esa invitación siga pendiente. No abre
   // /api/avatars: sirve únicamente la foto de quien firmó esta invitación.
@@ -116,13 +239,40 @@ export function teamRoutes(deps: Deps) {
 
   r.post("/invitations", auth, org, async (c) => {
     const ctx = c.get("ctx")
-    const input = await body(
-      c,
+    const raw = await c.req.json().catch(() => null)
+    if (raw && typeof raw === "object" && (raw as { channel?: unknown }).channel === "link") {
+      const input = parseWith(
+        z.object({
+          channel: z.literal("link"),
+          // admin y owner nunca por enlace: solo por correo.
+          role: z.enum(["trainer", "nutritionist", "client"]),
+          name: z.string().trim().min(1).max(120),
+          phone: z
+            .string()
+            .trim()
+            .max(30)
+            .regex(/^\+?[0-9 ()-]*$/, "Solo números, espacios y +")
+            .optional(),
+        }),
+        raw,
+      )
+      if (ctx.org.kind === "personal") throw forbidden("En tu espacio personal no se invita a nadie.")
+      if (!canInvite(ctx.role, input.role))
+        throw forbidden(
+          ctx.role === "client" ? "No puedes invitar personas." : `No puedes invitar a un ${ROLE_NAMES[input.role]}.`,
+        )
+      const invitation = await insertLinkInvitation(ctx, input)
+      const [out] = await invitationOut(deps, ctx, [invitation])
+      return c.json({ invitation: out, ...linkOut(ctx, invitation) }, 201)
+    }
+    const input = parseWith(
       z.object({
         email: z.string().trim().toLowerCase().pipe(z.email("Correo no válido")),
         role: z.enum(["owner", "admin", "trainer", "nutritionist", "client"]),
       }),
+      raw,
     )
+    if (ctx.org.kind === "personal") throw forbidden("En tu espacio personal no se invita a nadie.")
     if (!canInvite(ctx.role, input.role))
       throw forbidden(
         ctx.role === "client" ? "No puedes invitar personas." : `No puedes invitar a un ${ROLE_NAMES[input.role]}.`,
@@ -215,51 +365,70 @@ export function teamRoutes(deps: Deps) {
       .innerJoin(orgs, eq(orgs.id, invitations.orgId))
       .where(eq(invitations.id, c.req.param("id")))
     if (!row) throw notFound("No encontramos la invitación.")
-    const { inv, org: o } = row
-    if (inv.email.toLowerCase() !== u.email.toLowerCase())
-      throw forbidden(`Esta invitación es para ${inv.email}. Entra con ese correo.`)
-    const status = statusOf(inv)
-    if (status === "expired") throw conflict("La invitación venció. Pide una nueva.")
-    if (status !== "pending") throw conflict("Esta invitación ya no está disponible.")
+    if (row.inv.channel === "link") throw notFound("No encontramos la invitación.")
+    if ((row.inv.email ?? "").toLowerCase() !== u.email.toLowerCase())
+      throw forbidden(`Esta invitación es para ${row.inv.email}. Entra con ese correo.`)
+    return c.json(await acceptInvitation(row.inv, row.org, u))
+  })
 
-    const [inviter] = await deps.db
-      .select({ role: memberships.role })
-      .from(memberships)
-      .where(and(eq(memberships.orgId, o.id), eq(memberships.userId, inv.invitedBy)))
+  // Por enlace (WhatsApp): la acepta la primera cuenta que entra, una sola vez.
+  r.post("/invitations/by-code/:code/accept", auth, async (c) => {
+    const u = c.get("user")
+    const [row] = await deps.db
+      .select({ inv: invitations, org: orgs })
+      .from(invitations)
+      .innerJoin(orgs, eq(orgs.id, invitations.orgId))
+      .where(and(eq(invitations.code, c.req.param("code")), eq(invitations.channel, "link")))
+    if (!row) throw notFound("No encontramos la invitación.")
+    return c.json({ ...(await acceptInvitation(row.inv, row.org, u)), profileQuestions: row.inv.role === "client" })
+  })
 
-    await deps.db.transaction(async (tx) => {
-      const [current] = await tx
-        .select()
-        .from(memberships)
-        .where(and(eq(memberships.orgId, o.id), eq(memberships.userId, u.id)))
-      if (current && !(current.role === "client" && inv.role === "client")) {
-        throw conflict("Ya eres parte de esta organización.")
+  // Reenviar: nuevo código (o nuevo correo) y 7 días más.
+  r.post("/invitations/:id/resend", auth, org, async (c) => {
+    const ctx = c.get("ctx")
+    const [inv] = await deps.db
+      .select()
+      .from(invitations)
+      .where(and(eq(invitations.id, c.req.param("id")), eq(invitations.orgId, ctx.org.id)))
+    if (!inv || inv.status !== "pending") throw notFound("No encontramos la invitación.")
+    if (!isManager(ctx.role) && inv.invitedBy !== ctx.user.id) throw forbidden()
+    const expiresAt = new Date(Date.now() + INVITE_DAYS * 86400000)
+    if (inv.channel === "link") {
+      let updated: InvitationRow | undefined
+      for (let attempt = 0; attempt < 5 && !updated; attempt++) {
+        ;[updated] = await deps.db
+          .update(invitations)
+          .set({ code: newInviteCode(), expiresAt })
+          .where(eq(invitations.id, inv.id))
+          .returning()
+          .catch(() => [undefined])
       }
-      if (!current) await tx.insert(memberships).values({ orgId: o.id, userId: u.id, role: inv.role })
-      if (inv.role === "client") {
-        const assign = {
-          trainerId: inviter?.role === "trainer" ? inv.invitedBy : undefined,
-          nutritionistId: inviter?.role === "nutritionist" ? inv.invitedBy : undefined,
-        }
-        await tx
-          .insert(clients)
-          .values({ orgId: o.id, userId: u.id, status: "active", ...assign })
-          .onConflictDoUpdate({
-            target: [clients.orgId, clients.userId],
-            set: { status: "active", endsAt: null, ...assign },
-          })
-      }
-      await tx.update(invitations).set({ status: "accepted", acceptedAt: new Date() }).where(eq(invitations.id, inv.id))
-    })
-    if (inv.role === "client") await markActiveMonth(deps.db, o.id, u.id, o.timezone)
-    return c.json({ org: orgOut(o, deps.config), role: inv.role })
+      if (!updated) throw new Error("No se pudo generar un código de invitación único")
+      const [out] = await invitationOut(deps, ctx, [updated])
+      return c.json({ invitation: out, ...linkOut(ctx, updated) })
+    }
+    const [updated] = await deps.db.update(invitations).set({ expiresAt }).where(eq(invitations.id, inv.id)).returning()
+    const link = `${deps.config.webOrigin}/invitacion/${inv.id}`
+    await deps.mailer.send(
+      invitationMail({
+        to: inv.email as string,
+        brand: orgMailBrand(ctx.org, deps.config),
+        inviterName: ctx.user.name,
+        orgName: ctx.org.name,
+        roleName: ROLE_NAMES[inv.role],
+        link,
+        days: INVITE_DAYS,
+      }),
+    )
+    const [out] = await invitationOut(deps, ctx, [updated as InvitationRow])
+    return c.json({ invitation: out, link: deps.config.production ? null : link })
   })
 
   r.get("/team", auth, org, async (c) => {
     const ctx = c.get("ctx")
     if (ctx.role === "client") throw forbidden()
     const rows = await deps.db
-      .select({ user, role: memberships.role })
+      .select({ user, role: memberships.role, disciplines: memberships.disciplines })
       .from(memberships)
       .innerJoin(user, eq(user.id, memberships.userId))
       .where(and(eq(memberships.orgId, ctx.org.id), ne(memberships.role, "client")))
@@ -277,6 +446,7 @@ export function teamRoutes(deps: Deps) {
       person: personOut(m.user),
       role: m.role,
       clientsCount: byStaff.get(m.user.id) ?? 0,
+      disciplines: m.disciplines,
     }))
     return c.json(out)
   })
@@ -284,8 +454,24 @@ export function teamRoutes(deps: Deps) {
   r.patch("/team/:userId", auth, org, async (c) => {
     const ctx = c.get("ctx")
     requireRole(ctx, ["owner", "admin"], "Solo el dueño o un administrador cambia roles.")
-    const input = await body(c, z.object({ role: z.enum(["owner", "admin", "trainer", "nutritionist"]) }))
+    const input = await body(
+      c,
+      z
+        .object({
+          role: z.enum(["owner", "admin", "trainer", "nutritionist"]).optional(),
+          disciplines: z.array(z.enum(DISCIPLINES)).max(2).optional(),
+        })
+        .refine((x) => x.role !== undefined || x.disciplines !== undefined, "Indica el rol o las disciplinas."),
+    )
     const target = await staffMember(deps, ctx, c.req.param("userId"))
+    if (input.disciplines !== undefined) {
+      await deps.db
+        .update(memberships)
+        .set({ disciplines: [...new Set(input.disciplines)] })
+        .where(and(eq(memberships.orgId, ctx.org.id), eq(memberships.userId, target.userId)))
+      if (input.role === undefined) return c.json({ ok: true })
+    }
+    if (input.role === undefined) return c.json({ ok: true })
     if (target.role === "owner") throw forbidden("No se puede cambiar el rol del dueño.")
     if (input.role === "owner") {
       // Pasar la organización: solo el dueño; quien la pasa queda como administrador.
@@ -302,17 +488,18 @@ export function teamRoutes(deps: Deps) {
       })
       return c.json({ ok: true })
     }
+    const role = input.role
     await deps.db.transaction(async (tx) => {
       await tx
         .update(memberships)
-        .set({ role: input.role })
+        .set({ role, ...(input.disciplines === undefined ? { disciplines: defaultDisciplines(role) } : {}) })
         .where(and(eq(memberships.orgId, ctx.org.id), eq(memberships.userId, target.userId)))
-      if (!CAN_TRAIN.includes(input.role))
+      if (!CAN_TRAIN.includes(role))
         await tx
           .update(clients)
           .set({ trainerId: null })
           .where(and(eq(clients.orgId, ctx.org.id), eq(clients.trainerId, target.userId)))
-      if (!CAN_NUTRI.includes(input.role))
+      if (!CAN_NUTRI.includes(role))
         await tx
           .update(clients)
           .set({ nutritionistId: null })
@@ -335,6 +522,7 @@ export function teamRoutes(deps: Deps) {
         .update(clients)
         .set({ nutritionistId: null })
         .where(and(eq(clients.orgId, ctx.org.id), eq(clients.nutritionistId, target.userId)))
+      await closeStaffAssignments(tx, ctx.org.id, target.userId)
       await tx.delete(memberships).where(and(eq(memberships.orgId, ctx.org.id), eq(memberships.userId, target.userId)))
     })
     return c.body(null, 204)
