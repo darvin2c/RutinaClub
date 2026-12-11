@@ -1,5 +1,5 @@
 {
-  "id": "9b50b87a-f2ea-4417-93fe-ba04e604dd80",
+  "id": "62aa46ef-075e-4065-a18e-61fd0698013e",
   "prevId": "95015105-04e1-4534-a156-413e2857b3d9",
   "version": "7",
   "dialect": "postgresql",
@@ -5099,6 +5099,12 @@
         "est_minutes": {
           "name": "est_minutes",
           "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "focus": {
+          "name": "focus",
+          "type": "text",
           "primaryKey": false,
           "notNull": false
         }

@@ -122,6 +122,7 @@ export async function routinesOut(deps: Deps, rows: RoutineRow[]): Promise<Routi
         order: d.order,
         weekday: d.weekday,
         estMinutes: d.estMinutes,
+        focus: d.focus,
         exercises: items
           .filter((i) => i.item.dayId === d.id)
           .map((i) => ({

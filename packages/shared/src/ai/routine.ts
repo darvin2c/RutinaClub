@@ -289,7 +289,8 @@ export async function generateRoutine(
   const usedInWeek = new Map<string, number>()
   const draftDays: RoutineDraft["days"] = split.days.map((dayKey, i) => ({
     key: LETTERS[i] as string,
-    name: `Día ${LETTERS[i]} · ${DAYS[dayKey]?.name ?? ""}`,
+    name: `Día ${LETTERS[i]}`,
+    focus: DAYS[dayKey]?.name ?? null,
     weekday: (ctx.weekdays.length === days ? ctx.weekdays : (DEFAULT_WEEKDAYS[days] ?? []))[i] ?? null,
     estMinutes: 0,
     rows: [],

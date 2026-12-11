@@ -278,6 +278,8 @@ export type RoutineDay = {
   /** 1 = lunes … 7 = domingo (rutinas hechas con IA). */
   weekday?: number | null
   estMinutes?: number | null
+  /** Enfoque del día («Cuerpo completo A»), aparte de `name` («Día A»). Solo rutinas hechas con IA. */
+  focus?: string | null
 }
 /** De dónde salió el plan: con IA (aprobado), a mano, o de antes de la IA (`legado`: intercambios y menú de ejemplo). */
 export type PlanSource = "ia" | "manual" | "legado"

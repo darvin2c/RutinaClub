@@ -20,7 +20,18 @@ export interface Author {
   readonly provider: "luna" | "simulado"
   write(req: AuthorRequest): Promise<AuthorResult>
 }
-export type AuthorPurpose = Extract<AiPurpose, "routine_generate" | "diet_generate" | "chat_edit" | "client_note">
+export type AuthorPurpose = Extract<
+  AiPurpose,
+  | "routine_generate"
+  | "diet_generate"
+  | "chat_edit"
+  | "client_note"
+  | "proposal_reason"
+  | "reply_suggest"
+  | "progress_summary"
+  | "checkin_summary"
+  | "day_summary"
+>
 
 // ─── Plantillas ─────────────────────────────────────────────────────────────────────────────────
 
@@ -90,7 +101,14 @@ export const TEMPLATES: Record<AuthorPurpose, (f: Record<string, unknown>) => st
     if (typeof f.proteinAfter === "number") extra.push(`${num(f.proteinAfter)} g de proteína`)
     return extra.length ? `${done}; ${extra.join(" y ")}.` : `${done}.`
   },
+  // Los textos de fase 3 los arma el código con los datos (la plantilla ES el texto base); Luna solo lo reescribe.
+  proposal_reason: (f) => str(f.text),
+  reply_suggest: (f) => str(f.text),
+  progress_summary: (f) => str(f.text),
+  checkin_summary: (f) => str(f.text),
+  day_summary: (f) => str(f.text),
   client_note: (f) => {
+    if (str(f.text)) return str(f.text)
     const first = str(f.firstName)
     const plan = str(f.planName)
     if (f.kind === "diet")
@@ -140,6 +158,8 @@ export function validateAuthored(text: string, facts: Record<string, unknown>, m
   if (text.split(/\s+/).filter(Boolean).length > maxWords) return "largo"
   const banned = BANNED.find((re) => re.test(text))
   if (banned) return "término prohibido"
+  // Un cambio de rutina no habla de comida («No se indican cambios en kcal…» confunde).
+  if (facts.plan === "rutina" && /\b(kcal|calor[ií]as?|prote[ií]nas?|macros?)\b/i.test(text)) return "fuera de tema"
   const allowed = factNumbers(facts)
   // Números del texto: «1 605» y «1605» valen igual; «1/2» se acepta si sus partes están.
   for (const m of text.replace(/(\d)[\s.](\d{3})\b/g, "$1$2").matchAll(/\d+(?:,\d+)?/g)) {
@@ -157,7 +177,16 @@ const INSTRUCTIONS: Record<AuthorPurpose, string> = {
   diet_generate:
     "Explica al profesional, en 2 o 3 oraciones, cómo se armó la dieta: gasto, meta de kcal y proteína, comidas, lo que se evitó.",
   chat_edit:
-    "Cuenta al profesional, en 1 o 2 oraciones, qué se cambió en el borrador y cómo quedan las kcal o la proteína si vienen en los hechos.",
+    "Cuenta al profesional, en 1 o 2 oraciones, qué se cambió en el borrador. Si `plan` es «dieta», di cómo quedan las kcal y la proteína. Si es «rutina», habla solo de ejercicios, series, días o tiempo: nunca de kcal, calorías ni proteína.",
+  proposal_reason:
+    "Explica al profesional, en 1 o 2 oraciones, por qué se propone este cambio, con lo que muestran los datos. Parte del texto base.",
+  reply_suggest:
+    "Redacta la respuesta que el profesional podría mandar a su cliente: breve, cálida, tuteando, sin diagnósticos. Parte del texto base.",
+  progress_summary:
+    "Resume para el profesional, en 2 o 3 oraciones, cómo va el cliente en estas semanas. Parte del texto base.",
+  checkin_summary:
+    "Resume para el profesional, en 1 o 2 oraciones, lo importante de este check-in. Parte del texto base.",
+  day_summary: "Resume para el profesional, en 1 oración, cómo viene su día. Parte del texto base.",
   client_note:
     "Escribe la nota breve que leerá el cliente al recibir su plan: cálida, tuteando, sin tecnicismos, con su nombre de pila.",
 }

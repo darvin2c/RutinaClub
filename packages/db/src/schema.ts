@@ -329,6 +329,8 @@ export const routineDays = pgTable(
     /** 1 = lunes … 7 = domingo. */
     weekday: integer("weekday"),
     estMinutes: integer("est_minutes"),
+    /** Enfoque del día («Cuerpo completo A»), aparte del nombre («Día A»). */
+    focus: text("focus"),
   },
   (t) => [index("routine_days_routine_idx").on(t.routineId)],
 )

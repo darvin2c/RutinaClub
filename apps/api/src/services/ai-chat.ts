@@ -185,7 +185,11 @@ export function chatJob(deps: Deps, ctx: OrgCtx, threadId: string, messageId: st
     const changes = diffDrafts(kind, before, outcome.content)
     const warnings = evaluate(kind, outcome.content, world)
     const msg = await addMessage(deps, threadId, { authorKind: "ai", body: "", status: "streaming", runId: run.runId })
-    const facts: Record<string, unknown> = { summary: outcome.summary, changedRows: changes.length }
+    const facts: Record<string, unknown> = {
+      summary: outcome.summary,
+      changedRows: changes.length,
+      plan: kind === "routine" ? "rutina" : "dieta",
+    }
     if (kind === "diet") {
       facts.kcalBefore = (before as DietDraft).totals.kcal
       facts.kcalAfter = (outcome.content as DietDraft).totals.kcal

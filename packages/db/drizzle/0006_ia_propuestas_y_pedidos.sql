@@ -73,6 +73,7 @@ CREATE TABLE "proposals" (
 ALTER TABLE "checkins" ADD COLUMN "ai_summary" jsonb;--> statement-breakpoint
 ALTER TABLE "messages" ADD COLUMN "suggestion_id" text;--> statement-breakpoint
 ALTER TABLE "messages" ADD COLUMN "suggestion_edited" boolean;--> statement-breakpoint
+ALTER TABLE "routine_days" ADD COLUMN "focus" text;--> statement-breakpoint
 ALTER TABLE "ai_cache" ADD CONSTRAINT "ai_cache_org_id_orgs_id_fk" FOREIGN KEY ("org_id") REFERENCES "public"."orgs"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "change_requests" ADD CONSTRAINT "change_requests_org_id_orgs_id_fk" FOREIGN KEY ("org_id") REFERENCES "public"."orgs"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "change_requests" ADD CONSTRAINT "change_requests_client_id_user_id_fk" FOREIGN KEY ("client_id") REFERENCES "public"."user"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint

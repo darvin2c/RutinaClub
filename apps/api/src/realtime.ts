@@ -2,7 +2,11 @@ import { EventEmitter } from "node:events"
 import type { AppNotification, Message, ThreadRead } from "@easygym/shared/api-types"
 
 export type ThreadEvent = { type: "message"; message: Message } | { type: "read"; read: ThreadRead }
-export type UserEvent = { type: "notification"; notification: AppNotification }
+export type InboxPart = "proposals" | "attention" | "day" | "hireRequests"
+export type UserEvent =
+  | { type: "notification"; notification: AppNotification }
+  /** La bandeja «Por aprobar» cambió (docs/API-IA.md §6.4): la app vuelve a pedir esas partes. */
+  | { type: "inbox"; changed: InboxPart[] }
 
 /**
  * Eventos en vivo dentro del proceso de la API (SSE de hilos y de notificaciones).

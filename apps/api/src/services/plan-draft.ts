@@ -13,8 +13,11 @@ import type {
   RoutineDraft,
   RoutineRow,
 } from "@easygym/shared/api-ia-types"
+import type { Diet, Routine } from "@easygym/shared/api-types"
 import { and, asc, eq, inArray, sql } from "drizzle-orm"
 import type { Deps } from "../deps"
+import { dietsOut } from "./diets"
+import { routinesOut } from "./routines"
 
 type Macros = DietDraft["totals"]
 
@@ -75,6 +78,7 @@ export async function routineDraftOf(db: DbLike, orgId: string, routineId: strin
     days: days.map((d) => ({
       key: d.id,
       name: d.name,
+      focus: d.focus,
       weekday: d.weekday,
       estMinutes: d.estMinutes ?? 0,
       rows: rows
@@ -165,6 +169,23 @@ export async function dietDraftOf(db: DbLike, orgId: string, dietId: string): Pr
   return { kind: "diet", ref: { kind: "diet", id: d.id, version: d.version, name: d.name }, draft }
 }
 
+/** El plan como lo da la API (Routine o Diet). */
+export async function planOut(deps: Deps, kind: "routine" | "diet", planId: string): Promise<Routine | Diet> {
+  const plan =
+    kind === "routine"
+      ? (await routinesOut(deps, await deps.db.select().from(routines).where(eq(routines.id, planId))))[0]
+      : (await dietsOut(deps, await deps.db.select().from(diets).where(eq(diets.id, planId))))[0]
+  if (!plan) throw new Error("El plan no existe")
+  return plan
+}
+
+/** Versión y si sigue activo (para la base de versión de las propuestas). */
+export async function planState(db: DbLike, kind: "routine" | "diet", planId: string) {
+  const t = kind === "routine" ? routines : diets
+  const [row] = await db.select({ version: t.version, active: t.active }).from(t).where(eq(t.id, planId))
+  return row ?? null
+}
+
 export async function planDraftOf(db: DbLike, orgId: string, ref: Pick<PlanRef, "kind" | "id">) {
   return ref.kind === "routine" ? routineDraftOf(db, orgId, ref.id) : dietDraftOf(db, orgId, ref.id)
 }
@@ -246,12 +267,19 @@ async function syncRoutine(tx: Tx, routineId: string, d: RoutineDraft) {
     if (byId.has(day.key)) {
       await tx
         .update(routineDays)
-        .set({ name: day.name, order, weekday: day.weekday, estMinutes: day.estMinutes })
+        .set({ name: day.name, focus: day.focus, order, weekday: day.weekday, estMinutes: day.estMinutes })
         .where(eq(routineDays.id, day.key))
     } else {
       const [row] = await tx
         .insert(routineDays)
-        .values({ routineId, name: day.name, order, weekday: day.weekday, estMinutes: day.estMinutes })
+        .values({
+          routineId,
+          name: day.name,
+          focus: day.focus,
+          order,
+          weekday: day.weekday,
+          estMinutes: day.estMinutes,
+        })
         .returning({ id: routineDays.id })
       dayId = (row as { id: string }).id
     }

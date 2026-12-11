@@ -120,6 +120,19 @@ function dietItem(
   }
 }
 
+/** Etiqueta en español del equipo (la clave `equipment` va sin tildes). */
+const EQUIPMENT_LABEL: Record<string, string> = {
+  barra: "Barra",
+  mancuernas: "Mancuernas",
+  maquina: "Máquina",
+  polea: "Polea",
+  peso_corporal: "Peso corporal",
+  kettlebell: "Pesa rusa",
+  banda: "Banda elástica",
+  banco: "Banco",
+  otro: "Otro equipo",
+}
+
 export function aiDraftRoutes(deps: Deps) {
   const r = new Hono<AppEnv>()
   const auth = requireAuth(deps)
@@ -336,7 +349,12 @@ export function aiDraftRoutes(deps: Deps) {
         .sort((a, b) => b.score - a.score || a.i - b.i)
         .slice(0, limit)
       for (const { ex } of list)
-        out.push({ exerciseId: ex.id, name: ex.name, detail: ex.equipment.replace("_", " "), warnings: [] })
+        out.push({
+          exerciseId: ex.id,
+          name: ex.name,
+          detail: EQUIPMENT_LABEL[ex.equipment] ?? ex.equipment,
+          warnings: [],
+        })
     } else {
       const d = current.content as DietDraft
       const item = d.meals.flatMap((m) => m.items).find((i) => i.rowId === rowId)

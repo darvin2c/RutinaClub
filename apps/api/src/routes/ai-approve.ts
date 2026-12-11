@@ -47,22 +47,13 @@ import {
   versionChanged,
 } from "../services/ai-threads"
 import { dietsOut } from "../services/diets"
-import { applyInPlace } from "../services/plan-draft"
+import { applyInPlace, planOut } from "../services/plan-draft"
 import { routinesOut } from "../services/routines"
 
 type Tx = Parameters<Parameters<Deps["db"]["transaction"]>[0]>[0]
 
 /** Una clave sin resultado más vieja que esto viene de una caída: se libera (o se rearma su resultado). */
 const STALE_KEY_MS = 2 * 60_000
-
-async function planOut(deps: Deps, kind: "routine" | "diet", planId: string): Promise<Routine | Diet> {
-  const plan =
-    kind === "routine"
-      ? (await routinesOut(deps, await deps.db.select().from(routines).where(eq(routines.id, planId))))[0]
-      : (await dietsOut(deps, await deps.db.select().from(diets).where(eq(diets.id, planId))))[0]
-  if (!plan) throw new Error("El plan aprobado no existe")
-  return plan
-}
 
 /** Si el hilo ya quedó aprobado (una caída después de confirmar), el resultado se arma con el plan y su mensaje. */
 async function recoverApproval(deps: Deps, tz: string, threadId: string) {
@@ -406,7 +397,14 @@ async function insertRoutine(tx: Tx, d: RoutineDraft, m: PlanMeta): Promise<stri
   for (const [di, day] of d.days.entries()) {
     const [dayRow] = await tx
       .insert(routineDays)
-      .values({ routineId, name: day.name, order: di, weekday: day.weekday, estMinutes: day.estMinutes })
+      .values({
+        routineId,
+        name: day.name,
+        focus: day.focus,
+        order: di,
+        weekday: day.weekday,
+        estMinutes: day.estMinutes,
+      })
       .returning({ id: routineDays.id })
     if (day.rows.length)
       await tx.insert(routineExercises).values(
