@@ -304,6 +304,8 @@ export type MyPlan = {
   routine: Routine | null
   diet: Diet | null
   nextDayId: string | null
+  /** Hoy: el día que toca y, si el profesional aprobó un cambio «solo por hoy», sus filas (§7.3). */
+  today?: { date: string; routineDayId: string | null; override: { label: string; rows: unknown[] } | null }
   streakDays: number
   week: { date: string; workedOut: boolean }[]
 }
@@ -473,6 +475,7 @@ export type NotificationKind =
   | "proposal_created"
   | "change_request_submitted"
   | "change_request_decided"
+  | "plan_auto_adjusted"
   | "risk_flag"
 export type AppNotification = {
   id: string

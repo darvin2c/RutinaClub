@@ -691,6 +691,7 @@ export const NOTIFICATION_KINDS = [
   "proposal_created",
   "change_request_submitted",
   "change_request_decided",
+  "plan_auto_adjusted",
   "risk_flag",
 ] as const
 export type NotificationKind = (typeof NOTIFICATION_KINDS)[number]

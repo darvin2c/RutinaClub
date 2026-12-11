@@ -8,6 +8,7 @@ import { aiRoutes } from "./routes/ai"
 import { aiApproveRoutes } from "./routes/ai-approve"
 import { aiDraftRoutes } from "./routes/ai-drafts"
 import { authRoutes } from "./routes/auth"
+import { changeRequestRoutes } from "./routes/change-requests"
 import { clientRoutes } from "./routes/clients"
 import { fileRoutes } from "./routes/files"
 import { notificationRoutes } from "./routes/notifications"
@@ -80,6 +81,7 @@ export function createApp(deps: Deps) {
   api.route("/", aiDraftRoutes(deps))
   api.route("/", aiApproveRoutes(deps))
   api.route("/", proposalRoutes(deps))
+  api.route("/", changeRequestRoutes(deps))
   app.route("/api", api)
 
   app.notFound((c) => c.json({ error: { code: "not_found", message: "Esta ruta no existe." } }, 404))

@@ -14,6 +14,7 @@ import {
   workoutSets,
   workouts,
 } from "@easygym/db"
+import type { RoutineRow } from "@easygym/shared/api-ia-types"
 import type { MyPlan, Workout } from "@easygym/shared/api-types"
 import { and, asc, desc, eq, gte, inArray, isNotNull, isNull, lt, ne, or } from "drizzle-orm"
 import { Hono } from "hono"
@@ -24,6 +25,7 @@ import { type AppEnv, type OrgCtx, requireAuth, requireOrg } from "../lib/contex
 import { body, conflict, forbidden, invalid, notFound, query } from "../lib/http"
 import { decodeCursor, encodeCursor, setNextCursor, timeCursor, zLimit } from "../lib/page"
 import { iso } from "../lib/serialize"
+import { overrideFor } from "../services/change-requests"
 import { dietsOut } from "../services/diets"
 import { inboxChangedFor } from "../services/proposals"
 import { routinesOut } from "../services/routines"
@@ -195,7 +197,14 @@ export function workoutRoutes(deps: Deps) {
       const date = addDays(monday, i)
       return { date, workedOut: workedDays.has(date) }
     })
-    const out: MyPlan = { routine: routineOut, diet: dietOut, nextDayId, streakDays, week }
+    // Cambio «solo por hoy» aprobado (§7.3): manda ese día y sus filas; mañana ya no aplica, sin hacer nada.
+    const ovr = routineOut ? await overrideFor(deps, ctx.org.id, me, today) : null
+    const todayOut = {
+      date: today,
+      routineDayId: ovr?.routineDayId ?? nextDayId,
+      override: ovr ? { label: ovr.label, rows: ovr.rows } : null,
+    }
+    const out: MyPlan = { routine: routineOut, diet: dietOut, nextDayId, today: todayOut, streakDays, week }
     return c.json(out)
   })
 
@@ -231,11 +240,22 @@ export function workoutRoutes(deps: Deps) {
       .orderBy(desc(workouts.startedAt))
       .limit(1)
     if (open) return c.json((await workoutsOut(deps, ctx, [open]))[0])
-    const items = await deps.db
-      .select()
-      .from(routineExercises)
-      .where(eq(routineExercises.dayId, day.day.id))
-      .orderBy(asc(routineExercises.order))
+    // Con un cambio de hoy aprobado para este día, la sesión usa esas filas (ids `ovr_…`, sin clave foránea).
+    const ovr = await overrideFor(deps, ctx.org.id, ctx.user.id, todayInZone(ctx.org.timezone, deps.now()))
+    const items =
+      ovr && ovr.routineDayId === day.day.id
+        ? (ovr.rows as RoutineRow[]).map((r, i) => ({
+            id: r.rowId,
+            exerciseId: r.exerciseId,
+            order: i,
+            sets: r.sets,
+            targetWeightKg: r.targetWeightKg,
+          }))
+        : await deps.db
+            .select()
+            .from(routineExercises)
+            .where(eq(routineExercises.dayId, day.day.id))
+            .orderBy(asc(routineExercises.order))
     const w = await deps.db.transaction(async (tx) => {
       const [row] = await tx
         .insert(workouts)
