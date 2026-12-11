@@ -83,7 +83,8 @@ export async function loadExerciseCatalog(deps: Deps, orgId: string): Promise<Ca
     equipment: e.equipment,
     level: e.level as Level,
     safety:
-      e.pattern && e.jointLoad && e.impact != null && e.timed != null && e.stance
+      // Un ejercicio archivado sigue en el mapa (los borradores que lo tienen no se rompen), pero la IA no lo elige.
+      !e.archivedAt && e.pattern && e.jointLoad && e.impact != null && e.timed != null && e.stance
         ? ({
             pattern: e.pattern,
             jointLoad: e.jointLoad,

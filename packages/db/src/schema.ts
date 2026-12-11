@@ -906,6 +906,8 @@ export const aiThreads = pgTable(
       .default("open"),
     request: text("request"),
     proposalId: text("proposal_id"),
+    /** `fromTemplateId` (§4.3): la plantilla de la que parte el primer borrador, aunque antes pregunte lo que falta. */
+    templateId: text("template_id"),
     provider: text("provider", { enum: ["ia", "simulado"] }).notNull(),
     /** Nota al cliente redactada para «Asignar» (§4.3). */
     clientNote: jsonb("client_note").$type<{ text: string; writtenBy: "luna" | "plantilla" }>(),

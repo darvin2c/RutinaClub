@@ -124,6 +124,7 @@ export function aiRoutes(deps: Deps) {
           clientId: input.clientId,
           title,
           request: input.request || null,
+          templateId: input.fromTemplateId ?? null,
           provider: provider(),
           createdBy: ctx.user.id,
           lastActivityAt: deps.now(),
@@ -147,7 +148,6 @@ export function aiRoutes(deps: Deps) {
             scope: "all",
             request: input.request ?? null,
             userId: ctx.user.id,
-            ...(input.fromTemplateId ? { templateId: input.fromTemplateId } : {}),
           }),
         )
       : null

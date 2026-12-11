@@ -214,6 +214,8 @@ export type Exercise = {
   demo3d: Demo3d | null
   source: string
   license: string
+  /** Datos de seguridad (docs/API-IA.md §5.1). null en los propios creados sin ellos (`UNTAGGED`: la IA no los elige). */
+  safety?: import("./api-ia-types").ExerciseSafety | null
 }
 /**
  * Demostración en video prerrenderizado del avatar 3D, en bucle. Un video por ángulo de cámara;
@@ -338,6 +340,8 @@ export type Food = {
   per100g: { kcal: number; proteinG: number; carbsG: number; fatG: number; fiberG: number | null }
   portions: { label: string; grams: number }[]
   source: string
+  /** Alérgenos y aptitud para planes (§5.1). null en los propios creados sin ellos (`UNTAGGED`). */
+  safety?: import("./api-ia-types").FoodSafety | null
 }
 export type FoodInput = Omit<Food, "id" | "orgId" | "source"> & { source?: string }
 export type DietMealInput = { name: string; time: string; exchanges: Record<string, number>; exampleMenu?: string }

@@ -1,5 +1,6 @@
 import { exercises, routineDays, routineExercises, type routines, user } from "@easygym/db"
 import { demo3dPath } from "@easygym/db/seed"
+import type { MovementPattern } from "@easygym/shared/api-ia-types"
 import type { Demo3d, Exercise, Routine, RoutineInput } from "@easygym/shared/api-types"
 import { and, asc, eq, inArray, isNull, notInArray, or } from "drizzle-orm"
 import type { Config } from "../config"
@@ -55,8 +56,30 @@ export function exerciseOut(e: ExerciseRow, config: Config): Exercise {
     demo3d: demo3dOut(e, config),
     source: e.source,
     license: e.license,
+    safety:
+      e.pattern && e.jointLoad
+        ? {
+            pattern: e.pattern as MovementPattern,
+            jointLoad: { ...ZERO_LOAD, ...e.jointLoad },
+            impact: !!e.impact,
+            timed: !!e.timed,
+            stance: e.stance ?? "de_pie",
+            freeWeight: !!e.freeWeight,
+          }
+        : null,
   }
 }
+
+const ZERO_LOAD = {
+  rodilla: 0,
+  espalda_baja: 0,
+  hombro: 0,
+  codo: 0,
+  muneca: 0,
+  cadera: 0,
+  tobillo: 0,
+  cuello: 0,
+} as const
 
 export async function routinesOut(deps: Deps, rows: RoutineRow[]): Promise<Routine[]> {
   if (rows.length === 0) return []

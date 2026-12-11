@@ -22,6 +22,7 @@ import { eq } from "drizzle-orm"
 import { trackDecider } from "../ai/decider"
 import type { Deps } from "../deps"
 import type { OrgCtx } from "../lib/context"
+import { DIET_OPS_MORE, dietMore, OP_LABEL_MORE, ROUTINE_OPS_MORE, routineMore } from "./ai-chat-more"
 import { stripNames } from "./ai-context"
 import { authorText, newRowId, usageRecorder } from "./ai-generate"
 import type { RunHandle } from "./ai-runs"
@@ -49,6 +50,7 @@ const ROUTINE_OPS: Record<string, string> = {
   add_exercise: "agregar un ejercicio a un día (agrega, añade, suma, mete)",
   avoid:
     "evitar en toda la rutina una articulación o un equipo (evita, nada de, cuida, duele, rodilla, espalda, hombro, barra, máquina)",
+  ...ROUTINE_OPS_MORE,
   question: "una pregunta sobre la rutina, sin cambiar nada (por qué, qué, cómo)",
   other: "otra cosa",
 }
@@ -58,6 +60,7 @@ const DIET_OPS: Record<string, string> = {
   replace_food: "cambiar un alimento por otro (cambia, reemplaza, por otro, en vez de)",
   change_portion: "cambiar la porción de un alimento (porción, más, menos, mitad, doble)",
   more_protein: "subir la proteína del día (más proteína, proteínas)",
+  ...DIET_OPS_MORE,
   question: "una pregunta sobre la dieta, sin cambiar nada (por qué, qué, cómo)",
   other: "otra cosa",
 }
@@ -71,6 +74,7 @@ const OP_LABEL: Record<string, string> = {
   replace_food: "Cambiar un alimento",
   change_portion: "Cambiar una porción",
   more_protein: "Más proteína",
+  ...OP_LABEL_MORE,
 }
 
 const JOINTS: Record<Joint, string> = {
@@ -313,6 +317,17 @@ async function routineEdit(decider: Decider, request: string, d: RoutineDraft, w
         "Esto no cambia el borrador. Si quieres un cambio, dime qué fila y qué hacer (por ejemplo, «cambia la sentadilla por prensa»).",
     }
   if (opConfidence < CONFIDENCE_MIN) return clarify(ranked(op), "la rutina")
+  // «Día B»: la letra la lee una regla (es muy corta para comparar palabras); si no, lo que eligió el decisor.
+  const dayRule = request.match(/d[ií]a\s+([a-f])\b/i)?.[1]?.toUpperCase()
+  const dayChoice = first.answers.day
+  const dayKey =
+    dayRule && d.days.some((x) => x.key === dayRule)
+      ? dayRule
+      : (dayChoice.probabilities[dayChoice.choice] ?? 0) >= CONFIDENCE_MIN
+        ? dayChoice.choice
+        : null
+  const more = await routineMore(op.choice, request, d, w, decider, dayKey)
+  if (more) return more
   const target = rows.find((x) => x.row.rowId === first.answers.target.choice)
   const targetConfidence = first.answers.target.probabilities[first.answers.target.choice] ?? 0
 
@@ -523,6 +538,11 @@ async function dietEdit(decider: Decider, request: string, d: DietDraft, w: Thre
     state: { request, rows: items.map((x) => `${x.meal.name} · ${x.item.food.name}`) },
     questions: {
       operation: { type: "choice", instructions: "¿Qué cambio pide el profesional en la dieta?", options: DIET_OPS },
+      meal: {
+        type: "choice",
+        instructions: "¿De qué comida habla el pedido?",
+        options: Object.fromEntries(d.meals.map((m) => [m.rowId, m.name])),
+      },
       target: {
         type: "choice",
         instructions: "¿Sobre qué alimento es el pedido?",
@@ -550,6 +570,15 @@ async function dietEdit(decider: Decider, request: string, d: DietDraft, w: Thre
         "Esto no cambia el borrador. Si quieres un cambio, dime qué alimento y qué hacer (por ejemplo, «sin lácteos»).",
     }
   if ((op.probabilities[op.choice] ?? 0) < CONFIDENCE_MIN) return clarify(ranked(op), "la dieta")
+  const mealChoice = first.answers.meal
+  const more = await dietMore(
+    op.choice,
+    request,
+    d,
+    w,
+    (mealChoice.probabilities[mealChoice.choice] ?? 0) >= CONFIDENCE_MIN ? mealChoice.choice : null,
+  )
+  if (more) return more
   const vote = decider.provider === "jev" ? ("jev" as const) : ("simulado" as const)
 
   if (op.choice === "exclude") {

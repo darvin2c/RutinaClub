@@ -77,6 +77,7 @@ CREATE TABLE "ai_threads" (
 	"status" text DEFAULT 'open' NOT NULL,
 	"request" text,
 	"proposal_id" text,
+	"template_id" text,
 	"provider" text NOT NULL,
 	"client_note" jsonb,
 	"created_by" text NOT NULL,

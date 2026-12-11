@@ -779,6 +779,12 @@
           "primaryKey": false,
           "notNull": false
         },
+        "template_id": {
+          "name": "template_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
         "provider": {
           "name": "provider",
           "type": "text",

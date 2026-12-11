@@ -13,7 +13,7 @@ import type { Deps } from "../deps"
 import type { OrgCtx } from "../lib/context"
 import { aiContext } from "./ai-context"
 import type { RunHandle } from "./ai-runs"
-import { routineFromTemplate } from "./ai-template"
+import { findRoutineTemplate, routineFromTemplate } from "./ai-template"
 import {
   addMessage,
   addVersion,
@@ -116,8 +116,6 @@ export type GenerateInput = {
   scope: "all" | { dayKey: string } | { mealRowId: string }
   request: string | null
   userId: string
-  /** `fromTemplateId` (§4.3): copia la plantilla y la adapta a la seguridad de este cliente, sin IA. */
-  templateId?: string
 }
 
 /** La corrida de generar o regenerar. `ctx` es el de quien la pidió. */
@@ -173,6 +171,18 @@ export function generateJob(deps: Deps, ctx: OrgCtx, threadId: string, input: Ge
     })
     run.check()
 
+    const before = await currentVersion(deps, draft)
+    // `fromTemplateId` (§4.3): el primer borrador copia la plantilla y la adapta a su ficha, sin IA. Va en el
+    // hilo, así que vale aunque la primera corrida solo haya preguntado lo que faltaba.
+    // Si alguien borró la plantilla mientras tanto, se genera como siempre.
+    const templateId =
+      kind === "routine" &&
+      !before &&
+      input.scope === "all" &&
+      thread.templateId &&
+      (await findRoutineTemplate(deps, ctx.org.id, thread.templateId))
+        ? thread.templateId
+        : null
     const decider = trackDecider(deps.decider, usageRecorder(deps), meta)
     const pendingEmits: Promise<void>[] = []
     let content: DraftContent
@@ -180,15 +190,8 @@ export function generateJob(deps: Deps, ctx: OrgCtx, threadId: string, input: Ge
     let choices: unknown
     let templateBase: DraftContent | null = null
     let swapCount = 0
-    if (kind === "routine" && input.templateId) {
-      const r = await routineFromTemplate(
-        deps,
-        ctx.org.id,
-        input.templateId,
-        world.exerciseList,
-        world.routineCtx,
-        newRowId,
-      )
+    if (templateId) {
+      const r = await routineFromTemplate(deps, ctx.org.id, templateId, world.exerciseList, world.routineCtx, newRowId)
       for (const day of r.content.days)
         for (const row of day.rows) await run.emit("row", { runId: run.runId, where: { dayKey: day.key }, row })
       await step({
@@ -238,7 +241,6 @@ export function generateJob(deps: Deps, ctx: OrgCtx, threadId: string, input: Ge
     await Promise.all(pendingEmits)
     run.check()
 
-    const before = await currentVersion(deps, draft)
     const prev = templateBase ?? (before?.content as DraftContent | undefined) ?? null
     if (input.scope !== "all" && prev) content = mergeScope(kind, prev, content, input.scope)
     const warnings = evaluate(kind, content, world)
@@ -261,7 +263,7 @@ export function generateJob(deps: Deps, ctx: OrgCtx, threadId: string, input: Ge
     const changes = diffDrafts(kind, prev, content)
     const version = await addVersion(deps, draft.id, draft.currentVersion, {
       content,
-      cause: input.templateId ? "template" : input.cause,
+      cause: templateId ? "template" : input.cause,
       changes,
       warnings,
       overrides: before?.overrides.filter((o) => warnings.some((w) => w.code === o.code && w.rowId === o.rowId)) ?? [],

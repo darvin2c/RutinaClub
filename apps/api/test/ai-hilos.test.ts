@@ -1,4 +1,4 @@
-import { aiRunEvents, aiRuns, aiUsage, exercises } from "@easygym/db"
+import { aiRunEvents, aiRuns, aiUsage, exercises, foods } from "@easygym/db"
 import { type Decider, SimulatedDecider } from "@easygym/shared/ai/decider"
 import { asc, eq } from "drizzle-orm"
 import { beforeAll, describe, expect, it } from "vitest"
@@ -170,6 +170,7 @@ describe("contexto y lo que falta", () => {
 })
 
 let routineThread: string
+let templateId: string
 let draftId: string
 let runId: string
 
@@ -289,6 +290,31 @@ describe("partir de una plantilla", () => {
     expect(t.version.why).toMatch(/quité Prensa de piernas \(carga una articulación lesionada/)
     const change = t.messages.at(-1).parts.find((p: { type: string }) => p.type === "change")
     expect(change).toMatchObject({ undoable: false })
+    templateId = tpl.data.id
+  })
+
+  it("si primero pregunta lo que falta, al responder igual parte de la plantilla", async () => {
+    const tomas = await env.join(owner.token, orgId, "ia-tomas@test.pe", "client")
+    await env.request("PATCH", `/api/clients/${tomas.id}`, { ...as(owner), json: { trainerId: trainer.id } })
+    const created = await runAndWait("/api/ai/threads", trainer, {
+      kind: "routine",
+      clientId: tomas.id,
+      fromTemplateId: templateId,
+    })
+    expect(created.status).toBe(201)
+    const id = created.data.id
+    expect((await thread(id)).version).toBeNull()
+    for (const answer of [
+      { field: "daysPerWeek", value: 3 },
+      { field: "injuries", value: [] },
+      { field: "equipment", value: { places: ["gym"], items: [] } },
+    ])
+      expect((await runAndWait(`/api/ai/threads/${id}/messages`, trainer, { body: "ok", answer })).status).toBe(202)
+    const t = await thread(id)
+    expect(t.version).toMatchObject({ number: 1, cause: "template" })
+    expect(t.version.content.days[0].rows.map((r: { exerciseId: string }) => r.exerciseId)).toContain(
+      (await env.request("GET", `/api/routines/${templateId}`, as(trainer))).data.days[0].exercises[2].exercise.id,
+    )
   })
 })
 
@@ -438,6 +464,77 @@ describe("editar conversando", () => {
   })
 })
 
+describe("más operaciones por chat (§4.5)", () => {
+  async function say(id: string, who: { token: string }, body: string) {
+    expect((await runAndWait(`/api/ai/threads/${id}/messages`, who, { body })).status).toBe(202)
+    return thread(id, who as typeof owner)
+  }
+
+  it("rutina: mover un día, renombrar, cambiar días y minutos (regenera), rehacer un día", async () => {
+    const created = await runAndWait("/api/ai/threads", trainer, { kind: "routine", clientId: sofia.id })
+    const id = created.data.id
+    let t = await thread(id)
+    const dayB = t.version.content.days.find((d: { key: string }) => d.key === "B")
+    expect(dayB).toBeTruthy()
+
+    t = await say(id, trainer, "pasa el Día B al jueves")
+    expect(t.version.cause).toBe("chat")
+    expect(t.version.content.days.find((d: { key: string }) => d.key === "B").weekday).toBe(4)
+
+    t = await say(id, trainer, "llámala «Fuerza base»")
+    expect(t.version.content.name).toBe("Fuerza base")
+
+    t = await say(id, trainer, "hazla de 4 días por semana")
+    expect(t.version.content.days).toHaveLength(4)
+    expect(t.version.content.name).toBe("Fuerza base")
+
+    t = await say(id, trainer, "que dure 30 minutos")
+    expect(t.version.content.sessionMinutes).toBe(30)
+    for (const d of t.version.content.days) expect(d.estMinutes).toBeLessThanOrEqual(Math.round(30 * 1.15))
+
+    const n = t.version.number
+    const otherDays = JSON.stringify(t.version.content.days.filter((d: { key: string }) => d.key !== "A"))
+    t = await say(id, trainer, "rehaz el Día A")
+    expect(t.version.number).toBe(n + 1)
+    expect(JSON.stringify(t.version.content.days.filter((d: { key: string }) => d.key !== "A"))).toBe(otherDays)
+
+    // Sin el número, pregunta y no cambia.
+    t = await say(id, trainer, "cambia los días por semana")
+    expect(t.version.number).toBe(n + 1)
+  })
+
+  it("dieta: kcal (acotadas), hora de una comida, agregar y quitar una comida", async () => {
+    const created = await runAndWait("/api/ai/threads", nutri, { kind: "diet", clientId: sofia.id })
+    const id = created.data.id
+    let t = await thread(id, nutri)
+    const meals = () => t.version.content.meals as { name: string; time: string; totals: { kcal: number } }[]
+
+    t = await say(id, nutri, "baja a 1450 kcal")
+    expect(t.version.content.targets.kcal).toBe(1450)
+    expect(Math.abs(t.version.content.totals.kcal - 1450) / 1450).toBeLessThan(0.1)
+    expect(t.version.content.energy.label).toBe("Déficit")
+
+    t = await say(id, nutri, "déjala en 900 kcal")
+    expect(t.version.content.targets.kcal).toBe(1200) // el piso absoluto para ella
+
+    const cena = meals().find((m) => m.name === "Cena")
+    if (cena) {
+      t = await say(id, nutri, "pasa la cena a las 8 de la noche")
+      expect(meals().find((m) => m.name === "Cena")?.time).toBe("20:00")
+    }
+
+    const count = meals().length
+    t = await say(id, nutri, "agrega una merienda de media mañana")
+    expect(meals().length).toBe(count + 1)
+    expect(meals().map((m) => m.time)).toEqual([...meals().map((m) => m.time)].sort())
+
+    t = await say(id, nutri, "quita la cena")
+    expect(meals().length).toBe(count)
+    expect(meals().some((m) => m.name === "Cena")).toBe(false)
+    expect(Math.abs(t.version.content.totals.kcal - 1200) / 1200).toBeLessThan(0.15)
+  })
+})
+
 describe("dieta", () => {
   let dietThread: string
   it("sin lactosa; totales = suma de los alimentos de la tabla", async () => {
@@ -455,6 +552,34 @@ describe("dieta", () => {
     const sum = items.reduce((a, i) => a + i.macros.kcal, 0)
     expect(Math.abs(sum - d.totals.kcal)).toBeLessThanOrEqual(items.length)
     for (const i of items) expect(i.foodId).not.toMatch(/leche|yogurt|queso/)
+  })
+
+  it("«sin huevo» (o gluten, o pescado) por chat: cambia en lote, totales de la tabla, y se deshace", async () => {
+    const t = await thread(dietThread, nutri)
+    const foodIds = (v: typeof t.version) =>
+      v.content.meals.flatMap((m: { items: { foodId: string }[] }) => m.items.map((i) => i.foodId)) as string[]
+    const catalog = await env.db.select().from(foods)
+    const allergensOf = (v: typeof t.version) =>
+      new Set(foodIds(v).flatMap((id) => catalog.find((f) => f.id === id)?.allergens ?? []))
+    const present = allergensOf(t.version)
+    const allergen = (["huevo", "gluten", "pescado"] as const).find((a) => present.has(a))
+    if (!allergen) throw new Error("La dieta de prueba no tiene huevo, gluten ni pescado")
+    const msg = await runAndWait(`/api/ai/threads/${dietThread}/messages`, nutri, { body: `sin ${allergen}` })
+    expect(msg.status).toBe(202)
+    const after = await thread(dietThread, nutri)
+    expect(after.version).toMatchObject({ number: t.version.number + 1, cause: "chat" })
+    expect(allergensOf(after.version).has(allergen)).toBe(false)
+    expect(after.version.changes.length).toBeGreaterThan(0)
+    const items = after.version.content.meals.flatMap((m: { items: { macros: { kcal: number } }[] }) => m.items)
+    const sum = items.reduce((a: number, i: { macros: { kcal: number } }) => a + i.macros.kcal, 0)
+    expect(Math.abs(sum - after.version.content.totals.kcal)).toBeLessThanOrEqual(items.length)
+    expect(after.messages.at(-1).body).toMatch(/Quité/)
+    const undo = await env.request("POST", `/api/ai/drafts/${after.draft.id}/undo`, {
+      ...as(nutri),
+      headers: { "If-Match": String(after.version.number) },
+    })
+    expect(undo.status).toBe(200)
+    expect(allergensOf(undo.data).has(allergen)).toBe(true)
   })
 
   it("una alergia nueva después de generar → al aprobar, 409 SAFETY_BLOCK", async () => {
@@ -565,5 +690,57 @@ describe("corridas", () => {
       if (before === undefined) delete process.env.AI_DAILY_GENERATIONS
       else process.env.AI_DAILY_GENERATIONS = before
     }
+  })
+})
+
+describe("ejercicios y alimentos propios con datos de seguridad (§5.6)", () => {
+  it("sin datos quedan UNTAGGED (safety null); con PATCH se completan; los globales no se tocan", async () => {
+    const bare = await env.request("POST", "/api/exercises", {
+      ...as(trainer),
+      json: { name: "Sentadilla en cajón", primaryMuscle: "cuadriceps", equipment: "otro", level: "principiante" },
+    })
+    expect(bare.status).toBe(201)
+    expect(bare.data.safety).toBeNull()
+    const tagged = await env.request("PATCH", `/api/exercises/${bare.data.id}`, {
+      ...as(trainer),
+      json: {
+        safety: { pattern: "sentadilla", jointLoad: { rodilla: 2 }, impact: false, timed: false, stance: "de_pie" },
+      },
+    })
+    expect(tagged.status).toBe(200)
+    expect(tagged.data.safety).toMatchObject({
+      pattern: "sentadilla",
+      freeWeight: false,
+      jointLoad: { rodilla: 2, hombro: 0 },
+    })
+    const wrong = await env.request("POST", "/api/exercises", {
+      ...as(trainer),
+      json: {
+        name: "X",
+        primaryMuscle: "pecho",
+        equipment: "otro",
+        level: "principiante",
+        safety: { pattern: "volar", jointLoad: {}, impact: false, timed: false, stance: "de_pie" },
+      },
+    })
+    expect(wrong.status).toBe(400)
+
+    const food = await env.request("POST", "/api/foods", {
+      ...as(nutri),
+      json: { name: "Queque de la casa", group: "azucares", per100g: { kcal: 380, proteinG: 6, carbsG: 55, fatG: 15 } },
+    })
+    expect(food.status).toBe(201)
+    expect(food.data.safety).toBeNull()
+    const done = await env.request("PATCH", `/api/foods/${food.data.id}`, {
+      ...as(nutri),
+      json: { safety: { allergens: ["gluten", "huevo", "lactosa"], planner: false } },
+    })
+    expect(done.status).toBe(200)
+    expect(done.data.safety).toMatchObject({ allergens: ["gluten", "huevo", "lactosa"], planner: false, mealTypes: [] })
+    const [global] = await env.db.select().from(foods).limit(1)
+    const notMine = await env.request("PATCH", `/api/foods/${global?.id}`, { ...as(nutri), json: { name: "Otro" } })
+    expect(notMine.status).toBe(404)
+    const client = await env.request("PATCH", `/api/foods/${food.data.id}`, { ...as(sofia), json: { name: "Otro" } })
+    expect(client.status).toBe(403)
   })
 })

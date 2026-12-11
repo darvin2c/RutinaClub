@@ -31,12 +31,17 @@ export const FILTER_REASON_TEXT: Record<FilterReason, string> = {
   no_le_gusta: "no le gusta",
 }
 
-/** Comprueba que la plantilla es de este espacio (antes de crear el hilo). */
-export async function requireRoutineTemplate(deps: Deps, orgId: string, templateId: string) {
+export async function findRoutineTemplate(deps: Deps, orgId: string, templateId: string) {
   const [t] = await deps.db
     .select()
     .from(routines)
     .where(and(eq(routines.id, templateId), eq(routines.orgId, orgId), eq(routines.isTemplate, true)))
+  return t ?? null
+}
+
+/** Comprueba que la plantilla es de este espacio (antes de crear el hilo). */
+export async function requireRoutineTemplate(deps: Deps, orgId: string, templateId: string) {
+  const t = await findRoutineTemplate(deps, orgId, templateId)
   if (!t) throw notFound("No encontramos esa plantilla de rutina.")
   return t
 }

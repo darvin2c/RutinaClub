@@ -1,4 +1,5 @@
 import { dietMealItems, dietMeals, type diets, foods } from "@easygym/db"
+import type { FoodSafety } from "@easygym/shared/api-ia-types"
 import type { Diet, DietInput, DietMealItem, Food, Macros } from "@easygym/shared/api-types"
 import { asc, eq, inArray } from "drizzle-orm"
 import type { Deps } from "../deps"
@@ -17,6 +18,16 @@ export function foodOut(f: FoodRow): Food {
     per100g: { kcal: f.kcal, proteinG: f.proteinG, carbsG: f.carbsG, fatG: f.fatG, fiberG: f.fiberG },
     portions: f.portions ?? [],
     source: f.source,
+    safety:
+      f.allergens && f.planner !== null
+        ? {
+            allergens: f.allergens as FoodSafety["allergens"],
+            planner: f.planner,
+            diet: (f.diet ?? []) as FoodSafety["diet"],
+            mealTypes: (f.mealTypes ?? []) as FoodSafety["mealTypes"],
+            defaultPortion: f.defaultPortion ?? null,
+          }
+        : null,
   }
 }
 
