@@ -1,5 +1,6 @@
 import { exercises, routineDays, routineExercises, type routines, user } from "@easygym/db"
 import { demo3dPath } from "@easygym/db/seed"
+import type { MovementPattern } from "@easygym/shared/api-ia-types"
 import type { Demo3d, Exercise, Routine, RoutineInput } from "@easygym/shared/api-types"
 import { and, asc, eq, inArray, isNull, notInArray, or } from "drizzle-orm"
 import type { Config } from "../config"
@@ -55,8 +56,30 @@ export function exerciseOut(e: ExerciseRow, config: Config): Exercise {
     demo3d: demo3dOut(e, config),
     source: e.source,
     license: e.license,
+    safety:
+      e.pattern && e.jointLoad
+        ? {
+            pattern: e.pattern as MovementPattern,
+            jointLoad: { ...ZERO_LOAD, ...e.jointLoad },
+            impact: !!e.impact,
+            timed: !!e.timed,
+            stance: e.stance ?? "de_pie",
+            freeWeight: !!e.freeWeight,
+          }
+        : null,
   }
 }
+
+const ZERO_LOAD = {
+  rodilla: 0,
+  espalda_baja: 0,
+  hombro: 0,
+  codo: 0,
+  muneca: 0,
+  cadera: 0,
+  tobillo: 0,
+  cuello: 0,
+} as const
 
 export async function routinesOut(deps: Deps, rows: RoutineRow[]): Promise<Routine[]> {
   if (rows.length === 0) return []
@@ -88,12 +111,17 @@ export async function routinesOut(deps: Deps, rows: RoutineRow[]): Promise<Routi
     clientId: r.clientId,
     startDate: r.startDate,
     createdBy: { id: r.createdBy, name: names.get(r.createdBy) ?? "" },
+    source: r.source,
+    version: r.version,
+    approvedAt: r.approvedAt ? r.approvedAt.toISOString() : null,
     days: days
       .filter((d) => d.routineId === r.id)
       .map((d) => ({
         id: d.id,
         name: d.name,
         order: d.order,
+        weekday: d.weekday,
+        estMinutes: d.estMinutes,
         exercises: items
           .filter((i) => i.item.dayId === d.id)
           .map((i) => ({
@@ -106,6 +134,7 @@ export async function routinesOut(deps: Deps, rows: RoutineRow[]): Promise<Routi
             restSeconds: i.item.restSeconds,
             targetWeightKg: i.item.targetWeightKg,
             notes: i.item.notes,
+            durationS: i.item.durationS,
           })),
       })),
   }))

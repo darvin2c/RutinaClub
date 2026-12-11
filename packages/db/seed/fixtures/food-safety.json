@@ -1,0 +1,240 @@
+{
+  "arroz-blanco-cocido": {
+    "allergens": [],
+    "planner": true,
+    "diet": ["vegetariana", "vegana"],
+    "mealTypes": ["almuerzo", "cena"],
+    "defaultPortion": "1 taza"
+  },
+  "pan-frances": {
+    "allergens": ["gluten"],
+    "planner": true,
+    "diet": ["vegetariana", "vegana"],
+    "mealTypes": ["desayuno", "media_manana", "media_tarde", "cena"],
+    "defaultPortion": "1 unidad"
+  },
+  "avena-hojuela": {
+    "allergens": ["gluten"],
+    "planner": true,
+    "diet": ["vegetariana", "vegana"],
+    "mealTypes": ["desayuno", "media_manana", "media_tarde"],
+    "defaultPortion": "1 cucharada"
+  },
+  "fideos-cocidos": {
+    "allergens": ["gluten"],
+    "planner": true,
+    "diet": ["vegetariana", "vegana"],
+    "mealTypes": ["almuerzo", "cena"],
+    "defaultPortion": "1 taza"
+  },
+  "papa-blanca-sancochada": {
+    "allergens": [],
+    "planner": true,
+    "diet": ["vegetariana", "vegana"],
+    "mealTypes": ["almuerzo", "cena"],
+    "defaultPortion": "1 unidad mediana"
+  },
+  "camote-sancochado": {
+    "allergens": [],
+    "planner": true,
+    "diet": ["vegetariana", "vegana"],
+    "mealTypes": ["desayuno", "almuerzo", "cena"],
+    "defaultPortion": "1 unidad mediana"
+  },
+  "lentejas-cocidas": {
+    "allergens": [],
+    "planner": true,
+    "diet": ["vegetariana", "vegana"],
+    "mealTypes": ["almuerzo", "cena"],
+    "defaultPortion": "1 taza"
+  },
+  "frejol-canario-cocido": {
+    "allergens": [],
+    "planner": true,
+    "diet": ["vegetariana", "vegana"],
+    "mealTypes": ["almuerzo", "cena"],
+    "defaultPortion": "1/2 taza"
+  },
+  "pechuga-pollo-plancha": {
+    "allergens": [],
+    "planner": true,
+    "diet": [],
+    "mealTypes": ["almuerzo", "cena"],
+    "defaultPortion": "1 filete"
+  },
+  "carne-res-magra": {
+    "allergens": [],
+    "planner": true,
+    "diet": [],
+    "mealTypes": ["almuerzo", "cena"],
+    "defaultPortion": "1 bistec"
+  },
+  "bonito-fresco": {
+    "allergens": ["pescado"],
+    "planner": true,
+    "diet": [],
+    "mealTypes": ["almuerzo", "cena"],
+    "defaultPortion": "1 filete"
+  },
+  "atun-en-agua": {
+    "allergens": ["pescado"],
+    "planner": true,
+    "diet": [],
+    "mealTypes": ["almuerzo", "cena"],
+    "defaultPortion": "1 lata escurrida"
+  },
+  "huevo-entero": {
+    "allergens": ["huevo"],
+    "planner": true,
+    "diet": ["vegetariana"],
+    "mealTypes": ["desayuno", "media_manana", "media_tarde", "cena"],
+    "defaultPortion": "1 unidad"
+  },
+  "leche-evaporada": {
+    "allergens": ["lactosa"],
+    "planner": true,
+    "diet": ["vegetariana"],
+    "mealTypes": ["desayuno", "media_manana", "media_tarde"],
+    "defaultPortion": "1 taza preparada"
+  },
+  "yogurt-natural": {
+    "allergens": ["lactosa"],
+    "planner": true,
+    "diet": ["vegetariana"],
+    "mealTypes": ["desayuno", "media_manana", "media_tarde"],
+    "defaultPortion": "1 vaso"
+  },
+  "queso-fresco": {
+    "allergens": ["lactosa"],
+    "planner": true,
+    "diet": ["vegetariana"],
+    "mealTypes": ["desayuno", "media_manana", "media_tarde", "cena"],
+    "defaultPortion": "1 tajada"
+  },
+  "palta": {
+    "allergens": [],
+    "planner": true,
+    "diet": ["vegetariana", "vegana"],
+    "mealTypes": ["desayuno", "media_manana", "almuerzo", "media_tarde", "cena"],
+    "defaultPortion": "1/4 unidad"
+  },
+  "aceite-vegetal": {
+    "allergens": [],
+    "planner": true,
+    "diet": ["vegetariana", "vegana"],
+    "mealTypes": ["almuerzo", "cena"],
+    "defaultPortion": "1 cucharadita"
+  },
+  "platano-de-seda": {
+    "allergens": [],
+    "planner": true,
+    "diet": ["vegetariana", "vegana"],
+    "mealTypes": ["desayuno", "media_manana", "media_tarde"],
+    "defaultPortion": "1 unidad mediana"
+  },
+  "manzana": {
+    "allergens": [],
+    "planner": true,
+    "diet": ["vegetariana", "vegana"],
+    "mealTypes": ["desayuno", "media_manana", "media_tarde"],
+    "defaultPortion": "1 unidad mediana"
+  },
+  "papaya": {
+    "allergens": [],
+    "planner": true,
+    "diet": ["vegetariana", "vegana"],
+    "mealTypes": ["desayuno", "media_manana", "media_tarde"],
+    "defaultPortion": "1 tajada"
+  },
+  "ensalada-de-lechuga-tomate": {
+    "allergens": [],
+    "planner": true,
+    "diet": ["vegetariana", "vegana"],
+    "mealTypes": ["almuerzo", "cena"],
+    "defaultPortion": "1 taza"
+  },
+  "brocoli-cocido": {
+    "allergens": [],
+    "planner": true,
+    "diet": ["vegetariana", "vegana"],
+    "mealTypes": ["almuerzo", "cena"],
+    "defaultPortion": "1 taza"
+  },
+  "azucar-blanca": {
+    "allergens": [],
+    "planner": false,
+    "diet": ["vegetariana", "vegana"],
+    "mealTypes": ["desayuno", "media_manana", "almuerzo", "media_tarde", "cena"],
+    "defaultPortion": "1 cucharadita"
+  },
+  "lomo-saltado": {
+    "allergens": ["soya"],
+    "planner": false,
+    "diet": [],
+    "mealTypes": ["almuerzo", "cena"],
+    "defaultPortion": "1 plato"
+  },
+  "aji-de-gallina": {
+    "allergens": ["lactosa", "gluten"],
+    "planner": false,
+    "diet": [],
+    "mealTypes": ["almuerzo", "cena"],
+    "defaultPortion": "1 plato"
+  },
+  "arroz-con-pollo": {
+    "allergens": [],
+    "planner": false,
+    "diet": [],
+    "mealTypes": ["almuerzo", "cena"],
+    "defaultPortion": "1 plato"
+  },
+  "ceviche-de-pescado": {
+    "allergens": ["pescado"],
+    "planner": false,
+    "diet": [],
+    "mealTypes": ["almuerzo"],
+    "defaultPortion": "1 plato"
+  },
+  "causa-limena": {
+    "allergens": ["huevo"],
+    "planner": false,
+    "diet": [],
+    "mealTypes": ["almuerzo", "cena"],
+    "defaultPortion": "1 porción"
+  },
+  "tallarin-saltado": {
+    "allergens": ["gluten", "soya"],
+    "planner": false,
+    "diet": [],
+    "mealTypes": ["almuerzo", "cena"],
+    "defaultPortion": "1 plato"
+  },
+  "seco-de-res-con-frejoles": {
+    "allergens": [],
+    "planner": false,
+    "diet": [],
+    "mealTypes": ["almuerzo", "cena"],
+    "defaultPortion": "1 plato"
+  },
+  "papa-a-la-huancaina": {
+    "allergens": ["gluten", "lactosa"],
+    "planner": false,
+    "diet": ["vegetariana"],
+    "mealTypes": ["almuerzo", "cena"],
+    "defaultPortion": "1 plato"
+  },
+  "arroz-chaufa": {
+    "allergens": ["huevo", "soya"],
+    "planner": false,
+    "diet": [],
+    "mealTypes": ["almuerzo", "cena"],
+    "defaultPortion": "1 plato"
+  },
+  "pollo-a-la-brasa-cuarto": {
+    "allergens": [],
+    "planner": false,
+    "diet": [],
+    "mealTypes": ["almuerzo", "cena"],
+    "defaultPortion": "1 plato"
+  }
+}

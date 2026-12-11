@@ -4,6 +4,9 @@ import { cors } from "hono/cors"
 import type { Deps } from "./deps"
 import type { AppEnv } from "./lib/context"
 import { errorBody, HttpError } from "./lib/http"
+import { aiRoutes } from "./routes/ai"
+import { aiApproveRoutes } from "./routes/ai-approve"
+import { aiDraftRoutes } from "./routes/ai-drafts"
 import { authRoutes } from "./routes/auth"
 import { clientRoutes } from "./routes/clients"
 import { fileRoutes } from "./routes/files"
@@ -26,9 +29,9 @@ export function createApp(deps: Deps) {
     cors({
       origin: (origin) => (origin === deps.config.webOrigin ? origin : null),
       credentials: true,
-      allowHeaders: ["Content-Type", "Authorization", "X-Org-Id", "Last-Event-ID"],
+      allowHeaders: ["Content-Type", "Authorization", "X-Org-Id", "Last-Event-ID", "If-Match"],
       allowMethods: ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
-      exposeHeaders: ["set-auth-token", "X-Next-Cursor", "X-Total-Count", "Retry-After"],
+      exposeHeaders: ["set-auth-token", "X-Next-Cursor", "X-Total-Count", "Retry-After", "X-Run-Id"],
       maxAge: 600,
     }),
   )
@@ -72,11 +75,18 @@ export function createApp(deps: Deps) {
   api.route("/", nutritionRoutes(deps))
   api.route("/", trackingRoutes(deps))
   api.route("/", fileRoutes(deps))
+  api.route("/", aiRoutes(deps))
+  api.route("/", aiDraftRoutes(deps))
+  api.route("/", aiApproveRoutes(deps))
   app.route("/api", api)
 
   app.notFound((c) => c.json({ error: { code: "not_found", message: "Esta ruta no existe." } }, 404))
   app.onError((err, c) => {
-    if (err instanceof HttpError) return c.json(errorBody(err), err.status)
+    if (err instanceof HttpError) {
+      const retryAfter = (err as HttpError & { retryAfter?: number }).retryAfter
+      if (retryAfter) c.header("Retry-After", String(retryAfter))
+      return c.json(errorBody(err), err.status)
+    }
     deps.log(`Error: ${err.stack ?? err.message}`)
     return c.json({ error: { code: "internal", message: "Algo salió mal. Intenta de nuevo." } }, 500)
   })

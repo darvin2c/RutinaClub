@@ -2,6 +2,17 @@
 
 Diseño de datos y endpoints para el producto del 10 de diciembre de 2026 (`docs/PRODUCTO.md`), con el prototipo aprobado como referencia (`apps/prototipo-ia` en la rama `prototipo-ia`, dirección B «Mesa de trabajo»). **Aún no hay código**: este documento se revisa y se aprueba antes de implementar. Cuando se implemente, lo que aquí queda fijado pasa a `docs/API.md` y este archivo se borra.
 
+**Estado de la implementación.** Fase 1 (§2, §3): integrada. **Fase 2 (§1, §4, §5, §18): implementada** en `apps/api/src/routes/ai*.ts` y `apps/api/src/services/ai-*.ts`, con estas precisiones:
+
+- Los hilos `adjust_routine` y `adjust_diet` (ajuste en el sitio, D19) llegan con las propuestas en la fase 3. Hoy `POST /api/ai/threads` con esos tipos responde 400.
+- `fromTemplateId` vale solo para rutinas y con cliente. El borrador sale de la versión aprobada de la plantilla (o de sus filas, si se hizo a mano), y cada fila que la seguridad del cliente excluye se cambia por la mejor del mismo patrón (o de uno parecido, como al generar), conservando series, repeticiones y descanso. Si no hay ninguna, la fila se quita. La versión 1 queda con `cause: "template"` y los `RowChange` contra la plantilla.
+- `fromTemplateId` queda guardado en el hilo (`ai_threads.template_id`): si la primera corrida solo pregunta lo que falta, la que genera después igual parte de la plantilla.
+- Las plantillas de dieta necesitan un cliente: sin peso ni talla no se calcula la energía (400).
+- **Ejercicios y alimentos propios (§5.6):** `POST` y `PATCH /api/exercises` aceptan `safety: { pattern, jointLoad, impact, timed, stance, freeWeight? }` (en `jointLoad` las articulaciones que faltan valen 0). `POST /api/foods` y el nuevo `PATCH /api/foods/:id` (solo los del espacio) aceptan `safety: { allergens, planner, diet?, mealTypes?, defaultPortion? }`. `Exercise` y `Food` traen `safety` (`null` = `UNTAGGED`: la IA nunca lo elige). **Por ahora es opcional, no obligatorio**: se vuelve obligatorio cuando el panel y la app los manden, para no romper los formularios de hoy. Un ejercicio archivado queda sin datos para la IA.
+- Editar conversando (§4.5) tiene todas las operaciones de la tabla. Los números del pedido («4 días», «30 minutos», «1450 kcal», «a las 8 de la noche») y la letra del día («Día B») los lee una regla y se acotan: días de 2 a 6; minutos 20, 30, 40, 45, 50, 60, 75 o 90; kcal en pasos de 50 y nunca bajo `KCAL_FLOOR`. Si el número no viene, la IA pregunta y no cambia nada. `change_days` y `change_session_time` regeneran la rutina; `change_kcal`, `add_meal` y `remove_meal` vuelven a resolver las porciones con los mismos alimentos (§5.4).
+- Tope diario de generaciones por persona: `AI_DAILY_GENERATIONS` (por defecto 40). Al pasarse, 429 con `Retry-After`.
+- Variables: `AI_MODE=simulado`, `AI_SIM_DELAY_MS`, `AI_RUN_CONCURRENCY` (por defecto 2), `OPENAI_TEXT_MODEL`.
+
 Todo lo de `docs/API.md` sigue valiendo (convenciones, errores, paginación, `X-Org-Id` 🏢, SSE, avisos) salvo lo que este documento cambia o retira en el §13.
 
 ## Índice

@@ -41,7 +41,10 @@ describe("seed de demostración", () => {
     const clients = await env.request("GET", "/api/clients", { token: owner, org: gym.id })
     expect(clients.data).toHaveLength(8)
     const dash = await env.request("GET", "/api/dashboard", { token: owner, org: gym.id })
-    expect(dash.data.activeClientsThisMonth).toBe(7)
+    // El cliente pausado usó la app hasta hace 10 días: cuenta este mes si ese día cae en este mes (zona de Lima).
+    const limaMonth = (d: Date) => new Date(d.getTime() - 5 * 3600_000).toISOString().slice(0, 7)
+    const pausedThisMonth = limaMonth(new Date(Date.now() - 10 * 86400_000)) === limaMonth(new Date())
+    expect(dash.data.activeClientsThisMonth).toBe(pausedThisMonth ? 8 : 7)
     expect(dash.data.team).toMatchObject({ trainers: 2, nutritionists: 1 })
     const kinds = new Set(dash.data.attention.map((a: { kind: string }) => a.kind))
     for (const k of ["no_workout", "no_food_log", "membership_expiring", "checkin_pending"]) expect(kinds).toContain(k)

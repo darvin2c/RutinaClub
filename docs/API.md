@@ -133,6 +133,7 @@ type RoutineInput = { name: string; description?: string; isTemplate: boolean; d
 type Routine = { id: string; name: string; description: string | null; isTemplate: boolean; clientId: string | null; startDate: string | null; createdBy: { id: string; name: string }
   days: { id: string; name: string; order: number; exercises: { id: string; order: number; exercise: Exercise; sets: number; repsMin: number; repsMax: number; restSeconds: number; targetWeightKg: number | null; notes: string | null }[] }[] }
 ```
+Rutinas hechas con IA (`docs/API-IA.md` §4–5) suman `source: "ia" | "manual" | "legado"`, `version`, `approvedAt`; por día, `weekday` (1 = lunes) y `estMinutes`; y por ejercicio, `durationS` (por tiempo: entonces `repsMin` y `repsMax` vienen en 0).
 
 ## Plan del cliente y entrenamientos 🏢
 
@@ -157,7 +158,12 @@ type Workout = { id: string; clientId: string; routineDayId: string; dayName: st
 ```ts
 type Food = { id: string; orgId: string | null; name: string; group: string; isDish: boolean; per100g: { kcal: number; proteinG: number; carbsG: number; fatG: number; fiberG: number | null }; portions: { label: string; grams: number }[]; source: string }
 type DietInput = { name: string; isTemplate: boolean; kcalTarget: number; proteinG: number; carbsG: number; fatG: number; notes?: string; meals: { name: string; time: string /* "08:00" */; exchanges: Record<string, number>; exampleMenu?: string }[] }
-type Diet = DietInput & { id: string; clientId: string | null; startDate: string | null; meals: (DietInput["meals"][number] & { id: string; order: number })[] }
+type Diet = DietInput & { id: string; clientId: string | null; startDate: string | null; meals: (DietInput["meals"][number] & { id: string; order: number; items?: DietMealItem[]; totals?: Macros | null })[]
+  source?: "ia" | "manual" | "legado"; version?: number; approvedAt?: string | null
+  energy?: { method: string; bmr: number; tdee: number; adjustmentPct: number; label: string } | null
+  totals?: Macros | null }   // dietas con IA: suma de los alimentos de la tabla
+// Alimento de una comida (dietas con IA): macros guardados al aprobar (`gramos / 100 × tabla`). Las `legado` traen `exchanges` y `exampleMenu`.
+type DietMealItem = { id: string; foodId: string; food: { name: string; group: string }; portion: { label: string; grams: number; count: number }; macros: Macros }
 ```
 
 ## Registro de comidas y foto del plato 🏢
@@ -231,11 +237,12 @@ Eventos que generan aviso (bandeja + push si `prefs.push` y la categoría está 
 | `meal_reminder` | cliente activo con dieta y sin registros hoy, a su hora | `mealReminder` |
 | `checkin_reminder` | cliente activo, el día y la hora elegidos | `weeklyCheckin` |
 | `membership_expiring` | cliente y su equipo asignado + owner/admin, cuando faltan 7 días o menos para `membershipEndsAt` (entre 09:00 y 21:00) | `membership` |
+| `ai_handoff` | profesional que recibe un hilo de IA («¿le aviso a Valeria?», `docs/API-IA.md` §4.3) | `plan` |
 
 Los recordatorios los revisa la API al iniciar y cada 5 minutos, en la zona horaria de cada organización; cada uno sale una sola vez por día (o por semana / por fecha de vencimiento). Push por FCM HTTP v1 con `FCM_SERVICE_ACCOUNT_JSON`; tokens que FCM da por muertos se borran. Sin esa variable los avisos quedan igual en la bandeja y el envío se escribe en el log.
 
 ```ts
-type NotificationKind = "message" | "checkin_reviewed" | "checkin_submitted" | "routine_assigned" | "routine_changed" | "diet_assigned" | "diet_changed" | "workout_reminder" | "meal_reminder" | "checkin_reminder" | "membership_expiring"
+type NotificationKind = "message" | "checkin_reviewed" | "checkin_submitted" | "routine_assigned" | "routine_changed" | "diet_assigned" | "diet_changed" | "workout_reminder" | "meal_reminder" | "checkin_reminder" | "membership_expiring" | "profile_requested" | "ai_handoff"
 type AppNotification = { id: string; kind: NotificationKind; title: string; body: string
   data: Record<string, string>   // para abrir la pantalla: clientId, checkinId, routineId, dietId…
   org: { id: string; name: string } | null; createdAt: string; readAt: string | null
