@@ -17,6 +17,7 @@ import {
   workouts,
 } from "@easygym/db"
 import { INJURY_LOAD_MIN } from "@easygym/shared/ai/clinical"
+import { samePattern } from "@easygym/shared/ai/swap"
 import type { DietDraft, Joint, RoutineDraft, RoutineRow } from "@easygym/shared/api-ia-types"
 import { and, eq, gte, inArray, isNotNull, isNull } from "drizzle-orm"
 import type { Deps } from "../deps"
@@ -230,7 +231,8 @@ export function loadStall(data: ClientData): Draft[] {
     const after = clone(plan.draft)
     const target = after.days.find((d) => d.key === day.key)?.rows.find((r) => r.rowId === row.rowId) as RoutineRow
     const inDay = new Set(day.rows.map((r) => r.exerciseId))
-    const variant = alternativesFor(row, inDay, w)[0]
+    // Estancamiento: una variante del mismo patrón (el segundo nivel no aplica a un cambio por progresión).
+    const variant = alternativesFor(row, inDay, w).find((ex) => samePattern(row, ex))
     let title: string
     if (variant) {
       replaceRow(target, variant, w, RULE_PICK)

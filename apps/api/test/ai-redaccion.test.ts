@@ -86,3 +86,17 @@ describe("nombre del día y etiquetas de equipo", () => {
       ]).toContain(d)
   })
 })
+
+describe("el porqué de una propuesta (Luna)", () => {
+  it("no se excusa por datos y, en un pedido, nombra el pedido", () => {
+    const facts = { text: "x", request: "Hoy entreno en casa, solo mancuernas de 6 kg" }
+    expect(validateAuthored("No hay datos numéricos que respalden el cambio.", facts, 60)).toBe(
+      "habla de datos que faltan",
+    )
+    expect(validateAuthored("Se ajusta el día para cuidar la técnica.", facts, 60)).toBe("no nombra el pedido")
+    expect(
+      validateAuthored("Como entrena en casa con mancuernas, cambio la prensa por la sentadilla goblet.", facts, 60),
+    ).toBeNull()
+    expect(validateAuthored("Pidió entrenar con mancuernas: cambio la prensa.", facts, 60)).toBeNull()
+  })
+})

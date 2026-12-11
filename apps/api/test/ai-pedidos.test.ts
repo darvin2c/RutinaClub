@@ -23,10 +23,22 @@ async function ask(kind: string, text: string) {
 
 describe("lectura del texto (regla)", () => {
   it("equipo y minutos", () => {
-    expect(equipmentFromText("No tengo barra, solo mancuernas")).toEqual({ places: ["casa"], items: ["mancuernas"] })
+    expect(equipmentFromText("No tengo barra, solo mancuernas")).toEqual({
+      places: ["casa"],
+      items: ["mancuernas"],
+      stated: ["mancuernas"],
+    })
     expect(equipmentFromText("la máquina está malograda").items).not.toContain("maquina")
     expect(equipmentFromText("la máquina está malograda").items).toContain("barra")
-    expect(equipmentFromText("Estoy en casa con una banda")).toEqual({ places: ["casa"], items: ["banda"] })
+    expect(equipmentFromText("Estoy en casa con una banda")).toEqual({
+      places: ["casa"],
+      items: ["banda"],
+      stated: ["banda"],
+    })
+    expect(equipmentFromText("Hoy entreno en casa, no tengo máquinas, solo mancuernas de 6 kg")).toMatchObject({
+      items: ["mancuernas"],
+      stated: ["mancuernas"],
+    })
     expect(minutesFromText("hoy tengo 30 minutos")).toBe(30)
     expect(minutesFromText("solo media hora")).toBe(30)
   })

@@ -3296,5 +3296,124 @@
     "timed": true,
     "stance": "suelo",
     "freeWeight": false
+  },
+  "sentadilla-goblet-con-mancuerna": {
+    "pattern": "sentadilla",
+    "jointLoad": {
+      "rodilla": 3,
+      "espalda_baja": 1,
+      "hombro": 0,
+      "codo": 0,
+      "muneca": 0,
+      "cadera": 2,
+      "tobillo": 1,
+      "cuello": 0
+    },
+    "impact": false,
+    "timed": false,
+    "stance": "de_pie",
+    "freeWeight": true
+  },
+  "sentadilla-con-mancuernas": {
+    "pattern": "sentadilla",
+    "jointLoad": {
+      "rodilla": 3,
+      "espalda_baja": 1,
+      "hombro": 0,
+      "codo": 0,
+      "muneca": 1,
+      "cadera": 2,
+      "tobillo": 1,
+      "cuello": 0
+    },
+    "impact": false,
+    "timed": false,
+    "stance": "de_pie",
+    "freeWeight": true
+  },
+  "extension-de-cuadriceps-con-banda": {
+    "pattern": "aislamiento_pierna",
+    "jointLoad": {
+      "rodilla": 1,
+      "espalda_baja": 0,
+      "hombro": 0,
+      "codo": 0,
+      "muneca": 0,
+      "cadera": 0,
+      "tobillo": 0,
+      "cuello": 0
+    },
+    "impact": false,
+    "timed": false,
+    "stance": "sentado",
+    "freeWeight": false
+  },
+  "sissy-squat": {
+    "pattern": "aislamiento_pierna",
+    "jointLoad": {
+      "rodilla": 3,
+      "espalda_baja": 0,
+      "hombro": 0,
+      "codo": 0,
+      "muneca": 0,
+      "cadera": 0,
+      "tobillo": 1,
+      "cuello": 0
+    },
+    "impact": false,
+    "timed": false,
+    "stance": "de_pie",
+    "freeWeight": false
+  },
+  "sentadilla-bulgara-con-mancuernas": {
+    "pattern": "zancada",
+    "jointLoad": {
+      "rodilla": 2,
+      "espalda_baja": 1,
+      "hombro": 0,
+      "codo": 0,
+      "muneca": 1,
+      "cadera": 2,
+      "tobillo": 1,
+      "cuello": 0
+    },
+    "impact": false,
+    "timed": false,
+    "stance": "de_pie",
+    "freeWeight": true
+  },
+  "extension-lumbar-en-el-piso": {
+    "pattern": "bisagra",
+    "jointLoad": {
+      "rodilla": 0,
+      "espalda_baja": 1,
+      "hombro": 0,
+      "codo": 0,
+      "muneca": 0,
+      "cadera": 0,
+      "tobillo": 0,
+      "cuello": 0
+    },
+    "impact": false,
+    "timed": false,
+    "stance": "suelo",
+    "freeWeight": false
+  },
+  "pullover-en-el-piso-con-mancuerna": {
+    "pattern": "jalon_v",
+    "jointLoad": {
+      "rodilla": 0,
+      "espalda_baja": 0,
+      "hombro": 2,
+      "codo": 1,
+      "muneca": 0,
+      "cadera": 0,
+      "tobillo": 0,
+      "cuello": 0
+    },
+    "impact": false,
+    "timed": false,
+    "stance": "suelo",
+    "freeWeight": true
   }
 }

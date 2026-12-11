@@ -341,6 +341,8 @@ export type SafetyCode =
   | "RISK_OPEN"
   | "NOT_IN_CATALOG"
   | "UNTAGGED"
+  /** Reemplazo por dolor que todavía usa algo esa articulación: el profesional lo revisa (nunca se aprueba solo). */
+  | "PAIN_REVIEW"
 export type SafetyWarning = {
   code: SafetyCode
   severity: "block" | "warn"
