@@ -58,7 +58,7 @@ export function defaultDisciplines(role: Role): Discipline[] {
 
 const CODE_ALPHABET = "abcdefghijkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789"
 /** Código corto del enlace `/i/<code>` (sin caracteres que se confunden). */
-export function newInviteCode(length = 6) {
+export function newInviteCode(length = 8) {
   let out = ""
   for (let i = 0; i < length; i++) out += CODE_ALPHABET[randomInt(CODE_ALPHABET.length)]
   return out
@@ -182,7 +182,13 @@ export function teamRoutes(deps: Deps) {
         if (trains) await recordAssignment(tx, o.id, u.id, "training", inv.invitedBy)
         if (feeds) await recordAssignment(tx, o.id, u.id, "nutrition", inv.invitedBy)
       }
-      await tx.update(invitations).set({ status: "accepted", acceptedAt: new Date() }).where(eq(invitations.id, inv.id))
+      // Una sola vez aunque dos personas abran el enlace a la vez: solo gana quien la toma pendiente.
+      const [taken] = await tx
+        .update(invitations)
+        .set({ status: "accepted", acceptedAt: new Date() })
+        .where(and(eq(invitations.id, inv.id), eq(invitations.status, "pending")))
+        .returning({ id: invitations.id })
+      if (!taken) throw conflict("Esta invitación ya no está disponible.")
     })
     if (inv.role === "client") await markActiveMonth(deps.db, o.id, u.id, o.timezone)
     return { org: orgOut(o, deps.config), role: inv.role }
@@ -494,16 +500,20 @@ export function teamRoutes(deps: Deps) {
         .update(memberships)
         .set({ role, ...(input.disciplines === undefined ? { disciplines: defaultDisciplines(role) } : {}) })
         .where(and(eq(memberships.orgId, ctx.org.id), eq(memberships.userId, target.userId)))
-      if (!CAN_TRAIN.includes(role))
+      if (!CAN_TRAIN.includes(role)) {
         await tx
           .update(clients)
           .set({ trainerId: null })
           .where(and(eq(clients.orgId, ctx.org.id), eq(clients.trainerId, target.userId)))
-      if (!CAN_NUTRI.includes(role))
+        await closeStaffAssignments(tx, ctx.org.id, target.userId, "training")
+      }
+      if (!CAN_NUTRI.includes(role)) {
         await tx
           .update(clients)
           .set({ nutritionistId: null })
           .where(and(eq(clients.orgId, ctx.org.id), eq(clients.nutritionistId, target.userId)))
+        await closeStaffAssignments(tx, ctx.org.id, target.userId, "nutrition")
+      }
     })
     return c.json({ ok: true })
   })

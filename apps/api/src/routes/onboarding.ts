@@ -99,6 +99,13 @@ export function onboardingRoutes(deps: Deps) {
       .where(and(eq(memberships.userId, u.id), eq(orgs.kind, "personal")))
     if (existing) throw conflict("Ya tienes tu espacio para entrenar por tu cuenta.")
     const { injuries, ...patch } = input.profile
+    // Primero la ficha (es de la persona y valida, p. ej. la edad): si falla, no queda un espacio a medias
+    // que bloquee el reintento con 409. Repetirla es inofensivo.
+    await patchProfile(deps.db, u.id, patch, { userId: u.id, source: "cliente" })
+    if (injuries?.length) await addInjuriesFromAnswers(deps.db, u.id, injuries, { userId: u.id, source: "cliente" })
+    else if (patch.injuriesAnswered === undefined)
+      await patchProfile(deps.db, u.id, { injuriesAnswered: true }, { userId: u.id, source: "cliente" })
+    const parq = await saveParq(deps.db, u.id, input.parq)
     const created = await deps.db.transaction(async (tx) => {
       const [o] = await tx.insert(orgs).values({ name: u.name, kind: "personal" }).returning()
       const row = o as OrgRow
@@ -106,11 +113,6 @@ export function onboardingRoutes(deps: Deps) {
       await tx.insert(clients).values({ orgId: row.id, userId: u.id, status: "active", origin: "direct" })
       return row
     })
-    await patchProfile(deps.db, u.id, patch, { userId: u.id, source: "cliente" })
-    if (injuries?.length) await addInjuriesFromAnswers(deps.db, u.id, injuries, { userId: u.id, source: "cliente" })
-    else if (patch.injuriesAnswered === undefined)
-      await patchProfile(deps.db, u.id, { injuriesAnswered: true }, { userId: u.id, source: "cliente" })
-    const parq = await saveParq(deps.db, u.id, input.parq)
     await markActiveMonth(deps.db, created.id, u.id, created.timezone)
     const out: OnboardingDirectResult = {
       org: orgOut(created, deps.config),

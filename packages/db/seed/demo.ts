@@ -7,6 +7,8 @@ import {
   account,
   checkins,
   clientActiveMonth,
+  clientAssignments,
+  clientProfiles,
   clients,
   dietMeals,
   diets,
@@ -569,7 +571,15 @@ async function findFood(db: Db, keys: string[], name: string): Promise<FoodRow> 
 }
 
 async function addMember(db: Db, orgId: string, userId: string, role: Role) {
-  await db.insert(memberships).values({ orgId, userId, role })
+  const disciplines =
+    role === "trainer"
+      ? ["training" as const]
+      : role === "nutritionist"
+        ? ["nutrition" as const]
+        : role === "owner" || role === "admin"
+          ? ["training" as const, "nutrition" as const]
+          : []
+  await db.insert(memberships).values({ orgId, userId, role, disciplines })
 }
 
 type RoutineBuilt = {
@@ -969,6 +979,26 @@ export async function seedDemo(db: Db, options: { log?: (msg: string) => void; n
     createdAt: new Date(now.getTime() - 5 * 3600000),
   })
   log("Coach Karla: Lucía como cliente.")
+
+  // Ficha por persona (lo del cuerpo) y asignaciones vigentes, como dejaría la migración 0004.
+  const seeded = await db
+    .select()
+    .from(clients)
+    .where(inArray(clients.orgId, [gymId, coachId]))
+  for (const c of seeded) {
+    await db
+      .insert(clientProfiles)
+      .values({ userId: c.userId, goalDetail: c.goal, heightCm: c.heightCm, birthDate: c.birthDate, sex: c.sex })
+      .onConflictDoNothing()
+    for (const [staffId, discipline] of [
+      [c.trainerId, "training"],
+      [c.nutritionistId, "nutrition"],
+    ] as const)
+      if (staffId)
+        await db
+          .insert(clientAssignments)
+          .values({ orgId: c.orgId, clientId: c.userId, staffId, discipline, from: c.createdAt })
+  }
   log(`Listo. Entra con dueno@demo.pe / ${DEMO_PASSWORD} (hoy ${today}, ${isoInZone(now)}).`)
 
   return { gymId, coachId, users: { ...staff, lucia: luciaId } }

@@ -31,12 +31,31 @@ export async function recordAssignment(
   if (staffId) await db.insert(clientAssignments).values({ orgId, clientId, staffId, discipline, from: now })
 }
 
-/** El profesional sale del espacio: se cierran sus asignaciones abiertas. */
-export async function closeStaffAssignments(db: Db | Tx, orgId: string, staffId: string, now = new Date()) {
+/** El profesional sale del espacio (o deja una disciplina): se cierran sus asignaciones abiertas. */
+export async function closeStaffAssignments(
+  db: Db | Tx,
+  orgId: string,
+  staffId: string,
+  discipline?: Discipline,
+  now = new Date(),
+) {
   await db
     .update(clientAssignments)
     .set({ to: now })
     .where(
-      and(eq(clientAssignments.orgId, orgId), eq(clientAssignments.staffId, staffId), isNull(clientAssignments.to)),
+      and(
+        eq(clientAssignments.orgId, orgId),
+        eq(clientAssignments.staffId, staffId),
+        isNull(clientAssignments.to),
+        discipline ? eq(clientAssignments.discipline, discipline) : undefined,
+      ),
     )
+}
+
+/** La cuenta se elimina: se cierran todas sus asignaciones abiertas, como profesional, en todos los espacios. */
+export async function closeAllStaffAssignments(db: Db | Tx, staffId: string, now = new Date()) {
+  await db
+    .update(clientAssignments)
+    .set({ to: now })
+    .where(and(eq(clientAssignments.staffId, staffId), isNull(clientAssignments.to)))
 }

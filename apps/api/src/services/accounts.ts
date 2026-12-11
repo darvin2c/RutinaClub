@@ -20,6 +20,7 @@ import { and, eq, inArray, ne, sql } from "drizzle-orm"
 import { uuidv7 } from "uuidv7"
 import { removeAvatar } from "../lib/avatar"
 import type { Storage } from "../storage"
+import { closeAllStaffAssignments } from "./assignments"
 
 export const DELETED_NAME = "Cuenta eliminada"
 
@@ -103,7 +104,8 @@ export async function anonymizeBeforeDelete(
     await tx.delete(riskSignals).where(eq(riskSignals.userId, u.id))
     await tx.delete(parqResponses).where(eq(parqResponses.userId, u.id))
     await tx.delete(clientProfiles).where(eq(clientProfiles.userId, u.id))
-    // Equipo: sale de las organizaciones y sus clientes quedan sin asignar.
+    // Equipo: sale de las organizaciones y sus clientes quedan sin asignar (el historial queda, a nombre anónimo).
+    await closeAllStaffAssignments(tx, u.id)
     await tx.update(clients).set({ trainerId: null }).where(eq(clients.trainerId, u.id))
     await tx.update(clients).set({ nutritionistId: null }).where(eq(clients.nutritionistId, u.id))
     await tx.delete(memberships).where(and(eq(memberships.userId, u.id), ne(memberships.role, "client")))
