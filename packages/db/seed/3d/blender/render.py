@@ -191,6 +191,19 @@ if ARGS.get("hideEquipment"):
     equipment = []
 
 
+def same_dims(o, dims, tol=0.002):
+    return all(abs(a - b) < tol for a, b in zip(sorted(o.dimensions), sorted(dims)))
+
+
+# piezas que se ocultan por medidas (p. ej. los collarines de la mancuerna de tenset, que dejan el mango más corto
+# que un puño y hacen que meñique e índice los rocen)
+for o in list(equipment):
+    if any(same_dims(o, d) for d in ARGS.get("hidePieces", [])):
+        o.hide_render = True
+        equipment.remove(o)
+        print(f"OCULTA {o.name} {tuple(round(x, 3) for x in o.dimensions)}")
+
+
 # ---------- forma: cabeza lisa, subdivisión y relieve desplazado ----------
 
 def weights(names):
@@ -499,6 +512,45 @@ if armature_mod:
         cs.show_render = cs.show_viewport = False
 if ARGS.get("noDisplace"):
     disp.show_render = disp.show_viewport = False
+
+
+def finger_contact():
+    """Dedos que no entran en lo que agarran: cada mano lleva un Shrinkwrap "fuera de la superficie" contra la pieza
+    de equipo más cercana a su palma en el cuadro 1 (barra, mango), solo en las falanges, después del esqueleto y
+    antes de la subdivisión. Sin esto, la punta de algún dedo se hunde unos mm en la barra al bloquear arriba."""
+    from mathutils.bvhtree import BVHTree
+
+    if not equipment or not armature_mod:
+        return
+    scene.frame_set(1)
+    dg = bpy.context.evaluated_depsgraph_get()
+    trees = []
+    for o in equipment:
+        e = o.evaluated_get(dg)
+        trees.append(BVHTree.FromPolygons([e.matrix_world @ v.co for v in e.data.vertices], [p.vertices for p in e.data.polygons]))
+    for side in "LR":
+        palm = arm.matrix_world @ arm.pose.bones[f"finger3-1_{side}"].head
+        best = min(((t.find_nearest(palm, 0.15), k) for k, t in enumerate(trees)), key=lambda x: x[0][3] if x[0][0] is not None else 9)
+        if best[0][0] is None:
+            continue
+        target = equipment[best[1]]
+        w = weights([f"finger{f}-{k}_{side}" for f in range(1, 6) for k in (2, 3)])
+        g = body.vertex_groups.new(name=f"contacto_{side}")
+        for i, x in enumerate(w):
+            if x > 0.05:
+                g.add([i], min(1.0, x), "REPLACE")
+        sw = mods.new(f"contacto_{side}", "SHRINKWRAP")
+        sw.target = target
+        sw.wrap_method = "NEAREST_SURFACEPOINT"
+        sw.wrap_mode = "OUTSIDE_SURFACE"
+        sw.offset = 0.0008
+        sw.vertex_group = g.name
+        mods.move(len(mods) - 1, list(mods).index(mods["subdivision"]))
+        print(f"CONTACTO {side} contra {target.name} {tuple(round(x, 3) for x in target.dimensions)} a {best[0][3] * 1000:.0f} mm")
+
+
+if not ARGS.get("noContact"):
+    finger_contact()
 print("MODIFICADORES", [m.name for m in mods])
 
 
@@ -735,14 +787,17 @@ def check():
             e = o.evaluated_get(dg)
             eq.append(BVHTree.FromPolygons([e.matrix_world @ v.co for v in e.data.vertices], [p.vertices for p in e.data.polygons]))
 
+        half = [min(o.dimensions) / 2 for o in equipment]
+
         def inside(idx, tag=""):
             worst, who = 0.0, None
             for i in idx:
                 for k, t in enumerate(eq):
                     hit, nrm, _, d = t.find_nearest(co[i], 0.05)
-                    if hit is not None and (co[i] - hit).dot(nrm) < 0 and d > worst:
+                    # más hondo que media pieza no puede estar dentro: es la normal de un borde abierto (mango sin tapa)
+                    if hit is not None and (co[i] - hit).dot(nrm) < 0 and worst < d < half[k]:
                         worst, who = d, (i, k)
-            if who and f == 1 and ARGS.get("checkVerbose"):
+            if who and ARGS.get("checkVerbose"):
                 i, k = who
                 v = ev.data.vertices[i] if i < len(ev.data.vertices) else None
                 gs = sorted(((body.vertex_groups[g.group].name, round(g.weight, 2)) for g in body.data.vertices[i].groups), key=lambda x: -x[1])[:3]
@@ -792,10 +847,10 @@ for studio, view in [(s, v) for s in ARGS.get("studios", ["light"]) for v in ARG
     base = os.path.join(ARGS["out"], view["name"] + ("" if studio == "light" else "-dark"))
     os.makedirs(base, exist_ok=True)
     fo.directory = os.path.join(base, "mascara")
-    fo.file_name = "m_"
     frames = ARGS.get("stills") or list(range(1, ARGS["frames"] + 1))
     for f in frames:
         scene.frame_set(f)
+        fo.file_name = f"m_{f:04d}_"
         scene.render.filepath = os.path.join(base, f"{f:04d}.png")
         t0 = time.perf_counter()
         bpy.ops.render.render(write_still=True)

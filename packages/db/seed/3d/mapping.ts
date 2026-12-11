@@ -18,6 +18,8 @@ export type Source = ({ tenset: number; tweak?: Tweak } | { custom: string }) & 
   start?: "top" | "bottom"
   /** accesorios de tenset que no se exportan (claves de la escena) */
   hide?: string[]
+  /** piezas de equipo que el render de Blender oculta, por medidas en m (p. ej. collarines que chocan con el puño) */
+  hidePieces?: [number, number, number][]
 }
 
 const t = (id: number, note?: string): Source => (note ? { tenset: id, note } : { tenset: id })
@@ -30,7 +32,10 @@ export const SOURCES: Record<string, Source> = {
     // tenset toca el pecho alto (-0.05): se baja a la línea de los pezones, con antebrazos verticales abajo
     tweak: { touchY: -0.1, params: { gripWidth: 1.55 } },
     hide: ["rack"], // sin rack: la barra se cruzaba visualmente con los parantes
-    view: { az: -30, elev: 0.45 },
+    view: { az: -30, elev: 0.6 },
+    // lateral desde la cabecera en diagonal: de costado puro el disco tapa el pecho durante la bajada
+    sideAz: -110,
+    sideElev: 0.45,
   },
   "press-de-banca-inclinado-con-barra": t(103),
   "press-de-banca-declinado-con-barra": t(116),
@@ -103,6 +108,7 @@ export const SOURCES: Record<string, Source> = {
   "curl-alterno-mancuernas": {
     tenset: 711,
     start: "bottom",
+    hidePieces: [[0.05, 0.05, 0.014]],
     note: "tenset 711 es el curl con mancuernas simultáneo: el alterno es el mismo gesto, un brazo a la vez",
   },
   "curl-martillo": t(703),

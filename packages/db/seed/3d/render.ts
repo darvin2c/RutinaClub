@@ -35,7 +35,10 @@ const stills = arg("--stills")
   ?.split(",")
   .map(Number)
   .filter((n) => n > 0)
-const skipExport = args.includes("--skip-export")
+/** tramo de cuadros del clip final (a-b): se renderiza en cuadros/ sin codificar; --encode-only junta y codifica */
+const range = arg("--range")?.split("-").map(Number) as [number, number] | undefined
+const encodeOnly = args.includes("--encode-only")
+const skipExport = args.includes("--skip-export") || !!range || encodeOnly
 const samples = Number(arg("--samples") ?? 64)
 const viewsArg = arg("--views")?.split(",")
 /** revisión del cuerpo: pose de pie (inicio del curl, brazos extendidos), sin equipo ni resaltado */
@@ -109,15 +112,25 @@ for (const e of todo) {
     height: resolve(dir, "height.png"),
     heightRangeMm: [-2, 8],
     out: resolve(dir, stills || bodyOnly ? "prueba" : "cuadros"),
+    range,
     studios: ["light"],
     hideEquipment: bodyOnly,
+    hidePieces: src?.hidePieces ?? [],
     fps: FPS,
     frames,
     durationS,
     samples,
-    stills: bodyOnly ? [1] : stills,
+    stills: bodyOnly ? [1] : (stills ?? (range ? Array.from({ length: range[1] - range[0] + 1 }, (_, i) => range[0] + i) : undefined)),
     views,
-    timings: resolve(dir, stills ? "tiempos-prueba.json" : "tiempos.json"),
+    timings: resolve(dir, stills ? "tiempos-prueba.json" : range ? `tiempos-${range[0]}-${range[1]}.json` : "tiempos.json"),
+  }
+  if (encodeOnly) {
+    // junta los tiempos de los tramos y codifica
+    const parts = readdirSync(dir).filter((f) => /^tiempos-\d+-\d+\.json$/.test(f))
+    const perFrame = parts.flatMap((f) => (JSON.parse(readFileSync(resolve(dir, f), "utf8")) as { perFrame: number[] }).perFrame)
+    if (perFrame.length) writeFileSync(resolve(dir, "tiempos.json"), JSON.stringify({ samples, frames, views: views.length, perFrame }))
+    encode(e.key, resolve(dir, "cuadros"), views.map((v) => v.name))
+    continue
   }
   const jobFile = resolve(dir, "job.json")
   writeFileSync(jobFile, JSON.stringify(job, null, 2))
@@ -127,7 +140,7 @@ for (const e of todo) {
   const t = JSON.parse(readFileSync(job.timings, "utf8")) as { perFrame: number[] }
   const avg = t.perFrame.reduce((a, b) => a + b, 0) / t.perFrame.length
   console.log(`${e.key}: ${t.perFrame.length} cuadros, ${avg.toFixed(2)} s por cuadro (solo render)`)
-  if (!stills && !bodyOnly) encode(e.key, job.out, views.map((v) => v.name))
+  if (!stills && !range && !bodyOnly) encode(e.key, job.out, views.map((v) => v.name))
 }
 
 /** PNG → MP4 H.264 ≤2 MB por clip (sube el CRF si hace falta), máscara en gris y póster JPG del primer cuadro. */
@@ -166,7 +179,7 @@ function encode(key: string, frames: string, views: string[]) {
     )
   for (const v of views) {
     const file = resolve(out, `${v}.mp4`)
-    let crf = 20
+    let crf = 16
     for (;;) {
       ff(resolve(frames, v, "%04d.png"), file, crf)
       if (statSync(file).size <= MAX_BYTES || crf >= 30) break
@@ -186,7 +199,7 @@ function encode(key: string, frames: string, views: string[]) {
       "-i",
       resolve(frames, v, "%04d.png"),
       "-vf",
-      "select='not(mod(n\\,3))',scale=270:-1,drawtext=text='%{eif\\:n*3+1\\:d}':x=8:y=8:fontsize=18:fontcolor=black,tile=10x3:padding=4:color=white",
+      "select='not(mod(n\\,3))',scale=270:-1,drawtext=fontfile='C\\:/Windows/Fonts/arial.ttf':text='%{eif\\:n*3+1\\:d}':x=8:y=8:fontsize=18:fontcolor=black,tile=10x3:padding=4:color=white",
       "-frames:v",
       "1",
       "-q:v",
@@ -204,6 +217,7 @@ function encode(key: string, frames: string, views: string[]) {
       resolve(out, `poster-${v}.jpg`),
     ])
   }
-  copyFileSync(resolve(frames, "..", "tiempos.json"), resolve(out, "tiempos.json"))
+  if (existsSync(resolve(frames, "..", "tiempos.json")))
+    copyFileSync(resolve(frames, "..", "tiempos.json"), resolve(out, "tiempos.json"))
   if (!existsSync(resolve(out, "front.mp4"))) throw new Error(`no se generó ${key}/front.mp4`)
 }
