@@ -26,9 +26,6 @@ abstract interface class ProRepository {
 
   /// Para cambiarla antes de aprobar: abre un hilo de ajuste con la propuesta como borrador.
   Future<String> editProposal(String proposalId);
-
-  /// Acepta (o no) a quien pidió entrenar desde el catálogo.
-  Future<void> answerRequest(String requestId, {required bool accept});
 }
 
 /// La IA: entiende el pedido, abre un hilo por cliente y tarea, y arma y corrige el borrador ahí.

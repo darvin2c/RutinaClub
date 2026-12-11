@@ -1,3 +1,4 @@
+import '../catalog/models.dart' show HireRequest;
 import 'package:clock/clock.dart' as time;
 import 'package:intl/intl.dart';
 
@@ -222,7 +223,20 @@ ProHome homeFromInbox(Json j, {bool routines = true, bool diets = true, DateTime
     ideas: ideas.take(3).toList(),
     proposals: [for (final p in listOfJson(proposals['items'])) proposalFromJson(p, now: now)],
     proposalsTotal: (proposals['total'] as num?)?.toInt(),
-    requests: const [],
+    requests: [
+      for (final h in listOfJson(j['hireRequests']))
+        if (HireRequest.fromJson(h) case final r when r.pending)
+          JoinRequest(
+            id: r.id,
+            name: r.fromName,
+            initials: r.fromInitials,
+            summary: [
+              ...r.snapshot.facts.take(1),
+              if (r.snapshot.risks.isNotEmpty) 'señal de riesgo',
+              ?r.fromDistrict,
+            ].join(' · '),
+          ),
+    ],
     attention: attention,
   );
 }

@@ -22,6 +22,9 @@ import 'ui/notifications/notifications_screen.dart';
 import 'ui/profile/account_screens.dart';
 import 'ui/pro/assign_screen.dart';
 import 'ui/pro/client_screen.dart';
+import 'ui/pro/my_plan_screen.dart';
+import 'ui/pro/public_profile_screen.dart';
+import 'ui/pro/requests_screen.dart';
 import 'ui/catalog/catalog_screen.dart';
 import 'ui/catalog/profile_screen.dart';
 import 'ui/catalog/request_screen.dart';
@@ -260,6 +263,10 @@ final routerProvider = Provider<GoRouter>((ref) {
         ),
       ),
       GoRoute(path: '/pro/mensajes/:id', builder: (_, s) => ProChatScreen(clientId: s.pathParameters['id']!)),
+      GoRoute(path: '/pro/solicitudes', builder: (_, _) => const ProRequestsScreen()),
+      GoRoute(path: '/pro/solicitud/:id', builder: (_, s) => ProRequestScreen(id: s.pathParameters['id']!)),
+      GoRoute(path: '/pro/perfil-publico', builder: (_, _) => const PublicProfileScreen()),
+      GoRoute(path: '/pro/plan', builder: (_, _) => const MyPlanScreen()),
       GoRoute(
         path: '/pro/cliente/:id',
         builder: (_, s) => ClientProgressScreen(

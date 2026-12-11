@@ -8,6 +8,7 @@ import '../../core/api/api_client.dart';
 import '../../core/device.dart';
 import '../../core/theme/app_theme.dart';
 import '../../models/org.dart';
+import '../../state/mode.dart';
 import '../../state/services.dart';
 import '../../state/session.dart';
 import '../auth/auth_screens.dart' show AuthField, authMessage;
@@ -18,6 +19,7 @@ import '../fx/brand_fx.dart';
 import '../fx/glass_sheet.dart';
 import '../fx/kit.dart';
 import '../fx/motion.dart';
+import '../pro/my_plan_screen.dart' show canSeePlan;
 
 /// Lo que acepta la API para el celular: números, espacios, paréntesis, guiones y un + al inicio.
 final _phoneRe = RegExp(r'^\+?[0-9 ()-]*$');
@@ -222,6 +224,35 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
           ],
         ),
       ),
+      if (ref.watch(modeProvider) == AppMode.professional) ...[
+        const SectionLabel('Tu trabajo'),
+        SettingsGroup(
+          children: [
+            SettingsRow(
+              key: const Key('go-requests'),
+              icon: Icons.person_add_alt_rounded,
+              title: 'Solicitudes del catálogo',
+              subtitle: 'Gente que quiere entrenar contigo',
+              onTap: () => context.push('/pro/solicitudes'),
+            ),
+            SettingsRow(
+              key: const Key('go-public-profile'),
+              icon: Icons.storefront_outlined,
+              title: 'Tu perfil público',
+              subtitle: 'Aparecer en el catálogo, sin precios',
+              onTap: () => context.push('/pro/perfil-publico'),
+            ),
+            if (canSeePlan(ref))
+              SettingsRow(
+                key: const Key('go-my-plan'),
+                icon: Icons.groups_2_outlined,
+                title: 'Mi plan',
+                subtitle: 'Usuarios activos y los que se cobran este mes',
+                onTap: () => context.push('/pro/plan'),
+              ),
+          ],
+        ),
+      ],
       const SectionLabel('Seguridad'),
       SettingsGroup(
         children: [
