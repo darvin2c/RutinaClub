@@ -310,7 +310,7 @@ describe("invitación por enlace", () => {
     expect(inv.status).toBe(201)
     expect(inv.data.invitation).toMatchObject({ channel: "link", email: null, name: "Daniel Ríos", role: "client" })
     const code = inv.data.link.split("/i/")[1]
-    expect(code).toMatch(/^[a-zA-Z2-9]{6}$/)
+    expect(code).toMatch(/^[a-zA-Z2-9]{8}$/)
     expect(inv.data.whatsappText).toBe(
       `Hola Daniel, soy link-karla de Gym Titan Link. Te armé un espacio en Rutina Club para tus rutinas y tu dieta. Entra aquí y responde 7 preguntas cortas: http://web.test/i/${code}`,
     )
@@ -408,5 +408,98 @@ describe("eliminar la cuenta", () => {
     expect(await env.db.select().from(riskSignals).where(eq(riskSignals.userId, p.id))).toHaveLength(0)
     expect(await env.db.select().from(parqResponses).where(eq(parqResponses.userId, p.id))).toHaveLength(0)
     expect(await env.db.select().from(orgs).where(eq(orgs.id, orgId))).toHaveLength(0)
+  })
+})
+
+describe("bordes", () => {
+  it("usuario directo: si la ficha no es válida no queda un espacio a medias y el reintento funciona", async () => {
+    const p = await env.signUp("directo-reintento@test.pe")
+    const bad = await env.request("POST", "/api/onboarding/direct", {
+      token: p.token,
+      json: { profile: { birthDate: "2020-01-01" }, parq: NO_PARQ },
+    })
+    expect(bad.status).toBe(400)
+    const ok = await env.request("POST", "/api/onboarding/direct", {
+      token: p.token,
+      json: { profile: { birthDate: "1990-01-01" }, parq: NO_PARQ },
+    })
+    expect(ok.status).toBe(201)
+  })
+
+  it("no se toca la lesión ni la señal de otra persona", async () => {
+    const owner = await env.signUp("scope-dueno@test.pe")
+    const org = await env.createOrg(owner.token, "Gym Scope")
+    const a = await env.join(owner.token, org.id, "scope-a@test.pe", "client")
+    const b = await env.join(owner.token, org.id, "scope-b@test.pe", "client")
+    const injB = await env.request("POST", `/api/clients/${b.id}/injuries`, {
+      token: owner.token,
+      org: org.id,
+      json: { joint: "hombro", description: "Molesta" },
+    })
+    const injuryB = injB.data.injuries[0].id
+    // A no puede cambiar la lesión de B por su ruta.
+    const mine = await env.request("PATCH", `/api/me/injuries/${injuryB}`, {
+      token: a.token,
+      json: { status: "resuelta" },
+    })
+    expect(mine.status).toBe(404)
+    // Ni el equipo por la ruta de otro cliente.
+    const crossed = await env.request("PATCH", `/api/clients/${a.id}/injuries/${injuryB}`, {
+      token: owner.token,
+      org: org.id,
+      json: { status: "resuelta" },
+    })
+    expect(crossed.status).toBe(404)
+    const [signal] = await env.db
+      .insert(riskSignals)
+      .values({ userId: b.id, kind: "dolor", detail: "Dolor", sourceType: "checkin" })
+      .returning()
+    const close = await env.request("POST", `/api/clients/${a.id}/risk-signals/${signal?.id}/close`, {
+      token: owner.token,
+      org: org.id,
+      json: { note: "x" },
+    })
+    expect(close.status).toBe(404)
+  })
+
+  it("el dueño de un espacio de entrenador (POST /orgs viejo) queda a cargo del cliente que invita", async () => {
+    const coach = await env.signUp("viejo-coach@test.pe")
+    const org = await env.createOrg(coach.token, "Coach Viejo", "trainer")
+    const c = await env.join(coach.token, org.id, "viejo-cli@test.pe", "client")
+    const detail = await env.request("GET", `/api/clients/${c.id}`, { token: coach.token, org: org.id })
+    expect(detail.data.trainer).toMatchObject({ id: coach.id })
+    expect(detail.data.nutritionist).toMatchObject({ id: coach.id })
+  })
+
+  it("si el entrenador pasa a nutricionista o elimina su cuenta, sus asignaciones se cierran", async () => {
+    const owner = await env.signUp("cierre-dueno@test.pe")
+    const org = await env.createOrg(owner.token, "Gym Cierre")
+    const t1 = await env.join(owner.token, org.id, "cierre-t1@test.pe", "trainer")
+    const t2 = await env.join(owner.token, org.id, "cierre-t2@test.pe", "trainer")
+    const c1 = await env.join(t1.token, org.id, "cierre-c1@test.pe", "client")
+    const c2 = await env.join(t2.token, org.id, "cierre-c2@test.pe", "client")
+    const open = async (staffId: string) =>
+      (await env.db.select().from(clientAssignments).where(eq(clientAssignments.staffId, staffId))).filter(
+        (a) => a.to === null,
+      )
+    expect(await open(t1.id)).toHaveLength(1)
+    await env.request("PATCH", `/api/team/${t1.id}`, {
+      token: owner.token,
+      org: org.id,
+      json: { role: "nutritionist" },
+    })
+    expect(await open(t1.id)).toHaveLength(0)
+    expect(await open(t2.id)).toHaveLength(1)
+    const del = await env.request("POST", "/api/auth/delete-user", {
+      token: t2.token,
+      json: { password: "clave-segura-1" },
+    })
+    expect(del.status).toBe(200)
+    // El historial queda (a nombre de la cuenta anónima), pero cerrado.
+    const rows = await env.db.select().from(clientAssignments).where(eq(clientAssignments.clientId, c2.id))
+    expect(rows).toHaveLength(1)
+    expect(rows[0]?.to).toBeTruthy()
+    expect(rows[0]?.staffId).not.toBe(t2.id)
+    expect(c1.id).toBeTruthy()
   })
 })
