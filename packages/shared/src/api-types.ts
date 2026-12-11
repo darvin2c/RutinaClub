@@ -468,6 +468,10 @@ export type NotificationKind =
   | "membership_expiring"
   | "profile_requested"
   | "ai_handoff"
+  | "proposal_created"
+  | "change_request_submitted"
+  | "change_request_decided"
+  | "risk_flag"
 export type AppNotification = {
   id: string
   kind: NotificationKind
