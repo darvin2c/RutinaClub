@@ -9,7 +9,9 @@ import { clientRoutes } from "./routes/clients"
 import { fileRoutes } from "./routes/files"
 import { notificationRoutes } from "./routes/notifications"
 import { nutritionRoutes } from "./routes/nutrition"
+import { onboardingRoutes } from "./routes/onboarding"
 import { orgRoutes } from "./routes/orgs"
+import { profileRoutes } from "./routes/profile"
 import { publicRoutes } from "./routes/public"
 import { routineRoutes } from "./routes/routines"
 import { teamRoutes } from "./routes/team"
@@ -61,6 +63,8 @@ export function createApp(deps: Deps) {
   api.route("/", publicRoutes())
   api.route("/", notificationRoutes(deps))
   api.route("/", orgRoutes(deps))
+  api.route("/", onboardingRoutes(deps))
+  api.route("/", profileRoutes(deps))
   api.route("/", teamRoutes(deps))
   api.route("/", clientRoutes(deps))
   api.route("/", routineRoutes(deps))

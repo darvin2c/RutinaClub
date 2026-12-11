@@ -1,0 +1,124 @@
+import { clients, DISCIPLINES, memberships, orgs } from "@easygym/db"
+import { normalizeBrandColor } from "@easygym/shared"
+import type { OnboardingDirectResult, OnboardingResult } from "@easygym/shared/api-ia-types"
+import { and, eq } from "drizzle-orm"
+import { Hono } from "hono"
+import { z } from "zod"
+import type { Deps } from "../deps"
+import { type AppEnv, requireAuth } from "../lib/context"
+import { body, conflict, invalid } from "../lib/http"
+import { orgOut } from "../lib/serialize"
+import { markActiveMonth } from "../services/active-clients"
+import {
+  addInjuriesFromAnswers,
+  clearanceOf,
+  getProfile,
+  injuryInputSchema,
+  parqSchema,
+  patchProfile,
+  profilePatchSchema,
+  saveParq,
+} from "../services/profile"
+
+type OrgRow = typeof orgs.$inferSelect
+
+/** Registro por camino (docs/API-IA.md §2.2). La cuenta ya existe (Better Auth); aquí se crea el espacio. */
+export function onboardingRoutes(deps: Deps) {
+  const r = new Hono<AppEnv>()
+  const auth = requireAuth(deps)
+
+  // «Soy entrenador o nutricionista»: su espacio independiente, donde es dueño y trabaja.
+  r.post("/onboarding/professional", auth, async (c) => {
+    const u = c.get("user")
+    const input = await body(
+      c,
+      z.object({
+        spaceName: z.string().trim().min(1).max(120),
+        disciplines: z.array(z.enum(DISCIPLINES)).min(1).max(2),
+        brandColor: z.string().optional(),
+      }),
+    )
+    let brandColor: string | undefined
+    if (input.brandColor !== undefined) {
+      const color = normalizeBrandColor(input.brandColor)
+      if (!color) throw invalid("Ese color no es válido.", { brandColor: "Usa un color como #ff5a1f" })
+      brandColor = color
+    }
+    const created = await deps.db.transaction(async (tx) => {
+      const [o] = await tx
+        .insert(orgs)
+        .values({ name: input.spaceName, kind: "trainer", ...(brandColor ? { brandColor } : {}) })
+        .returning()
+      const row = o as OrgRow
+      await tx
+        .insert(memberships)
+        .values({ orgId: row.id, userId: u.id, role: "owner", disciplines: [...new Set(input.disciplines)] })
+      return row
+    })
+    const out: OnboardingResult = { org: orgOut(created, deps.config) }
+    return c.json(out, 201)
+  })
+
+  // «Tengo un gym»: la organización. El dueño también puede armar planes en la app.
+  r.post("/onboarding/gym", auth, async (c) => {
+    const u = c.get("user")
+    const input = await body(
+      c,
+      z.object({
+        name: z.string().trim().min(1).max(120),
+        district: z.string().trim().min(1).max(80),
+        teamSize: z.enum(["1-3", "4-10", "10+"]),
+      }),
+    )
+    const created = await deps.db.transaction(async (tx) => {
+      const [o] = await tx.insert(orgs).values({ name: input.name, kind: "gym", district: input.district }).returning()
+      const row = o as OrgRow
+      await tx
+        .insert(memberships)
+        .values({ orgId: row.id, userId: u.id, role: "owner", disciplines: ["training", "nutrition"] })
+      return row
+    })
+    const out: OnboardingResult = { org: orgOut(created, deps.config) }
+    return c.json(out, 201)
+  })
+
+  // «Quiero entrenar por mi cuenta»: su espacio `personal` (D15), la ficha y el PAR-Q. No genera el plan.
+  r.post("/onboarding/direct", auth, async (c) => {
+    const u = c.get("user")
+    const input = await body(
+      c,
+      z.object({
+        profile: profilePatchSchema.and(z.object({ injuries: z.array(injuryInputSchema).max(8).optional() })),
+        parq: parqSchema,
+      }),
+    )
+    const [existing] = await deps.db
+      .select({ id: orgs.id })
+      .from(memberships)
+      .innerJoin(orgs, eq(orgs.id, memberships.orgId))
+      .where(and(eq(memberships.userId, u.id), eq(orgs.kind, "personal")))
+    if (existing) throw conflict("Ya tienes tu espacio para entrenar por tu cuenta.")
+    const { injuries, ...patch } = input.profile
+    const created = await deps.db.transaction(async (tx) => {
+      const [o] = await tx.insert(orgs).values({ name: u.name, kind: "personal" }).returning()
+      const row = o as OrgRow
+      await tx.insert(memberships).values({ orgId: row.id, userId: u.id, role: "client" })
+      await tx.insert(clients).values({ orgId: row.id, userId: u.id, status: "active", origin: "direct" })
+      return row
+    })
+    await patchProfile(deps.db, u.id, patch, { userId: u.id, source: "cliente" })
+    if (injuries?.length) await addInjuriesFromAnswers(deps.db, u.id, injuries, { userId: u.id, source: "cliente" })
+    else if (patch.injuriesAnswered === undefined)
+      await patchProfile(deps.db, u.id, { injuriesAnswered: true }, { userId: u.id, source: "cliente" })
+    const parq = await saveParq(deps.db, u.id, input.parq)
+    await markActiveMonth(deps.db, created.id, u.id, created.timezone)
+    const out: OnboardingDirectResult = {
+      org: orgOut(created, deps.config),
+      profile: await getProfile(deps.db, u.id, created.timezone),
+      clearance: clearanceOf(parq, created.timezone) as OnboardingDirectResult["clearance"],
+    }
+    return c.json(out, 201)
+  })
+
+  return r
+}
