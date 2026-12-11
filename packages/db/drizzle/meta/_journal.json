@@ -43,6 +43,13 @@
       "when": 1796955665516,
       "tag": "0005_ia_hilos_y_catalogo",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1797011987164,
+      "tag": "0006_ia_propuestas_y_pedidos",
+      "breakpoints": true
     }
   ]
 }

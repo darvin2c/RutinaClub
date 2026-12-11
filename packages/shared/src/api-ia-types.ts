@@ -282,7 +282,15 @@ export type RoutineDraft = {
   daysPerWeek: number
   sessionMinutes: number
   progression: string
-  days: { key: string; name: string; weekday: number | null; estMinutes: number; rows: RoutineRow[] }[]
+  /** `name`: «Día A»; `focus`: «Cuerpo completo A» (por separado, la app decide cómo juntarlos). */
+  days: {
+    key: string
+    name: string
+    focus: string | null
+    weekday: number | null
+    estMinutes: number
+    rows: RoutineRow[]
+  }[]
 }
 export type DietItem = {
   rowId: string

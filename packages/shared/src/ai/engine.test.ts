@@ -137,6 +137,7 @@ describe("rutina", () => {
         {
           key: "A",
           name: "Día A",
+          focus: null,
           weekday: 1,
           estMinutes: 20,
           rows: [

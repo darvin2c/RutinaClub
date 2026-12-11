@@ -125,7 +125,7 @@ export async function requireNoRun(deps: Deps, threadId: string) {
 
 // ─── Salida ─────────────────────────────────────────────────────────────────────────────────────
 
-async function people(deps: Deps, ids: (string | null | undefined)[]) {
+export async function people(deps: Deps, ids: (string | null | undefined)[]) {
   const list = [...new Set(ids.filter((x): x is string => !!x))]
   if (!list.length) return new Map<string, { name: string; image: string | null }>()
   const rows = await deps.db
@@ -399,9 +399,20 @@ export async function threadWorld(
   thread: ThreadRow,
   request: string | null,
 ): Promise<ThreadWorld> {
+  return planWorld(deps, ctx.org, draftKindOf(thread.kind), thread.clientId, request)
+}
+
+/** Lo que el motor necesita para editar y validar un plan de este cliente (también fuera de un hilo). */
+export async function planWorld(
+  deps: Deps,
+  org: OrgCtx["org"],
+  kind: AiKind,
+  clientId: string | null,
+  request: string | null,
+): Promise<ThreadWorld> {
   const actor: Actor = "profesional"
-  const kind = draftKindOf(thread.kind)
-  const subject = thread.clientId ? await loadSubject(deps, ctx.org, thread.clientId) : null
+  const ctx = { org }
+  const subject = clientId ? await loadSubject(deps, org, clientId) : null
   const now = deps.now()
   const today = now.toISOString().slice(0, 10)
   const routineCtx = subject

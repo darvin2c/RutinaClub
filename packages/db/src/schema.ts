@@ -329,6 +329,8 @@ export const routineDays = pgTable(
     /** 1 = lunes … 7 = domingo. */
     weekday: integer("weekday"),
     estMinutes: integer("est_minutes"),
+    /** Enfoque del día («Cuerpo completo A»), aparte del nombre («Día A»). */
+    focus: text("focus"),
   },
   (t) => [index("routine_days_routine_idx").on(t.routineId)],
 )
@@ -579,6 +581,12 @@ export const checkins = pgTable(
     reviewComment: text("review_comment"),
     reviewedBy: text("reviewed_by").references(() => user.id, { onDelete: "set null" }),
     reviewedAt: timestamp("reviewed_at", { withTimezone: true }),
+    /** Resumen IA del check-in (docs/API-IA.md §11.3): `{ text, writtenBy, flags }`. */
+    aiSummary: jsonb("ai_summary").$type<{
+      text: string
+      writtenBy: "luna" | "plantilla"
+      flags: ("pain" | "weight_fast" | "photos")[]
+    }>(),
     createdAt: createdAt(),
   },
   (t) => [index("checkins_client_idx").on(t.orgId, t.clientId, t.date)],
@@ -600,6 +608,9 @@ export const messages = pgTable(
     body: text("body").notNull(),
     /** Fotos del mensaje (claves de `files`, tipo `message_photo`). */
     photoKeys: jsonb("photo_keys").$type<string[]>().notNull().default([]),
+    /** Respuesta sugerida usada (§11.1), para medir cuántas se usan y cuántas se editan. */
+    suggestionId: text("suggestion_id"),
+    suggestionEdited: boolean("suggestion_edited"),
     createdAt: createdAt(),
   },
   (t) => [index("messages_thread_idx").on(t.orgId, t.clientId, t.createdAt)],
@@ -677,6 +688,11 @@ export const NOTIFICATION_KINDS = [
   "membership_expiring",
   "profile_requested",
   "ai_handoff",
+  "proposal_created",
+  "change_request_submitted",
+  "change_request_decided",
+  "plan_auto_adjusted",
+  "risk_flag",
 ] as const
 export type NotificationKind = (typeof NOTIFICATION_KINDS)[number]
 
@@ -1056,3 +1072,138 @@ export const aiUsage = pgTable(
   },
   (t) => [index("ai_usage_org_idx").on(t.orgId, t.createdAt)],
 )
+
+// ─── Fase 3: propuestas, pedidos de cambio, cambios de un día y caché de textos IA ─────────────────
+
+/** Propuestas del vigilante y de los pedidos del cliente (docs/API-IA.md §6). */
+export const proposals = pgTable(
+  "proposals",
+  {
+    id: id(),
+    orgId: text("org_id")
+      .notNull()
+      .references(() => orgs.id, { onDelete: "cascade" }),
+    clientId: text("client_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    kind: text("kind", {
+      enum: ["routine_adjust", "diet_adjust", "progression", "change_request", "review_inherited_plan"],
+    }).notNull(),
+    source: text("source", { enum: ["watcher", "client", "coach", "catalog"] }).notNull(),
+    status: text("status", {
+      enum: [
+        "pending",
+        "approved",
+        "edited_approved",
+        "discarded",
+        "superseded",
+        "expired",
+        "auto_applied",
+        "blocked_risk",
+      ],
+    })
+      .notNull()
+      .default("pending"),
+    priority: text("priority", { enum: ["risk", "client_waiting", "normal"] })
+      .notNull()
+      .default("normal"),
+    /** Regla del vigilante (`sets_incomplete`, `pain_reported`…) y su objetivo: con la semana arman `dedupeKey`. */
+    rule: text("rule").notNull(),
+    target: text("target").notNull(),
+    dedupeKey: text("dedupe_key").notNull(),
+    title: text("title").notNull(),
+    reason: text("reason").notNull(),
+    why: text("why").notNull().default(""),
+    writtenBy: text("written_by", { enum: ["luna", "plantilla"] }),
+    evidence: jsonb("evidence").$type<unknown[]>().notNull().default([]),
+    planKind: text("plan_kind", { enum: ["routine", "diet"] }).notNull(),
+    planId: text("plan_id").notNull(),
+    planVersion: integer("plan_version").notNull(),
+    scope: jsonb("scope").$type<{ dayId?: string; dayName?: string; mealId?: string }>().notNull().default({}),
+    /** El plan como borrador ANTES y DESPUÉS (§4.2): `changes` sale de la diferencia; aprobar aplica `after`. */
+    before: jsonb("before").$type<unknown>().notNull(),
+    after: jsonb("after").$type<unknown>().notNull(),
+    changes: jsonb("changes").$type<unknown[]>().notNull().default([]),
+    appliesTo: jsonb("applies_to")
+      .$type<{ kind: "permanent" } | { kind: "date"; date: string }>()
+      .notNull()
+      .default({ kind: "permanent" }),
+    warnings: jsonb("warnings").$type<unknown[]>().notNull().default([]),
+    clientNote: text("client_note"),
+    requestId: text("request_id"),
+    threadId: text("thread_id"),
+    followUpAt: date("follow_up_at"),
+    discardReason: text("discard_reason", { enum: ["no_aplica", "ya_lo_hice", "otro"] }),
+    discardNote: text("discard_note"),
+    createdAt: createdAt(),
+    expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+    decidedBy: text("decided_by").references(() => user.id, { onDelete: "set null" }),
+    decidedAt: timestamp("decided_at", { withTimezone: true }),
+  },
+  (t) => [
+    index("proposals_org_idx").on(t.orgId, t.status, t.createdAt),
+    index("proposals_client_idx").on(t.orgId, t.clientId, t.status),
+    // Solo entre pendientes: una superada o descartada no impide recalcularla (el enfriamiento lo decide el código).
+    uniqueIndex("proposals_dedupe_idx")
+      .on(t.orgId, t.dedupeKey)
+      .where(sql`${t.status} = 'pending'`),
+  ],
+)
+
+/** Pedido de cambio del cliente (§7). Mientras espera, el cliente NO ve la alternativa (D1). */
+export const changeRequests = pgTable(
+  "change_requests",
+  {
+    id: id(),
+    orgId: text("org_id")
+      .notNull()
+      .references(() => orgs.id, { onDelete: "cascade" }),
+    clientId: text("client_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    kind: text("kind", { enum: ["equipment", "pain", "time", "other"] }).notNull(),
+    text: text("text").notNull(),
+    date: date("date").notNull(),
+    status: text("status", { enum: ["preparing", "waiting", "approved", "rejected", "canceled", "expired"] })
+      .notNull()
+      .default("preparing"),
+    professionalId: text("professional_id").references(() => user.id, { onDelete: "set null" }),
+    proposalId: text("proposal_id"),
+    decidedBy: text("decided_by").references(() => user.id, { onDelete: "set null" }),
+    decisionNote: text("decision_note"),
+    decidedAt: timestamp("decided_at", { withTimezone: true }),
+    createdAt: createdAt(),
+  },
+  (t) => [index("change_requests_client_idx").on(t.orgId, t.clientId, t.status)],
+)
+
+/** Cambio «solo por hoy» (§7.3): filas de ese día con ids `ovr_<rowId>`. */
+export const planOverrides = pgTable(
+  "plan_overrides",
+  {
+    id: id(),
+    orgId: text("org_id")
+      .notNull()
+      .references(() => orgs.id, { onDelete: "cascade" }),
+    clientId: text("client_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    date: date("date").notNull(),
+    routineDayId: text("routine_day_id")
+      .notNull()
+      .references(() => routineDays.id, { onDelete: "cascade" }),
+    rows: jsonb("rows").$type<unknown[]>().notNull(),
+    proposalId: text("proposal_id"),
+    label: text("label").notNull(),
+    createdAt: createdAt(),
+  },
+  (t) => [uniqueIndex("plan_overrides_client_date_idx").on(t.orgId, t.clientId, t.date)],
+)
+
+/** Textos IA guardados (respuesta sugerida, resúmenes): la clave lleva lo que los invalida. */
+export const aiCache = pgTable("ai_cache", {
+  key: text("key").primaryKey(),
+  orgId: text("org_id").references(() => orgs.id, { onDelete: "cascade" }),
+  value: jsonb("value").$type<unknown>().notNull(),
+  createdAt: createdAt(),
+})
