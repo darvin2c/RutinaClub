@@ -503,12 +503,15 @@ class HireRequest {
 
 /// Un mensaje del hilo corto de la solicitud, mientras está pendiente.
 class HireMessage {
-  const HireMessage({required this.id, required this.authorId, required this.authorName, required this.body, required this.at});
+  const HireMessage({required this.id, required this.authorId, required this.authorName, required this.body, required this.at, this.mine});
   final String id;
   final String authorId;
   final String authorName;
   final String body;
   final DateTime at;
+
+  /// Lo escribió quien usa la app (lo dice la API).
+  final bool? mine;
 
   factory HireMessage.fromJson(Json j) {
     final a = asJson(j['author']);
@@ -518,6 +521,7 @@ class HireMessage {
       authorName: str(a['name']) ?? '',
       body: str(j['body']) ?? '',
       at: parseDate(j['createdAt']) ?? DateTime(2000),
+      mine: j['mine'] is bool ? j['mine'] as bool : null,
     );
   }
 }

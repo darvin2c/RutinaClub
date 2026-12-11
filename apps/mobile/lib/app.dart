@@ -22,6 +22,11 @@ import 'ui/notifications/notifications_screen.dart';
 import 'ui/profile/account_screens.dart';
 import 'ui/pro/assign_screen.dart';
 import 'ui/pro/client_screen.dart';
+import 'ui/catalog/catalog_screen.dart';
+import 'ui/catalog/profile_screen.dart';
+import 'ui/catalog/request_screen.dart';
+import 'ui/catalog/review_screen.dart';
+import 'ui/direct/coach_screen.dart';
 import 'ui/pro/home.dart';
 import 'ui/pro/lists.dart';
 import 'ui/pro/pro_shell.dart';
@@ -112,6 +117,9 @@ CustomTransitionPage<void> _tabPage(GoRouterState s, Widget child) => CustomTran
   },
 );
 
+/// Las pestañas que el directo ve recién con su espacio creado.
+const _directTabs = ['/hoy', '/entreno', '/comer', '/progreso', '/profesionales'];
+
 final routerProvider = Provider<GoRouter>((ref) {
   final refresh = _SessionListenable(ref);
   final router = GoRouter(
@@ -141,6 +149,13 @@ final routerProvider = Provider<GoRouter>((ref) {
       if (path == '/cargando' || path == '/entrar') return mode.home;
       // Al unirse por un enlace (o si dejó la ficha a medias), la ficha va antes que Hoy.
       if (path == '/hoy' && mode == AppMode.client && ref.read(sessionProvider).askProfile) return '/ficha';
+      // El directo: con su espacio ya creado, su app es la de las pestañas; sin él (ficha a medias),
+      // solo su inicio, que es la ficha.
+      if (mode == AppMode.direct) {
+        final personal = ref.read(sessionProvider).active?.org.kind == 'personal';
+        if (personal && path == '/directo') return '/hoy';
+        if (!personal && _directTabs.any((t) => path == t || path.startsWith('$t/'))) return '/directo';
+      }
       // Cada modo tiene su app: si la ruta es de otra (p. ej. cambió de espacio), va a su inicio.
       if (!mode.owns(path)) return mode.home;
       return null;
@@ -262,6 +277,14 @@ final routerProvider = Provider<GoRouter>((ref) {
         ],
       ),
       GoRoute(path: '/directo', builder: (_, _) => const DirectHomeScreen()),
+      GoRoute(
+        path: '/entrenador',
+        builder: (_, s) => CoachScreen(initial: s.uri.queryParameters['pregunta']),
+      ),
+      // El catálogo (§9): el perfil de un profesional, la solicitud y puntuar.
+      GoRoute(path: '/profesional/:id', builder: (_, s) => ProProfileScreen(userId: s.pathParameters['id']!)),
+      GoRoute(path: '/solicitud/:id', builder: (_, s) => HireRequestScreen(id: s.pathParameters['id']!)),
+      GoRoute(path: '/puntuar/:id', builder: (_, s) => ReviewScreen(userId: s.pathParameters['id']!)),
       GoRoute(path: '/comer/foto', builder: (_, _) => const PhotoScreen()),
       GoRoute(path: '/progreso/checkin', builder: (_, _) => const CheckinScreen()),
       ShellRoute(
@@ -296,6 +319,13 @@ final routerProvider = Provider<GoRouter>((ref) {
           GoRoute(
             path: '/mensajes',
             pageBuilder: (_, s) => _tabPage(s, const MessagesTab()),
+          ),
+          GoRoute(
+            path: '/profesionales',
+            pageBuilder: (_, s) => _tabPage(
+              s,
+              CatalogScreen(joint: s.uri.queryParameters['joint'], goal: s.uri.queryParameters['goal']),
+            ),
           ),
         ],
       ),

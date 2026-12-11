@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:clock/clock.dart' as time;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -11,12 +13,17 @@ import '../../models/org.dart';
 import '../../models/tracking.dart';
 import '../../models/training.dart';
 import '../../state/data.dart';
+import '../../state/mode.dart';
+import '../../state/services.dart';
 import '../../state/session.dart';
+import '../catalog/review_screen.dart' show ReviewPromptCard;
 import '../common.dart';
+import '../direct/coach_screen.dart' show CoachAdjustedCard;
 import '../food/nutrition.dart';
 import 'change_request.dart';
 import '../fx/brand_fx.dart';
 import '../fx/flame.dart';
+import '../fx/kit.dart';
 import '../fx/mesh.dart';
 import '../fx/motion.dart';
 import '../fx/rolling_number.dart';
@@ -135,6 +142,12 @@ class _TodayScreenState extends ConsumerState<TodayScreen> {
                         index: 2,
                         child: _TodayTraining(plan: p, scrollY: _scrollY),
                       ),
+                      // El directo: lo que su entrenador IA ajustó solo. El cliente: puntuar a
+                      // su profesional cuando la API lo pide.
+                      if (ref.watch(modeProvider) == AppMode.direct)
+                        const CoachAdjustedCard()
+                      else
+                        const ReviewPromptCard(),
                       const SizedBox(height: 18),
                       Entrance(
                         index: 3,
@@ -530,10 +543,13 @@ class _WorkoutHero extends ConsumerWidget {
                       button: true,
                       child: Pressable(
                         key: const Key('ask-change'),
-                        onTap: () => showChangeRequest(
-                          context,
-                          professional: trainer.isEmpty ? 'tu entrenador' : trainer.split(' ').first,
-                        ),
+                        // El directo se lo pide a su entrenador IA, que lo deja listo en Hoy.
+                        onTap: () => ref.read(modeProvider) == AppMode.direct
+                            ? context.push('/entrenador')
+                            : showChangeRequest(
+                                context,
+                                professional: trainer.isEmpty ? 'tu entrenador' : trainer.split(' ').first,
+                              ),
                         child: Container(
                           height: 50,
                           alignment: Alignment.center,
@@ -728,12 +744,41 @@ class _StartsLater extends StatelessWidget {
   }
 }
 
-class _NoRoutine extends StatelessWidget {
+class _NoRoutine extends ConsumerWidget {
   const _NoRoutine();
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final b = context.brand;
+    // El directo no espera a nadie: su entrenador IA arma la rutina y la dieta.
+    if (ref.watch(modeProvider) == AppMode.direct) {
+      return Surface(
+        key: const Key('direct-no-plan'),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            const Text(
+              'Tu entrenador IA arma tu rutina y tu dieta con tu ficha.',
+              style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800, height: 1.3),
+            ),
+            const SizedBox(height: 12),
+            BrandButton(
+              key: const Key('direct-make-plan'),
+              label: 'Armar mi plan',
+              icon: Icons.auto_awesome_rounded,
+              onTap: () async {
+                try {
+                  await ref.read(servicesProvider).coach.generatePlan();
+                } catch (_) {
+                  // El chat muestra lo que pase (o que todavía no está).
+                }
+                if (context.mounted) unawaited(context.push('/entrenador'));
+              },
+            ),
+          ],
+        ),
+      );
+    }
     return Surface(
       child: Row(
         children: [

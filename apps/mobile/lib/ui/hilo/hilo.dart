@@ -1243,8 +1243,11 @@ class _SwipeToConfirmState extends State<SwipeToConfirm> {
 
 /// El campo del hilo: píldora para escribir y el micrófono oscuro al lado.
 class ThreadComposer extends StatefulWidget {
-  const ThreadComposer({super.key, required this.hint, required this.onSend, this.onMic, this.enabled = true});
+  const ThreadComposer({super.key, required this.hint, required this.onSend, this.onMic, this.enabled = true, this.initial});
   final String hint;
+
+  /// Lo que ya viene escrito (p. ej. la pregunta sobre un ajuste).
+  final String? initial;
   final ValueChanged<String> onSend;
   final VoidCallback? onMic;
   final bool enabled;
@@ -1254,7 +1257,7 @@ class ThreadComposer extends StatefulWidget {
 }
 
 class _ThreadComposerState extends State<ThreadComposer> {
-  final _text = TextEditingController();
+  late final _text = TextEditingController(text: widget.initial);
 
   @override
   void dispose() {

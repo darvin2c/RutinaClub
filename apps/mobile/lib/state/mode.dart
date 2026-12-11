@@ -38,15 +38,20 @@ extension AppModeHome on AppMode {
     AppMode.client || AppMode.none => '/hoy',
   };
 
-  /// [path] pertenece a la app de este modo (lo común, como el perfil o los avisos, vale en todos).
+  /// [path] pertenece a la app de este modo (lo común, como el perfil, los avisos o el perfil de
+  /// un profesional del catálogo, vale en todos).
   bool owns(String path) {
     bool under(String root) => path == root || path.startsWith('$root/');
     final pro = under('/pro');
-    final direct = under('/directo');
-    final client = const ['/hoy', '/entreno', '/comer', '/progreso', '/mensajes'].any(under);
+    // Solo el usuario directo: su entrenador IA y el catálogo como pestaña.
+    final direct = const ['/directo', '/profesionales', '/entrenador'].any(under);
+    // Lo de quien entrena (cliente o directo): su plan, su comida y su avance.
+    final member = const ['/hoy', '/entreno', '/comer', '/progreso'].any(under);
+    // Mensajes con su profesional: el directo no tiene uno.
+    final chat = under('/mensajes');
     return switch (this) {
-      AppMode.professional => !client && !direct,
-      AppMode.direct => !client && !pro,
+      AppMode.professional => !member && !chat && !direct,
+      AppMode.direct => !pro && !chat,
       AppMode.client || AppMode.none => !pro && !direct,
     };
   }

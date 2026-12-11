@@ -32,6 +32,16 @@ const tabs = <NavTab>[
   (path: '/mensajes', label: 'Mensajes', icon: Icons.chat_bubble_outline_rounded, selected: Icons.chat_bubble_rounded),
 ];
 
+/// Las del usuario directo (prototipo `directo.html`): sin Mensajes (no tiene un profesional) y
+/// con el catálogo y su entrenador IA. "Entrenador" abre el chat a pantalla completa.
+const directTabs = <NavTab>[
+  (path: '/hoy', label: 'Hoy', icon: Icons.home_outlined, selected: Icons.home_rounded),
+  (path: '/entreno', label: 'Entreno', icon: Icons.fitness_center_outlined, selected: Icons.fitness_center_rounded),
+  (path: '/comer', label: 'Comer', icon: Icons.restaurant_outlined, selected: Icons.restaurant_rounded),
+  (path: '/profesionales', label: 'Profesionales', icon: Icons.search_rounded, selected: Icons.search_rounded),
+  (path: '/entrenador', label: 'Entrenador', icon: Icons.chat_bubble_outline_rounded, selected: Icons.chat_bubble_rounded),
+];
+
 class HomeShell extends ConsumerWidget {
   const HomeShell({super.key, required this.location, required this.child});
   final String location;
@@ -62,15 +72,23 @@ class HomeShell extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final index = tabs.indexWhere((t) => location.startsWith(t.path));
     final session = ref.watch(sessionProvider);
+    final items = ref.watch(modeProvider) == AppMode.direct ? directTabs : tabs;
+    final index = items.indexWhere((t) => location.startsWith(t.path));
     final noOrg = session.memberships.isEmpty;
     return Scaffold(
       // Siempre detrás de la barra; las pestañas que terminan sobre ella se apartan en [frame]
       // (con el teclado abierto Scaffold lo desactiva solo).
       extendBody: true,
       body: noOrg ? const NoOrgView() : child,
-      bottomNavigationBar: noOrg ? null : GlassNavBar(index: index < 0 ? 0 : index, onSelect: (i) => context.go(tabs[i].path)),
+      bottomNavigationBar: noOrg
+          ? null
+          : GlassNavBar(
+              items: items,
+              index: index < 0 ? 0 : index,
+              // El chat con el entrenador va encima de la pestaña en la que estaba.
+              onSelect: (i) => items[i].path == '/entrenador' ? context.push('/entrenador') : context.go(items[i].path),
+            ),
     );
   }
 }
