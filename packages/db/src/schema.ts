@@ -1140,7 +1140,10 @@ export const proposals = pgTable(
   (t) => [
     index("proposals_org_idx").on(t.orgId, t.status, t.createdAt),
     index("proposals_client_idx").on(t.orgId, t.clientId, t.status),
-    uniqueIndex("proposals_dedupe_idx").on(t.orgId, t.dedupeKey),
+    // Solo entre pendientes: una superada o descartada no impide recalcularla (el enfriamiento lo decide el código).
+    uniqueIndex("proposals_dedupe_idx")
+      .on(t.orgId, t.dedupeKey)
+      .where(sql`${t.status} = 'pending'`),
   ],
 )
 

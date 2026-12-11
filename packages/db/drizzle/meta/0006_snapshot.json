@@ -1,5 +1,5 @@
 {
-  "id": "19990849-bd0f-4b95-ac31-89bdaa68915d",
+  "id": "9b50b87a-f2ea-4417-93fe-ba04e604dd80",
   "prevId": "95015105-04e1-4534-a156-413e2857b3d9",
   "version": "7",
   "dialect": "postgresql",
@@ -4855,6 +4855,7 @@
             }
           ],
           "isUnique": true,
+          "where": "\"proposals\".\"status\" = 'pending'",
           "concurrently": false,
           "method": "btree",
           "with": {}

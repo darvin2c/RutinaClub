@@ -88,4 +88,4 @@ CREATE INDEX "change_requests_client_idx" ON "change_requests" USING btree ("org
 CREATE UNIQUE INDEX "plan_overrides_client_date_idx" ON "plan_overrides" USING btree ("org_id","client_id","date");--> statement-breakpoint
 CREATE INDEX "proposals_org_idx" ON "proposals" USING btree ("org_id","status","created_at");--> statement-breakpoint
 CREATE INDEX "proposals_client_idx" ON "proposals" USING btree ("org_id","client_id","status");--> statement-breakpoint
-CREATE UNIQUE INDEX "proposals_dedupe_idx" ON "proposals" USING btree ("org_id","dedupe_key");
+CREATE UNIQUE INDEX "proposals_dedupe_idx" ON "proposals" USING btree ("org_id","dedupe_key") WHERE "proposals"."status" = 'pending';

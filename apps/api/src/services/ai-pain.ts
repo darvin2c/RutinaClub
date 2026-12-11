@@ -4,7 +4,7 @@
  * resultado; nada se ajusta solo ante una alarma.
  */
 import { aiCache, clientInjuries, clients, JOINTS, type Joint, riskSignals, user } from "@easygym/db"
-import { and, eq, isNull } from "drizzle-orm"
+import { and, eq, inArray, isNull } from "drizzle-orm"
 import { trackDecider } from "../ai/decider"
 import type { Deps } from "../deps"
 import { stripNames } from "./ai-context"
@@ -84,7 +84,7 @@ export async function detectPain(
       alarm: {
         type: "noul",
         instructions:
-          "¿Señal de alarma médica? (opresión en el pecho, desmayo, desmayé, mareo, mareos, ahogo, ahogaba, palpitaciones, hinchazón, apoyar)",
+          "¿Señal de alarma médica? (opresión torácica, desmayo, desmayé, mareo, mareos, ahogo, ahogaba, palpitaciones, hinchazón)",
       },
       pregnancy: {
         type: "noul",
@@ -101,6 +101,17 @@ export async function detectPain(
     alarm: answers.alarm.noul,
     pregnancy: answers.pregnancy.noul,
   }
+}
+
+/** Resultado guardado de un texto (mensaje, check-in o pedido). */
+export const painKey = (type: PainSource["type"], refId: string) => `pain:${type}:${refId}`
+
+export async function painOf(deps: Deps, type: PainSource["type"], refId: string): Promise<PainResult | null> {
+  const [row] = await deps.db
+    .select()
+    .from(aiCache)
+    .where(eq(aiCache.key, painKey(type, refId)))
+  return (row?.value as PainResult | undefined) ?? null
 }
 
 /** Clave de la marca «mencionó molestias» en la bandeja (§6.3, dolor entre 0.4 y 0.7). */
@@ -127,15 +138,15 @@ export async function screenText(
   if (!c) return null
   const staff = await staffOfClient(deps.db, orgId, c.client)
   const staffNames = staff.length
-    ? (
-        await deps.db
-          .select({ name: user.name })
-          .from(user)
-          .where(eq(user.id, staff[0] as string))
-      ).map((x) => x.name)
+    ? (await deps.db.select({ name: user.name }).from(user).where(inArray(user.id, staff))).map((x) => x.name)
     : []
   const clean = stripNames(text, [c.name, ...staffNames])
   const r = await detectPain(deps, { orgId, userId: clientId }, clean)
+  // Guardado por fuente: la respuesta sugerida (§11.1) y el resumen del check-in (§11.3) lo leen sin volver a preguntar.
+  await deps.db
+    .insert(aiCache)
+    .values({ key: painKey(source.type, source.refId), orgId, value: r })
+    .onConflictDoUpdate({ target: aiCache.key, set: { value: r, createdAt: deps.now() } })
   const first = c.name.split(" ")[0]
   const quote = text.slice(0, 280)
 
