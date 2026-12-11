@@ -18,7 +18,7 @@ import {
 } from "@easygym/db"
 import { INJURY_LOAD_MIN } from "@easygym/shared/ai/clinical"
 import { recomputeDiet } from "@easygym/shared/ai/diet"
-import type { DietDraft, Evidence, Joint, RoutineDraft, RoutineRow } from "@easygym/shared/api-ia-types"
+import type { DietDraft, Joint, RoutineDraft, RoutineRow } from "@easygym/shared/api-ia-types"
 import { and, eq, gte, inArray, isNotNull, isNull } from "drizzle-orm"
 import type { Deps } from "../deps"
 import { alternativesFor, replaceRow } from "./ai-chat"

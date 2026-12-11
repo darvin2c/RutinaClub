@@ -223,7 +223,7 @@ Sin 🏢: son de la persona en todas sus organizaciones (cada aviso trae su `org
 - `PUT /api/me/notification-prefs` `NotificationPrefs` (completo) → `NotificationPrefs`. Horas `HH:MM` en la zona de la organización; `weekday` 1 = lunes … 7 = domingo.
 - `GET /api/notifications?limit=30&cursor=&unread=true&orgId=` → `{ items: AppNotification[], unreadCount: number, nextCursor: string | null }` (del más nuevo al más antiguo; `limit` 1–100; `orgId` filtra para el panel).
 - `POST /api/notifications/read` `{ ids?: string[], orgId?: string }` → `{ unreadCount }` (sin `ids`: todos, o todos los de `orgId`).
-- `GET /api/notifications/stream` → SSE: `ready`, `notification` (`AppNotification`), `closed`; latido cada 25 s.
+- `GET /api/notifications/stream` → SSE: `ready`, `notification` (`AppNotification`), `inbox` (`{ changed: ("proposals" | "attention" | "day" | "hireRequests")[] }`, solo al equipo; `docs/API-IA.md` §6.4), `closed`; latido cada 25 s.
 
 Eventos que generan aviso (bandeja + push si `prefs.push` y la categoría está activa):
 
@@ -238,11 +238,16 @@ Eventos que generan aviso (bandeja + push si `prefs.push` y la categoría está 
 | `checkin_reminder` | cliente activo, el día y la hora elegidos | `weeklyCheckin` |
 | `membership_expiring` | cliente y su equipo asignado + owner/admin, cuando faltan 7 días o menos para `membershipEndsAt` (entre 09:00 y 21:00) | `membership` |
 | `ai_handoff` | profesional que recibe un hilo de IA («¿le aviso a Valeria?», `docs/API-IA.md` §4.3) | `plan` |
+| `proposal_created` | equipo del cliente: el vigilante armó una propuesta (`data.proposalId`) | `plan` |
+| `change_request_submitted` | profesional del cliente: llegó un pedido de cambio (`data.requestId`, `data.proposalId`) | `plan` |
+| `change_request_decided` | cliente: su pedido se aprobó, se rechazó o venció (`data.status`) | `plan` |
+| `plan_auto_adjusted` | profesional: un pedido de equipo se aplicó solo (D6) | `plan` |
+| `risk_flag` | equipo del cliente: señal de alarma en lo que escribió. **No se puede apagar** | — |
 
 Los recordatorios los revisa la API al iniciar y cada 5 minutos, en la zona horaria de cada organización; cada uno sale una sola vez por día (o por semana / por fecha de vencimiento). Push por FCM HTTP v1 con `FCM_SERVICE_ACCOUNT_JSON`; tokens que FCM da por muertos se borran. Sin esa variable los avisos quedan igual en la bandeja y el envío se escribe en el log.
 
 ```ts
-type NotificationKind = "message" | "checkin_reviewed" | "checkin_submitted" | "routine_assigned" | "routine_changed" | "diet_assigned" | "diet_changed" | "workout_reminder" | "meal_reminder" | "checkin_reminder" | "membership_expiring" | "profile_requested" | "ai_handoff"
+type NotificationKind = "message" | "checkin_reviewed" | "checkin_submitted" | "routine_assigned" | "routine_changed" | "diet_assigned" | "diet_changed" | "workout_reminder" | "meal_reminder" | "checkin_reminder" | "membership_expiring" | "profile_requested" | "ai_handoff" | "proposal_created" | "change_request_submitted" | "change_request_decided" | "plan_auto_adjusted" | "risk_flag"
 type AppNotification = { id: string; kind: NotificationKind; title: string; body: string
   data: Record<string, string>   // para abrir la pantalla: clientId, checkinId, routineId, dietId…
   org: { id: string; name: string } | null; createdAt: string; readAt: string | null

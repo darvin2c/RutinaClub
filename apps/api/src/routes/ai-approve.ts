@@ -20,7 +20,6 @@ import {
 } from "@easygym/db"
 import { pendingWarnings } from "@easygym/shared/ai/safety"
 import type { AiMessage, AiPart, DietDraft, PlanRef, RoutineDraft } from "@easygym/shared/api-ia-types"
-import type { Diet, Routine } from "@easygym/shared/api-types"
 import { and, desc, eq } from "drizzle-orm"
 import { Hono } from "hono"
 import { z } from "zod"
@@ -46,9 +45,7 @@ import {
   threadWorld,
   versionChanged,
 } from "../services/ai-threads"
-import { dietsOut } from "../services/diets"
 import { applyInPlace, planOut } from "../services/plan-draft"
-import { routinesOut } from "../services/routines"
 
 type Tx = Parameters<Parameters<Deps["db"]["transaction"]>[0]>[0]
 
