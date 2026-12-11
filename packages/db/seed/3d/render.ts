@@ -134,9 +134,31 @@ for (const e of todo) {
   }
   const jobFile = resolve(dir, "job.json")
   writeFileSync(jobFile, JSON.stringify(job, null, 2))
-  execFileSync(BLENDER, ["-b", "--factory-startup", "--python", resolve(here, "blender/render.py"), "--", jobFile], {
-    stdio: ["ignore", "inherit", "inherit"],
-  })
+  // la PC está corta de memoria: un solo Blender a la vez y solo con RAM libre de sobra (bp3d/guard.py espera
+  // ≥5.5 GB: Blender llega a ~4.5 GB y lo corta si baja de 0.8 GB)
+  while (/blender\.exe/i.test(execFileSync("tasklist", ["/FI", "IMAGENAME eq blender.exe"], { encoding: "latin1" })))
+    execFileSync("powershell", ["-NoProfile", "-c", "Start-Sleep 5"])
+  const t0 = Date.now()
+  execFileSync(
+    "python",
+    [
+      resolve(here, "bp3d/guard.py"),
+      "--wait-gb",
+      "5.5",
+      "--min-gb",
+      "0.8",
+      "--",
+      BLENDER,
+      "-b",
+      "--factory-startup",
+      "--python",
+      resolve(here, "blender/render.py"),
+      "--",
+      jobFile,
+    ],
+    { stdio: ["ignore", "inherit", "inherit"] },
+  )
+  console.log(`${e.key}: ${((Date.now() - t0) / 1000).toFixed(0)} s de reloj (espera de memoria, escena y render)`)
   const t = JSON.parse(readFileSync(job.timings, "utf8")) as { perFrame: number[] }
   const avg = t.perFrame.reduce((a, b) => a + b, 0) / t.perFrame.length
   console.log(`${e.key}: ${t.perFrame.length} cuadros, ${avg.toFixed(2)} s por cuadro (solo render)`)

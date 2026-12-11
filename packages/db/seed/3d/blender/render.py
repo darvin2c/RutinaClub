@@ -103,6 +103,40 @@ def clay_material(name, roughness=0.6):
     return m, nt, bsdf
 
 
+def soft_mask(img, radius):
+    """La máscara del atlas es binaria y en el render se ve como un parche de borde duro. Se multiplica por su
+    propio desenfoque: dentro del músculo queda lleno y cae en degradado hacia el borde, sin derramarse fuera
+    (fuera de la máscara sigue en 0, así que no pinta músculos vecinos ni otras islas del UV)."""
+    import numpy as np
+
+    if radius <= 0:
+        return img
+    w, h = img.size
+    px = np.empty(w * h * 4, dtype=np.float32)
+    img.pixels.foreach_get(px)
+    px = px.reshape(h, w, 4)
+
+    def box(a, r, axis):
+        c = np.cumsum(np.pad(a, [(r + 1, r) if i == axis else (0, 0) for i in range(a.ndim)], mode="edge"), axis=axis)
+        hi = np.take(c, range(2 * r + 1, c.shape[axis]), axis=axis)
+        lo = np.take(c, range(0, c.shape[axis] - 2 * r - 1), axis=axis)
+        return (hi - lo) / (2 * r + 1)
+
+    for ch in (0, 1):
+        a = px[:, :, ch]
+        b = a
+        for _ in range(3):  # tres cajas ≈ gaussiana
+            b = box(box(b, radius // 2, 0), radius // 2, 1)
+        # el desenfoque vale 0.5 en el borde: ×1.25 deja el interior lleno y un degradado de ~2 cm hacia el borde
+        px[:, :, ch] = a * np.clip(b * 1.25, 0, 1)
+    out = bpy.data.images.new("mascara_suave", w, h, alpha=True, float_buffer=True)
+    out.colorspace_settings.name = "Non-Color"
+    out.pixels.foreach_set(px.ravel())
+
+    print(f"MASCARA suavizada r={radius}px")
+    return out
+
+
 def body_material():
     m, nt, bsdf = clay_material("ecorche")
     L = nt.links
@@ -117,6 +151,7 @@ def body_material():
         return t
 
     mask = tex(ARGS["mask"])
+    mask.image = soft_mask(mask.image, ARGS.get("maskSoft", 40))
     sep = nt.nodes.new("ShaderNodeSeparateColor")
     L.new(mask.outputs["Color"], sep.inputs["Color"])
     # h = max(principal, secundario × SECONDARY)
