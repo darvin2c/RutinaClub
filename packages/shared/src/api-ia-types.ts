@@ -2,16 +2,24 @@
  * Contrato de la API con IA (v2). Fuente: docs/API-IA.md. Cambiar uno exige cambiar el otro en el mismo commit.
  * Los tipos de la v1 (Org, Person, Routine, Diet, Macros…) siguen en `./api-types`.
  */
-import type { ClientDetail, Equipment, Macros, Org, PersonFace, PersonRef, Role } from "./api-types"
+import type {
+  ClientDetail,
+  Discipline,
+  Equipment,
+  Macros,
+  Org,
+  OrgKind,
+  PersonFace,
+  PersonRef,
+  Role,
+} from "./api-types"
 
 // ── Cuentas y espacios (§2) ─────────────────────────────────────────────────
 
-export type OrgKindV2 = "gym" | "trainer" | "personal"
-export type Discipline = "training" | "nutrition"
-
 export type OnboardingProfessionalInput = { spaceName: string; disciplines: Discipline[]; brandColor?: string }
 export type OnboardingGymInput = { name: string; district: string; teamSize: "1-3" | "4-10" | "10+" }
-export type OnboardingDirectInput = { profile: ProfileAnswers; parq: ParqAnswers }
+export type InjuryInput = { joint: Joint | "otra"; side?: Injury["side"]; description: string; since?: string | null }
+export type OnboardingDirectInput = { profile: ProfilePatch & { injuries?: InjuryInput[] }; parq: ParqAnswers }
 export type OnboardingResult = { org: Org }
 export type OnboardingDirectResult = { org: Org; profile: ClientProfile; clearance: Clearance }
 
@@ -41,8 +49,6 @@ export type Clearance = {
   flags: ParqFlag[]
   attestedAt: string | null
 }
-
-export type MeExtra = { profileComplete: number; clearance: Clearance | null; pendingProfileQuestions: boolean }
 
 // ── Ficha (§3) ─────────────────────────────────────────────────────────────
 
@@ -83,6 +89,8 @@ export type ClientProfile = {
   level: Level | null
   experience: string | null
   injuries: Injury[]
+  /** «Ninguna» respondido o ya hay lesiones anotadas: la IA no vuelve a preguntar. */
+  injuriesAnswered: boolean
   equipment: { places: ("gym" | "casa" | "aire_libre")[]; items: Equipment[]; notes: string | null }
   daysPerWeek: number | null
   preferredWeekdays: number[]
@@ -96,6 +104,7 @@ export type ClientProfile = {
   intolerances: Allergen[]
   foodDislikes: string[]
   heightCm: number | null
+  weightKg: number | null
   birthDate: string | null
   sex: "f" | "m" | "x" | null
   measurements: { date: string; weightKg: number | null; waistCm: number | null } | null
@@ -104,10 +113,11 @@ export type ClientProfile = {
   completeness: number
   updatedAt: string
 }
+/** `PATCH /api/me/profile` y `/api/clients/:id/profile`. Las lesiones van por sus propias rutas. */
 export type ProfilePatch = Partial<
-  Omit<ClientProfile, "userId" | "riskSignals" | "completeness" | "updatedAt" | "parq" | "measurements">
+  Omit<ClientProfile, "userId" | "injuries" | "riskSignals" | "completeness" | "updatedAt" | "parq" | "measurements">
 >
-export type ProfileAnswers = ProfilePatch
+export type InjuryPatch = { status?: "activa" | "resuelta"; description?: string; confirm?: boolean }
 export type ProfileChange = { field: string; before: unknown; after: unknown; by: PersonRef | null; at: string }
 
 export type ProfileStep = {
@@ -574,7 +584,7 @@ export type ProProfile = {
   languages: string[]
   acceptsClients: boolean
   hireOrgId: string
-  orgs: { id: string; name: string; kind: OrgKindV2 }[]
+  orgs: { id: string; name: string; kind: OrgKind }[]
   stats: ProStats
 }
 export type ProProfileInput = Omit<ProProfile, "userId" | "initials" | "orgs" | "stats">
