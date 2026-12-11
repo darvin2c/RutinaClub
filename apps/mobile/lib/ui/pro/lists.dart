@@ -190,7 +190,7 @@ class ProClientsScreen extends ConsumerWidget {
                         detail: c.detail,
                         onTap: () => c.state == ClientState.noPlan
                             ? context.push('/pro/hilo', extra: 'Rutina para ${c.name.split(' ').first}')
-                            : context.push('/pro/mensajes/${c.id}'),
+                            : context.push('/pro/cliente/${c.id}?nombre=${Uri.encodeComponent(c.name)}'),
                       ),
                   ]),
                 ],
