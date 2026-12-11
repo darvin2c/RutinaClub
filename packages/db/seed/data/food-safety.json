@@ -225,7 +225,7 @@
   },
   "maiz-chochoca-de-sin-moler": {
     "allergens": [],
-    "planner": true,
+    "planner": false,
     "diet": ["vegetariana", "vegana"],
     "mealTypes": ["desayuno", "almuerzo", "cena"],
     "defaultPortion": "1/4 taza crudo"
@@ -239,7 +239,7 @@
   },
   "maiz-germinado-seco": {
     "allergens": [],
-    "planner": true,
+    "planner": false,
     "diet": ["vegetariana", "vegana"],
     "mealTypes": ["desayuno", "almuerzo", "cena"],
     "defaultPortion": "1/4 taza crudo"
@@ -260,7 +260,7 @@
   },
   "maiz-morado-sin-coronta": {
     "allergens": [],
-    "planner": true,
+    "planner": false,
     "diet": ["vegetariana", "vegana"],
     "mealTypes": ["desayuno", "almuerzo", "cena"],
     "defaultPortion": "1/4 taza crudo"
@@ -610,7 +610,7 @@
   },
   "galleta-dulce-con-avena-manzana-y-canela-con-fibra": {
     "allergens": ["gluten"],
-    "planner": true,
+    "planner": false,
     "diet": ["vegetariana", "vegana"],
     "mealTypes": ["desayuno", "media_manana", "almuerzo", "media_tarde", "cena"],
     "defaultPortion": "3 cucharadas"
@@ -1401,14 +1401,14 @@
   },
   "aji-amarillo-fresco": {
     "allergens": [],
-    "planner": true,
+    "planner": false,
     "diet": ["vegetariana", "vegana"],
     "mealTypes": ["almuerzo", "cena"],
     "defaultPortion": "1 unidad"
   },
   "aji-amarillo-fresco-molido-sin-sal": {
     "allergens": [],
-    "planner": true,
+    "planner": false,
     "diet": ["vegetariana", "vegana"],
     "mealTypes": ["almuerzo", "cena"],
     "defaultPortion": "1 unidad"
@@ -1443,28 +1443,28 @@
   },
   "aji-de-mesa": {
     "allergens": [],
-    "planner": true,
+    "planner": false,
     "diet": ["vegetariana", "vegana"],
     "mealTypes": ["almuerzo", "cena"],
     "defaultPortion": "1 unidad"
   },
   "aji-de-vaina": {
     "allergens": [],
-    "planner": true,
+    "planner": false,
     "diet": ["vegetariana", "vegana"],
     "mealTypes": ["almuerzo", "cena"],
     "defaultPortion": "1 unidad"
   },
   "aji-dulce": {
     "allergens": [],
-    "planner": true,
+    "planner": false,
     "diet": ["vegetariana", "vegana"],
     "mealTypes": ["almuerzo", "cena"],
     "defaultPortion": "1 unidad"
   },
   "aji-verde": {
     "allergens": [],
-    "planner": true,
+    "planner": false,
     "diet": ["vegetariana", "vegana"],
     "mealTypes": ["almuerzo", "cena"],
     "defaultPortion": "1 unidad"
@@ -1702,7 +1702,7 @@
   },
   "frejolito-chino-germinado": {
     "allergens": [],
-    "planner": true,
+    "planner": false,
     "diet": ["vegetariana", "vegana"],
     "mealTypes": ["almuerzo", "cena"],
     "defaultPortion": "1/2 taza"
@@ -1905,7 +1905,7 @@
   },
   "rocoto-fresco": {
     "allergens": [],
-    "planner": true,
+    "planner": false,
     "diet": ["vegetariana", "vegana"],
     "mealTypes": ["almuerzo", "cena"],
     "defaultPortion": "1 unidad"
@@ -2003,14 +2003,14 @@
   },
   "aji-charapita-con-pepas-y-sin-tronco": {
     "allergens": [],
-    "planner": true,
+    "planner": false,
     "diet": ["vegetariana", "vegana"],
     "mealTypes": ["almuerzo", "cena"],
     "defaultPortion": "1 unidad"
   },
   "aji-cerezo-sin-pepas-y-sin-tronco": {
     "allergens": [],
-    "planner": true,
+    "planner": false,
     "diet": ["vegetariana", "vegana"],
     "mealTypes": ["almuerzo", "cena"],
     "defaultPortion": "1 unidad"
@@ -2024,7 +2024,7 @@
   },
   "aji-una-de-pava": {
     "allergens": [],
-    "planner": true,
+    "planner": false,
     "diet": ["vegetariana", "vegana"],
     "mealTypes": ["almuerzo", "cena"],
     "defaultPortion": "1 unidad"
@@ -2178,7 +2178,7 @@
   },
   "rocoto-fresco-molido-con-cascara-en-agua-sin-sal": {
     "allergens": [],
-    "planner": true,
+    "planner": false,
     "diet": ["vegetariana", "vegana"],
     "mealTypes": ["almuerzo", "cena"],
     "defaultPortion": "1 unidad"

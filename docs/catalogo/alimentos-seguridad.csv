@@ -31,12 +31,12 @@ maiz-amarillo,Maíz amarillo,cereales,no,nombre,,sí,vegetariana vegana,desayuno
 maiz-blanco-crudo,Maíz blanco crudo,cereales,no,nombre,,sí,vegetariana vegana,desayuno almuerzo cena,1/4 taza crudo,
 maiz-blanco-tostado,Maíz blanco tostado,cereales,no,nombre,,sí,vegetariana vegana,desayuno almuerzo cena,1 puñado,
 maiz-cancha-tostada-de,Maíz cancha tostada de,cereales,no,nombre,gluten,sí,vegetariana vegana,desayuno media_manana almuerzo media_tarde cena,1 puñado,
-maiz-chochoca-de-sin-moler,"Maíz, chochoca de, sin moler",cereales,no,nombre,,sí,vegetariana vegana,desayuno almuerzo cena,1/4 taza crudo,
+maiz-chochoca-de-sin-moler,"Maíz, chochoca de, sin moler",cereales,no,nombre,,no,vegetariana vegana,desayuno almuerzo cena,1/4 taza crudo,condimento o insumo
 maiz-grano-fresco-choclo,"Maíz, grano fresco (choclo)",cereales,no,nombre,,sí,vegetariana vegana,desayuno almuerzo cena,1 unidad mediana,
-maiz-germinado-seco,"Maíz, germinado seco",cereales,no,nombre,,sí,vegetariana vegana,desayuno almuerzo cena,1/4 taza crudo,
+maiz-germinado-seco,"Maíz, germinado seco",cereales,no,nombre,,no,vegetariana vegana,desayuno almuerzo cena,1/4 taza crudo,condimento o insumo
 maiz-harina-de,"Maíz, harina de",cereales,no,nombre,,no,vegetariana vegana,desayuno almuerzo cena,1/4 taza crudo,
 maiz-maicena,"Maíz, maicena",cereales,no,nombre,,sí,vegetariana vegana,desayuno almuerzo cena,1/4 taza crudo,
-maiz-morado-sin-coronta,"Maíz, morado sin coronta",cereales,no,nombre,,sí,vegetariana vegana,desayuno almuerzo cena,1/4 taza crudo,
+maiz-morado-sin-coronta,"Maíz, morado sin coronta",cereales,no,nombre,,no,vegetariana vegana,desayuno almuerzo cena,1/4 taza crudo,condimento o insumo
 maiz-mote-de-sancochado,"Maíz, mote de, sancochado",cereales,no,nombre,,sí,vegetariana vegana,desayuno almuerzo cena,1/2 taza,
 maiz-pachuco-de,"Maíz, pachuco de",cereales,no,nombre,,sí,vegetariana vegana,desayuno almuerzo cena,1/4 taza crudo,
 maiz-para-mote-pelado,"Maíz, para mote pelado",cereales,no,nombre,,sí,vegetariana vegana,desayuno almuerzo cena,1/2 taza,
@@ -86,7 +86,7 @@ galleta-de-vainilla-field,Galleta de vainilla (Field),cereales,no,nombre,gluten,
 galleta-dulce-con-avena-y-base-sabor-a-chocolate-con-fibra,Galleta dulce con avena y base sabor a chocolate (con fibra),cereales,no,nombre,gluten soya,sí,vegetariana vegana,desayuno media_manana almuerzo media_tarde cena,3 cucharadas,"avena: sin gluten propio, pero suele contaminarse; se marca por prudencia; chocolate: lecitina de soya habitual"
 galleta-dulce-con-avena-y-base-sabor-a-frutos-rojos,Galleta dulce con avena y base sabor a frutos rojos,cereales,no,nombre,gluten,sí,vegetariana vegana,desayuno media_manana almuerzo media_tarde cena,3 cucharadas,"avena: sin gluten propio, pero suele contaminarse; se marca por prudencia"
 galleta-dulce-con-avena-y-granola-con-fibra,Galleta dulce con avena y granola (con fibra),cereales,no,nombre,gluten,sí,vegetariana vegana,desayuno media_manana almuerzo media_tarde cena,3 cucharadas,"avena: sin gluten propio, pero suele contaminarse; se marca por prudencia"
-galleta-dulce-con-avena-manzana-y-canela-con-fibra,"Galleta dulce con avena, manzana y canela (con fibra)",cereales,no,nombre,gluten,sí,vegetariana vegana,desayuno media_manana almuerzo media_tarde cena,3 cucharadas,"avena: sin gluten propio, pero suele contaminarse; se marca por prudencia"
+galleta-dulce-con-avena-manzana-y-canela-con-fibra,"Galleta dulce con avena, manzana y canela (con fibra)",cereales,no,nombre,gluten,no,vegetariana vegana,desayuno media_manana almuerzo media_tarde cena,3 cucharadas,"avena: sin gluten propio, pero suele contaminarse; se marca por prudencia; condimento o insumo"
 galleta-dulce-con-avena-y-uvas-pasas-con-fibra,Galleta dulce con avena y uvas pasas (con fibra),cereales,no,nombre,gluten,sí,vegetariana vegana,desayuno media_manana almuerzo media_tarde cena,3 cucharadas,"avena: sin gluten propio, pero suele contaminarse; se marca por prudencia"
 galleta-dulce-con-relleno-casino,Galleta dulce con relleno (Casino),cereales,no,nombre,gluten,no,vegetariana vegana,desayuno media_manana almuerzo media_tarde cena,1 unidad,
 galleta-dulce-con-relleno-chocolate-coronita,"Galleta dulce con relleno ""chocolate"" (Coronita)",cereales,no,nombre,gluten soya,no,vegetariana vegana,desayuno media_manana almuerzo media_tarde cena,1 unidad,chocolate: lecitina de soya habitual
@@ -102,7 +102,7 @@ kiwicha-precocida-hojuela-de-organica,"Kiwicha, precocida, hojuela de (orgánica
 llipta-sara-variedad-de-maiz,"Llipta sara, variedad de maíz",cereales,no,nombre,,sí,vegetariana vegana,desayuno almuerzo cena,1/4 taza crudo,
 maiz-blanco-harina,"Maíz blanco, harina",cereales,no,nombre,,no,vegetariana vegana,desayuno almuerzo cena,1/4 taza crudo,
 maiz-blanco-precocido-harina-de-chochoca,"Maíz blanco precocido, harina de (chochoca)",cereales,no,nombre,,no,vegetariana vegana,desayuno almuerzo cena,1/2 taza,
-maiz-morado-harina-de-api,"Maíz morado, harina de (api)",cereales,no,nombre,,no,vegetariana vegana,desayuno almuerzo cena,1/4 taza crudo,
+maiz-morado-harina-de-api,"Maíz morado, harina de (api)",cereales,no,nombre,,no,vegetariana vegana,desayuno almuerzo cena,1/4 taza crudo,condimento o insumo
 pan-arabe,Pan árabe,cereales,no,nombre,gluten,sí,vegetariana vegana,desayuno media_manana almuerzo media_tarde cena,1 unidad,
 pan-cachanga,Pan cachanga,cereales,no,nombre,gluten,no,vegetariana vegana,desayuno media_manana almuerzo media_tarde cena,1 unidad,
 pan-campesino-de-lima,Pan campesino de Lima,cereales,no,nombre,gluten,sí,vegetariana vegana,desayuno media_manana almuerzo media_tarde cena,1 unidad,
@@ -162,11 +162,11 @@ trigo-tostado-chaquepa,Trigo tostado (chaquepa),cereales,no,nombre,gluten,sí,ve
 alfajor-con-relleno-de-leche-y-mani-cubierto-con-chocolate-envasado,"Alfajor con relleno de leche y maní cubierto con chocolate, envasado",cereales,no,nombre,gluten lactosa mani soya,no,vegetariana,desayuno almuerzo cena,1 vaso,chocolate: lecitina de soya habitual
 avena-canihua-hojuela-de,"Avena cañihua, hojuela de",cereales,no,nombre,gluten,no,vegetariana vegana,desayuno media_manana almuerzo media_tarde cena,3 cucharadas,"avena: sin gluten propio, pero suele contaminarse; se marca por prudencia"
 avena-con-chia-hojuela-precocida-de,"Avena con chía, hojuela precocida de",cereales,no,nombre,gluten,sí,vegetariana vegana,desayuno media_manana almuerzo media_tarde cena,1/2 taza,"avena: sin gluten propio, pero suele contaminarse; se marca por prudencia"
-avena-con-kiwicha-canela-y-clavo-en-polvo-hojuela-precocida-de,"Avena con kiwicha, canela y clavo en polvo, hojuela precocida de",cereales,no,nombre,gluten,no,vegetariana vegana,desayuno media_manana almuerzo media_tarde cena,1/2 taza,"avena: sin gluten propio, pero suele contaminarse; se marca por prudencia"
+avena-con-kiwicha-canela-y-clavo-en-polvo-hojuela-precocida-de,"Avena con kiwicha, canela y clavo en polvo, hojuela precocida de",cereales,no,nombre,gluten,no,vegetariana vegana,desayuno media_manana almuerzo media_tarde cena,1/2 taza,"avena: sin gluten propio, pero suele contaminarse; se marca por prudencia; condimento o insumo"
 avena-con-maca-hojuela-precocida-de,"Avena con maca, hojuela precocida de",cereales,no,nombre,gluten,no,vegetariana vegana,desayuno media_manana almuerzo media_tarde cena,1/2 taza,"avena: sin gluten propio, pero suele contaminarse; se marca por prudencia"
 avena-con-cereales-andinos-canihua-kiwicha-y-quinua-hojuela-precocida-de,"Avena con cereales andinos (cañihua, kiwicha y quinua), hojuela precocida de",cereales,no,nombre,gluten,no,vegetariana vegana,desayuno media_manana almuerzo media_tarde cena,1/2 taza,"avena: sin gluten propio, pero suele contaminarse; se marca por prudencia"
 avena-con-quinua-hojuela-precocida-de,"Avena con quinua, hojuela precocida de",cereales,no,nombre,gluten,no,vegetariana vegana,desayuno media_manana almuerzo media_tarde cena,1/2 taza,"avena: sin gluten propio, pero suele contaminarse; se marca por prudencia"
-avena-con-quinua-canela-y-clavo-en-polvo-hojuela-precocida-de,"Avena con quinua, canela y clavo en polvo, hojuela precocida de",cereales,no,nombre,gluten,no,vegetariana vegana,desayuno media_manana almuerzo media_tarde cena,1/2 taza,"avena: sin gluten propio, pero suele contaminarse; se marca por prudencia"
+avena-con-quinua-canela-y-clavo-en-polvo-hojuela-precocida-de,"Avena con quinua, canela y clavo en polvo, hojuela precocida de",cereales,no,nombre,gluten,no,vegetariana vegana,desayuno media_manana almuerzo media_tarde cena,1/2 taza,"avena: sin gluten propio, pero suele contaminarse; se marca por prudencia; condimento o insumo"
 croissant-de-mantequilla-o-cachito-de-mantequilla,Croissant de mantequilla o cachito de mantequilla,cereales,no,nombre,gluten huevo lactosa,sí,vegetariana,desayuno almuerzo cena,1 cucharadita,masa dulce: lleva huevo y lácteos en la receta habitual
 galletas-con-salvado-de-trigo-con-sabor-a-miel,Galletas con salvado de trigo con sabor a miel,cereales,no,nombre,gluten,no,vegetariana vegana,desayuno media_manana almuerzo media_tarde cena,1/4 taza crudo,
 galleta-cubierta-con-higo-confites-grageas-y-miel-turron-de-dona-pepa-envasado,"Galleta cubierta con higo,confites, grageas y miel (Turrón de Doña Pepa). envasado",cereales,no,nombre,gluten,no,vegetariana vegana,desayuno media_manana almuerzo media_tarde cena,1 unidad,
@@ -182,7 +182,7 @@ maiz-hojuela-azucarada-listo-para-consumo,"Maíz, hojuela azucarada (listo para 
 maiz-hojuela-para-desayuno-listo-para-consumo,"Maíz, hojuela para desayuno (listo para consumo)",cereales,no,nombre,,no,vegetariana vegana,desayuno almuerzo cena,3 cucharadas,
 maiz-pop-corn-para-cancha-crudo,"Maíz pop corn, para cancha, crudo",cereales,no,nombre,,sí,vegetariana vegana,desayuno media_manana almuerzo media_tarde cena,1 puñado,
 masa-para-wantan-cruda,"Masa para wantán, cruda",cereales,no,nombre,gluten,sí,vegetariana vegana,desayuno almuerzo cena,1 cucharada,
-palitos-de-harina-de-trigo-con-ajonjoli-envasado,"Palitos de harina de trigo con ajonjolí, envasado",cereales,no,nombre,gluten,no,vegetariana vegana,desayuno almuerzo cena,1/4 taza crudo,
+palitos-de-harina-de-trigo-con-ajonjoli-envasado,"Palitos de harina de trigo con ajonjolí, envasado",cereales,no,nombre,gluten,no,vegetariana vegana,desayuno almuerzo cena,1/4 taza crudo,condimento o insumo
 palomitas-de-maiz-sabor-natural-con-sal-y-aceite-vegetal-para-microondas-pop-corn,"Palomitas de maíz, sabor natural con sal y aceite vegetal, para microondas (Pop corn)",cereales,no,nombre,,no,vegetariana vegana,desayuno almuerzo cena,1/4 taza crudo,
 pan-de-molde-integral,Pan de molde integral,cereales,no,nombre,gluten,sí,vegetariana vegana,desayuno media_manana almuerzo media_tarde cena,1 unidad,
 pan-pita-envasado,"Pan pita, envasado",cereales,no,nombre,gluten,no,vegetariana vegana,desayuno media_manana almuerzo media_tarde cena,1 unidad,
@@ -199,17 +199,17 @@ trigo-tortilla-de-harina-de-precocida-envasada,"Trigo, ""tortilla"" de harina de
 wafer-relleno-con-crema-sabor-vainilla,Wafer relleno con crema sabor vainilla,cereales,no,nombre,,no,vegetariana vegana,desayuno almuerzo cena,1 cucharada,
 acelga-hojas-de-sin-tallo,"Acelga, hojas de, sin tallo",verduras,no,nombre,,sí,vegetariana vegana,almuerzo cena,1 taza,
 acelga-tallos-de,"Acelga, tallos de",verduras,no,nombre,,sí,vegetariana vegana,almuerzo cena,1 taza,
-aji-amarillo-fresco,Ají amarillo fresco,verduras,no,nombre,,sí,vegetariana vegana,almuerzo cena,1 unidad,
-aji-amarillo-fresco-molido-sin-sal,"Ají amarillo fresco, molido sin sal",verduras,no,nombre,,sí,vegetariana vegana,almuerzo cena,1 unidad,
-aji-amarillo-seco,Ají amarillo seco,verduras,no,nombre,,no,vegetariana vegana,almuerzo cena,1 unidad,
-aji-panca,Ají panca,verduras,no,nombre,,no,vegetariana vegana,almuerzo cena,1 unidad,
-aji-colorado-no-picante-molido-con-sal,"Ají colorado, no picante, molido con sal",verduras,no,nombre,,no,vegetariana vegana,almuerzo cena,1 unidad,
-aji-colorado-picante-molido-con-sal,"Ají colorado, picante molido con sal",verduras,no,nombre,,no,vegetariana vegana,almuerzo cena,1 unidad,
-aji-de-mesa,Ají de mesa,verduras,no,nombre,,sí,vegetariana vegana,almuerzo cena,1 unidad,
-aji-de-vaina,Ají de vaina,verduras,no,nombre,,sí,vegetariana vegana,almuerzo cena,1 unidad,
-aji-dulce,Ají dulce,verduras,no,nombre,,sí,vegetariana vegana,almuerzo cena,1 unidad,
-aji-verde,Ají verde,verduras,no,nombre,,sí,vegetariana vegana,almuerzo cena,1 unidad,
-ajo-sin-cascara,Ajo sin cáscara,verduras,no,nombre,,no,vegetariana vegana,almuerzo cena,1 cucharadita,
+aji-amarillo-fresco,Ají amarillo fresco,verduras,no,nombre,,no,vegetariana vegana,almuerzo cena,1 unidad,condimento o insumo
+aji-amarillo-fresco-molido-sin-sal,"Ají amarillo fresco, molido sin sal",verduras,no,nombre,,no,vegetariana vegana,almuerzo cena,1 unidad,condimento o insumo
+aji-amarillo-seco,Ají amarillo seco,verduras,no,nombre,,no,vegetariana vegana,almuerzo cena,1 unidad,condimento o insumo
+aji-panca,Ají panca,verduras,no,nombre,,no,vegetariana vegana,almuerzo cena,1 unidad,condimento o insumo
+aji-colorado-no-picante-molido-con-sal,"Ají colorado, no picante, molido con sal",verduras,no,nombre,,no,vegetariana vegana,almuerzo cena,1 unidad,condimento o insumo
+aji-colorado-picante-molido-con-sal,"Ají colorado, picante molido con sal",verduras,no,nombre,,no,vegetariana vegana,almuerzo cena,1 unidad,condimento o insumo
+aji-de-mesa,Ají de mesa,verduras,no,nombre,,no,vegetariana vegana,almuerzo cena,1 unidad,condimento o insumo
+aji-de-vaina,Ají de vaina,verduras,no,nombre,,no,vegetariana vegana,almuerzo cena,1 unidad,condimento o insumo
+aji-dulce,Ají dulce,verduras,no,nombre,,no,vegetariana vegana,almuerzo cena,1 unidad,condimento o insumo
+aji-verde,Ají verde,verduras,no,nombre,,no,vegetariana vegana,almuerzo cena,1 unidad,condimento o insumo
+ajo-sin-cascara,Ajo sin cáscara,verduras,no,nombre,,no,vegetariana vegana,almuerzo cena,1 cucharadita,condimento o insumo
 albahaca-sin-tallo,Albahaca sin tallo,verduras,no,nombre,,sí,vegetariana vegana,almuerzo cena,1 cucharadita,
 alcachofa,Alcachofa,verduras,no,nombre,,sí,vegetariana vegana,almuerzo cena,1/2 taza,
 alfalfa-brotes-tiernos,Alfalfa brotes tiernos,verduras,no,nombre,,sí,vegetariana vegana,almuerzo cena,1/2 taza,
@@ -235,16 +235,16 @@ col-hojas-de,"Col, hojas de",verduras,no,nombre,,sí,vegetariana vegana,almuerzo
 col-negra,Col negra,verduras,no,nombre,,sí,vegetariana vegana,almuerzo cena,1 taza,
 col-silvestre,Col silvestre,verduras,no,nombre,,sí,vegetariana vegana,almuerzo cena,1 taza,
 coliflor-sin-tallo-y-sin-hojas,Coliflor sin tallo y sin hojas,verduras,no,nombre,,sí,vegetariana vegana,almuerzo cena,1 taza,
-culantro-sin-tallo,Culantro sin tallo,verduras,no,nombre,,no,vegetariana vegana,almuerzo cena,1 cucharadita,
+culantro-sin-tallo,Culantro sin tallo,verduras,no,nombre,,no,vegetariana vegana,almuerzo cena,1 cucharadita,condimento o insumo
 chiclayo-calabaza,"Chiclayo, calabaza",verduras,no,nombre,,sí,vegetariana vegana,almuerzo cena,1/2 taza,
 chonta,Chonta,verduras,no,nombre,,sí,vegetariana vegana,almuerzo cena,1/2 taza,
 escarola,Escarola,verduras,no,nombre,,sí,vegetariana vegana,almuerzo cena,1/2 taza,
 esparragos,Esparragos,verduras,no,nombre,,sí,vegetariana vegana,almuerzo cena,1/2 taza,
 espinaca-blanca,Espinaca blanca,verduras,no,nombre,,sí,vegetariana vegana,almuerzo cena,1 taza,
 espinaca-negra-sin-tronco,Espinaca negra sin tronco,verduras,no,nombre,,sí,vegetariana vegana,almuerzo cena,1 taza,
-frejolito-chino-germinado,Frejolito chino germinado,verduras,no,nombre,,sí,vegetariana vegana,almuerzo cena,1/2 taza,
-hierbabuena,Hierbabuena,verduras,no,nombre,,no,vegetariana vegana,almuerzo cena,1 cucharadita,
-huacatay-sin-tallo,Huacatay sin tallo,verduras,no,nombre,,no,vegetariana vegana,almuerzo cena,1 cucharadita,
+frejolito-chino-germinado,Frejolito chino germinado,verduras,no,nombre,,no,vegetariana vegana,almuerzo cena,1/2 taza,condimento o insumo
+hierbabuena,Hierbabuena,verduras,no,nombre,,no,vegetariana vegana,almuerzo cena,1 cucharadita,condimento o insumo
+huacatay-sin-tallo,Huacatay sin tallo,verduras,no,nombre,,no,vegetariana vegana,almuerzo cena,1 cucharadita,condimento o insumo
 janchoy-hojas-de,"Janchoy, hojas de",verduras,no,nombre,,sí,vegetariana vegana,almuerzo cena,1 taza,
 kailan-hojas-de,"Kailán, hojas de",verduras,no,nombre,,sí,vegetariana vegana,almuerzo cena,1 taza,
 kailan-tallos-de,"Kailán, tallos de",verduras,no,nombre,,sí,vegetariana vegana,almuerzo cena,1/2 taza,
@@ -257,13 +257,13 @@ mostaza-hojas-de,"Mostaza, hojas de",verduras,no,nombre,,sí,vegetariana vegana,
 muna-seca,"Muña, seca",verduras,no,nombre,,no,vegetariana vegana,almuerzo cena,1/2 taza,
 nabo,Nabo,verduras,no,nombre,,sí,vegetariana vegana,almuerzo cena,1/2 taza,
 nabo-hojas-de,"Nabo, hojas de",verduras,no,nombre,,sí,vegetariana vegana,almuerzo cena,1 taza,
-oregano-fresco,Orégano fresco,verduras,no,nombre,,no,vegetariana vegana,almuerzo cena,1 cucharadita,
+oregano-fresco,Orégano fresco,verduras,no,nombre,,no,vegetariana vegana,almuerzo cena,1 cucharadita,condimento o insumo
 pacchoy-hojas-de,"Pacchoy, hojas de",verduras,no,nombre,,sí,vegetariana vegana,almuerzo cena,1 taza,
 pacchoy-tallos-de,"Pacchoy, tallos de",verduras,no,nombre,,sí,vegetariana vegana,almuerzo cena,1/2 taza,
 paico,Paico,verduras,no,nombre,,sí,vegetariana vegana,almuerzo cena,1/2 taza,
 pajuro,Pajuro,verduras,no,nombre,,sí,vegetariana vegana,almuerzo cena,1/2 taza,
 pepinillo-sin-cascara,Pepinillo sin cáscara,verduras,no,nombre,,sí,vegetariana vegana,almuerzo cena,1 unidad mediana,
-perejil-sin-tallo,Perejil sin tallo,verduras,no,nombre,,no,vegetariana vegana,almuerzo cena,1 cucharadita,
+perejil-sin-tallo,Perejil sin tallo,verduras,no,nombre,,no,vegetariana vegana,almuerzo cena,1 cucharadita,condimento o insumo
 pimiento-rojo,Pimiento rojo,verduras,no,nombre,,sí,vegetariana vegana,almuerzo cena,1 unidad mediana,
 pirca,Pirca,verduras,no,nombre,,sí,vegetariana vegana,almuerzo cena,1/2 taza,
 poro-sin-hojas,Poro sin hojas,verduras,no,nombre,,sí,vegetariana vegana,almuerzo cena,1 taza,
@@ -271,9 +271,9 @@ quinua-hojas-de,"Quinua, hojas de",verduras,no,nombre,,sí,vegetariana vegana,al
 rabanitos,Rabanitos,verduras,no,nombre,,sí,vegetariana vegana,almuerzo cena,1/2 taza,
 rabicol,Rabicol,verduras,no,nombre,,sí,vegetariana vegana,almuerzo cena,1 taza,
 radicheta-o-achicoria,Radicheta o achicoria,verduras,no,nombre,,sí,vegetariana vegana,almuerzo cena,1/2 taza,
-rocoto-fresco,Rocoto fresco,verduras,no,nombre,,sí,vegetariana vegana,almuerzo cena,1 unidad,
+rocoto-fresco,Rocoto fresco,verduras,no,nombre,,no,vegetariana vegana,almuerzo cena,1 unidad,condimento o insumo
 ruda,Ruda,verduras,no,nombre,,sí,vegetariana vegana,almuerzo cena,1/2 taza,
-siuca-culantro,Siuca culantro,verduras,no,nombre,,no,vegetariana vegana,almuerzo cena,1 cucharadita,
+siuca-culantro,Siuca culantro,verduras,no,nombre,,no,vegetariana vegana,almuerzo cena,1 cucharadita,condimento o insumo
 tomate,Tomate,verduras,no,nombre,,sí,vegetariana vegana,almuerzo cena,1 unidad mediana,
 tomate-italiano,Tomate italiano,verduras,no,nombre,,sí,vegetariana vegana,almuerzo cena,1 unidad mediana,
 tomate-con-carne-salsa-de,"Tomate, con carne salsa de",verduras,no,nombre,,no,vegetariana vegana,almuerzo cena,1 unidad mediana,
@@ -285,24 +285,24 @@ zanahoria-harina-de,"Zanahoria, harina de",verduras,no,nombre,,no,vegetariana ve
 zapallo-italiano,Zapallo italiano,verduras,no,nombre,,sí,vegetariana vegana,almuerzo cena,1 unidad mediana,
 zapallo-loche,Zapallo loche,verduras,no,nombre,,sí,vegetariana vegana,almuerzo cena,1 unidad mediana,
 zapallo-macre,Zapallo macre,verduras,no,nombre,,sí,vegetariana vegana,almuerzo cena,1 unidad mediana,
-aji-charapita-con-pepas-y-sin-tronco,"Ají charapita, con pepas y sin tronco",verduras,no,nombre,,sí,vegetariana vegana,almuerzo cena,1 unidad,
-aji-cerezo-sin-pepas-y-sin-tronco,"Ají cerezo, sin pepas y sin tronco",verduras,no,nombre,,sí,vegetariana vegana,almuerzo cena,1 unidad,
-aji-colorado-seco-sin-pepas,"Ají colorado seco, sin pepas",verduras,no,nombre,,no,vegetariana vegana,almuerzo cena,1 unidad,
-aji-una-de-pava,Ají uña de pava,verduras,no,nombre,,sí,vegetariana vegana,almuerzo cena,1 unidad,
-ajos-variedad-barranquino,Ajos variedad Barranquino,verduras,no,nombre,,no,vegetariana vegana,almuerzo cena,1 cucharadita,
-ajos-variedad-napuri,Ajos variedad Napuri,verduras,no,nombre,,no,vegetariana vegana,almuerzo cena,1 cucharadita,
-ajos-variedad-napuri-fresco-molido-en-aceite-sin-sal,"Ajos variedad Napuri fresco, molido en aceite sin sal",verduras,no,nombre,,no,vegetariana vegana,almuerzo cena,1 cucharadita,
-ajos-variedad-napuri-fresco-molido-en-aceite-con-sal,"Ajos variedad Napuri fresco, molido en aceite con sal",verduras,no,nombre,,no,vegetariana vegana,almuerzo cena,1 cucharadita,
-ajos-variedad-napuri-fresco-molido-en-agua-sin-sal,"Ajos variedad Napuri fresco, molido en agua sin sal",verduras,no,nombre,,no,vegetariana vegana,almuerzo cena,1 cucharadita,
-ajos-variedad-napuri-fresco-molido-en-agua-con-sal,"Ajos variedad Napuri fresco, molido en agua con sal",verduras,no,nombre,,no,vegetariana vegana,almuerzo cena,1 cucharadita,
+aji-charapita-con-pepas-y-sin-tronco,"Ají charapita, con pepas y sin tronco",verduras,no,nombre,,no,vegetariana vegana,almuerzo cena,1 unidad,condimento o insumo
+aji-cerezo-sin-pepas-y-sin-tronco,"Ají cerezo, sin pepas y sin tronco",verduras,no,nombre,,no,vegetariana vegana,almuerzo cena,1 unidad,condimento o insumo
+aji-colorado-seco-sin-pepas,"Ají colorado seco, sin pepas",verduras,no,nombre,,no,vegetariana vegana,almuerzo cena,1 unidad,condimento o insumo
+aji-una-de-pava,Ají uña de pava,verduras,no,nombre,,no,vegetariana vegana,almuerzo cena,1 unidad,condimento o insumo
+ajos-variedad-barranquino,Ajos variedad Barranquino,verduras,no,nombre,,no,vegetariana vegana,almuerzo cena,1 cucharadita,condimento o insumo
+ajos-variedad-napuri,Ajos variedad Napuri,verduras,no,nombre,,no,vegetariana vegana,almuerzo cena,1 cucharadita,condimento o insumo
+ajos-variedad-napuri-fresco-molido-en-aceite-sin-sal,"Ajos variedad Napuri fresco, molido en aceite sin sal",verduras,no,nombre,,no,vegetariana vegana,almuerzo cena,1 cucharadita,condimento o insumo
+ajos-variedad-napuri-fresco-molido-en-aceite-con-sal,"Ajos variedad Napuri fresco, molido en aceite con sal",verduras,no,nombre,,no,vegetariana vegana,almuerzo cena,1 cucharadita,condimento o insumo
+ajos-variedad-napuri-fresco-molido-en-agua-sin-sal,"Ajos variedad Napuri fresco, molido en agua sin sal",verduras,no,nombre,,no,vegetariana vegana,almuerzo cena,1 cucharadita,condimento o insumo
+ajos-variedad-napuri-fresco-molido-en-agua-con-sal,"Ajos variedad Napuri fresco, molido en agua con sal",verduras,no,nombre,,no,vegetariana vegana,almuerzo cena,1 cucharadita,condimento o insumo
 alcaparras,Alcaparras,verduras,no,nombre,,sí,vegetariana vegana,almuerzo cena,1/2 taza,
 cebolla-variedad-americana,Cebolla variedad americana,verduras,no,nombre,,sí,vegetariana vegana,almuerzo cena,1 unidad mediana,
 cebolla-variedad-perilla,Cebolla variedad perilla,verduras,no,nombre,,sí,vegetariana vegana,almuerzo cena,1 unidad mediana,
 chijchipa,Chijchipa,verduras,no,nombre,,sí,vegetariana vegana,almuerzo cena,1/2 taza,
-chullcos-ajos-silvestres,"Chullcos, ajos silvestres",verduras,no,nombre,,no,vegetariana vegana,almuerzo cena,1 cucharadita,
+chullcos-ajos-silvestres,"Chullcos, ajos silvestres",verduras,no,nombre,,no,vegetariana vegana,almuerzo cena,1 cucharadita,condimento o insumo
 col-china-con-hoja-y-tallo,Col china con hoja y tallo,verduras,no,nombre,,sí,vegetariana vegana,almuerzo cena,1 taza,
 coliflor-con-tallo-y-sin-hojas,Coliflor con tallo y sin hojas,verduras,no,nombre,,sí,vegetariana vegana,almuerzo cena,1 taza,
-culantro-con-hojas-y-tallo,"Culantro, con hojas y tallo",verduras,no,nombre,,no,vegetariana vegana,almuerzo cena,1 cucharadita,
+culantro-con-hojas-y-tallo,"Culantro, con hojas y tallo",verduras,no,nombre,,no,vegetariana vegana,almuerzo cena,1 cucharadita,condimento o insumo
 espinaca-hojas-sin-tallo,"Espinaca, hojas sin tallo",verduras,no,nombre,,sí,vegetariana vegana,almuerzo cena,1 taza,
 hinojo-tallo-fresco-crudo,"Hinojo, tallo, fresco, crudo",verduras,no,nombre,,sí,vegetariana vegana,almuerzo cena,1/2 taza,
 kion-sin-cascara,Kión sin cáscara,verduras,no,nombre,,sí,vegetariana vegana,almuerzo cena,1/2 taza,
@@ -310,7 +310,7 @@ lechuga-de-seda,Lechuga de seda,verduras,no,nombre,,sí,vegetariana vegana,almue
 pacchoy-con-hojas-y-tallo,Pacchoy con hojas y tallo,verduras,no,nombre,,sí,vegetariana vegana,almuerzo cena,1 taza,
 paico-hojas-de,"Paico, hojas de",verduras,no,nombre,,sí,vegetariana vegana,almuerzo cena,1 taza,
 pimiento-verde,Pimiento verde,verduras,no,nombre,,sí,vegetariana vegana,almuerzo cena,1 unidad mediana,
-rocoto-fresco-molido-con-cascara-en-agua-sin-sal,"Rocoto fresco, molido con cáscara, en agua sin sal",verduras,no,nombre,,sí,vegetariana vegana,almuerzo cena,1 unidad,
+rocoto-fresco-molido-con-cascara-en-agua-sin-sal,"Rocoto fresco, molido con cáscara, en agua sin sal",verduras,no,nombre,,no,vegetariana vegana,almuerzo cena,1 unidad,condimento o insumo
 romero-fresco,Romero fresco,verduras,no,nombre,,sí,vegetariana vegana,almuerzo cena,1/2 taza,
 tomate-de-palito,Tomate de palito,verduras,no,nombre,,sí,vegetariana vegana,almuerzo cena,1 unidad mediana,
 tomate-redondo-con-cascara,"Tomate redondo, con cáscara",verduras,no,nombre,,sí,vegetariana vegana,almuerzo cena,1 unidad mediana,
@@ -875,29 +875,29 @@ miel-de-cana,Miel de caña,azucares,no,nombre,,no,vegetariana vegana,desayuno me
 mermelada-de-durazno,Mermelada de durazno,azucares,no,nombre,,sí,vegetariana vegana,desayuno media_tarde,1 cucharadita,
 mermelada-frutilla,Mermelada frutilla,azucares,no,nombre,,sí,vegetariana vegana,desayuno media_tarde,1 cucharadita,
 mermelada-de-sauco,Mermelada de sauco,azucares,no,nombre,,sí,vegetariana vegana,desayuno media_tarde,1 cucharadita,
-achiote-seco,Achiote seco,otros,no,nombre,,no,,almuerzo cena,1 cucharadita,
-azafran-de-raiz-curcuma-o-palillo-fresco-sin-cascara,"Azafrán de raíz, cúrcuma o palillo fresco, sin cáscara",otros,no,nombre,,no,vegetariana vegana,almuerzo cena,1 cucharadita,
-cochayuyo-fresco,Cochayuyo fresco,otros,no,nombre,,no,vegetariana vegana,almuerzo cena,1 cucharadita,
+achiote-seco,Achiote seco,otros,no,nombre,,no,,almuerzo cena,1 cucharadita,condimento o insumo
+azafran-de-raiz-curcuma-o-palillo-fresco-sin-cascara,"Azafrán de raíz, cúrcuma o palillo fresco, sin cáscara",otros,no,nombre,,no,vegetariana vegana,almuerzo cena,1 cucharadita,condimento o insumo
+cochayuyo-fresco,Cochayuyo fresco,otros,no,nombre,,no,vegetariana vegana,almuerzo cena,1 cucharadita,condimento o insumo
 cocoa,Cocoa,otros,no,nombre,,no,vegetariana vegana,almuerzo cena,1 cucharadita,
-cominos,Cominos,otros,no,nombre,,no,vegetariana vegana,almuerzo cena,1 cucharadita,
+cominos,Cominos,otros,no,nombre,,no,vegetariana vegana,almuerzo cena,1 cucharadita,condimento o insumo
 extracto-de-algarrobo-en-polvo,Extracto de algarrobo en polvo,otros,no,nombre,,no,vegetariana vegana,almuerzo cena,1 cucharada,
 champinones-u-hongos-callampa,Champiñones u hongos (Callampa),otros,no,nombre,,no,vegetariana vegana,almuerzo cena,1 cucharadita,
-laurel,Laurel,otros,no,nombre,,no,vegetariana vegana,almuerzo cena,1 cucharadita,
-pimienta-negra,Pimienta negra,otros,no,nombre,,no,vegetariana vegana,almuerzo cena,1 cucharadita,
-te-hojas-secas,Té hojas secas,otros,no,nombre,,no,vegetariana vegana,almuerzo cena,1 cucharadita,
-yuyo-fresco,Yuyo fresco,otros,no,nombre,,no,vegetariana vegana,almuerzo cena,1 cucharadita,
+laurel,Laurel,otros,no,nombre,,no,vegetariana vegana,almuerzo cena,1 cucharadita,condimento o insumo
+pimienta-negra,Pimienta negra,otros,no,nombre,,no,vegetariana vegana,almuerzo cena,1 cucharadita,condimento o insumo
+te-hojas-secas,Té hojas secas,otros,no,nombre,,no,vegetariana vegana,almuerzo cena,1 cucharadita,condimento o insumo
+yuyo-fresco,Yuyo fresco,otros,no,nombre,,no,vegetariana vegana,almuerzo cena,1 cucharadita,condimento o insumo
 algarrobina-liquida,"Algarrobina, líquida",otros,no,nombre,,no,vegetariana vegana,almuerzo cena,1 cucharadita,
-anis-semilla,"Anís, semilla",otros,no,nombre,,no,vegetariana vegana,almuerzo cena,1 cucharadita,
+anis-semilla,"Anís, semilla",otros,no,nombre,,no,vegetariana vegana,almuerzo cena,1 cucharadita,condimento o insumo
 caldo-de-res,Caldo de res,otros,no,nombre,,no,,almuerzo cena,1 cucharadita,
 caldo-de-pollo-o-gallina,"Caldo de pollo, o gallina",otros,no,nombre,,no,,almuerzo cena,1 cucharadita,
-clavo-de-olor-molido,"Clavo de olor, molido",otros,no,nombre,,no,vegetariana vegana,almuerzo cena,1 cucharadita,
+clavo-de-olor-molido,"Clavo de olor, molido",otros,no,nombre,,no,vegetariana vegana,almuerzo cena,1 cucharadita,condimento o insumo
 levadura-fresca-para-pan,Levadura fresca para pan,otros,no,nombre,gluten,no,vegetariana vegana,almuerzo cena,1 cucharadita,
 levadura-seca,Levadura seca,otros,no,nombre,,no,vegetariana vegana,almuerzo cena,1 cucharadita,
-nuez-moscada-molida,"Nuez moscada, molida",otros,no,nombre,,no,vegetariana vegana,almuerzo cena,1 cucharadita,
+nuez-moscada-molida,"Nuez moscada, molida",otros,no,nombre,,no,vegetariana vegana,almuerzo cena,1 cucharadita,condimento o insumo
 salsa-envasada-inglesa,"Salsa envasada, inglesa",otros,no,nombre,pescado,no,,almuerzo cena,1 cucharada,salsa inglesa: lleva anchoas
 setas,Setas,otros,no,nombre,,no,vegetariana vegana,almuerzo cena,1 cucharadita,
 alimento-granulado-con-malta-leche-cacao-y-azucar-en-polvo-para-bebida,"Alimento granulado con malta, leche, cacao y azúcar, en polvo, para bebida",otros,no,nombre,gluten lactosa,no,vegetariana,almuerzo cena,1 cucharada,
-azafran-de-raiz-curcuma-o-palillo-en-polvo,"Azafrán de raíz, cúrcuma o palillo en polvo",otros,no,nombre,,no,vegetariana vegana,almuerzo cena,1 cucharada,
+azafran-de-raiz-curcuma-o-palillo-en-polvo,"Azafrán de raíz, cúrcuma o palillo en polvo",otros,no,nombre,,no,vegetariana vegana,almuerzo cena,1 cucharada,condimento o insumo
 cachanga-frita-en-aceite,"Cachanga, frita en aceite",otros,no,nombre,gluten,no,vegetariana vegana,almuerzo cena,1 cucharadita,
 caldo-de-ave-tabletas,"Caldo de ave, tabletas",otros,no,nombre,,no,,almuerzo cena,1 cucharadita,
 caldo-de-carne-tabletas,"Caldo de carne, tabletas",otros,no,nombre,,no,,almuerzo cena,1 cucharadita,
