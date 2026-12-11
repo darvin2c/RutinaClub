@@ -432,6 +432,8 @@ export type Checkin = {
   photoUrls: string[]
   note: string | null
   review: { comment: string; by: PersonRef; at: string } | null
+  /** Resumen IA del check-in (docs/API-IA.md §11.3). Solo para el equipo; al cliente no le llega. */
+  aiSummary?: { text: string; writtenBy: "luna" | "plantilla"; flags: ("pain" | "weight_fast" | "photos")[] } | null
 }
 export type Progress = {
   weight: { date: string; kg: number }[]

@@ -12,6 +12,7 @@ import { type AppEnv, type OrgCtx, requireAuth } from "../lib/context"
 import { body, forbidden, notFound, query } from "../lib/http"
 import { decodeCursor, encodeCursor, offsetCursor, setNextCursor, zLimit } from "../lib/page"
 import { requireAiOrg, threadsOut } from "../services/ai-threads"
+import { inboxFor } from "../services/inbox"
 import { approveProposal, deckOrder, discardProposal, type ProposalRow, proposalsOut } from "../services/proposals"
 
 const STATUSES = [
@@ -52,6 +53,9 @@ export function proposalRoutes(deps: Deps) {
     if (!p) throw notFound("No encontramos esa propuesta.")
     return p
   }
+
+  /** Inicio del equipo (direcciones A y B). */
+  r.get("/ai/inbox", auth, org, async (c) => c.json(await inboxFor(deps, c.get("ctx"))))
 
   r.get("/ai/proposals", auth, org, async (c) => {
     const ctx = c.get("ctx")
