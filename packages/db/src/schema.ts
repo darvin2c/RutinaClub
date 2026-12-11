@@ -301,7 +301,7 @@ export const routines = pgTable(
     split: text("split"),
     progression: text("progression"),
     version: integer("version").notNull().default(1),
-    origin: text("origin", { enum: ["ia", "manual", "legado"] })
+    source: text("source", { enum: ["ia", "manual", "legado"] })
       .notNull()
       .default("manual"),
     approvedBy: text("approved_by").references(() => user.id, { onDelete: "set null" }),
@@ -475,7 +475,7 @@ export const diets = pgTable(
       label: string
     }>(),
     version: integer("version").notNull().default(1),
-    origin: text("origin", { enum: ["ia", "manual", "legado"] })
+    source: text("source", { enum: ["ia", "manual", "legado"] })
       .notNull()
       .default("manual"),
     approvedBy: text("approved_by").references(() => user.id, { onDelete: "set null" }),
@@ -1022,14 +1022,19 @@ export const aiRunEvents = pgTable(
 )
 
 /** Aprobar es idempotente: la misma clave devuelve el mismo resultado. */
-export const aiApprovals = pgTable("ai_approvals", {
-  key: text("key").primaryKey(),
-  threadId: text("thread_id")
-    .notNull()
-    .references(() => aiThreads.id, { onDelete: "cascade" }),
-  result: jsonb("result").$type<unknown>().notNull(),
-  createdAt: createdAt(),
-})
+export const aiApprovals = pgTable(
+  "ai_approvals",
+  {
+    threadId: text("thread_id")
+      .notNull()
+      .references(() => aiThreads.id, { onDelete: "cascade" }),
+    key: text("key").notNull(),
+    /** null mientras se aprueba: la fila va primero, así los reintentos concurrentes esperan y no duplican. */
+    result: jsonb("result").$type<unknown>(),
+    createdAt: createdAt(),
+  },
+  (t) => [primaryKey({ columns: [t.threadId, t.key] })],
+)
 
 /** Una fila por llamada a un modelo (docs/API-IA.md §16). Tokens, no dinero. */
 export const aiUsage = pgTable(

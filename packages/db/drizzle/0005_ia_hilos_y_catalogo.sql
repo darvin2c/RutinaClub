@@ -1,8 +1,9 @@
 CREATE TABLE "ai_approvals" (
-	"key" text PRIMARY KEY NOT NULL,
 	"thread_id" text NOT NULL,
-	"result" jsonb NOT NULL,
-	"created_at" timestamp with time zone DEFAULT now() NOT NULL
+	"key" text NOT NULL,
+	"result" jsonb,
+	"created_at" timestamp with time zone DEFAULT now() NOT NULL,
+	CONSTRAINT "ai_approvals_thread_id_key_pk" PRIMARY KEY("thread_id","key")
 );
 --> statement-breakpoint
 CREATE TABLE "ai_draft_versions" (
@@ -113,7 +114,7 @@ CREATE TABLE "diet_meal_items" (
 --> statement-breakpoint
 ALTER TABLE "diets" ADD COLUMN "energy" jsonb;--> statement-breakpoint
 ALTER TABLE "diets" ADD COLUMN "version" integer DEFAULT 1 NOT NULL;--> statement-breakpoint
-ALTER TABLE "diets" ADD COLUMN "origin" text DEFAULT 'manual' NOT NULL;--> statement-breakpoint
+ALTER TABLE "diets" ADD COLUMN "source" text DEFAULT 'manual' NOT NULL;--> statement-breakpoint
 ALTER TABLE "diets" ADD COLUMN "approved_by" text;--> statement-breakpoint
 ALTER TABLE "diets" ADD COLUMN "approved_at" timestamp with time zone;--> statement-breakpoint
 ALTER TABLE "diets" ADD COLUMN "thread_id" text;--> statement-breakpoint
@@ -137,7 +138,7 @@ ALTER TABLE "routine_exercises" ADD COLUMN "paused_reason" text;--> statement-br
 ALTER TABLE "routines" ADD COLUMN "split" text;--> statement-breakpoint
 ALTER TABLE "routines" ADD COLUMN "progression" text;--> statement-breakpoint
 ALTER TABLE "routines" ADD COLUMN "version" integer DEFAULT 1 NOT NULL;--> statement-breakpoint
-ALTER TABLE "routines" ADD COLUMN "origin" text DEFAULT 'manual' NOT NULL;--> statement-breakpoint
+ALTER TABLE "routines" ADD COLUMN "source" text DEFAULT 'manual' NOT NULL;--> statement-breakpoint
 ALTER TABLE "routines" ADD COLUMN "approved_by" text;--> statement-breakpoint
 ALTER TABLE "routines" ADD COLUMN "approved_at" timestamp with time zone;--> statement-breakpoint
 ALTER TABLE "routines" ADD COLUMN "thread_id" text;--> statement-breakpoint
@@ -168,5 +169,5 @@ CREATE INDEX "diet_meal_items_meal_idx" ON "diet_meal_items" USING btree ("meal_
 ALTER TABLE "diets" ADD CONSTRAINT "diets_approved_by_user_id_fk" FOREIGN KEY ("approved_by") REFERENCES "public"."user"("id") ON DELETE set null ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "routines" ADD CONSTRAINT "routines_approved_by_user_id_fk" FOREIGN KEY ("approved_by") REFERENCES "public"."user"("id") ON DELETE set null ON UPDATE no action;--> statement-breakpoint
 -- Lo que ya existía queda como «legado»: sus intercambios y su menú de ejemplo se siguen mostrando como hoy.
-UPDATE "routines" SET "origin" = 'legado';--> statement-breakpoint
-UPDATE "diets" SET "origin" = 'legado';
+UPDATE "routines" SET "source" = 'legado';--> statement-breakpoint
+UPDATE "diets" SET "source" = 'legado';
