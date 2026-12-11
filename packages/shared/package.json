@@ -12,6 +12,8 @@
     "./ai/decider": "./src/ai/decider.ts",
     "./ai/diet": "./src/ai/diet.ts",
     "./ai/swap": "./src/ai/swap.ts",
+    "./districts": "./src/districts.ts",
+    "./catalog-score": "./src/catalog-score.ts",
     "./ai/routine": "./src/ai/routine.ts",
     "./ai/safety": "./src/ai/safety.ts",
     "./ai/templates": "./src/ai/templates.ts"

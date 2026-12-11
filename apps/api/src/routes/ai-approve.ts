@@ -9,13 +9,9 @@ import {
   aiThreads,
   changeRequests,
   clients,
-  dietMealItems,
-  dietMeals,
   diets,
   memberships,
   proposals,
-  routineDays,
-  routineExercises,
   routines,
   todayInZone,
   user,
@@ -53,9 +49,8 @@ import {
 import { afterPlanChanged } from "../services/change-requests"
 import { adjustNoteBase } from "../services/change-words"
 import { applyInPlace, planOut, supersedePending } from "../services/plan-draft"
+import { insertDiet, insertRoutine } from "../services/plan-insert"
 import { afterDecision, writeOverride } from "../services/proposals"
-
-type Tx = Parameters<Parameters<Deps["db"]["transaction"]>[0]>[0]
 
 /** Una clave sin resultado más vieja que esto viene de una caída: se libera (o se rearma su resultado). */
 const STALE_KEY_MS = 2 * 60_000
@@ -418,129 +413,4 @@ export function aiApproveRoutes(deps: Deps) {
   })
 
   return r
-}
-
-type PlanMeta = {
-  orgId: string
-  clientId: string | null
-  startDate: string | null
-  approvedBy: string
-  approvedAt: Date
-  threadId: string
-  draftVersionId: string
-}
-
-/** Una copia nueva que reemplaza a la rutina activa (como `assign`); sin cliente, una plantilla. */
-async function insertRoutine(tx: Tx, d: RoutineDraft, m: PlanMeta): Promise<string> {
-  if (m.clientId)
-    await tx
-      .update(routines)
-      .set({ active: false })
-      .where(and(eq(routines.orgId, m.orgId), eq(routines.clientId, m.clientId), eq(routines.active, true)))
-  const [row] = await tx
-    .insert(routines)
-    .values({
-      orgId: m.orgId,
-      name: d.name,
-      description: null,
-      isTemplate: !m.clientId,
-      clientId: m.clientId,
-      startDate: m.startDate,
-      active: !!m.clientId,
-      createdBy: m.approvedBy,
-      split: d.split,
-      progression: d.progression,
-      version: 1,
-      source: "ia",
-      approvedBy: m.approvedBy,
-      approvedAt: m.approvedAt,
-      threadId: m.threadId,
-      draftVersionId: m.draftVersionId,
-    })
-    .returning({ id: routines.id })
-  const routineId = (row as { id: string }).id
-  for (const [di, day] of d.days.entries()) {
-    const [dayRow] = await tx
-      .insert(routineDays)
-      .values({
-        routineId,
-        name: day.name,
-        focus: day.focus,
-        order: di,
-        weekday: day.weekday,
-        estMinutes: day.estMinutes,
-      })
-      .returning({ id: routineDays.id })
-    if (day.rows.length)
-      await tx.insert(routineExercises).values(
-        day.rows.map((x, i) => ({
-          dayId: (dayRow as { id: string }).id,
-          exerciseId: x.exerciseId,
-          order: i,
-          sets: x.sets,
-          repsMin: x.repsMin ?? 0,
-          repsMax: x.repsMax ?? 0,
-          restSeconds: x.restS,
-          targetWeightKg: x.targetWeightKg,
-          notes: x.notes,
-          durationS: x.durationS,
-        })),
-      )
-  }
-  return routineId
-}
-
-async function insertDiet(tx: Tx, d: DietDraft, m: PlanMeta): Promise<string> {
-  if (m.clientId)
-    await tx
-      .update(diets)
-      .set({ active: false })
-      .where(and(eq(diets.orgId, m.orgId), eq(diets.clientId, m.clientId), eq(diets.active, true)))
-  const [row] = await tx
-    .insert(diets)
-    .values({
-      orgId: m.orgId,
-      name: d.name,
-      isTemplate: !m.clientId,
-      clientId: m.clientId,
-      startDate: m.startDate,
-      active: !!m.clientId,
-      kcalTarget: d.targets.kcal,
-      proteinG: d.targets.proteinG,
-      carbsG: d.targets.carbsG,
-      fatG: d.targets.fatG,
-      notes: d.tips.length ? d.tips.join("\n") : null,
-      energy: d.energy,
-      version: 1,
-      source: "ia",
-      approvedBy: m.approvedBy,
-      approvedAt: m.approvedAt,
-      threadId: m.threadId,
-      draftVersionId: m.draftVersionId,
-      createdBy: m.approvedBy,
-    })
-    .returning({ id: diets.id })
-  const dietId = (row as { id: string }).id
-  for (const [mi, meal] of d.meals.entries()) {
-    const [mealRow] = await tx
-      .insert(dietMeals)
-      .values({ dietId, name: meal.name, time: meal.time, exchanges: {}, exampleMenu: null, order: mi })
-      .returning({ id: dietMeals.id })
-    if (meal.items.length)
-      await tx.insert(dietMealItems).values(
-        meal.items.map((it, i) => ({
-          mealId: (mealRow as { id: string }).id,
-          foodId: it.foodId,
-          portionLabel: it.portion.label,
-          portionCount: it.portion.count,
-          grams: it.portion.grams,
-          order: i,
-          kcal: it.macros.kcal,
-          proteinG: it.macros.proteinG,
-          carbsG: it.macros.carbsG,
-          fatG: it.macros.fatG,
-        })),
-      )
-  }
-  return dietId
 }

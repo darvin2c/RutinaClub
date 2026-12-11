@@ -1,4 +1,4 @@
-import { clients, files, memberships, normalizeTimezone, orgs, todayInZone, user } from "@easygym/db"
+import { clients, files, memberships, normalizeTimezone, orgs, proProfiles, todayInZone, user } from "@easygym/db"
 import { normalizeBrandColor } from "@easygym/shared"
 import type { MeResponse } from "@easygym/shared/api-types"
 import { and, eq, inArray, ne } from "drizzle-orm"
@@ -256,6 +256,8 @@ export function orgRoutes(deps: Deps) {
     const keys = (await deps.db.select({ key: files.key }).from(files).where(eq(files.orgId, ctx.org.id))).map(
       (f) => f.key,
     )
+    // Quien recibía clientes del catálogo en este espacio deja de recibirlos (§17.3) hasta elegir otro.
+    await deps.db.update(proProfiles).set({ acceptsClients: false }).where(eq(proProfiles.hireOrgId, ctx.org.id))
     // Todo lo de la organización cuelga de `orgs` con borrado en cascada.
     await deps.db.delete(orgs).where(eq(orgs.id, ctx.org.id))
     for (const key of keys) await deps.storage.delete(key).catch(() => {})

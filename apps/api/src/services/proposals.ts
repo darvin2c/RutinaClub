@@ -7,11 +7,13 @@ import {
   addDays,
   changeRequests,
   clients,
+  diets,
   isoInZone,
   mondayOf,
   orgs,
   planOverrides,
   proposals,
+  routines,
   startOfDayInZone,
   todayInZone,
   user,
@@ -354,6 +356,7 @@ export async function approveProposal(
     await deps.db.update(proposals).set({ status: "expired" }).where(eq(proposals.id, row.id))
     throw new HttpError("conflict", "Esta propuesta venció.", { reason: "EXPIRED" })
   }
+  if (row.kind === "review_inherited_plan") return approveInherited(deps, org, row, by, now)
   const appliesTo = row.appliesTo
   const after = row.after as DraftContent
   const ref: PlanRef = { kind: row.planKind, id: row.planId, version: row.planVersion, name: after.name }
@@ -399,6 +402,26 @@ export async function approveProposal(
   const proposal = fresh ?? row
   if (decided) await afterDecision(deps, org, proposal, by, note, { auto: opts.auto })
   return { proposal, plan: await planOut(deps, row.planKind, row.planId) }
+}
+
+/**
+ * «Revisa el plan que trae» (§9.5): aprobar solo marca el plan como revisado por el profesional. No sube la versión
+ * ni avisa al cliente (su plan no cambió); si el profesional quiere cambiar algo, lo edita aparte.
+ */
+async function approveInherited(deps: Deps, org: OrgRow, row: ProposalRow, by: Decider, now: Date) {
+  const t = row.planKind === "routine" ? routines : diets
+  await deps.db.transaction(async (tx) => {
+    const [claimed] = await tx
+      .update(proposals)
+      .set({ status: "approved", decidedBy: by.id, decidedAt: now })
+      .where(and(eq(proposals.id, row.id), eq(proposals.status, "pending")))
+      .returning({ id: proposals.id })
+    if (!claimed) return
+    await tx.update(t).set({ approvedBy: by.id, approvedAt: now }).where(eq(t.id, row.planId))
+  })
+  const [fresh] = await deps.db.select().from(proposals).where(eq(proposals.id, row.id))
+  await inboxChangedFor(deps, org.id, row.clientId, ["proposals"])
+  return { proposal: fresh ?? row, plan: await planOut(deps, row.planKind, row.planId) }
 }
 
 export async function afterDecision(

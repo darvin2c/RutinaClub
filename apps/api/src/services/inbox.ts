@@ -27,6 +27,7 @@ import { visibleClientsWhere } from "../lib/access"
 import type { OrgCtx } from "../lib/context"
 import { visibleProposals } from "../routes/proposals"
 import { authorText } from "./ai-generate"
+import { hireRequestsOut, orgHireRequests } from "./hire"
 import { deckOrder, proposalsOut } from "./proposals"
 import { localClock } from "./reminders"
 
@@ -291,11 +292,13 @@ export async function inboxFor(deps: Deps, ctx: OrgCtx): Promise<Inbox> {
   const training = day.filter((d) => d.kind !== "checkin_review").length
   const facts = { training, clients: people.length, proposals: pending.length, attention: attention.length }
   const summary = people.length ? await daySummary(deps, ctx, facts) : null
+  // Solicitudes del catálogo (§9.3): a quien van, o al owner/admin del espacio que las recibe.
+  const hires = await orgHireRequests(deps, { userId: ctx.user.id, orgId: ctx.org.id, role: ctx.role }, "pending")
   return {
     greeting: { name: ctx.user.name.split(" ")[0] as string, date: today },
     summary,
     proposals: { total: pending.length, items },
-    hireRequests: [],
+    hireRequests: await hireRequestsOut(deps, hires, tz),
     attention,
     day,
   }
