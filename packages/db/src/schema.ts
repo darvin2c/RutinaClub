@@ -264,6 +264,13 @@ export const exercises = pgTable(
     mediaUrl: text("media_url"),
     /** Demostración 3D en video (archivos en `seed/data/3d/<key>/`), solo en la biblioteca global. */
     demo3d: jsonb("demo3d").$type<Demo3dSeed>(),
+    // Datos de seguridad (docs/API-IA.md §5.1). null: sin datos (`UNTAGGED`), la IA nunca lo elige.
+    pattern: text("pattern"),
+    jointLoad: jsonb("joint_load").$type<Record<string, 0 | 1 | 2 | 3>>(),
+    impact: boolean("impact"),
+    timed: boolean("timed"),
+    stance: text("stance", { enum: ["de_pie", "sentado", "apoyado", "suelo"] }),
+    freeWeight: boolean("free_weight"),
     source: text("source").notNull().default("Rutina Club"),
     license: text("license").notNull().default("propio"),
     archivedAt: timestamp("archived_at", { withTimezone: true }),
@@ -290,6 +297,17 @@ export const routines = pgTable(
     /** Para copias de cliente: la vigente (una por cliente y organización). */
     active: boolean("active").notNull().default(true),
     sourceId: text("source_id"),
+    // Rutinas con IA (docs/API-IA.md §5.5).
+    split: text("split"),
+    progression: text("progression"),
+    version: integer("version").notNull().default(1),
+    origin: text("origin", { enum: ["ia", "manual", "legado"] })
+      .notNull()
+      .default("manual"),
+    approvedBy: text("approved_by").references(() => user.id, { onDelete: "set null" }),
+    approvedAt: timestamp("approved_at", { withTimezone: true }),
+    threadId: text("thread_id"),
+    draftVersionId: text("draft_version_id"),
     createdBy: text("created_by")
       .notNull()
       .references(() => user.id),
@@ -308,6 +326,9 @@ export const routineDays = pgTable(
       .references(() => routines.id, { onDelete: "cascade" }),
     name: text("name").notNull(),
     order: integer("order").notNull(),
+    /** 1 = lunes … 7 = domingo. */
+    weekday: integer("weekday"),
+    estMinutes: integer("est_minutes"),
   },
   (t) => [index("routine_days_routine_idx").on(t.routineId)],
 )
@@ -329,6 +350,11 @@ export const routineExercises = pgTable(
     restSeconds: integer("rest_seconds").notNull(),
     targetWeightKg: doublePrecision("target_weight_kg"),
     notes: text("notes"),
+    /** Por tiempo (plancha): segundos por serie; `repsMin`/`repsMax` quedan en 0. */
+    durationS: integer("duration_s"),
+    /** Pausado por una señal de riesgo (§8.4). */
+    pausedAt: timestamp("paused_at", { withTimezone: true }),
+    pausedReason: text("paused_reason"),
   },
   (t) => [index("routine_exercises_day_idx").on(t.dayId)],
 )
@@ -408,6 +434,12 @@ export const foods = pgTable(
     source: text("source").notNull(),
     /** Posición en el catálogo del clasificador de fotos (null: no está). */
     catalogRank: integer("catalog_rank"),
+    // Datos de seguridad (docs/API-IA.md §5.1). `allergens` null: sin datos (`UNTAGGED`), la IA nunca lo elige.
+    allergens: jsonb("allergens").$type<string[]>(),
+    planner: boolean("planner"),
+    diet: jsonb("diet").$type<string[]>(),
+    mealTypes: jsonb("meal_types").$type<string[]>(),
+    defaultPortion: text("default_portion"),
     createdAt: createdAt(),
   },
   (t) => [
@@ -434,6 +466,22 @@ export const diets = pgTable(
     carbsG: doublePrecision("carbs_g").notNull(),
     fatG: doublePrecision("fat_g").notNull(),
     notes: text("notes"),
+    // Dietas con IA (docs/API-IA.md §5.5): la meta en kcal/macros; los totales salen de `diet_meal_items`.
+    energy: jsonb("energy").$type<{
+      method: string
+      bmr: number
+      tdee: number
+      adjustmentPct: number
+      label: string
+    }>(),
+    version: integer("version").notNull().default(1),
+    origin: text("origin", { enum: ["ia", "manual", "legado"] })
+      .notNull()
+      .default("manual"),
+    approvedBy: text("approved_by").references(() => user.id, { onDelete: "set null" }),
+    approvedAt: timestamp("approved_at", { withTimezone: true }),
+    threadId: text("thread_id"),
+    draftVersionId: text("draft_version_id"),
     createdBy: text("created_by")
       .notNull()
       .references(() => user.id),
@@ -810,4 +858,193 @@ export const clientAssignments = pgTable(
     index("client_assignments_client_idx").on(t.orgId, t.clientId),
     index("client_assignments_staff_idx").on(t.staffId),
   ],
+)
+
+// ─── Dieta por alimentos (docs/API-IA.md §5.5) ─────────────────────────────────────────────────
+
+export const dietMealItems = pgTable(
+  "diet_meal_items",
+  {
+    id: id(),
+    mealId: text("meal_id")
+      .notNull()
+      .references(() => dietMeals.id, { onDelete: "cascade" }),
+    foodId: text("food_id")
+      .notNull()
+      .references(() => foods.id),
+    portionLabel: text("portion_label").notNull(),
+    portionCount: doublePrecision("portion_count").notNull(),
+    grams: doublePrecision("grams").notNull(),
+    order: integer("order").notNull(),
+    // Foto de los macros al aprobar: el historial no cambia si se edita un alimento propio.
+    kcal: doublePrecision("kcal").notNull(),
+    proteinG: doublePrecision("protein_g").notNull(),
+    carbsG: doublePrecision("carbs_g").notNull(),
+    fatG: doublePrecision("fat_g").notNull(),
+  },
+  (t) => [index("diet_meal_items_meal_idx").on(t.mealId)],
+)
+
+// ─── Hilos de trabajo con la IA (docs/API-IA.md §4) ────────────────────────────────────────────
+
+export const AI_THREAD_KINDS = ["routine", "diet", "adjust_routine", "adjust_diet", "coach"] as const
+
+export const aiThreads = pgTable(
+  "ai_threads",
+  {
+    id: id(),
+    orgId: text("org_id")
+      .notNull()
+      .references(() => orgs.id, { onDelete: "cascade" }),
+    kind: text("kind", { enum: AI_THREAD_KINDS }).notNull(),
+    /** null: plantilla. */
+    clientId: text("client_id").references(() => user.id, { onDelete: "cascade" }),
+    title: text("title").notNull(),
+    status: text("status", { enum: ["open", "waiting_client", "approved", "discarded"] })
+      .notNull()
+      .default("open"),
+    request: text("request"),
+    proposalId: text("proposal_id"),
+    provider: text("provider", { enum: ["ia", "simulado"] }).notNull(),
+    /** Nota al cliente redactada para «Asignar» (§4.3). */
+    clientNote: jsonb("client_note").$type<{ text: string; writtenBy: "luna" | "plantilla" }>(),
+    createdBy: text("created_by")
+      .notNull()
+      .references(() => user.id),
+    createdAt: createdAt(),
+    lastActivityAt: timestamp("last_activity_at", { withTimezone: true }).notNull().defaultNow(),
+    discardedAt: timestamp("discarded_at", { withTimezone: true }),
+  },
+  (t) => [
+    index("ai_threads_org_idx").on(t.orgId, t.status, t.lastActivityAt),
+    index("ai_threads_client_idx").on(t.orgId, t.clientId),
+  ],
+)
+
+export const aiDrafts = pgTable("ai_drafts", {
+  id: id(),
+  threadId: text("thread_id")
+    .notNull()
+    .unique()
+    .references(() => aiThreads.id, { onDelete: "cascade" }),
+  kind: text("kind", { enum: ["routine", "diet"] }).notNull(),
+  currentVersion: integer("current_version").notNull().default(0),
+  approvedVersion: integer("approved_version"),
+  /** Plan vigente que se ajusta (hilos `adjust_*`). */
+  base: jsonb("base").$type<{ kind: "routine" | "diet"; id: string; version: number; name: string }>(),
+})
+
+export const aiDraftVersions = pgTable(
+  "ai_draft_versions",
+  {
+    id: id(),
+    draftId: text("draft_id")
+      .notNull()
+      .references(() => aiDrafts.id, { onDelete: "cascade" }),
+    number: integer("number").notNull(),
+    content: jsonb("content").$type<unknown>().notNull(),
+    why: text("why"),
+    cause: text("cause", {
+      enum: ["generate", "regenerate", "chat", "row", "undo", "restore", "proposal", "template"],
+    }).notNull(),
+    changes: jsonb("changes").$type<unknown[]>().notNull().default([]),
+    warnings: jsonb("warnings").$type<unknown[]>().notNull().default([]),
+    overrides: jsonb("overrides")
+      .$type<{ code: string; rowId: string | null; reason: string; byId: string }[]>()
+      .notNull()
+      .default([]),
+    /** Elecciones del decisor (opción y probabilidad): deshacer o volver a ver nunca vuelve a preguntar (§1.3). */
+    choices: jsonb("choices").$type<unknown>(),
+    /** Hechos con los que se redactó el porqué (para volver a redactarlo sin recalcular). */
+    facts: jsonb("facts").$type<Record<string, unknown>>(),
+    createdById: text("created_by_id").references(() => user.id, { onDelete: "set null" }),
+    messageId: text("message_id"),
+    createdAt: createdAt(),
+  },
+  (t) => [uniqueIndex("ai_draft_versions_number_uq").on(t.draftId, t.number)],
+)
+
+export const aiMessages = pgTable(
+  "ai_messages",
+  {
+    id: id(),
+    threadId: text("thread_id")
+      .notNull()
+      .references(() => aiThreads.id, { onDelete: "cascade" }),
+    authorKind: text("author_kind", { enum: ["person", "ai", "system"] }).notNull(),
+    authorId: text("author_id").references(() => user.id, { onDelete: "set null" }),
+    body: text("body").notNull().default(""),
+    writtenBy: text("written_by", { enum: ["luna", "plantilla"] }),
+    parts: jsonb("parts").$type<unknown[]>().notNull().default([]),
+    runId: text("run_id"),
+    status: text("status", { enum: ["streaming", "done", "failed", "canceled"] })
+      .notNull()
+      .default("done"),
+    createdAt: createdAt(),
+  },
+  (t) => [index("ai_messages_thread_idx").on(t.threadId, t.createdAt)],
+)
+
+export const aiRuns = pgTable(
+  "ai_runs",
+  {
+    id: id(),
+    threadId: text("thread_id")
+      .notNull()
+      .references(() => aiThreads.id, { onDelete: "cascade" }),
+    purpose: text("purpose").notNull(),
+    status: text("status", { enum: ["queued", "running", "done", "failed", "canceled"] })
+      .notNull()
+      .default("queued"),
+    /** Qué hacer: generar, regenerar (alcance) o interpretar un mensaje. */
+    input: jsonb("input").$type<Record<string, unknown>>().notNull().default({}),
+    error: text("error"),
+    createdById: text("created_by_id").references(() => user.id, { onDelete: "set null" }),
+    createdAt: createdAt(),
+    startedAt: timestamp("started_at", { withTimezone: true }),
+    finishedAt: timestamp("finished_at", { withTimezone: true }),
+  },
+  (t) => [index("ai_runs_thread_idx").on(t.threadId, t.createdAt)],
+)
+
+export const aiRunEvents = pgTable(
+  "ai_run_events",
+  {
+    runId: text("run_id")
+      .notNull()
+      .references(() => aiRuns.id, { onDelete: "cascade" }),
+    seq: integer("seq").notNull(),
+    event: text("event").notNull(),
+    data: jsonb("data").$type<unknown>().notNull(),
+    createdAt: createdAt(),
+  },
+  (t) => [primaryKey({ columns: [t.runId, t.seq] })],
+)
+
+/** Aprobar es idempotente: la misma clave devuelve el mismo resultado. */
+export const aiApprovals = pgTable("ai_approvals", {
+  key: text("key").primaryKey(),
+  threadId: text("thread_id")
+    .notNull()
+    .references(() => aiThreads.id, { onDelete: "cascade" }),
+  result: jsonb("result").$type<unknown>().notNull(),
+  createdAt: createdAt(),
+})
+
+/** Una fila por llamada a un modelo (docs/API-IA.md §16). Tokens, no dinero. */
+export const aiUsage = pgTable(
+  "ai_usage",
+  {
+    id: id(),
+    orgId: text("org_id").references(() => orgs.id, { onDelete: "cascade" }),
+    userId: text("user_id").references(() => user.id, { onDelete: "set null" }),
+    purpose: text("purpose").notNull(),
+    provider: text("provider").notNull(),
+    model: text("model"),
+    inputTokens: integer("input_tokens").notNull().default(0),
+    outputTokens: integer("output_tokens").notNull().default(0),
+    threadId: text("thread_id"),
+    createdAt: createdAt(),
+  },
+  (t) => [index("ai_usage_org_idx").on(t.orgId, t.createdAt)],
 )
