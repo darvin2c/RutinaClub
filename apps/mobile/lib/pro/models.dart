@@ -558,10 +558,26 @@ class Conversation {
 
 /// Un mensaje del hilo con el cliente.
 class ChatLine {
-  const ChatLine({required this.mine, required this.text, required this.time});
+  const ChatLine({required this.mine, required this.text, required this.time, this.suggested = false});
   final bool mine;
   final String text;
   final String time;
+
+  /// Lo sugirió la IA y lo aprobó el profesional al enviarlo.
+  final bool suggested;
+}
+
+/// Una respuesta que la IA sugiere al último mensaje del cliente. Nunca se envía sola.
+class ReplySuggestion {
+  const ReplySuggestion({required this.id, required this.body, this.risk = 'none', this.facts = const []});
+  final String id;
+  final String body;
+
+  /// `none`, `pain` (pide prudencia) o `alarm` (la plantilla de atención médica).
+  final String risk;
+
+  /// En qué se basó ("Mencionó dolor").
+  final List<String> facts;
 }
 
 class LibraryItem {

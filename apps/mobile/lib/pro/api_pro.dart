@@ -120,13 +120,18 @@ class ApiProRepository implements ProRepository {
           mine: str(asJson(m['author'])['role']) != 'client',
           text: str(m['body']) ?? '',
           time: _when(m['createdAt']),
+          suggested: m['suggestionId'] != null,
         ),
     ];
     return lines;
   }
 
   @override
-  Future<void> sendMessage(String clientId, String text) => api.post('/api/threads/$clientId/messages', body: {'body': text});
+  Future<void> sendMessage(String clientId, String text, {String? suggestionId, bool suggestionEdited = false}) =>
+      api.post(
+        '/api/threads/$clientId/messages',
+        body: {'body': text, if (suggestionId != null) ...{'suggestionId': suggestionId, 'suggestionEdited': suggestionEdited}},
+      );
 
   @override
   Future<List<LibraryItem>> library() async => [

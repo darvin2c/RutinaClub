@@ -197,6 +197,7 @@ void main() {
       expect(find.text('Karla aprobó tu cambio'), findsOneWidget);
       expect(find.text('«Dale con todo, Lucía.»'), findsOneWidget);
       expect(find.text('HOY TOCA · SOLO HOY'), findsOneWidget);
+      expect(find.textContaining('Con mancuernas ·'), findsOneWidget, reason: 'lo que el cambio agrega al día');
       expect(find.text('Sentadilla libre'), findsOneWidget);
       expect(find.byKey(const Key('ask-change')), findsNothing, reason: 'ya pidió uno hoy');
     });

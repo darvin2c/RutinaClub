@@ -24,6 +24,10 @@ class NotificationsLive {
   final _events = StreamController<AppNotification>.broadcast();
   Stream<AppNotification> get events => _events.stream;
 
+  /// El Inicio del equipo cambió (`inbox`: propuestas, atención, el día): se vuelve a pedir.
+  final _inbox = StreamController<List<String>>.broadcast();
+  Stream<List<String>> get inbox => _inbox.stream;
+
   /// Se emite al reconectar: lo que llegó mientras no había conexión se pide aparte.
   final _reconnected = StreamController<void>.broadcast();
   Stream<void> get reconnected => _reconnected.stream;
@@ -65,6 +69,7 @@ class NotificationsLive {
   void dispose() {
     stop();
     _events.close();
+    _inbox.close();
     _reconnected.close();
   }
 
@@ -99,6 +104,12 @@ class NotificationsLive {
         try {
           final j = jsonDecode(e.data);
           if (j is Map && !_events.isClosed) _events.add(AppNotification.fromJson(asJson(j)));
+        } catch (_) {}
+      case 'inbox':
+        try {
+          final j = jsonDecode(e.data);
+          final changed = j is Map && j['changed'] is List ? [for (final c in j['changed'] as List) '$c'] : <String>[];
+          if (!_inbox.isClosed) _inbox.add(changed);
         } catch (_) {}
       case 'closed':
         stop();

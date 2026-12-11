@@ -91,6 +91,7 @@ class _TodayScreenState extends ConsumerState<TodayScreen> {
         ref.invalidate(planProvider);
         ref.invalidate(foodDayProvider(dayKey(today)));
         ref.invalidate(checkinsProvider);
+        ref.invalidate(todayChangeProvider);
         await ref.read(planProvider.future).catchError((_) => const Plan());
       },
       child: ListView(
@@ -396,19 +397,21 @@ class _WorkoutHero extends ConsumerWidget {
                 children: [
                   Row(
                     children: [
-                      Flexible(
-                        child: _GlassPill(
-                          color: glass,
-                          child: Text(
-                            inProgress ? 'EN CURSO' : override != null ? 'HOY TOCA · SOLO HOY' : 'HOY TOCA',
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: _pill,
+                      Expanded(
+                        child: Align(
+                          alignment: Alignment.centerLeft,
+                          child: _GlassPill(
+                            color: glass,
+                            child: Text(
+                              inProgress ? 'EN CURSO' : override != null ? 'HOY TOCA · SOLO HOY' : 'HOY TOCA',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: _pill,
+                            ),
                           ),
                         ),
                       ),
                       const SizedBox(width: 8),
-                      const Spacer(),
                       _GlassPill(
                         color: glass,
                         child: Row(
@@ -434,7 +437,7 @@ class _WorkoutHero extends ConsumerWidget {
                   const SizedBox(height: 8),
                   Text(
                     [
-                      if (override?.label case final l?) l.split(' · ').first,
+                      if (override?.label case final l?) ?_overrideTag(l, day.name),
                       '${day.exercises.length} ejercicios',
                       if (trainer.isNotEmpty && override == null) 'con $trainer',
                     ].join(' · '),
@@ -564,6 +567,14 @@ class _WorkoutHero extends ConsumerWidget {
   }
 
   static const _pill = TextStyle(fontSize: 11, fontWeight: FontWeight.w800, letterSpacing: 1.1);
+}
+
+/// Lo que el cambio de hoy agrega al nombre del día: "Con mancuernas", "en 30 min".
+String? _overrideTag(String label, String dayName) {
+  final rest = label.contains(dayName) ? label.replaceFirst(dayName, '') : label.split(' · ').first;
+  final tag = rest.replaceAll(RegExp(r'^[\s·]+|[\s·]+$'), '');
+  if (tag.isEmpty) return null;
+  return tag[0].toUpperCase() + tag.substring(1);
 }
 
 /// En el vuelo del Hero solo viaja la malla (el texto de cada lado entra y sale aparte).

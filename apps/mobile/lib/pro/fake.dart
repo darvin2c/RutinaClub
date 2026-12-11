@@ -173,7 +173,7 @@ class FakeProRepository implements ProRepository {
   };
 
   @override
-  Future<void> sendMessage(String clientId, String text) async {}
+  Future<void> sendMessage(String clientId, String text, {String? suggestionId, bool suggestionEdited = false}) async {}
 
   @override
   Future<List<LibraryItem>> library() async => const [
@@ -561,6 +561,15 @@ class FakeAiRepository implements AiRepository {
     return back;
   }
 
+  /// Motivos con que el profesional aceptó advertencias (código → motivo).
+  final accepted = <String, String>{};
+
+  @override
+  Future<void> acceptWarning(String draftId, SafetyNote warning, {required String reason}) async {
+    await _wait(2);
+    accepted['${warning.code}:${warning.rowId}'] = reason;
+  }
+
   @override
   Future<String> note(String threadId) async {
     await _wait(4);
@@ -608,11 +617,16 @@ class FakeAiRepository implements AiRepository {
   }
 
   @override
-  Stream<AiEvent> suggestReply(String clientId) => typed(
-    'Mejor no corras por ahora: el impacto carga la rodilla. El sábado haz 30 min de bicicleta suave o elíptica, '
-    'y si molesta, paras. El lunes vemos cómo sigue.',
-    pace,
-  );
+  Future<ReplySuggestion?> suggestion(String clientId) async => clientId == 'lucia'
+      ? const ReplySuggestion(
+          id: 's-lucia',
+          body:
+              'Mejor no corras por ahora: el impacto carga la rodilla. El sábado haz 30 min de bicicleta suave o elíptica, '
+              'y si molesta, paras. El lunes vemos cómo sigue.',
+          risk: 'pain',
+          facts: ['Mencionó dolor'],
+        )
+      : null;
 }
 
 /// Dictado de prueba: escribe el pedido de Sofía como si se dijera en voz alta.

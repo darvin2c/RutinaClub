@@ -598,10 +598,14 @@ extension<T> on List<T> {
 
 /// Lo que necesita la pantalla de asignar.
 class AssignArgs {
-  const AssignArgs({required this.threadId, required this.draft, required this.version});
+  const AssignArgs({required this.threadId, required this.draft, required this.version, this.adjust = false, this.draftId});
   final String threadId;
+  final String? draftId;
   final Draft draft;
   final int version;
+
+  /// Un ajuste del plan que ya tiene: se aprueba (desde hoy) en vez de asignar uno nuevo.
+  final bool adjust;
 }
 
 class ThreadScreen extends ConsumerStatefulWidget {
@@ -696,12 +700,16 @@ class _ThreadScreenState extends ConsumerState<ThreadScreen> {
   Future<void> _toAssign() async {
     final t = _c.thread, d = _c.draft, v = _c.version;
     if (t == null || d == null || v == null) return;
-    final done = await context.push<AiMsg>('/pro/asignar', extra: AssignArgs(threadId: t.id, draft: d, version: v.number));
+    final done = await context.push<AiMsg>('/pro/asignar', extra: AssignArgs(threadId: t.id, draft: d, version: v.number, adjust: t.adjust, draftId: t.draftId));
     if (done != null && mounted) _c.markAssigned(done);
   }
 
   String get _title {
     final t = _c.thread;
+    if (t != null && t.adjust && t.clientName.isNotEmpty) {
+      final first = t.clientName.split(' ').first;
+      return t.kind == DraftKind.diet ? 'Ajuste de dieta para $first' : 'Ajuste para $first';
+    }
     if (t != null && t.title.isNotEmpty) return t.title;
     final r = _c.request;
     if (r == null) return 'Nuevo pedido';
@@ -749,7 +757,12 @@ class _ThreadScreenState extends ConsumerState<ThreadScreen> {
       onShowAll: () => setState(() => _showAll = true),
       assigned: _c.assigned,
     ),
-    AssignedItem(:final start) => AssignedCard(clientName: _c.clientName, title: _c.draft?.current.title ?? '', start: start),
+    AssignedItem(:final start) => AssignedCard(
+      clientName: _c.clientName,
+      title: _c.draft?.current.title ?? '',
+      start: start,
+      adjust: _c.thread?.adjust == true,
+    ),
     StatusItem(:final text) => WorkingStatus(text),
   };
 
@@ -814,7 +827,7 @@ class _ThreadScreenState extends ConsumerState<ThreadScreen> {
                       const SizedBox(height: 10),
                       BrandButton(
                         key: const Key('to-assign'),
-                        label: 'Listo para asignar',
+                        label: _c.thread?.adjust == true ? 'Listo para aprobar' : 'Listo para asignar',
                         // Con un cambio a la vista, lo primero es mirarlo (o deshacerlo).
                         secondary: _c.changedCount > 0,
                         onTap: _toAssign,

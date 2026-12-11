@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../core/api/api_client.dart';
 import '../../core/theme/app_theme.dart';
 import '../../pro/models.dart';
+import '../../state/notifications.dart';
 import '../../state/services.dart';
 import '../../state/session.dart';
 import '../common.dart';
@@ -19,6 +20,16 @@ import 'pro_common.dart';
 
 final proHomeProvider = FutureProvider<ProHome>((ref) {
   ref.watch(activeOrgIdProvider);
+  // En vivo: una propuesta nueva, alguien que empezó a entrenar, un check-in. Y al reconectar.
+  final live = ref.watch(notificationsLiveProvider);
+  if (live != null) {
+    final subs = [live.inbox.listen((_) => ref.invalidateSelf()), live.reconnected.listen((_) => ref.invalidateSelf())];
+    ref.onDispose(() {
+      for (final s in subs) {
+        s.cancel();
+      }
+    });
+  }
   return ref.read(servicesProvider).pro.home();
 });
 

@@ -9,7 +9,8 @@ abstract interface class ProRepository {
   Future<List<ChatLine>> chat(String clientId);
 
   /// Le escribe al cliente (el hilo de mensajes de siempre).
-  Future<void> sendMessage(String clientId, String text);
+  /// Con [suggestionId] si sale de la respuesta sugerida, y [suggestionEdited] si se cambió.
+  Future<void> sendMessage(String clientId, String text, {String? suggestionId, bool suggestionEdited = false});
   Future<List<LibraryItem>> library();
 
   /// Una propuesta entera: por qué, en qué se basa y qué cambia.
@@ -73,8 +74,12 @@ abstract interface class AiRepository {
   /// asigna dos veces. Devuelve el mensaje de "asignado" del hilo.
   Future<AiMsg> approve(String threadId, {required int version, required DateTime start, required String note, required String key});
 
-  /// La sugerencia de respuesta a un cliente (nunca se envía sola).
-  Stream<AiEvent> suggestReply(String clientId);
+  /// El profesional acepta una advertencia que se puede pasar por alto, con su motivo (queda registrado).
+  Future<void> acceptWarning(String draftId, SafetyNote warning, {required String reason});
+
+  /// La respuesta que sugiere al último mensaje del cliente (nunca se envía sola). `null` si el
+  /// último mensaje no es suyo o ya tiene respuesta.
+  Future<ReplySuggestion?> suggestion(String clientId);
 }
 
 /// El dictado: convierte la voz en texto que se va escribiendo.

@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -243,8 +245,10 @@ class ProChatScreen extends ConsumerStatefulWidget {
 class _ProChatScreenState extends ConsumerState<ProChatScreen> {
   List<ChatLine>? _lines;
   String _name = '';
-  String? _suggestion;
-  bool _streaming = false;
+  ReplySuggestion? _suggestion;
+
+  /// Lo que se editó de la sugerencia: al enviar se dice que salió de ella y si se cambió.
+  ReplySuggestion? _editing;
   final _text = TextEditingController();
   final _scroll = ScrollController();
 
@@ -260,6 +264,8 @@ class _ProChatScreenState extends ConsumerState<ProChatScreen> {
     pro.chat(widget.clientId).then((l) {
       if (mounted) setState(() => _lines = l);
       _follow();
+      // Si lo último es del cliente y nadie le respondió, la IA sugiere (no se envía sola).
+      if (l.isNotEmpty && !l.last.mine) unawaited(_suggest());
     });
     pro.clients().then((cs) {
       final c = cs.where((c) => c.id == widget.clientId).firstOrNull;
@@ -275,28 +281,31 @@ class _ProChatScreenState extends ConsumerState<ProChatScreen> {
   }
 
   Future<void> _suggest() async {
-    setState(() {
-      _suggestion = '';
-      _streaming = true;
-    });
-    await for (final e in ref.read(servicesProvider).ai.suggestReply(widget.clientId)) {
-      if (!mounted) return;
-      if (e is AiText) setState(() => _suggestion = _suggestion! + e.chunk);
+    try {
+      final s = await ref.read(servicesProvider).ai.suggestion(widget.clientId);
+      if (!mounted || s == null) return;
+      setState(() => _suggestion = s);
       _follow();
+    } catch (_) {
+      // Sin sugerencia: se responde a mano, como siempre.
     }
-    if (mounted) setState(() => _streaming = false);
-    _follow();
   }
 
-  void _send(String text) {
+  void _send(String text, {ReplySuggestion? from}) {
     if (text.trim().isEmpty) return;
     final body = text.trim();
-    ref.read(servicesProvider).pro.sendMessage(widget.clientId, body).catchError((Object _) {
-      if (mounted) showToast(context, 'No se pudo enviar. Revisa tu conexión.', error: true);
-    });
+    final source = from ?? _editing;
+    ref
+        .read(servicesProvider)
+        .pro
+        .sendMessage(widget.clientId, body, suggestionId: source?.id, suggestionEdited: source != null && body != source.body)
+        .catchError((Object _) {
+          if (mounted) showToast(context, 'No se pudo enviar. Revisa tu conexión.', error: true);
+        });
     setState(() {
-      _lines = [...?_lines, ChatLine(mine: true, text: text.trim(), time: 'ahora')];
+      _lines = [...?_lines, ChatLine(mine: true, text: body, time: 'ahora', suggested: source != null)];
       _suggestion = null;
+      _editing = null;
       _text.clear();
     });
     _follow();
@@ -319,62 +328,73 @@ class _ProChatScreenState extends ConsumerState<ProChatScreen> {
               children: [
                 for (final l in _lines ?? const <ChatLine>[]) ...[
                   l.mine ? MyBubble(l.text) : OtherBubble(name: _name, text: l.text, time: l.time),
+                  if (l.mine && l.suggested)
+                    Padding(
+                      padding: const EdgeInsets.only(top: 6),
+                      child: Align(
+                        alignment: Alignment.centerRight,
+                        child: Muted('Enviado ${l.time} · sugerido por la IA, aprobado por ti', size: 12.5),
+                      ),
+                    ),
                   const SizedBox(height: 14),
                 ],
-                if (_suggestion != null)
+                if (_suggestion case final sug?) ...[
+                  Eyebrow('Respuesta sugerida · no se envía sola', dot: true),
+                  if (sug.risk != 'none') ...[
+                    const SizedBox(height: 8),
+                    Row(
+                      children: [
+                        Icon(
+                          Icons.warning_amber_rounded,
+                          size: 17,
+                          color: sug.risk == 'alarm' ? StatusColors.danger : StatusColors.warning,
+                        ),
+                        const SizedBox(width: 6),
+                        Expanded(
+                          child: Muted(
+                            sug.risk == 'alarm'
+                                ? 'Señal de alarma: va el mensaje de atención médica'
+                                : '$first habla de dolor: la IA pide prudencia, sin diagnosticar',
+                            size: 13.5,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
+                  const SizedBox(height: 10),
                   DashedBorder(
                     child: ColoredBox(
                       color: g.card,
                       child: Padding(
-                        padding: const EdgeInsets.all(18),
-                        child: Column(
-                          key: const Key('suggestion'),
-                          crossAxisAlignment: CrossAxisAlignment.stretch,
-                          children: [
-                            const Eyebrow('Respuesta sugerida', dot: true),
-                            const SizedBox(height: 4),
-                            Row(
-                              children: [
-                                Icon(Icons.visibility_off_outlined, size: 16, color: g.mutedForeground),
-                                const SizedBox(width: 6),
-                                Muted('$first aún no la ve', size: 13.5),
-                              ],
-                            ),
-                            const SizedBox(height: 10),
-                            StreamingText(_suggestion!, streaming: _streaming),
-                            if (!_streaming) ...[
-                              const SizedBox(height: 14),
-                              Row(
-                                children: [
-                                  Expanded(
-                                    child: BrandButton(
-                                      key: const Key('suggestion-edit'),
-                                      label: 'Editar',
-                                      secondary: true,
-                                      height: 48,
-                                      onTap: () => setState(() {
-                                        _text.text = _suggestion!;
-                                        _suggestion = null;
-                                      }),
-                                    ),
-                                  ),
-                                  const SizedBox(width: 10),
-                                  Expanded(
-                                    child: BrandButton(
-                                      key: const Key('suggestion-send'),
-                                      label: 'Enviar',
-                                      height: 48,
-                                      onTap: () => _send(_suggestion!),
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ],
-                          ],
-                        ),
+                        key: const Key('suggestion'),
+                        padding: const EdgeInsets.fromLTRB(18, 14, 18, 14),
+                        child: Text(sug.body, style: const TextStyle(fontSize: 15.5, height: 1.45)),
                       ),
                     ),
                   ),
+                  const SizedBox(height: 10),
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    children: [
+                      ActionChip(
+                        key: const Key('suggestion-edit'),
+                        avatar: const Icon(Icons.edit_outlined, size: 18),
+                        label: const Text('Editar'),
+                        onPressed: () => setState(() {
+                          _text.text = sug.body;
+                          _editing = sug;
+                          _suggestion = null;
+                        }),
+                      ),
+                      ActionChip(
+                        key: const Key('suggestion-discard'),
+                        label: const Text('Descartar'),
+                        onPressed: () => setState(() => _suggestion = null),
+                      ),
+                    ],
+                  ),
+                ],
               ],
             ),
           ),
@@ -391,16 +411,6 @@ class _ProChatScreenState extends ConsumerState<ProChatScreen> {
                   mainAxisSize: MainAxisSize.min,
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    if (_suggestion == null)
-                      Align(
-                        alignment: Alignment.centerLeft,
-                        child: TextButton.icon(
-                          key: const Key('suggest'),
-                          onPressed: _suggest,
-                          icon: const Icon(Icons.auto_awesome_rounded, size: 18),
-                          label: const Text('Sugerir respuesta'),
-                        ),
-                      ),
                     Row(
                       children: [
                         Expanded(
@@ -423,7 +433,10 @@ class _ProChatScreenState extends ConsumerState<ProChatScreen> {
                           icon: Icons.arrow_upward_rounded,
                           tooltip: 'Enviar',
                           filled: true,
-                          onTap: () => _send(_text.text),
+                          // Con el campo vacío y una sugerencia a la vista, enviar es enviarla.
+                          onTap: () => _text.text.trim().isEmpty && _suggestion != null
+                              ? _send(_suggestion!.body, from: _suggestion)
+                              : _send(_text.text),
                         ),
                       ],
                     ),

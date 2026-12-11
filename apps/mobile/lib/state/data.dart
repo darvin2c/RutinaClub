@@ -6,6 +6,7 @@ import '../models/json.dart';
 import '../models/org.dart';
 import '../models/tracking.dart';
 import '../models/training.dart';
+import 'notifications.dart';
 import 'services.dart';
 import 'session.dart';
 
@@ -51,6 +52,16 @@ final foodDayProvider = FutureProvider.family<FoodDay, String>((ref, date) async
 final todayChangeProvider = FutureProvider<ChangeRequest?>((ref) async {
   final orgId = ref.watch(activeOrgIdProvider);
   if (orgId == null) return null;
+  // Llega la decisión (o vence): el pedido y el plan de hoy cambian.
+  final live = ref.watch(notificationsLiveProvider);
+  final sub = live?.events.listen((n) {
+    if (n.kind.startsWith('change_request')) {
+      ref
+        ..invalidateSelf()
+        ..invalidate(planProvider);
+    }
+  });
+  ref.onDispose(() => sub?.cancel());
   final today = ref.watch(todayProvider);
   try {
     final all = await ref.read(servicesProvider).training.changeRequests();

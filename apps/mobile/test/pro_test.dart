@@ -444,20 +444,25 @@ void main() {
       expect(find.text('34 años'), findsOneWidget);
     });
 
-    testWidgets('mensajes: la respuesta sugerida no se envía sola', (tester) async {
+    testWidgets('mensajes: la respuesta sugerida aparece sola, no se envía sola y queda marcada', (tester) async {
       await pumpApp(tester, proApi());
       await tester.tap(find.text('Mensajes'));
       await settle(tester);
       await tester.tap(find.byKey(const Key('conversation-lucia')));
       await settle(tester);
-      await tester.tap(find.byKey(const Key('suggest')));
-      await settle(tester);
-      expect(find.text('Lucía aún no la ve'), findsOneWidget);
+      expect(find.byKey(const Key('suggestion')), findsOneWidget, reason: 'lo último es de Lucía');
+      expect(find.text('RESPUESTA SUGERIDA · NO SE ENVÍA SOLA'), findsOneWidget);
+      expect(find.textContaining('habla de dolor'), findsOneWidget);
       final before = find.byType(MyBubble).evaluate().length;
-      await tester.tap(find.byKey(const Key('suggestion-send')));
+      expect(before, greaterThan(0));
+      await tester.tap(find.byKey(const Key('suggestion-edit')));
+      await settle(tester);
+      expect(find.byKey(const Key('suggestion')), findsNothing);
+      await tester.enterText(find.byKey(const Key('pro-chat-input')), 'Mejor no corras por ahora. El lunes vemos.');
+      await tester.tap(find.byKey(const Key('pro-chat-send')));
       await settle(tester);
       expect(find.byType(MyBubble).evaluate().length, before + 1);
-      expect(find.byKey(const Key('suggestion')), findsNothing);
+      expect(find.text('Enviado ahora · sugerido por la IA, aprobado por ti'), findsOneWidget);
     });
 
     testWidgets('clientes por estado y biblioteca con buscador sin tildes', (tester) async {

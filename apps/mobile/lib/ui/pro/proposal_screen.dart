@@ -67,7 +67,16 @@ class _ProposalScreenState extends ConsumerState<ProposalScreen> {
       setState(() {
         _p = p;
         if (!_noteTouched) _note.text = p.clientNote ?? '';
-        if (!p.pending) _gone = 'Ya se decidió.';
+        if (!p.pending) {
+          _gone = switch (p.status) {
+            'edited_approved' => 'La aprobaste con tus cambios. ${p.firstName} ya lo ve.',
+            'approved' || 'auto_applied' => 'Ya está aprobada: ${p.firstName} la ve.',
+            'discarded' => 'Se descartó: ${p.firstName} no la verá.',
+            'expired' => 'Venció: ya pasó el día para el que era.',
+            'superseded' => 'El plan cambió desde que se armó. La IA la vuelve a preparar.',
+            _ => 'Ya se decidió.',
+          };
+        }
       });
     } catch (_) {
       if (mounted && _p == null) setState(() => _gone = 'No pudimos abrir esta propuesta.');
