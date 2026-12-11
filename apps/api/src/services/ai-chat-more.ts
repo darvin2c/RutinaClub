@@ -52,7 +52,7 @@ const WEEKDAYS = ["lunes", "martes", "miercoles", "jueves", "viernes", "sabado",
 const WEEKDAY_NAME = ["", "lunes", "martes", "miércoles", "jueves", "viernes", "sábado", "domingo"]
 
 /** El número que va junto a una unidad («4 días», «cuatro veces», «45 min»). */
-function numberBefore(text: string, unit: RegExp): number | null {
+export function numberBefore(text: string, unit: RegExp): number | null {
   const t = fold(text)
   const re = new RegExp(`(\\d+|${Object.keys(NUMBER_WORDS).join("|")})\\s*(?:${unit.source})`)
   const m = t.match(re)

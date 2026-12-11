@@ -32,12 +32,13 @@ import { zLimit } from "../lib/page"
 import { generateJob, newRowId, startRun } from "../services/ai-generate"
 import {
   addVersion,
+  adjustBase,
   currentVersion,
   type DraftContent,
   type DraftRow,
   diffDrafts,
   draftKindOf,
-  evaluate,
+  evaluateChange,
   ifMatch,
   loadDraft,
   requireAiOrg,
@@ -158,7 +159,7 @@ export function aiDraftRoutes(deps: Deps) {
     changes: ReturnType<typeof diffDrafts>,
   ) {
     const kind = draftKindOf(thread.kind)
-    const warnings = evaluate(kind, content, world)
+    const warnings = evaluateChange(kind, content, world, await adjustBase(deps, thread, draft.id))
     const row = await addVersion(deps, draft.id, draft.currentVersion, {
       content,
       cause,

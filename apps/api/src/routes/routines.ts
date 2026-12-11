@@ -160,6 +160,20 @@ export function routineRoutes(deps: Deps) {
     return c.json(rows.map((e) => exerciseOut(e, deps.config)))
   })
 
+  /**
+   * Un ejercicio con su técnica (la ficha de la app). Lo ve cualquiera del espacio, clientes incluidos, como la lista;
+   * también uno archivado, porque un plan o un día cambiado pueden seguir usándolo.
+   */
+  r.get("/exercises/:id", auth, org, async (c) => {
+    const ctx = c.get("ctx")
+    const [row] = await deps.db
+      .select()
+      .from(exercises)
+      .where(and(eq(exercises.id, c.req.param("id")), or(isNull(exercises.orgId), eq(exercises.orgId, ctx.org.id))))
+    if (!row) throw notFound("No encontramos ese ejercicio.")
+    return c.json(exerciseOut(row, deps.config))
+  })
+
   r.post("/exercises", auth, org, async (c) => {
     const ctx = c.get("ctx")
     requireRole(ctx, [...WRITE_ROUTINES])
