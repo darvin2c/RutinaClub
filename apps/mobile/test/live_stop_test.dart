@@ -49,4 +49,16 @@ void main() {
     await Future<void>.delayed(const Duration(milliseconds: 100));
     expect(opens, 1);
   });
+
+  test('el evento inbox avisa qué parte del Inicio cambió', () async {
+    final live = NotificationsLive((cancel) async => Stream.fromIterable(const [
+          SseEvent(event: 'ready', data: '{}'),
+          SseEvent(event: 'inbox', data: '{"changed":["proposals","day"]}'),
+        ]));
+    final got = live.inbox.first;
+    live.start();
+    expect(await got, ['proposals', 'day']);
+    live.dispose();
+  });
 }
+

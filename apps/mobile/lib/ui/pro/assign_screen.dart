@@ -28,17 +28,26 @@ class AssignScreen extends ConsumerStatefulWidget {
   ConsumerState<AssignScreen> createState() => _AssignScreenState();
 }
 
-enum _When { monday, tomorrow, pick }
+enum _When { today, monday, tomorrow, pick }
 
 class _AssignScreenState extends ConsumerState<AssignScreen> {
   final _note = TextEditingController();
   bool _noteReady = false;
-  _When _when = _When.monday;
+  // Un ajuste vale desde hoy; un plan nuevo empieza el lunes.
+  late _When _when = widget.args.adjust ? _When.today : _When.monday;
   DateTime? _picked;
   bool _busy = false;
 
-  /// Lo que la seguridad no deja pasar al asignar (apareció algo nuevo en la ficha).
+  /// Lo que la seguridad respondió al asignar (apareció algo nuevo en la ficha).
   List<SafetyNote> _blocked = const [];
+
+  /// Por qué el profesional sigue igual con las advertencias (queda registrado).
+  final _reason = TextEditingController();
+
+  List<SafetyNote> get _warnings => _blocked.isNotEmpty ? _blocked : widget.draft.current.warnings;
+  bool get _hardBlock => _warnings.any((w) => w.block || !w.overridable);
+  List<SafetyNote> get _toAccept => [for (final w in _warnings) if (!w.block && w.overridable) w];
+  bool get _ready => !_hardBlock && (_toAccept.isEmpty || _reason.text.trim().length >= 3);
 
   /// Una por pantalla: si se reintenta, el servidor no asigna dos veces.
   late final String _key = 'asignar-${widget.args.threadId}-${widget.args.version}-${clock.now().microsecondsSinceEpoch}';
@@ -51,6 +60,7 @@ class _AssignScreenState extends ConsumerState<AssignScreen> {
   }
 
   DateTime get _start => switch (_when) {
+    _When.today => _today,
     _When.monday => _monday,
     _When.tomorrow => _today.add(const Duration(days: 1)),
     _When.pick => _picked ?? _monday,
@@ -79,6 +89,7 @@ class _AssignScreenState extends ConsumerState<AssignScreen> {
   @override
   void dispose() {
     _note.dispose();
+    _reason.dispose();
     super.dispose();
   }
 
@@ -97,14 +108,19 @@ class _AssignScreenState extends ConsumerState<AssignScreen> {
   }
 
   Future<void> _assign() async {
+    final accept = _toAccept;
     setState(() {
       _busy = true;
       _blocked = const [];
     });
     try {
-      final done = await ref
-          .read(servicesProvider)
-          .ai
+      final ai = ref.read(servicesProvider).ai;
+      if (widget.args.draftId case final draftId?) {
+        for (final w in accept) {
+          await ai.acceptWarning(draftId, w, reason: _reason.text.trim());
+        }
+      }
+      final done = await ai
           .approve(widget.args.threadId, version: widget.args.version, start: _start, note: _note.text.trim(), key: _key);
       if (!mounted) return;
       ref.invalidate(proHomeProvider);
@@ -143,10 +159,10 @@ class _AssignScreenState extends ConsumerState<AssignScreen> {
     final rows = v.rows.length;
     final detail = diet
         ? '${v.sections.length} comidas · ${v.totals?.kcal ?? ''} kcal al día'
-        : '$rows ejercicios · ${v.sections.length} días · ${v.sections.first.trailing ?? ''}';
+        : ['$rows ejercicios', '${v.sections.length} días', ?v.sections.first.trailing].join(' · ');
     return Scaffold(
       backgroundColor: g.canvas,
-      appBar: ProAppBar(title: 'Asignar a $_first'),
+      appBar: ProAppBar(title: widget.args.adjust ? 'Aprobar ajuste para $_first' : 'Asignar a $_first'),
       body: ListView(
         padding: const EdgeInsets.fromLTRB(18, 18, 18, 24),
         children: [
@@ -173,6 +189,13 @@ class _AssignScreenState extends ConsumerState<AssignScreen> {
             spacing: 8,
             runSpacing: 8,
             children: [
+              if (widget.args.adjust)
+                Pill(
+                  key: const Key('when-today'),
+                  label: 'Desde hoy',
+                  selected: _when == _When.today,
+                  onTap: () => setState(() => _when = _When.today),
+                ),
               Pill(
                 key: const Key('when-monday'),
                 label: _day(_monday),
@@ -228,16 +251,33 @@ class _AssignScreenState extends ConsumerState<AssignScreen> {
             children: [
               Icon(Icons.notifications_none_rounded, size: 18, color: g.mutedForeground),
               const SizedBox(width: 8),
-              Expanded(child: Muted('Le llegará un aviso al asignarla.', size: 14)),
+              Expanded(child: Muted(widget.args.adjust ? 'Le llegará un aviso al aprobarlo.' : 'Le llegará un aviso al asignarla.', size: 14)),
             ],
           ),
           // Lo que la seguridad advierte de esta versión, y lo que bloquea si apareció al asignar.
           if (_blocked.isNotEmpty || widget.draft.current.warnings.isNotEmpty) ...[
             const SizedBox(height: 16),
-            SafetyList(_blocked.isNotEmpty ? _blocked : widget.draft.current.warnings, key: const Key('assign-safety')),
-            if (_blocked.isNotEmpty) ...[
-              const SizedBox(height: 8),
-              Muted('Vuelve al hilo y pídele a la IA que lo cambie, o corrige la ficha.', size: 14),
+            SectionLabel(_hardBlock ? 'No se puede asignar así' : 'Antes de ${widget.args.adjust ? 'aprobar' : 'asignar'}'),
+            SafetyList(_warnings, key: const Key('assign-safety')),
+            const SizedBox(height: 10),
+            if (_hardBlock)
+              Muted('Vuelve al hilo y pídele a la IA que lo cambie, o corrige la ficha.', size: 14)
+            else ...[
+              TextField(
+                key: const Key('assign-reason'),
+                controller: _reason,
+                maxLength: 300,
+                minLines: 1,
+                maxLines: 3,
+                onChanged: (_) => setState(() {}),
+                decoration: InputDecoration(
+                  labelText: _toAccept.length == 1 ? '¿Por qué sigues igual?' : '¿Por qué sigues igual con estas advertencias?',
+                  hintText: 'Ej.: ya domina la técnica, lo vimos en el gimnasio',
+                  counterText: '',
+                ),
+              ),
+              const SizedBox(height: 6),
+              Muted('Queda registrado con tu nombre.', size: 13),
             ],
           ],
         ],
@@ -245,7 +285,12 @@ class _AssignScreenState extends ConsumerState<AssignScreen> {
       bottomNavigationBar: SafeArea(
         child: Padding(
           padding: const EdgeInsets.fromLTRB(18, 8, 18, 14),
-          child: SwipeToConfirm(label: 'Desliza para asignar', busy: _busy || !_noteReady, onConfirm: _assign),
+          child: SwipeToConfirm(
+            label: widget.args.adjust ? 'Desliza para aprobar' : 'Desliza para asignar',
+            busy: _busy || !_noteReady,
+            enabled: _ready,
+            onConfirm: _assign,
+          ),
         ),
       ),
     );

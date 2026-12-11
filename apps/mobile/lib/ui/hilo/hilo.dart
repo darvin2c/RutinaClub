@@ -2,6 +2,7 @@
 // escribe el profesional va en burbuja oscura a la derecha; lo de la IA, como texto con su marca; el
 // borrador queda fijado con borde punteado y "X aún no lo ve" hasta que se asigna.
 
+import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter/services.dart';
@@ -519,8 +520,12 @@ class DraftCard extends StatelessWidget {
     this.onlyChanged = false,
     this.onShowAll,
     this.assigned = false,
+    this.adjust = false,
   });
   final Draft draft;
+
+  /// Un ajuste del plan que ya tiene: al aprobarse dice "Aprobado".
+  final bool adjust;
 
   /// Ya se asignó: deja de ser borrador (borde entero) y el cliente ya lo ve.
   final bool assigned;
@@ -565,7 +570,7 @@ class DraftCard extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Eyebrow(assigned ? (diet ? 'Asignada' : 'Asignado') : 'Borrador', dot: true),
+                  Eyebrow(assigned ? (adjust ? 'Aprobado' : diet ? 'Asignada' : 'Asignado') : 'Borrador', dot: true),
                   const SizedBox(height: 8),
                   Text(v.title, style: RcFont.title(26, color: g.foreground)),
                   const SizedBox(height: 4),
@@ -650,9 +655,12 @@ class DraftCard extends StatelessWidget {
 
 /// En el hilo, al asignar: para quién, qué y desde cuándo. El check entra con un rebote.
 class AssignedCard extends StatelessWidget {
-  const AssignedCard({super.key, required this.clientName, required this.title, required this.start});
+  const AssignedCard({super.key, required this.clientName, required this.title, required this.start, this.adjust = false});
   final String clientName;
   final String title;
+
+  /// Un ajuste aprobado: el mismo plan, cambiado desde [start].
+  final bool adjust;
 
   /// "lunes 14".
   final String start;
@@ -692,10 +700,13 @@ class AssignedCard extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text('Asignada a $first', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800, color: g.foreground)),
+                  Text(
+                    adjust ? 'Aprobado: $first ya lo ve' : 'Asignada a $first',
+                    style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800, color: g.foreground),
+                  ),
                   const SizedBox(height: 2),
                   Text(
-                    '$title · empieza el $start',
+                    adjust ? '$title · desde el $start' : '$title · empieza el $start',
                     style: TextStyle(fontSize: 14.5, height: 1.35, fontWeight: FontWeight.w600, color: g.mutedForeground),
                   ),
                 ],
@@ -1116,10 +1127,16 @@ class ChangeBar extends StatelessWidget {
 /// Deslizar para asignar: el plan le llega al cliente solo con un gesto deliberado. Con TalkBack
 /// (o si no se puede arrastrar) se activa tocando dos veces.
 class SwipeToConfirm extends StatefulWidget {
-  const SwipeToConfirm({super.key, required this.label, required this.onConfirm, this.busy = false});
+  const SwipeToConfirm({super.key, required this.label, required this.onConfirm, this.busy = false, this.enabled = true});
   final String label;
-  final VoidCallback onConfirm;
+
+  /// Mientras corre, la perilla queda al final con la rueda; al terminar (si la pantalla sigue
+  /// abierta, o sea que no se confirmó) vuelve al inicio para reintentar.
+  final FutureOr<void> Function() onConfirm;
   final bool busy;
+
+  /// Apagado (falta algo antes de confirmar): no se puede deslizar.
+  final bool enabled;
 
   @override
   State<SwipeToConfirm> createState() => _SwipeToConfirmState();
@@ -1129,11 +1146,22 @@ class _SwipeToConfirmState extends State<SwipeToConfirm> {
   double _x = 0;
   bool _done = false;
 
-  void _confirm() {
-    if (_done) return;
+  bool get _locked => _done || widget.busy || !widget.enabled;
+
+  Future<void> _confirm() async {
+    if (_locked) return;
     HapticFeedback.mediumImpact();
     setState(() => _done = true);
-    widget.onConfirm();
+    try {
+      await widget.onConfirm();
+    } finally {
+      if (mounted) {
+        setState(() {
+          _done = false;
+          _x = 0;
+        });
+      }
+    }
   }
 
   @override
@@ -1148,9 +1176,13 @@ class _SwipeToConfirmState extends State<SwipeToConfirm> {
         return Semantics(
           button: true,
           label: widget.label,
+          enabled: widget.enabled,
           onTap: _confirm,
           excludeSemantics: true,
-          child: Container(
+          child: AnimatedOpacity(
+            duration: const Duration(milliseconds: 200),
+            opacity: widget.enabled ? 1 : 0.45,
+            child: Container(
             key: const Key('swipe-track'),
             height: h,
             decoration: BoxDecoration(
@@ -1176,8 +1208,8 @@ class _SwipeToConfirmState extends State<SwipeToConfirm> {
                   top: 5,
                   child: GestureDetector(
                     key: const Key('swipe-knob'),
-                    onHorizontalDragUpdate: _done ? null : (d) => setState(() => _x = (_x + d.delta.dx).clamp(0.0, max)),
-                    onHorizontalDragEnd: _done
+                    onHorizontalDragUpdate: _locked ? null : (d) => setState(() => _x = (_x + d.delta.dx).clamp(0.0, max)),
+                    onHorizontalDragEnd: _locked
                         ? null
                         : (_) {
                             if (_x > max * 0.82) {
@@ -1201,6 +1233,7 @@ class _SwipeToConfirmState extends State<SwipeToConfirm> {
                 ),
               ],
             ),
+          ),
           ),
         );
       },

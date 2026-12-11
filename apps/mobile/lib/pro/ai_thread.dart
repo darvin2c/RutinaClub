@@ -22,9 +22,13 @@ class AiThreadInfo {
     this.currentVersion = 0,
     this.approvedVersion,
     this.demo = false,
+    this.adjust = false,
   });
   final String id;
   final DraftKind kind;
+
+  /// Un ajuste del plan que ya tiene (`adjust_*`): al aprobar se aplica en el sitio.
+  final bool adjust;
 
   /// "Rutina para Sofía".
   final String title;
@@ -57,6 +61,7 @@ class AiThreadInfo {
       currentVersion: draft == null ? 0 : (draft['currentVersion'] as num?)?.toInt() ?? 0,
       approvedVersion: draft == null ? null : (draft['approvedVersion'] as num?)?.toInt(),
       demo: str(j['provider']) == 'simulado',
+      adjust: str(j['kind'])?.startsWith('adjust') == true,
     );
   }
 }
@@ -402,7 +407,7 @@ DraftVersion versionFromJson(Json j) {
           for (final d in listOfJson(content['days']))
             DraftSection(
               title: _dayTitle(d),
-              trailing: d['estMinutes'] == null ? null : '${(d['estMinutes'] as num).round()} min',
+              trailing: (d['estMinutes'] as num? ?? 0) <= 0 ? null : '${(d['estMinutes'] as num).round()} min',
               rows: [for (final r in listOfJson(d['rows'])) routineRowFromJson(r)],
             ),
         ];

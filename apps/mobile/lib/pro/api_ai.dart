@@ -7,7 +7,6 @@ import 'package:dio/dio.dart';
 import '../core/api/api_client.dart';
 import '../models/json.dart';
 import 'ai_thread.dart';
-import 'fake.dart' show typed;
 import 'models.dart';
 import 'repository.dart';
 
@@ -240,6 +239,14 @@ class ApiAiRepository implements AiRepository {
   Future<DraftVersion> undo(String draftId, int version) => _versioned('POST', '/api/ai/drafts/$draftId/undo', version);
 
   @override
+  Future<void> acceptWarning(String draftId, SafetyNote warning, {required String reason}) async {
+    await api.post(
+      '/api/ai/drafts/$draftId/overrides',
+      body: {'code': warning.code, 'rowId': ?warning.rowId, 'reason': reason},
+    );
+  }
+
+  @override
   Future<String> note(String threadId) async =>
       str(asJson(await api.post('/api/ai/threads/$threadId/client-note'))['text']) ?? '';
 
@@ -262,9 +269,17 @@ class ApiAiRepository implements AiRepository {
 
   // Las respuestas sugeridas llegan con la fase 3 de la API: mientras, la de muestra.
   @override
-  Stream<AiEvent> suggestReply(String clientId) => typed(
-    'Mejor no corras por ahora: el impacto carga la rodilla. El sábado haz 30 min de bicicleta suave o elíptica, '
-    'y si molesta, paras. El lunes vemos cómo sigue.',
-    const Duration(milliseconds: 28),
-  );
+  Future<ReplySuggestion?> suggestion(String clientId) async {
+    final raw = await api.get('/api/threads/$clientId/suggestion');
+    if (raw is! Map) return null;
+    final j = asJson(raw);
+    final body = str(j['body']);
+    if (body == null || body.isEmpty) return null;
+    return ReplySuggestion(
+      id: str(j['id']) ?? '',
+      body: body,
+      risk: str(j['risk']) ?? 'none',
+      facts: [for (final f in (asJson(j['basedOn'])['facts'] as List? ?? const [])) '$f'],
+    );
+  }
 }

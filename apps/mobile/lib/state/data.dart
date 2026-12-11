@@ -6,6 +6,7 @@ import '../models/json.dart';
 import '../models/org.dart';
 import '../models/tracking.dart';
 import '../models/training.dart';
+import 'notifications.dart';
 import 'services.dart';
 import 'session.dart';
 
@@ -44,6 +45,31 @@ final foodDayProvider = FutureProvider.family<FoodDay, String>((ref, date) async
     final cached = e.offline ? await s.local.readJson(key) : null;
     if (cached == null) rethrow;
     return FoodDay.fromJson(cached);
+  }
+});
+
+/// El pedido de cambio de hoy que importa mostrar: el abierto o el último decidido hoy.
+final todayChangeProvider = FutureProvider<ChangeRequest?>((ref) async {
+  final orgId = ref.watch(activeOrgIdProvider);
+  if (orgId == null) return null;
+  // Llega la decisión (o vence): el pedido y el plan de hoy cambian.
+  final live = ref.watch(notificationsLiveProvider);
+  final sub = live?.events.listen((n) {
+    if (n.kind.startsWith('change_request')) {
+      ref
+        ..invalidateSelf()
+        ..invalidate(planProvider);
+    }
+  });
+  ref.onDispose(() => sub?.cancel());
+  final today = ref.watch(todayProvider);
+  try {
+    final all = await ref.read(servicesProvider).training.changeRequests();
+    final mine = all.where((r) => r.date == today && r.status != 'canceled').toList();
+    return mine.where((r) => r.open).firstOrNull ?? mine.firstOrNull;
+  } catch (_) {
+    // Sin pedidos (o sin red): Hoy sigue igual.
+    return null;
   }
 });
 

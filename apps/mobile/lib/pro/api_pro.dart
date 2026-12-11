@@ -6,6 +6,7 @@ import '../models/json.dart';
 import '../models/org.dart';
 import 'ai_thread.dart' show equipmentLabel, listOfJson, muscleLabel;
 import 'models.dart';
+import 'proposals.dart';
 import 'repository.dart';
 
 /// Lo del profesional contra la API: sus clientes, sus mensajes y el catálogo. Las propuestas y
@@ -47,31 +48,18 @@ class ApiProRepository implements ProRepository {
     // Qué arma aquí: el entrenador rutinas, el nutricionista dietas; dueño o admin, lo que tenga.
     final routines = role != Role.nutritionist && (m?.disciplines.isEmpty != false || m!.disciplines.contains('training'));
     final diets = role != Role.trainer && (m?.disciplines.isEmpty != false || m!.disciplines.contains('nutrition'));
-    final ideas = <Idea>[];
-    final attention = <Attention>[];
-    for (final c in await _clients()) {
-      final p = asJson(c['person']);
-      final id = str(p['id']) ?? '';
-      final name = str(p['name']) ?? '';
-      final first = name.split(' ').first;
-      if (routines && c['routine'] == null) {
-        ideas.add(Idea(clientId: id, initials: initials(name), text: '$name no tiene rutina', action: 'Armar rutina', request: 'Rutina para $first'));
-      } else if (diets && c['diet'] == null) {
-        ideas.add(Idea(clientId: id, initials: initials(name), text: '$name necesita dieta', action: 'Armar dieta', request: 'Dieta para $first'));
-      }
-      final idle = _daysSince(c['lastWorkoutAt']);
-      if (c['routine'] != null && idle != null && idle >= 7) {
-        attention.add(Attention(clientId: id, name: name, since: '$idle d', reason: 'Sin entrenar hace $idle días', urgent: idle >= 14));
-      }
-    }
-    attention.sort((a, b) => int.parse(b.since.split(' ').first).compareTo(int.parse(a.since.split(' ').first)));
-    return ProHome(
-      firstName: me.user.name.split(' ').first,
-      ideas: ideas.take(3).toList(),
-      proposals: const [],
-      requests: const [],
-      attention: attention.take(5).toList(),
-    );
+    final home = homeFromInbox(asJson(await api.get('/api/ai/inbox')), routines: routines, diets: diets);
+    return home.firstName.isEmpty
+        ? ProHome(
+            firstName: me.user.name.split(' ').first,
+            summary: home.summary,
+            ideas: home.ideas,
+            proposals: home.proposals,
+            proposalsTotal: home.proposalsTotal,
+            requests: home.requests,
+            attention: home.attention,
+          )
+        : home;
   }
 
   @override
@@ -132,13 +120,18 @@ class ApiProRepository implements ProRepository {
           mine: str(asJson(m['author'])['role']) != 'client',
           text: str(m['body']) ?? '',
           time: _when(m['createdAt']),
+          suggested: m['suggestionId'] != null,
         ),
     ];
     return lines;
   }
 
   @override
-  Future<void> sendMessage(String clientId, String text) => api.post('/api/threads/$clientId/messages', body: {'body': text});
+  Future<void> sendMessage(String clientId, String text, {String? suggestionId, bool suggestionEdited = false}) =>
+      api.post(
+        '/api/threads/$clientId/messages',
+        body: {'body': text, if (suggestionId != null) ...{'suggestionId': suggestionId, 'suggestionEdited': suggestionEdited}},
+      );
 
   @override
   Future<List<LibraryItem>> library() async => [
@@ -151,12 +144,29 @@ class ApiProRepository implements ProRepository {
       ),
   ];
 
-  // Llegan con la fase 3: hoy no hay propuestas ni pedidos que mostrar.
   @override
-  Future<void> approve(String proposalId) async {}
+  Future<Proposal> proposal(String proposalId) async => proposalFromJson(asJson(await api.get('/api/ai/proposals/$proposalId')));
+
+  static ProposalOutcome _outcome(Object? raw) {
+    final j = asJson(raw);
+    final p = j['proposal'] is Map ? asJson(j['proposal']) : j;
+    return ProposalOutcome(status: str(p['status']) ?? '', note: str(p['clientNote']));
+  }
 
   @override
-  Future<void> discard(String proposalId) async {}
+  Future<ProposalOutcome> approve(String proposalId, {String? clientNote, required String key}) async => _outcome(
+    await api.post('/api/ai/proposals/$proposalId/approve', body: {'idempotencyKey': key, 'clientNote': ?clientNote}),
+  );
+
+  @override
+  Future<ProposalOutcome> discard(String proposalId, {String reason = 'no_aplica', String? note}) async =>
+      _outcome(await api.post('/api/ai/proposals/$proposalId/discard', body: {'reason': reason, 'note': ?note}));
+
+  @override
+  Future<String> editProposal(String proposalId) async {
+    final j = asJson(await api.post('/api/ai/proposals/$proposalId/edit'));
+    return str(asJson(j['thread'])['id']) ?? '';
+  }
 
   @override
   Future<void> answerRequest(String requestId, {required bool accept}) async {}

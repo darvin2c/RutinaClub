@@ -1,3 +1,5 @@
+import 'package:dio/dio.dart';
+import 'package:easygym/core/api/api_client.dart';
 import 'package:easygym/core/format.dart';
 import 'package:easygym/models/account.dart';
 import 'package:easygym/models/diet.dart';
@@ -212,5 +214,20 @@ void main() {
     final reps = RoutineExercise.fromJson({'id': 'y', 'order': 1, 'exercise': {'id': 'f', 'name': 'Remo'}, 'sets': 3, 'repsMin': 10, 'repsMax': 15});
     expect(reps.timed, isFalse);
     expect(reps.repsLabel, '10–15');
+  });
+
+  test('un 409 de la IA trae el motivo en details.reason', () {
+    final e = ApiException.from(DioException(
+      requestOptions: RequestOptions(path: '/x'),
+      response: Response(
+        requestOptions: RequestOptions(path: '/x'),
+        statusCode: 409,
+        data: {
+          'error': {'code': 'conflict', 'message': 'El plan cambió.', 'details': {'reason': 'SUPERSEDED', 'current': 2}},
+        },
+      ),
+    ));
+    expect(e.reason, 'SUPERSEDED');
+    expect(e.details?['current'], 2);
   });
 }

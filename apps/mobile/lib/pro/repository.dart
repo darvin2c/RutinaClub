@@ -9,14 +9,23 @@ abstract interface class ProRepository {
   Future<List<ChatLine>> chat(String clientId);
 
   /// Le escribe al cliente (el hilo de mensajes de siempre).
-  Future<void> sendMessage(String clientId, String text);
+  /// Con [suggestionId] si sale de la respuesta sugerida, y [suggestionEdited] si se cambió.
+  Future<void> sendMessage(String clientId, String text, {String? suggestionId, bool suggestionEdited = false});
   Future<List<LibraryItem>> library();
 
-  /// Aprueba una propuesta: el cliente la ve desde ahora.
-  Future<void> approve(String proposalId);
+  /// Una propuesta entera: por qué, en qué se basa y qué cambia.
+  Future<Proposal> proposal(String proposalId);
 
-  /// La descarta: el cliente nunca la ve.
-  Future<void> discard(String proposalId);
+  /// Aprueba una propuesta: el cliente la ve desde ahora, con [clientNote] si se cambió la nota.
+  /// Con la misma [key] se puede repetir sin aplicarla dos veces. 409 con `EXPIRED`,
+  /// `SUPERSEDED`, `SAFETY_BLOCK` o `NOT_PENDING` si ya no se puede.
+  Future<ProposalOutcome> approve(String proposalId, {String? clientNote, required String key});
+
+  /// La descarta: el cliente nunca la ve. [reason]: `no_aplica`, `ya_lo_hice` u `otro`.
+  Future<ProposalOutcome> discard(String proposalId, {String reason = 'no_aplica', String? note});
+
+  /// Para cambiarla antes de aprobar: abre un hilo de ajuste con la propuesta como borrador.
+  Future<String> editProposal(String proposalId);
 
   /// Acepta (o no) a quien pidió entrenar desde el catálogo.
   Future<void> answerRequest(String requestId, {required bool accept});
@@ -65,8 +74,12 @@ abstract interface class AiRepository {
   /// asigna dos veces. Devuelve el mensaje de "asignado" del hilo.
   Future<AiMsg> approve(String threadId, {required int version, required DateTime start, required String note, required String key});
 
-  /// La sugerencia de respuesta a un cliente (nunca se envía sola).
-  Stream<AiEvent> suggestReply(String clientId);
+  /// El profesional acepta una advertencia que se puede pasar por alto, con su motivo (queda registrado).
+  Future<void> acceptWarning(String draftId, SafetyNote warning, {required String reason});
+
+  /// La respuesta que sugiere al último mensaje del cliente (nunca se envía sola). `null` si el
+  /// último mensaje no es suyo o ya tiene respuesta.
+  Future<ReplySuggestion?> suggestion(String clientId);
 }
 
 /// El dictado: convierte la voz en texto que se va escribiendo.
