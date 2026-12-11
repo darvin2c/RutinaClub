@@ -7,6 +7,7 @@ import { and, eq } from "drizzle-orm"
 import { Hono } from "hono"
 import { z } from "zod"
 import type { Deps } from "../deps"
+import { afterPlanChanged } from "../services/change-requests"
 import { visibleClientsWhere } from "../lib/access"
 import { type AppEnv, type OrgCtx, requireAuth } from "../lib/context"
 import { body, forbidden, notFound, query } from "../lib/http"
@@ -100,6 +101,7 @@ export function proposalRoutes(deps: Deps) {
         clientNote: input.clientNote,
       },
     )
+    afterPlanChanged(deps, ctx.org.id, p.clientId)
     const [proposal] = await proposalsOut(deps, ctx.org.timezone, [out.proposal])
     return c.json({ proposal, plan: out.plan })
   })

@@ -10,6 +10,7 @@ import { type AppEnv, type OrgCtx, requireAuth, requireOrg, requireRole } from "
 import { body, forbidden, notFound, query, zBoolString, zDay } from "../lib/http"
 import { likeEscape } from "../lib/page"
 import { iso } from "../lib/serialize"
+import { afterPlanChanged } from "../services/change-requests"
 import { supersedePending } from "../services/plan-draft"
 import { checkExercises, exerciseOut, routinesOut, routineToInput, writeRoutineDays } from "../services/routines"
 
@@ -356,6 +357,7 @@ export function routineRoutes(deps: Deps) {
       await supersedePending(tx, { planId: row.id })
       await writeRoutineDays(tx, row.id, input)
     })
+    if (row.clientId) afterPlanChanged(deps, ctx.org.id, row.clientId)
     const [fresh] = await deps.db.select().from(routines).where(eq(routines.id, row.id))
     const [out] = await routinesOut(deps, [fresh as typeof routines.$inferSelect])
     if (row.clientId && row.active)
@@ -411,6 +413,7 @@ export function routineRoutes(deps: Deps) {
       await writeRoutineDays(tx, routineId, copy)
       return routineId
     })
+    afterPlanChanged(deps, ctx.org.id, input.clientId)
     const [row] = await deps.db.select().from(routines).where(eq(routines.id, id))
     const [out] = await routinesOut(deps, [row as typeof routines.$inferSelect])
     deps.notifier.emit({

@@ -1,6 +1,8 @@
-import { changeRequests, notifications, proposals, riskSignals } from "@easygym/db"
+import { aiCache, changeRequests, notifications, proposals, riskSignals } from "@easygym/db"
 import { and, eq } from "drizzle-orm"
 import { beforeAll, describe, expect, it } from "vitest"
+import { dietToInput } from "../src/services/diets"
+import { dietDraftOf } from "../src/services/plan-draft"
 import { expireDue, orgRow } from "../src/services/proposals"
 import {
   adherenceLow,
@@ -23,11 +25,18 @@ const day = (n: number) => new Date(Date.now() + n * 86_400_000).toISOString().s
 beforeAll(async () => {
   w = await iaWorld("rv")
   // Sin rutina todavía: un pedido de cambio no tiene sobre qué armarse.
+  // …pero si lo que escribe es una alarma, el equipo se entera igual.
   const none = await w.env.request("POST", "/api/me/change-requests", {
     ...client(),
-    json: { kind: "time", text: "30 minutos" },
+    json: { kind: "other", text: "hoy me desmayé en la ducha" },
   })
   expect(none.status).toBe(400)
+  await w.env.deps.notifier.idle()
+  const flag = await w.env.db
+    .select()
+    .from(notifications)
+    .where(and(eq(notifications.userId, w.trainer.id), eq(notifications.kind, "risk_flag")))
+  expect(flag).toHaveLength(1)
   await approvedPlan(w, "routine")
   await approvedPlan(w, "diet")
   data = (await loadClientData(w.env.deps, await orgRow(w.env.deps, w.orgId), w.client.id)) as ClientData
@@ -79,7 +88,11 @@ describe("reglas del vigilante con datos sembrados", () => {
       ],
     })
     expect(fast[0]).toMatchObject({ rule: "weight_fast", priority: "risk" })
-    expect((fast[0]?.after as { targets: { kcal: number } }).targets.kcal).toBe(Math.round((target + 150) / 50) * 50)
+    const up = fast[0]?.after as { targets: { kcal: number; proteinG: number }; totals: { kcal: number } }
+    expect(up.targets.kcal).toBe(Math.round((target + 150) / 50) * 50)
+    // Las porciones se resolvieron otra vez: el total del día se movió con la meta.
+    expect(up.totals.kcal).toBeGreaterThan((data.diet?.draft.totals.kcal as number) + 50)
+    expect(Math.abs(up.targets.proteinG - (data.diet?.draft.targets.proteinG as number))).toBeLessThanOrEqual(15)
     const flat = weightRules({
       ...data,
       today: day(0),
@@ -275,12 +288,88 @@ describe("arreglos de la revisión", () => {
   })
 
   it("la sugerencia de un mensaje con alarma es la plantilla médica aunque la detección de fondo no haya terminado", async () => {
-    await w.env.request("POST", `/api/threads/${w.client.id}/messages`, {
+    const sent = await w.env.request("POST", `/api/threads/${w.client.id}/messages`, {
       ...client(),
       json: { body: "siento opresión torácica y me desmayé" },
     })
+    // Como si la detección de fondo no hubiera llegado todavía.
+    await w.env.deps.background.idle()
+    await w.env.db.delete(aiCache).where(eq(aiCache.key, `pain:message:${sent.data.id}`))
     const s = (await w.env.request("GET", `/api/threads/${w.client.id}/suggestion`, trainer())).data
     expect(s.risk).toBe("alarm")
     await w.env.deps.background.idle()
+  })
+  it("una propuesta de un día que ya venció no se aplica por la puerta del hilo", async () => {
+    await w.env.db.update(changeRequests).set({ status: "canceled" }).where(eq(changeRequests.clientId, w.client.id))
+    const req = await w.env.request("POST", "/api/me/change-requests", {
+      ...client(),
+      json: { kind: "time", text: "hoy solo tengo 25 minutos" },
+    })
+    await w.env.deps.background.idle()
+    const [p] = await w.env.db.select().from(proposals).where(eq(proposals.requestId, req.data.id))
+    const before = (await w.env.request("GET", `/api/routines/${p?.planId}`, trainer())).data
+    const ed = await w.env.request("POST", `/api/ai/proposals/${p?.id}/edit`, trainer())
+    await w.env.db
+      .update(proposals)
+      .set({ status: "expired" })
+      .where(eq(proposals.id, p?.id as string))
+    const res = await w.env.request("POST", `/api/ai/threads/${ed.data.thread.id}/approve`, {
+      ...trainer(),
+      json: { version: 1, startDate: day(0), clientNote: "", idempotencyKey: "vencida-1" },
+    })
+    expect(res.status).toBe(409)
+    expect(res.data.error.details.reason).toBe("EXPIRED")
+    expect((await w.env.request("GET", `/api/routines/${p?.planId}`, trainer())).data.version).toBe(before.version)
+  })
+
+  it("un pedido que espera se vuelve a armar si la rutina cambia a mano", async () => {
+    await w.env.db.update(changeRequests).set({ status: "canceled" }).where(eq(changeRequests.clientId, w.client.id))
+    const req = await w.env.request("POST", "/api/me/change-requests", {
+      ...client(),
+      json: { kind: "time", text: "hoy tengo media hora" },
+    })
+    await w.env.deps.background.idle()
+    const [first] = await w.env.db.select().from(proposals).where(eq(proposals.requestId, req.data.id))
+    const full = (await w.env.request("GET", `/api/routines/${first?.planId}`, trainer())).data
+    const put = await w.env.request("PUT", `/api/routines/${full.id}`, {
+      ...trainer(),
+      json: {
+        name: full.name,
+        isTemplate: false,
+        days: full.days.map((d: { name: string; exercises: Record<string, unknown>[] }) => ({
+          name: d.name,
+          exercises: d.exercises.map((e) => ({
+            exerciseId: (e.exercise as { id: string }).id,
+            sets: e.sets,
+            repsMin: e.repsMin,
+            repsMax: e.repsMax,
+            restSeconds: e.restSeconds,
+            durationS: e.durationS,
+          })),
+        })),
+      },
+    })
+    expect(put.status).toBe(200)
+    await w.env.deps.background.idle()
+    const all = await w.env.db.select().from(proposals).where(eq(proposals.requestId, req.data.id))
+    expect(all.find((x) => x.id === first?.id)?.status).toBe("superseded")
+    const fresh = all.find((x) => x.status === "pending")
+    expect(fresh?.planVersion).toBe(full.version + 1)
+    const [r] = await w.env.db.select().from(changeRequests).where(eq(changeRequests.id, req.data.id))
+    expect(r).toMatchObject({ status: "waiting", proposalId: fresh?.id })
+  })
+
+  it("una dieta de la IA se puede editar a mano y sigue leyéndose como borrador", async () => {
+    const d = (await w.env.request("GET", "/api/me/plan", client())).data.diet
+    const full = (await w.env.request("GET", `/api/diets/${d.id}`, { token: w.nutri.token, org: w.orgId })).data
+    const put = await w.env.request("PUT", `/api/diets/${d.id}`, {
+      token: w.nutri.token,
+      org: w.orgId,
+      json: dietToInput(full),
+    })
+    expect(put.status, JSON.stringify(put.data)).toBe(200)
+    const after = (await w.env.request("GET", `/api/diets/${d.id}`, { token: w.nutri.token, org: w.orgId })).data
+    expect(after.version).toBe(full.version + 1)
+    expect(await dietDraftOf(w.env.db, w.orgId, d.id)).not.toBeNull()
   })
 })

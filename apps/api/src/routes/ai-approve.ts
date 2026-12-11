@@ -47,6 +47,7 @@ import {
   versionChanged,
 } from "../services/ai-threads"
 import { applyInPlace, planOut, supersedePending } from "../services/plan-draft"
+import { afterPlanChanged } from "../services/change-requests"
 import { afterDecision, writeOverride } from "../services/proposals"
 
 type Tx = Parameters<Parameters<Deps["db"]["transaction"]>[0]>[0]
@@ -156,7 +157,16 @@ export function aiApproveRoutes(deps: Deps) {
     const [fromProposal] = thread.proposalId
       ? await deps.db.select().from(proposals).where(eq(proposals.id, thread.proposalId))
       : []
-    const oneDay = !!draft.base && fromProposal?.status === "pending" && fromProposal.appliesTo.kind === "date"
+    const oneDay = !!draft.base && fromProposal?.appliesTo.kind === "date"
+    // Una propuesta de un día que ya no está pendiente (venció, se aprobó en el mazo o quedó superada) no se aplica
+    // como cambio permanente por la puerta del hilo.
+    if (oneDay && fromProposal && fromProposal.status !== "pending") {
+      const reason =
+        fromProposal.status === "expired" ? "EXPIRED" : fromProposal.status === "superseded" ? "SUPERSEDED" : "NOT_PENDING"
+      throw new HttpError("conflict", "Esta propuesta ya no está pendiente.", { reason })
+    }
+    if (oneDay && !(current.content as RoutineDraft).days.some((d) => d.key === fromProposal?.scope.dayId))
+      throw new HttpError("invalid", "El día de este cambio ya no está en la rutina; deshaz el cambio de días.")
     const result = await deps.db.transaction(async (tx) => {
       const [key] = await tx
         .insert(aiApprovals)
@@ -237,6 +247,7 @@ export function aiApproveRoutes(deps: Deps) {
     })
     const { message, planId, ref } = result
     const approved = { planId }
+    if (thread.clientId) afterPlanChanged(deps, ctx.org.id, thread.clientId)
 
     // 3. Después de confirmar: aviso al cliente y eventos del hilo. Si venía de una propuesta, el aviso es el de ella.
     if (fromProposal && draft.base) {

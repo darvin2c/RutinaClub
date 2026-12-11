@@ -17,13 +17,14 @@ import {
 import { estimateDayMinutes, INJURY_LOAD_MIN } from "@easygym/shared/ai/clinical"
 import type { ChangeRequest, ChangeRequestKind, Joint, RoutineDraft, RoutineRow } from "@easygym/shared/api-ia-types"
 import { and, desc, eq, inArray, isNotNull, isNull, ne, or } from "drizzle-orm"
+import { uuidv7 } from "uuidv7"
 import type { Deps } from "../deps"
 import { HttpError } from "../lib/http"
 import { alternativesFor, replaceRow } from "./ai-chat"
-import { screenText } from "./ai-pain"
+import { type PainResult, painOf, screenText } from "./ai-pain"
 import { planWorld, type ThreadWorld } from "./ai-threads"
 import { activePlanId, type PlanDraft, planDraftOf } from "./plan-draft"
-import { approveProposal, createProposal, inboxChangedFor, type orgRow } from "./proposals"
+import { approveProposal, createProposal, inboxChangedFor, orgRow } from "./proposals"
 import { managersOf } from "./recipients"
 import { RULE_PICK } from "./watcher"
 
@@ -288,6 +289,9 @@ export async function createChangeRequest(
     ;(err as HttpError & { retryAfter?: number }).retryAfter = 3600
     throw err
   }
+  // 1. Dolor (§6.3), en el momento y antes que nada: una alarma avisa al equipo aunque el pedido no pueda seguir.
+  const requestId = uuidv7()
+  const pain = await screenText(deps, org.id, clientId, input.text, { type: "request", refId: requestId, date })
   // Sin rutina activa no hay sobre qué armar el cambio: se lo pide por el chat.
   if (!(await activePlanId(deps.db, org.id, clientId, "routine")))
     throw new HttpError("invalid", "Todavía no tienes una rutina activa. Escríbele a tu profesional por el chat.")
@@ -296,22 +300,85 @@ export async function createChangeRequest(
     .from(clients)
     .where(and(eq(clients.orgId, org.id), eq(clients.userId, clientId)))
   const professionalId = c?.trainerId ?? (await managersOf(deps.db, org.id))[0] ?? null
+  const kind: ChangeRequestKind = (pain?.pain ?? 0) >= 0.7 ? "pain" : input.kind
   const [row] = await deps.db
     .insert(changeRequests)
-    .values({ orgId: org.id, clientId, kind: input.kind, text: input.text, date, status: "preparing", professionalId })
+    .values({ id: requestId, orgId: org.id, clientId, kind, text: input.text, date, status: "preparing", professionalId })
     .returning()
   let req = row as RequestRow
 
-  // 1. Dolor (§6.3), en el momento: decide el tipo y si se puede aplicar solo.
-  const pain = await screenText(deps, org.id, clientId, input.text, { type: "request", refId: req.id, date })
-  const alarm = (pain?.alarm ?? 0) >= 0.6
-  const kind: ChangeRequestKind = (pain?.pain ?? 0) >= 0.7 ? "pain" : input.kind
-  if (kind !== req.kind)
-    [req] = (await deps.db.update(changeRequests).set({ kind }).where(eq(changeRequests.id, req.id)).returning()) as [
-      RequestRow,
-    ]
-
   // 2. La alternativa sobre el día de la rutina que toca esa fecha.
+  const { proposalId, auto } = await proposeForRequest(deps, org, req, pain, professionalId, true)
+  const [updated] = await deps.db
+    .update(changeRequests)
+    .set({ status: auto ? "approved" : "waiting", proposalId })
+    .where(eq(changeRequests.id, req.id))
+    .returning()
+  req = updated as RequestRow
+
+  // 3. Aviso al profesional.
+  const [who] = await deps.db.select({ name: user.name }).from(user).where(eq(user.id, clientId))
+  const first = (who?.name ?? "").split(" ")[0]
+  if (professionalId)
+    deps.notifier.emit({
+      userIds: [professionalId],
+      orgId: org.id,
+      kind: auto ? "plan_auto_adjusted" : "change_request_submitted",
+      category: "plan",
+      title: auto ? `Se ajustó solo el día de ${first}` : `${first} pidió un cambio`,
+      body: input.text.slice(0, 140),
+      data: { clientId, requestId: req.id, ...(proposalId ? { proposalId } : {}) },
+    })
+  await inboxChangedFor(deps, org.id, clientId, ["proposals"])
+  return req
+}
+
+/** De fondo, después de confirmar un cambio de plan: rearma los pedidos que esperan y refresca la bandeja. */
+export function afterPlanChanged(deps: Deps, orgId: string, clientId: string) {
+  deps.background.run("Pedidos tras cambiar el plan", () => rebuildWaitingRequests(deps, orgId, clientId))
+}
+
+/**
+ * Después de cambiar la rutina (a mano, al aprobar un ajuste o una propuesta): los pedidos que siguen esperando y cuya
+ * tarjeta quedó superada se vuelven a armar sobre el plan nuevo, para que el profesional tenga algo que decidir.
+ */
+export async function rebuildWaitingRequests(deps: Deps, orgId: string, clientId: string) {
+  const waiting = await deps.db
+    .select({ req: changeRequests, status: proposals.status })
+    .from(changeRequests)
+    .leftJoin(proposals, eq(proposals.id, changeRequests.proposalId))
+    .where(
+      and(
+        eq(changeRequests.orgId, orgId),
+        eq(changeRequests.clientId, clientId),
+        eq(changeRequests.status, "waiting"),
+      ),
+    )
+  const stale = waiting.filter((x) => x.status === "superseded" || x.status === null)
+  if (!stale.length) return inboxChangedFor(deps, orgId, clientId, ["proposals"])
+  const org = await orgRow(deps, orgId)
+  const today = todayInZone(org.timezone, deps.now())
+  for (const { req } of stale) {
+    if (req.date < today) continue
+    const pain = await painOf(deps, "request", req.id)
+    const { proposalId } = await proposeForRequest(deps, org, req, pain, req.professionalId, false)
+    if (proposalId) await deps.db.update(changeRequests).set({ proposalId }).where(eq(changeRequests.id, req.id))
+  }
+  await inboxChangedFor(deps, orgId, clientId, ["proposals"])
+}
+
+/** Arma la tarjeta de un pedido sobre el día que toca esa fecha (y la aplica sola si D6 lo permite). */
+async function proposeForRequest(
+  deps: Deps,
+  org: OrgRow,
+  req: RequestRow,
+  pain: PainResult | null,
+  professionalId: string | null,
+  allowAuto: boolean,
+): Promise<{ proposalId: string | null; auto: boolean }> {
+  const { clientId, date, kind } = req
+  const input = { text: req.text }
+  const alarm = (pain?.alarm ?? 0) >= 0.6
   const routineId = await activePlanId(deps.db, org.id, clientId, "routine")
   const base = routineId ? await planDraftOf(deps.db, org.id, { kind: "routine", id: routineId }) : null
   const day = base?.kind === "routine" ? await dayForDate(deps, org.id, clientId, base.draft, date) : null
@@ -349,6 +416,7 @@ export async function createChangeRequest(
     proposalId = proposal?.id ?? null
     // D6: reemplazos simples de equipo, solo ese día, sin riesgo abierto, todo del mismo patrón y seguro.
     if (
+      allowAuto &&
       proposal &&
       proposal.status === "pending" &&
       org.autoApproveEquipmentSwaps &&
@@ -379,28 +447,7 @@ export async function createChangeRequest(
       }
     }
   }
-  const [updated] = await deps.db
-    .update(changeRequests)
-    .set({ status: auto ? "approved" : "waiting", proposalId })
-    .where(eq(changeRequests.id, req.id))
-    .returning()
-  req = updated as RequestRow
-
-  // 3. Aviso al profesional.
-  const [who] = await deps.db.select({ name: user.name }).from(user).where(eq(user.id, clientId))
-  const first = (who?.name ?? "").split(" ")[0]
-  if (professionalId)
-    deps.notifier.emit({
-      userIds: [professionalId],
-      orgId: org.id,
-      kind: auto ? "plan_auto_adjusted" : "change_request_submitted",
-      category: "plan",
-      title: auto ? `Se ajustó solo el día de ${first}` : `${first} pidió un cambio`,
-      body: input.text.slice(0, 140),
-      data: { clientId, requestId: req.id, ...(proposalId ? { proposalId } : {}) },
-    })
-  await inboxChangedFor(deps, org.id, clientId, ["proposals"])
-  return req
+  return { proposalId, auto }
 }
 
 export async function cancelChangeRequest(deps: Deps, org: OrgRow, req: RequestRow) {
