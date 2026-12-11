@@ -195,4 +195,22 @@ void main() {
     expect(n.read().person?.name, 'Karla Mendoza');
     expect(AppNotification.fromJson({'id': 'n2', 'kind': 'membership_expiring', 'person': null}).person, isNull);
   });
+
+  test('ejercicio por tiempo: "30 s", sin repeticiones en cero', () {
+    final timed = RoutineExercise.fromJson({
+      'id': 'x',
+      'order': 0,
+      'exercise': {'id': 'e', 'name': 'Plancha'},
+      'sets': 3,
+      'repsMin': 0,
+      'repsMax': 0,
+      'restSeconds': 45,
+      'durationS': 30,
+    });
+    expect(timed.timed, isTrue);
+    expect(timed.repsLabel, '30 s');
+    final reps = RoutineExercise.fromJson({'id': 'y', 'order': 1, 'exercise': {'id': 'f', 'name': 'Remo'}, 'sets': 3, 'repsMin': 10, 'repsMax': 15});
+    expect(reps.timed, isFalse);
+    expect(reps.repsLabel, '10–15');
+  });
 }

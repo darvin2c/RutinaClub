@@ -608,7 +608,7 @@ class _ExerciseBlock extends StatelessWidget {
           runSpacing: 8,
           crossAxisAlignment: WrapCrossAlignment.center,
           children: [
-            _Chip(icon: Icons.repeat_rounded, text: '${re.sets} × ${re.repsLabel} reps'),
+            _Chip(icon: Icons.repeat_rounded, text: '${re.sets} × ${re.repsLabel}${re.timed ? '' : ' reps'}'),
             _Chip(icon: Icons.hourglass_bottom_rounded, text: 'descanso ${restLabel(re.restSeconds)}'),
             Pressable(
               key: const Key('exercise-info'),
@@ -913,9 +913,9 @@ class _SetCardState extends State<_SetCard> with SingleTickerProviderStateMixin 
                               child: _NumberField(
                                 key: Key('reps-${re.id}-${s.setNumber}'),
                                 value: s.reps?.toDouble(),
-                                unit: 'reps',
+                                unit: re.timed ? 's' : 'reps',
                                 big: widget.current,
-                                label: 'Repeticiones de la serie ${s.setNumber}',
+                                label: re.timed ? 'Segundos de la serie ${s.setNumber}' : 'Repeticiones de la serie ${s.setNumber}',
                                 onChanged: (v) => widget.c.updateSet(re.id, s.setNumber, reps: v?.round()),
                               ),
                             ),

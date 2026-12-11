@@ -1,0 +1,270 @@
+import 'dart:async';
+import 'dart:convert';
+import 'dart:math';
+
+import 'package:dio/dio.dart';
+
+import '../core/api/api_client.dart';
+import '../models/json.dart';
+import 'ai_thread.dart';
+import 'fake.dart' show typed;
+import 'models.dart';
+import 'repository.dart';
+
+/// La IA contra la API (`/api/ai/*`, docs/API-IA.md §4).
+class ApiAiRepository implements AiRepository {
+  ApiAiRepository(this.api, {this.maxBackoff = const Duration(seconds: 15)});
+  final ApiClient api;
+  final Duration maxBackoff;
+
+  @override
+  Future<ParsedRequest?> parse(String text) async {
+    final j = asJson(await api.post('/api/ai/requests/parse', body: {'text': text}));
+    final clients = [
+      for (final c in listOfJson(j['clients']))
+        ClientPick(id: str(c['id']) ?? '', name: str(c['name']) ?? '', confidence: (c['confidence'] as num?)?.toDouble() ?? 0),
+    ];
+    if (clients.isEmpty) return null;
+    final kind = str(j['kind']);
+    final facts = listOfJson(j['facts']);
+    String? labelOf(String field) {
+      for (final f in facts) {
+        if (str(f['field']) == field) return str(f['label']);
+      }
+      return null;
+    }
+
+    // Varios con el mismo parecido: que elija. Uno claramente mejor: ese.
+    final best = clients.first;
+    final tied = clients.where((c) => c.confidence >= best.confidence - 0.001).toList();
+    return ParsedRequest(
+      clientId: best.id,
+      clientName: best.name,
+      kind: kind != null && kind.contains('diet') ? DraftKind.diet : (kind?.startsWith('adjust') == true ? DraftKind.adjustment : DraftKind.routine),
+      kindKnown: kind != null && kind.isNotEmpty,
+      text: text,
+      days: labelOf('daysPerWeek'),
+      context: [
+        for (final f in facts)
+          if (str(f['field']) != 'daysPerWeek') ?str(f['label']),
+      ].join(' · '),
+      candidates: tied.length > 1 ? tied : const [],
+      facts: facts,
+    );
+  }
+
+  @override
+  Future<AiSnapshot> create(ParsedRequest request) async {
+    try {
+      final res = await api.dio.post<dynamic>(
+        '/api/ai/threads',
+        data: {
+          'kind': request.kind == DraftKind.diet ? 'diet' : 'routine',
+          'clientId': request.clientId,
+          'request': request.text,
+          if (request.facts.isNotEmpty) 'facts': request.facts,
+        },
+      );
+      final thread = AiThreadInfo.fromJson(asJson(res.data));
+      // Lo que ya hizo la IA (la pregunta o la generación) se lee aparte: llega rápido.
+      final snap = await load(thread.id);
+      return AiSnapshot(thread: snap.thread, messages: snap.messages, version: snap.version, runId: res.headers.value('x-run-id'));
+    } catch (e) {
+      throw ApiException.from(e);
+    }
+  }
+
+  @override
+  Future<AiSnapshot> load(String threadId) async {
+    final j = asJson(await api.get('/api/ai/threads/$threadId'));
+    return AiSnapshot(
+      thread: AiThreadInfo.fromJson(j),
+      messages: [for (final m in listOfJson(j['messages'])) AiMsg.fromJson(m)],
+      version: j['version'] is Map ? versionFromJson(asJson(j['version'])) : null,
+    );
+  }
+
+  @override
+  Stream<AiThreadEvent> watch(String threadId) {
+    late final StreamController<AiThreadEvent> out;
+    CancelToken? cancel;
+    StreamSubscription<SseEvent>? sub;
+    Timer? retry;
+    String? lastId;
+    Duration? serverRetry;
+    var failures = 0;
+    var stopped = false;
+    late final Future<void> Function() connectNow;
+
+    void again() {
+      if (stopped) return;
+      failures++;
+      final backoff = Duration(seconds: 1 << min(failures - 1, 4));
+      var wait = serverRetry != null && serverRetry! > backoff ? serverRetry! : backoff;
+      if (wait > maxBackoff) wait = maxBackoff;
+      retry?.cancel();
+      retry = Timer(wait, () => unawaited(connectNow()));
+    }
+
+    connectNow = () async {
+      if (stopped) return;
+      cancel = CancelToken();
+      try {
+        final stream = await api.openSse('/api/ai/threads/$threadId/stream', lastEventId: lastId, cancel: cancel);
+        if (stopped) return;
+        sub = stream.listen(
+          (e) {
+            if (stopped) return;
+            if (e.retry != null) serverRetry = e.retry;
+            if (e.id != null) lastId = e.id;
+            if (e.event == 'ready') failures = 0;
+            Object? data;
+            try {
+              data = jsonDecode(e.data);
+            } catch (_) {
+              return;
+            }
+            if (data is! Map) return;
+            final ev = aiEventFrom(e.event, asJson(data));
+            if (ev == null) return;
+            out.add(ev);
+            if (ev is AiClosed) {
+              stopped = true;
+              cancel?.cancel();
+            }
+          },
+          onError: (_) => again(),
+          onDone: again,
+          cancelOnError: true,
+        );
+      } catch (e) {
+        if (e is ApiException && (e.status == 401 || e.status == 403 || e.status == 404)) {
+          out.add(AiClosed(e.message));
+          stopped = true;
+          return;
+        }
+        again();
+      }
+    };
+
+    out = StreamController<AiThreadEvent>(
+      onListen: connectNow,
+      onCancel: () {
+        stopped = true;
+        retry?.cancel();
+        final s = sub;
+        sub = null;
+        s
+          ?..onData((_) {})
+          ..onError((_) {})
+          ..onDone(() {});
+        cancel?.cancel();
+      },
+    );
+    return out.stream;
+  }
+
+  @override
+  Future<({AiMsg message, String? runId})> send(String threadId, String body, {String? field, Object? value}) async {
+    final j = asJson(
+      await api.post(
+        '/api/ai/threads/$threadId/messages',
+        body: {
+          'body': body,
+          if (field != null) 'answer': {'field': field, 'value': value},
+        },
+      ),
+    );
+    return (message: AiMsg.fromJson(asJson(j['message'])), runId: str(j['runId']));
+  }
+
+  @override
+  Future<void> cancel(String threadId, String runId) => api.post('/api/ai/threads/$threadId/runs/$runId/cancel');
+
+  @override
+  Future<void> askClient(String clientId, String field) => api.post(
+    '/api/clients/$clientId/profile/ask',
+    body: {
+      'fields': [field],
+    },
+  );
+
+  @override
+  Future<List<Alternative>> alternatives(String draftId, String rowId) async {
+    final list = await api.get('/api/ai/drafts/$draftId/rows/$rowId/alternatives', query: {'limit': 6});
+    return [
+      for (final a in listOfJson(list))
+        Alternative(
+          id: str(a['exerciseId']) ?? str(a['foodId']) ?? '',
+          name: str(a['name']) ?? '',
+          detail: equipmentLabel(str(a['detail'])),
+          warning: listOfJson(a['warnings']).map((w) => str(w['message'])).whereType<String>().firstOrNull,
+        ),
+    ];
+  }
+
+  Future<DraftVersion> _versioned(String method, String path, int version, {Object? body}) async {
+    try {
+      final res = await api.dio.request<dynamic>(
+        path,
+        data: body ?? {},
+        options: Options(method: method, headers: {'If-Match': '$version'}),
+      );
+      return versionFromJson(asJson(res.data));
+    } catch (e) {
+      throw ApiException.from(e);
+    }
+  }
+
+  @override
+  Future<DraftVersion> editRow(String draftId, int version, String rowId, DraftEdit edit) => _versioned(
+    'PATCH',
+    '/api/ai/drafts/$draftId/rows/$rowId',
+    version,
+    body: edit.diet
+        ? {
+            'foodId': ?edit.refId,
+            if (edit.portionCount != null) 'portion': {'label': edit.portionLabel ?? '', 'count': edit.portionCount},
+          }
+        : {
+      'exerciseId': ?edit.refId,
+      'sets': ?edit.sets,
+      'repsMin': ?edit.repsMin,
+      'repsMax': ?edit.repsMax,
+      'durationS': ?edit.durationS,
+      'restS': ?edit.restS,
+    },
+  );
+
+  @override
+  Future<DraftVersion> undo(String draftId, int version) => _versioned('POST', '/api/ai/drafts/$draftId/undo', version);
+
+  @override
+  Future<String> note(String threadId) async =>
+      str(asJson(await api.post('/api/ai/threads/$threadId/client-note'))['text']) ?? '';
+
+  @override
+  Future<AiMsg> approve(String threadId, {required int version, required DateTime start, required String note, required String key}) async {
+    final j = asJson(
+      await api.post(
+        '/api/ai/threads/$threadId/approve',
+        body: {
+          'version': version,
+          'startDate': dayKey(start),
+          'clientNote': note,
+          'notifyClient': true,
+          'idempotencyKey': key,
+        },
+      ),
+    );
+    return AiMsg.fromJson(asJson(j['message']));
+  }
+
+  // Las respuestas sugeridas llegan con la fase 3 de la API: mientras, la de muestra.
+  @override
+  Stream<AiEvent> suggestReply(String clientId) => typed(
+    'Mejor no corras por ahora: el impacto carga la rodilla. El sábado haz 30 min de bicicleta suave o elíptica, '
+    'y si molesta, paras. El lunes vemos cómo sigue.',
+    const Duration(milliseconds: 28),
+  );
+}

@@ -45,8 +45,8 @@ class Services {
   /// Avisos push del sistema ([NoPush] sin Firebase y en pruebas).
   final PushService push;
 
-  /// Lo del profesional y la IA. Mientras la API de la IA no esté aprobada (docs/API-IA.md) van
-  /// las implementaciones falsas; las reales entran aquí sin tocar las pantallas.
+  /// Lo del profesional y la IA: la app pasa las reales (`ApiProRepository`, `ApiAiRepository`);
+  /// sin ellas, las de muestra (pruebas).
   final ProRepository pro;
   final AiRepository ai;
   final Dictation dictation;

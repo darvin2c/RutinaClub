@@ -1,10 +1,12 @@
 import 'dart:async';
 
+import '../core/api/api_client.dart' show ApiException;
+import 'ai_thread.dart';
 import 'models.dart';
 import 'repository.dart';
 
-// Implementaciones falsas y deterministas (sin azar ni reloj propio) mientras la API de la IA no
-// está aprobada. Cuentan la misma historia que el prototipo (apps/prototipo-ia, rama prototipo-ia):
+// Implementaciones de muestra y deterministas (sin azar ni reloj propio): las pruebas y la app sin
+// API las usan. Cuentan la misma historia que el prototipo (apps/prototipo-ia, rama prototipo-ia):
 // Karla en Gym Titan, Sofía sin plan, la rodilla de Lucía y la dieta de Milagros.
 
 /// Escribe [text] de a palabras, como llega una respuesta en streaming.
@@ -123,6 +125,9 @@ class FakeProRepository implements ProRepository {
   };
 
   @override
+  Future<void> sendMessage(String clientId, String text) async {}
+
+  @override
   Future<List<LibraryItem>> library() async => const [
     LibraryItem(name: 'Prensa de piernas', detail: 'Cuádriceps · máquina · principiante'),
     LibraryItem(name: 'Sentadilla goblet con kettlebell', detail: 'Cuádriceps · kettlebell · principiante'),
@@ -142,14 +147,30 @@ class FakeProRepository implements ProRepository {
   Future<void> answerRequest(String requestId, {required bool accept}) async => _done.add(requestId);
 }
 
+/// Un hilo de muestra: lo que guardaría el servidor.
+class _FakeThread {
+  _FakeThread(this.info, this.request);
+  AiThreadInfo info;
+  final ParsedRequest request;
+  final messages = <AiMsg>[];
+  final versions = <DraftVersion>[];
+  final events = StreamController<AiThreadEvent>.broadcast();
+  String? activeRun;
+}
+
+/// La IA de muestra: cuenta la historia del prototipo con los mismos eventos que la API real.
 class FakeAiRepository implements AiRepository {
   /// Entre palabra y palabra (cero en pruebas).
   FakeAiRepository({this.pace = const Duration(milliseconds: 28)});
   final Duration pace;
+  final _threads = <String, _FakeThread>{};
+  var _seq = 0;
 
   Future<void> _wait(int steps) async {
     if (pace > Duration.zero) await Future<void>.delayed(pace * steps);
   }
+
+  String _id(String prefix) => '$prefix-${++_seq}';
 
   @override
   Future<ParsedRequest?> parse(String text) async {
@@ -176,57 +197,353 @@ class FakeAiRepository implements AiRepository {
     return null;
   }
 
-  @override
-  Future<ContextNeeds> context(ParsedRequest request) async => request.kind == DraftKind.diet
-      ? const ContextNeeds(
-          facts: ['31 años', '72 kg · 1,60 m', 'Bajar grasa', 'Entrena 3 días', 'Oficina', 'Sin alergias', 'No le gusta el hígado', 'Cena tarde'],
-          question: AiQuestion(text: 'Me falta una cosa: ¿cuántas comidas al día le acomodan?', options: ['3', '4', '5, con dos meriendas', 'Le pregunto']),
-        )
-      : const ContextNeeds(
-          facts: ['34 años', '68 kg · 1,63 m', 'Principiante', 'Gym completo', '45 min', 'Ganar fuerza'],
-          question: AiQuestion(text: 'Me falta una cosa: ¿tiene lesiones o molestias?', options: ['Ninguna', 'Rodilla', 'Espalda', 'Le pregunto']),
-        );
+  _FakeThread _thread(String id) => _threads[id] ?? (throw StateError('Hilo $id no existe'));
 
-  @override
-  Stream<AiEvent> generate(ParsedRequest request, {String? answer}) async* {
-    final diet = request.kind == DraftKind.diet;
-    yield AiStatus(diet ? 'Eligiendo de las Tablas Peruanas · 1631 alimentos' : 'Armando el Día A · 61 de 194 ejercicios sirven');
-    await _wait(8);
-    final full = diet ? milagrosDiet : sofiaRoutine;
-    yield AiDraft(
-      DraftVersion(title: full.title, sections: [full.sections.first], totals: null, complete: false),
-    );
-    yield AiStatus(diet ? 'Sumando calorías y macros' : 'Armando el Día B y el Día C');
-    await _wait(10);
-    yield AiDraft(full);
+  AiSnapshot _snap(_FakeThread t) => AiSnapshot(
+    thread: t.info,
+    messages: List.of(t.messages),
+    version: t.versions.lastOrNull,
+    runId: t.activeRun,
+  );
+
+  void _emit(_FakeThread t, AiThreadEvent e) {
+    switch (e) {
+      case AiMessageEvent(:final message):
+        final i = t.messages.indexWhere((m) => m.id == message.id);
+        if (i < 0) {
+          t.messages.add(message);
+        } else {
+          t.messages[i] = message;
+        }
+      case AiVersionEvent(:final version):
+        t.versions.add(version);
+        t.info = AiThreadInfo(
+          id: t.info.id,
+          kind: t.info.kind,
+          title: t.info.title,
+          clientId: t.info.clientId,
+          clientName: t.info.clientName,
+          status: t.info.status,
+          draftId: t.info.draftId,
+          currentVersion: version.number,
+        );
+      case AiThreadChanged(:final thread):
+        t.info = thread;
+      default:
+        break;
+    }
+    if (!t.events.isClosed) t.events.add(e);
   }
 
   @override
-  Stream<AiEvent> revise(Draft draft, String instruction) async* {
-    final t = instruction.toLowerCase();
-    final v = draft.current;
-    if (draft.kind == DraftKind.routine && t.contains('prensa') && v.row('a1')?.name != 'Prensa de piernas') {
-      yield* typed(
-        'Hecho en el Día A: **Prensa de piernas 3 × 10**. Sofía la aprende más rápido y descansa la espalda. '
-        'El viernes tiene sentadilla hack, que es guiada en máquina: ¿la cambio también?',
-        pace,
-      );
-      yield AiDraft(v.replace('a1', (r) => r.copyWith(name: 'Prensa de piernas', note: 'Cuádriceps · máquina')));
-      return;
-    }
-    if (draft.kind == DraftKind.diet && (t.contains('lácte') || t.contains('lacte'))) {
-      yield* typed(
-        'Quité los 2 lácteos: **bebida de soya** en el desayuno y **palta** en la media tarde. '
-        'Queda en **1529 kcal** y baja 5 g de proteína; sigue dentro de su meta.',
-        pace,
-      );
-      yield AiDraft(milagrosSinLacteos);
-      return;
-    }
-    yield* typed(
-      'No encontré qué cambiar con eso. Nómbrame el ejercicio o el alimento, o toca su fila para cambiarlo tú.',
-      pace,
+  Future<AiSnapshot> create(ParsedRequest request) async {
+    final diet = request.kind == DraftKind.diet;
+    final first = request.clientName.split(' ').first;
+    final id = _id('hilo');
+    final t = _FakeThread(
+      AiThreadInfo(
+        id: id,
+        kind: diet ? DraftKind.diet : DraftKind.routine,
+        title: diet ? 'Dieta para $first' : 'Rutina para $first',
+        clientId: request.clientId,
+        clientName: request.clientName,
+        draftId: 'borrador-$id',
+      ),
+      request,
     );
+    _threads[id] = t;
+    t.messages
+      ..add(AiMsg(id: _id('m'), author: AiAuthor.person, body: request.text))
+      ..add(
+        AiMsg(
+          id: _id('m'),
+          author: AiAuthor.ai,
+          body: 'Voy a usar esto de su ficha:',
+          parts: diet
+              ? const [
+                  FactsPart(['31 años', '72 kg · 1,60 m', 'Bajar grasa', 'Entrena 3 días', 'Oficina', 'Sin alergias', 'No le gusta el hígado', 'Cena tarde']),
+                  QuestionPart(
+                    field: 'mealsPerDay',
+                    prompt: 'Me falta una cosa: ¿cuántas comidas al día le acomodan?',
+                    chips: [(label: '3', value: 3), (label: '4', value: 4), (label: '5, con dos meriendas', value: 5)],
+                    canAskClient: true,
+                  ),
+                ]
+              : const [
+                  FactsPart(['34 años', '68 kg · 1,63 m', 'Principiante', 'Gym completo', '45 min', 'Ganar fuerza']),
+                  QuestionPart(
+                    field: 'injuries',
+                    prompt: 'Me falta una cosa: ¿tiene lesiones o molestias?',
+                    chips: [(label: 'Ninguna', value: <String>[]), (label: 'Rodilla', value: ['rodilla']), (label: 'Espalda', value: ['espalda_baja'])],
+                    canAskClient: true,
+                  ),
+                ],
+        ),
+      );
+    return _snap(t);
+  }
+
+  @override
+  Future<AiSnapshot> load(String threadId) async => _snap(_thread(threadId));
+
+  @override
+  Stream<AiThreadEvent> watch(String threadId) async* {
+    final t = _thread(threadId);
+    yield AiReady(t.activeRun);
+    yield* t.events.stream;
+  }
+
+  @override
+  Future<({AiMsg message, String? runId})> send(String threadId, String body, {String? field, Object? value}) async {
+    final t = _thread(threadId);
+    if (t.activeRun != null) {
+      throw const ApiException('conflict', 'Espera a que la IA termine o cancela lo que está haciendo.', status: 409, reason: 'RUN_IN_PROGRESS');
+    }
+    final mine = AiMsg(id: _id('m'), author: AiAuthor.person, body: body);
+    _emit(t, AiMessageEvent(mine));
+    final run = _id('corrida');
+    t.activeRun = run;
+    if (t.versions.isEmpty) {
+      unawaited(_generate(t, run));
+    } else {
+      unawaited(_revise(t, run, body));
+    }
+    return (message: mine, runId: run);
+  }
+
+  Future<void> _generate(_FakeThread t, String run) async {
+    final diet = t.info.kind == DraftKind.diet;
+    final full = diet ? milagrosDiet : sofiaRoutine;
+    _emit(t, AiRun(run, running: true, purpose: 'generate'));
+    _emit(
+      t,
+      AiStepEvent(run, AiStep(label: diet ? 'Eligiendo de las Tablas Peruanas' : 'Armando el Día A', detail: diet ? '1631 alimentos' : '61 de 194 ejercicios sirven', running: true)),
+    );
+    await _wait(4);
+    for (final r in full.sections.first.rows) {
+      _emit(t, AiRowEvent(run, full.sections.first.title, r));
+    }
+    await _wait(4);
+    _emit(t, AiStepEvent(run, AiStep(label: diet ? 'Sumando calorías y macros' : 'Armando el Día B y el Día C', running: true)));
+    await _wait(10);
+    final msg = _id('m');
+    _emit(t, AiVersionEvent(full.stamped(1, const {})));
+    _emit(
+      t,
+      AiMessageEvent(
+        AiMsg(
+          id: msg,
+          author: AiAuthor.ai,
+          body: full.why ?? '',
+          runId: run,
+          parts: const [
+            StepsPart([AiStep(label: 'Leí su ficha'), AiStep(label: 'Filtré el catálogo'), AiStep(label: 'Armé el borrador')]),
+          ],
+        ),
+      ),
+    );
+    t.activeRun = null;
+    _emit(t, AiRun(run, running: false, purpose: 'generate'));
+  }
+
+  Future<void> _revise(_FakeThread t, String run, String instruction) async {
+    final text = instruction.toLowerCase();
+    final v = t.versions.last;
+    final diet = t.info.kind == DraftKind.diet;
+    _emit(t, AiRun(run, running: true, purpose: 'chat'));
+    final msg = _id('m');
+    Future<void> say(String reply) async {
+      final words = reply.split(' ');
+      for (var i = 0; i < words.length; i++) {
+        if (pace > Duration.zero) await Future<void>.delayed(pace);
+        _emit(t, AiTextEvent(run, msg, i == 0 ? words[i] : ' ${words[i]}'));
+      }
+    }
+
+    DraftVersion? next;
+    String reply;
+    List<AiPart> parts = const [];
+    if (!diet && text.contains('prensa') && v.row('a1')?.name != 'Prensa de piernas') {
+      reply =
+          'Hecho en el Día A: **Prensa de piernas 3 × 10**. Sofía la aprende más rápido y descansa la espalda. '
+          'El viernes tiene sentadilla hack, que es guiada en máquina: ¿la cambio también?';
+      next = v.replace('a1', (r) => r.copyWith(name: 'Prensa de piernas', note: 'Cuádriceps · máquina'));
+      parts = const [ChangePart()];
+    } else if (diet && (text.contains('lácte') || text.contains('lacte'))) {
+      reply =
+          'Quité los 2 lácteos: **bebida de soya** en el desayuno y **palta** en la media tarde. '
+          'Queda en **1529 kcal** y baja 5 g de proteína; sigue dentro de su meta.';
+      next = milagrosSinLacteos;
+      parts = const [ChangePart()];
+    } else {
+      reply = 'No encontré qué cambiar con eso. Nómbrame el ejercicio o el alimento, o toca su fila para cambiarlo tú.';
+    }
+    await say(reply);
+    if (next != null) _emit(t, AiVersionEvent(next.stamped(v.number + 1, _diff(v, next))));
+    _emit(t, AiMessageEvent(AiMsg(id: msg, author: AiAuthor.ai, body: reply, runId: run, parts: parts)));
+    t.activeRun = null;
+    _emit(t, AiRun(run, running: false, purpose: 'chat'));
+  }
+
+  static Map<String, DraftRow?> _diff(DraftVersion before, DraftVersion after) => {
+    for (final r in after.rows)
+      if (before.row(r.id) case final old? when old != r) r.id: old,
+  };
+
+  @override
+  Future<void> cancel(String threadId, String runId) async {}
+
+  @override
+  Future<void> askClient(String clientId, String field) async {
+    for (final t in _threads.values) {
+      if (t.info.clientId == clientId) {
+        _emit(
+          t,
+          AiThreadChanged(
+            AiThreadInfo(
+              id: t.info.id,
+              kind: t.info.kind,
+              title: t.info.title,
+              clientId: t.info.clientId,
+              clientName: t.info.clientName,
+              status: AiThreadStatus.waitingClient,
+              draftId: t.info.draftId,
+              currentVersion: t.info.currentVersion,
+            ),
+          ),
+        );
+      }
+    }
+  }
+
+  @override
+  Future<List<Alternative>> alternatives(String draftId, String rowId) async {
+    final t = _threads.values.firstWhere((t) => t.info.draftId == draftId);
+    final row = t.versions.last.row(rowId);
+    List<Alternative> names(List<String> list) => [for (final n in list) Alternative(id: n, name: n)];
+    if (t.info.kind == DraftKind.diet) {
+      return names(switch (rowId) {
+        'd2' => const ['Bebida de soya', 'Leche descremada'],
+        'l2' => const ['Quinua cocida', 'Papa amarilla'],
+        _ => const ['Mandarina', 'Granadilla'],
+      });
+    }
+    final note = row?.note ?? '';
+    if (note.startsWith('Espalda')) return names(const ['Remo en máquina', 'Jalón al pecho']);
+    if (note.startsWith('Cuádriceps')) return names(const ['Prensa de piernas', 'Sentadilla en máquina Smith']);
+    if (note.startsWith('Pecho')) return names(const ['Press de pecho en máquina', 'Aperturas en máquina']);
+    return names(const ['Plancha', 'Dead bug']);
+  }
+
+  _FakeThread _byDraft(String draftId) => _threads.values.firstWhere((t) => t.info.draftId == draftId);
+
+  void _versionCheck(_FakeThread t, int version) {
+    final current = t.versions.lastOrNull?.number ?? 0;
+    if (current != version) {
+      throw ApiException('conflict', 'El borrador cambió: mira la versión nueva.', status: 409, reason: 'VERSION_CHANGED', details: {'current': current});
+    }
+  }
+
+  @override
+  Future<DraftVersion> editRow(String draftId, int version, String rowId, DraftEdit edit) async {
+    final t = _byDraft(draftId);
+    _versionCheck(t, version);
+    final v = t.versions.last;
+    final old = v.row(rowId);
+    if (old == null) return v;
+    String amount;
+    int? kcal = old.kcal;
+    if (edit.diet) {
+      final count = edit.portionCount ?? old.portionCount ?? 1;
+      final base = old.portionLabel ?? old.amount;
+      amount = count == 1 ? base : '${_fmt(count)} × $base';
+      if (kcal != null && edit.portionCount != null) kcal = (kcal / (old.portionCount ?? 1) * count).round();
+    } else {
+      final sets = edit.sets ?? old.sets;
+      final reps = edit.repsMin ?? old.repsMin;
+      final secs = edit.durationS ?? old.durationS;
+      amount = sets == null ? old.amount : prescriptionText(sets: sets, repsMin: reps, repsMax: edit.repsMax ?? reps, durationS: secs);
+    }
+    final next = v
+        .replace(
+          rowId,
+          (r) => DraftRow(
+            id: r.id,
+            name: edit.name ?? r.name,
+            amount: amount,
+            note: r.note,
+            kcal: kcal,
+            refId: edit.refId ?? r.refId,
+            sets: edit.sets ?? r.sets,
+            repsMin: edit.repsMin ?? r.repsMin,
+            repsMax: edit.repsMax ?? r.repsMax,
+            durationS: edit.durationS ?? r.durationS,
+            restS: edit.restS ?? r.restS,
+            portionLabel: r.portionLabel,
+            portionCount: edit.portionCount ?? r.portionCount,
+          ),
+        )
+        .stamped(v.number + 1, {rowId: old});
+    t.versions.add(next);
+    return next;
+  }
+
+  static String _fmt(double v) => v == v.roundToDouble() ? '${v.round()}' : v.toString().replaceAll('.', ',');
+
+  @override
+  Future<DraftVersion> undo(String draftId, int version) async {
+    final t = _byDraft(draftId);
+    _versionCheck(t, version);
+    if (t.versions.length < 2) return t.versions.last;
+    final back = t.versions[t.versions.length - 2].stamped(version + 1, const {});
+    t.versions.add(back);
+    return back;
+  }
+
+  @override
+  Future<String> note(String threadId) async {
+    await _wait(4);
+    return _thread(threadId).info.kind == DraftKind.diet
+        ? 'Milagros, aquí está tu dieta. El desayuno se arma en 3 minutos y el almuerzo aguanta en táper. '
+              'Si algo no te gusta, me escribes y lo cambiamos.'
+        : 'Sofía, empezamos con 3 días de cuerpo completo. Las dos primeras semanas son para aprender la técnica, '
+              'sin apuro. Casi todo es sentada o apoyada, para que no te canses de pie. Cualquier molestia, escríbeme.';
+  }
+
+  final _approved = <String, AiMsg>{};
+
+  @override
+  Future<AiMsg> approve(String threadId, {required int version, required DateTime start, required String note, required String key}) async {
+    final done = _approved[key];
+    if (done != null) return done;
+    final t = _thread(threadId);
+    _versionCheck(t, version);
+    await _wait(6);
+    final msg = AiMsg(
+      id: _id('m'),
+      author: AiAuthor.system,
+      body: 'Asignado a ${t.info.clientName.split(' ').first}.',
+      parts: [AssignedPart(start)],
+    );
+    _approved[key] = msg;
+    _emit(t, AiMessageEvent(msg));
+    _emit(
+      t,
+      AiThreadChanged(
+        AiThreadInfo(
+          id: t.info.id,
+          kind: t.info.kind,
+          title: t.info.title,
+          clientId: t.info.clientId,
+          clientName: t.info.clientName,
+          status: AiThreadStatus.approved,
+          draftId: t.info.draftId,
+          currentVersion: version,
+          approvedVersion: version,
+        ),
+      ),
+    );
+    return msg;
   }
 
   @override
@@ -235,35 +552,6 @@ class FakeAiRepository implements AiRepository {
     'y si molesta, paras. El lunes vemos cómo sigue.',
     pace,
   );
-
-  @override
-  Future<List<String>> alternatives(Draft draft, DraftRow row) async {
-    if (draft.kind == DraftKind.diet) {
-      return switch (row.id) {
-        'd2' => const ['Bebida de soya', 'Leche descremada'],
-        'l2' => const ['Quinua cocida', 'Papa amarilla'],
-        _ => const ['Mandarina', 'Granadilla'],
-      };
-    }
-    final note = row.note ?? '';
-    if (note.startsWith('Espalda')) return const ['Remo en máquina', 'Jalón al pecho'];
-    if (note.startsWith('Cuádriceps')) return const ['Prensa de piernas', 'Sentadilla en máquina Smith'];
-    if (note.startsWith('Pecho')) return const ['Press de pecho en máquina', 'Aperturas en máquina'];
-    return const ['Plancha', 'Dead bug'];
-  }
-
-  @override
-  Future<String> note(Draft draft) async {
-    await _wait(4);
-    return draft.kind == DraftKind.diet
-        ? 'Milagros, aquí está tu dieta. El desayuno se arma en 3 minutos y el almuerzo aguanta en táper. '
-              'Si algo no te gusta, me escribes y lo cambiamos.'
-        : 'Sofía, empezamos con 3 días de cuerpo completo. Las dos primeras semanas son para aprender la técnica, '
-              'sin apuro. Casi todo es sentada o apoyada, para que no te canses de pie. Cualquier molestia, escríbeme.';
-  }
-
-  @override
-  Future<void> assign(Draft draft, {required DateTime start, required String note}) => _wait(6);
 }
 
 /// Dictado de prueba: escribe el pedido de Sofía como si se dijera en voz alta.

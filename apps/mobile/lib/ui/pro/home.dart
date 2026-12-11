@@ -13,6 +13,7 @@ import '../fx/kit.dart';
 import '../fx/motion.dart';
 import '../hilo/hilo.dart';
 import '../shell.dart' show TopBar;
+import 'invite_sheet.dart';
 import 'pro_common.dart';
 
 final proHomeProvider = FutureProvider<ProHome>((ref) {
@@ -82,6 +83,7 @@ class _Body extends ConsumerWidget {
         SectionLabel('Necesitan atención · ${home.attention.length}'),
         _AttentionList(items: home.attention),
       ],
+      if (p.isEmpty && home.requests.isEmpty && home.attention.isEmpty) const _AllCaughtUp(),
     ];
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -549,6 +551,54 @@ class _AttentionList extends StatelessWidget {
             ),
           ],
         ],
+      ),
+    );
+  }
+}
+
+/// Nada por aprobar ni nadie que necesite atención: se dice, y lo siguiente que suma es invitar.
+class _AllCaughtUp extends StatelessWidget {
+  const _AllCaughtUp();
+
+  @override
+  Widget build(BuildContext context) {
+    final g = context.grays;
+    return Padding(
+      padding: const EdgeInsets.only(top: 22),
+      child: Surface(
+        key: const Key('all-caught-up'),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Container(
+                  width: 44,
+                  height: 44,
+                  decoration: BoxDecoration(color: StatusColors.successSoft, borderRadius: BorderRadius.circular(14)),
+                  child: const Icon(Icons.check_rounded, color: StatusColors.success),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Text('Todo al día', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: g.foreground)),
+                ),
+              ],
+            ),
+            const SizedBox(height: 10),
+            Text(
+              'Tus clientes tienen su plan y nadie lleva una semana sin entrenar. Si alguien necesita algo, aparece aquí.',
+              style: TextStyle(fontSize: 15, height: 1.4, color: g.mutedForeground),
+            ),
+            const SizedBox(height: 14),
+            OutlinedButton.icon(
+              key: const Key('caught-up-invite'),
+              onPressed: () => showInviteClient(context),
+              icon: const Icon(Icons.person_add_alt_1_rounded),
+              label: const Text('Invitar a un cliente', style: TextStyle(fontWeight: FontWeight.w800)),
+              style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(48), foregroundColor: g.foreground),
+            ),
+          ],
+        ),
       ),
     );
   }

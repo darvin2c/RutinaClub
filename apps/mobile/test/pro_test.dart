@@ -116,7 +116,11 @@ void main() {
     test('la IA responde de a palabras (streaming) y la versión llega al final', () async {
       final c = ThreadController(FakeAiRepository(pace: const Duration(milliseconds: 1)));
       await c.send('Rutina para Sofía, 3 días');
-      await c.answer(c.items.whereType<AiItem>().first, 'Ninguna');
+      final q = c.items.whereType<AiItem>().firstWhere((i) => i.question != null);
+      expect(q.question!.options, ['Ninguna', 'Rodilla', 'Espalda', 'Le pregunto a Sofía']);
+      q.onOption!('Ninguna');
+      await _until(() => c.version != null && !c.busy);
+      expect(c.items.whereType<DraftItem>(), hasLength(1));
       final seen = <String>[];
       var streamingSeen = false;
       c.addListener(() {
@@ -127,6 +131,7 @@ void main() {
         }
       });
       await c.send('cambia la sentadilla por prensa');
+      await _until(() => !c.busy && c.version!.number == 2);
       expect(streamingSeen, isTrue);
       expect(seen.length, greaterThan(5), reason: 'llega en trozos');
       expect(seen.first.length, lessThan(seen.last.length));
@@ -214,7 +219,7 @@ void main() {
     });
 
     testWidgets('editar tocando: la fila se abre, − y + cambian y al cerrar se aplica', (tester) async {
-      DraftRow? edited;
+      DraftEdit? edited;
       String? open = 'a3';
       await pumpPiece(
         tester,
@@ -222,7 +227,7 @@ void main() {
           builder: (context, set) => DraftCard(
             draft: _sofia(),
             editing: open,
-            alternatives: const ['Remo en máquina'],
+            alternatives: const [Alternative(id: 'remo-maquina', name: 'Remo en máquina')],
             onTapRow: (id) => set(() => open = id),
             onEdit: (_, r) => edited = r,
           ),
@@ -234,7 +239,9 @@ void main() {
       await tester.pump();
       await tester.tap(find.byKey(const Key('editor-close')));
       await tester.pump();
-      expect(edited!.amount, '4 × 12');
+      expect(edited!.sets, 4, reason: 'de 3 a 4 series');
+      expect(edited!.repsMin, isNull, reason: 'solo va lo que cambió');
+      expect(edited!.refId, 'remo-maquina');
       expect(edited!.name, 'Remo en máquina');
       expect(find.byKey(const Key('editor-a3')), findsNothing);
     });
@@ -814,4 +821,12 @@ void main() {
       expect(GoRouter.of(tester.element(find.byType(Scaffold).first)).routerDelegate.currentConfiguration.uri.path, '/hoy');
     });
   });
+}
+
+/// Espera a que [done] se cumpla (lo que llega del hilo es asíncrono).
+Future<void> _until(bool Function() done) async {
+  for (var i = 0; i < 3000 && !done(); i++) {
+    await Future<void>.delayed(const Duration(milliseconds: 1));
+  }
+  expect(done(), isTrue, reason: 'no llegó a tiempo');
 }

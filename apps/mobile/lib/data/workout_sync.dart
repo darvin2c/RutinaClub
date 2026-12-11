@@ -87,7 +87,7 @@ List<WorkoutSet> buildSets(RoutineDay day, List<WorkoutSet> fromServer, Map<Stri
           weightKg: (server?.done ?? false)
               ? server!.weightKg
               : previous?.weightKg ?? server?.weightKg ?? re.targetWeightKg,
-          reps: (server?.done ?? false) ? server!.reps : previous?.reps ?? server?.reps ?? re.repsMax,
+          reps: (server?.done ?? false) ? server!.reps : previous?.reps ?? server?.reps ?? (re.timed ? re.durationS : re.repsMax),
           done: server?.done ?? false,
           previous: previous,
         ),

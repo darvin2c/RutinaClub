@@ -247,7 +247,7 @@ class _PlanStrip extends StatelessWidget {
     final w = item.targetWeightKg;
     final cells = [
       ('${item.sets}', 'series'),
-      (item.repsLabel, 'reps'),
+      (item.repsLabel, item.timed ? 'tiempo' : 'reps'),
       (restLabel(item.restSeconds), 'descanso'),
       if (w != null && w > 0) ('${decimal(w)} kg', 'peso'),
     ];

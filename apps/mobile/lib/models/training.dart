@@ -95,6 +95,7 @@ class RoutineExercise {
     required this.restSeconds,
     this.targetWeightKg,
     this.notes,
+    this.durationS,
   });
 
   factory RoutineExercise.fromJson(Json j) => RoutineExercise(
@@ -107,6 +108,7 @@ class RoutineExercise {
         restSeconds: toInt(j['restSeconds']) ?? 90,
         targetWeightKg: toDouble(j['targetWeightKg']),
         notes: str(j['notes']),
+        durationS: toInt(j['durationS']),
       );
 
   final String id;
@@ -119,7 +121,11 @@ class RoutineExercise {
   final double? targetWeightKg;
   final String? notes;
 
-  String get repsLabel => repsMin == repsMax ? '$repsMin' : '$repsMin–$repsMax';
+  /// Por tiempo (plancha "3 × 30 s"): las series se cuentan en segundos, no en repeticiones.
+  final int? durationS;
+  bool get timed => durationS != null && durationS! > 0;
+
+  String get repsLabel => timed ? '$durationS s' : (repsMin == repsMax ? '$repsMin' : '$repsMin–$repsMax');
 
   Json toJson() => {
         'id': id,
@@ -131,6 +137,7 @@ class RoutineExercise {
         'restSeconds': restSeconds,
         'targetWeightKg': targetWeightKg,
         'notes': notes,
+        'durationS': durationS,
       };
 }
 

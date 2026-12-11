@@ -8,6 +8,8 @@ import 'core/api/api_client.dart';
 import 'core/device.dart';
 import 'core/push.dart';
 import 'core/storage/stores.dart';
+import 'pro/api_ai.dart';
+import 'pro/api_pro.dart';
 import 'state/services.dart';
 
 Future<void> main() async {
@@ -18,7 +20,14 @@ Future<void> main() async {
   final agent = await appUserAgent();
   if (agent != null) api.dio.options.headers['User-Agent'] = agent;
   final push = await FirebasePush.start();
-  final services = Services(api: api, secure: SecureStore(), local: await PrefsStore.open(), push: push);
+  final services = Services(
+    api: api,
+    secure: SecureStore(),
+    local: await PrefsStore.open(),
+    push: push,
+    pro: ApiProRepository(api),
+    ai: ApiAiRepository(api),
+  );
   runApp(
     ProviderScope(
       retry: (_, _) => null,
