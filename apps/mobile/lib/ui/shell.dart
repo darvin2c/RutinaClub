@@ -8,6 +8,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../core/theme/app_theme.dart';
 import '../models/org.dart';
+import '../state/mode.dart';
 import '../state/notifications.dart';
 import '../state/services.dart';
 import '../state/session.dart';
@@ -553,6 +554,14 @@ class _NoOrgViewState extends ConsumerState<NoOrgView> {
     }
   }
 
+  Future<void> _begin(StartPath path) async {
+    try {
+      await ref.read(sessionProvider.notifier).begin(path);
+    } catch (_) {
+      if (mounted) showToast(context, 'No se pudo. Revisa tu conexión e intenta de nuevo.', error: true);
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final b = context.brand;
@@ -603,6 +612,18 @@ class _NoOrgViewState extends ConsumerState<NoOrgView> {
         ),
         const SizedBox(height: 10),
         BrandButton(key: const Key('noorg-refresh'), label: 'Actualizar', secondary: true, busy: _busy, onTap: _refresh),
+        const SizedBox(height: 18),
+        // Sin invitación también se puede empezar: como profesional o por su cuenta.
+        _OtherPath(
+          key: const Key('noorg-pro'),
+          text: 'Soy entrenador o nutricionista',
+          onTap: () => _begin(StartPath.professional),
+        ),
+        _OtherPath(
+          key: const Key('noorg-direct'),
+          text: 'Quiero entrenar por mi cuenta',
+          onTap: () => _begin(StartPath.direct),
+        ),
       ],
       const SizedBox(height: 10),
       Center(
@@ -618,12 +639,32 @@ class _NoOrgViewState extends ConsumerState<NoOrgView> {
     return BrandBackdrop(
       child: SafeArea(
         child: ListView(
+          key: const Key('noorg-list'),
           padding: const EdgeInsets.fromLTRB(22, 40, 22, 24),
           children: [for (var i = 0; i < items.length; i++) Entrance(index: i < 8 ? i : 8, child: items[i])],
         ),
       ),
     );
   }
+}
+
+class _OtherPath extends StatelessWidget {
+  const _OtherPath({super.key, required this.text, required this.onTap});
+  final String text;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) => TextButton(
+    onPressed: onTap,
+    style: TextButton.styleFrom(minimumSize: const Size(48, 48)),
+    child: Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Flexible(child: Text(text, style: TextStyle(fontWeight: FontWeight.w800, color: context.brand.primary))),
+        Icon(Icons.chevron_right_rounded, size: 20, color: context.brand.primary),
+      ],
+    ),
+  );
 }
 
 class _Step extends StatelessWidget {

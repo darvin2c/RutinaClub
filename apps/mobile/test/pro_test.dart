@@ -465,6 +465,14 @@ void main() {
       expect(find.byKey(const Key('go-pro')), findsOneWidget);
     });
 
+    testWidgets('sin espacio no es un callejón: puede empezar por su cuenta', (tester) async {
+      await pumpApp(tester, newApi(org: null));
+      await scrollTo(tester, find.byKey(const Key('noorg-direct')), const Key('noorg-list'));
+      await tester.tap(find.byKey(const Key('noorg-direct')));
+      await settle(tester, 30);
+      expect(find.byKey(const Key('direct-home')), findsOneWidget);
+    });
+
     testWidgets('por mi cuenta: entra al modo directo', (tester) async {
       await pumpApp(tester, newApi(org: null), signedIn: false);
       await signUp(tester, 'go-signup');
