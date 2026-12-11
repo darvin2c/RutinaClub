@@ -29,6 +29,13 @@
       "when": 1796925378135,
       "tag": "0003_color_de_fabrica_naranja",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1796952257254,
+      "tag": "0004_cuentas_y_ficha",
+      "breakpoints": true
     }
   ]
 }
