@@ -118,7 +118,14 @@ async function templateContent(
           }),
         )
       }
-      return { key: DAY_KEYS[i] ?? String(i + 1), name: d.name, weekday: d.weekday ?? null, estMinutes: 0, rows }
+      return {
+        key: DAY_KEYS[i] ?? String(i + 1),
+        name: d.name,
+        focus: d.focus ?? null,
+        weekday: d.weekday ?? null,
+        estMinutes: 0,
+        rows,
+      }
     }),
   }
 }

@@ -185,7 +185,11 @@ export function chatJob(deps: Deps, ctx: OrgCtx, threadId: string, messageId: st
     const changes = diffDrafts(kind, before, outcome.content)
     const warnings = evaluate(kind, outcome.content, world)
     const msg = await addMessage(deps, threadId, { authorKind: "ai", body: "", status: "streaming", runId: run.runId })
-    const facts: Record<string, unknown> = { summary: outcome.summary, changedRows: changes.length }
+    const facts: Record<string, unknown> = {
+      summary: outcome.summary,
+      changedRows: changes.length,
+      plan: kind === "routine" ? "rutina" : "dieta",
+    }
     if (kind === "diet") {
       facts.kcalBefore = (before as DietDraft).totals.kcal
       facts.kcalAfter = (outcome.content as DietDraft).totals.kcal
@@ -231,7 +235,7 @@ function clarify(order: string[], noun: string): Outcome {
 
 // ─── Rutina ─────────────────────────────────────────────────────────────────────────────────────
 
-function alternativesFor(row: RoutineRow, inDay: Set<string>, w: ThreadWorld): CatalogExercise[] {
+export function alternativesFor(row: RoutineRow, inDay: Set<string>, w: ThreadWorld): CatalogExercise[] {
   const rank = { principiante: 0, intermedio: 1, avanzado: 2 } as const
   return w.exerciseList
     .filter(
@@ -250,7 +254,7 @@ function alternativesFor(row: RoutineRow, inDay: Set<string>, w: ThreadWorld): C
     .slice(0, 255)
 }
 
-function replaceRow(row: RoutineRow, ex: CatalogExercise, w: ThreadWorld, by: RoutineRow["pick"]) {
+export function replaceRow(row: RoutineRow, ex: CatalogExercise, w: ThreadWorld, by: RoutineRow["pick"]) {
   const wasTimed = row.durationS != null
   const isTimed = !!ex.safety?.timed || ex.safety?.pattern === "cardio"
   Object.assign(row, {

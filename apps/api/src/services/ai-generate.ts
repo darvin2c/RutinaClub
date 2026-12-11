@@ -151,7 +151,10 @@ export function generateJob(deps: Deps, ctx: OrgCtx, threadId: string, input: Ge
           answered: false,
         })
       const body = first
-        ? `Antes de armarla me falta ${required.map((m) => m.label.toLowerCase()).join(", ")}.`
+        ? missingQuestion(
+            required.map((m) => m.field),
+            kind,
+          )
         : "Las plantillas de dieta necesitan un cliente: sin su peso y talla no puedo calcular la energía."
       const msg = await addMessage(deps, threadId, {
         authorKind: "ai",
@@ -327,4 +330,38 @@ function mergeScope(
     return { ...p, meals, totals: { ...totals, kcal: Math.round(totals.kcal) } }
   }
   return next
+}
+
+/** Lo que pregunta cada dato que falta, como pregunta y en tercera persona (habla con el profesional). */
+const ASK: Record<string, string> = {
+  daysPerWeek: "cuántos días por semana puede entrenar",
+  injuries: "si tiene alguna lesión o dolor",
+  equipment: "dónde entrena y con qué equipo",
+  sessionMinutes: "cuánto tiempo tiene por sesión",
+  level: "qué experiencia tiene entrenando",
+  allergies: "si tiene alguna alergia o intolerancia",
+  activity: "qué tan activo es en su día a día",
+  weightKg: "cuánto pesa",
+  heightCm: "cuánto mide",
+  birthDate: "su fecha de nacimiento",
+  sex: "su sexo",
+}
+const ASK_ONE: Record<string, string> = {
+  injuries: "¿tiene alguna lesión o dolor?",
+  allergies: "¿tiene alguna alergia o intolerancia?",
+  daysPerWeek: "¿cuántos días por semana puede entrenar?",
+  sessionMinutes: "¿cuánto tiempo tiene por sesión?",
+  level: "¿qué experiencia tiene entrenando?",
+  equipment: "¿dónde entrena y con qué equipo?",
+  activity: "¿qué tan activo es en su día a día?",
+}
+
+/** «Antes de armar la rutina, ¿tiene alguna lesión o dolor?» · «Antes de armar la dieta necesito saber cuánto pesa y cuánto mide.» */
+export function missingQuestion(fields: string[], kind: "routine" | "diet"): string {
+  const lead = kind === "diet" ? "Antes de armar la dieta" : "Antes de armar la rutina"
+  const one = fields.length === 1 ? ASK_ONE[fields[0] as string] : undefined
+  if (one) return `${lead}, ${one}`
+  const parts = fields.map((f) => ASK[f] ?? f)
+  const list = parts.length === 1 ? parts[0] : `${parts.slice(0, -1).join(", ")} y ${parts.at(-1)}`
+  return `${lead} necesito saber ${list}.`
 }

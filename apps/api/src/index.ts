@@ -5,6 +5,7 @@ import { serve } from "@hono/node-server"
 import { createApp } from "./app"
 import { scheduleActiveClientsJob } from "./jobs/active-clients"
 import { scheduleReminders } from "./jobs/reminders"
+import { scheduleWatcher } from "./jobs/watcher"
 import { depsFromEnv } from "./main"
 
 loadRootEnv()
@@ -19,6 +20,7 @@ const deps = depsFromEnv(handle)
 const app = createApp(deps)
 const stopJob = scheduleActiveClientsJob(deps)
 const stopReminders = scheduleReminders(deps)
+const stopWatcher = scheduleWatcher(deps)
 // Corridas de IA que quedaron a medias por un reinicio: `failed` (§4.6). Eventos de más de 24 h: fuera.
 await deps.aiRuns.recoverInterrupted()
 const purgeTimer = setInterval(() => void deps.aiRuns.purgeOldEvents(deps.now()).catch(() => {}), 3600_000)
@@ -31,9 +33,11 @@ const server = serve({ fetch: app.fetch, port: deps.config.port }, (info) => {
 const shutdown = async () => {
   stopJob()
   stopReminders()
+  stopWatcher()
   clearInterval(purgeTimer)
   server.close()
   await deps.aiRuns.idle()
+  await deps.background.idle()
   await deps.notifier.idle()
   await handle.close()
   process.exit(0)

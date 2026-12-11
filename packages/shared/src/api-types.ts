@@ -254,6 +254,8 @@ export type RoutineInput = {
       restSeconds: number
       targetWeightKg?: number | null
       notes?: string | null
+      /** Por tiempo: segundos por serie, con `repsMin` y `repsMax` en 0. */
+      durationS?: number | null
     }[]
   }[]
 }
@@ -278,6 +280,8 @@ export type RoutineDay = {
   /** 1 = lunes … 7 = domingo (rutinas hechas con IA). */
   weekday?: number | null
   estMinutes?: number | null
+  /** Enfoque del día («Cuerpo completo A»), aparte de `name` («Día A»). Solo rutinas hechas con IA. */
+  focus?: string | null
 }
 /** De dónde salió el plan: con IA (aprobado), a mano, o de antes de la IA (`legado`: intercambios y menú de ejemplo). */
 export type PlanSource = "ia" | "manual" | "legado"
@@ -302,6 +306,8 @@ export type MyPlan = {
   routine: Routine | null
   diet: Diet | null
   nextDayId: string | null
+  /** Hoy: el día que toca y, si el profesional aprobó un cambio «solo por hoy», sus filas (§7.3). */
+  today?: { date: string; routineDayId: string | null; override: { label: string; rows: unknown[] } | null }
   streakDays: number
   week: { date: string; workedOut: boolean }[]
 }
@@ -428,6 +434,8 @@ export type Checkin = {
   photoUrls: string[]
   note: string | null
   review: { comment: string; by: PersonRef; at: string } | null
+  /** Resumen IA del check-in (docs/API-IA.md §11.3). Solo para el equipo; al cliente no le llega. */
+  aiSummary?: { text: string; writtenBy: "luna" | "plantilla"; flags: ("pain" | "weight_fast" | "photos")[] } | null
 }
 export type Progress = {
   weight: { date: string; kg: number }[]
@@ -468,6 +476,11 @@ export type NotificationKind =
   | "membership_expiring"
   | "profile_requested"
   | "ai_handoff"
+  | "proposal_created"
+  | "change_request_submitted"
+  | "change_request_decided"
+  | "plan_auto_adjusted"
+  | "risk_flag"
 export type AppNotification = {
   id: string
   kind: NotificationKind

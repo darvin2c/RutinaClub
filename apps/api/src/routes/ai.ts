@@ -4,6 +4,7 @@
  */
 import {
   aiDrafts,
+  aiDraftVersions,
   aiMessages,
   aiRunEvents,
   aiRuns,
@@ -46,6 +47,7 @@ import {
   threadsOut,
   versionsOut,
 } from "../services/ai-threads"
+import { activePlanId, planDraftOf } from "../services/plan-draft"
 
 const KIND_TITLE = {
   routine: "Rutina",
@@ -96,10 +98,33 @@ export function aiRoutes(deps: Deps) {
     start: boolean
   }
 
+  async function adjustBase(orgId: string, clientId: string, kind: "routine" | "diet") {
+    const id = await activePlanId(deps.db, orgId, clientId, kind)
+    const found = id ? await planDraftOf(deps.db, orgId, { kind, id }) : null
+    if (!found)
+      throw invalid(
+        kind === "routine"
+          ? "No tiene una rutina vigente que ajustar. Crea una nueva."
+          : "No tiene una dieta por alimentos que ajustar. Crea una nueva.",
+      )
+    return found
+  }
+
+  async function lastMessageId(threadId: string) {
+    const [m] = await deps.db
+      .select({ id: aiMessages.id })
+      .from(aiMessages)
+      .where(eq(aiMessages.threadId, threadId))
+      .orderBy(desc(aiMessages.createdAt))
+      .limit(1)
+    return m?.id ?? null
+  }
+
   async function createThread(ctx: OrgCtx, input: CreateInput) {
-    if (input.kind === "adjust_routine" || input.kind === "adjust_diet")
-      throw invalid("Los ajustes de un plan vigente llegan con las propuestas (fase 3). Usa una rutina o dieta nueva.")
     const kind = draftKindOf(input.kind)
+    const adjusting = input.kind === "adjust_routine" || input.kind === "adjust_diet"
+    if (adjusting && (!input.clientId || input.fromTemplateId))
+      throw invalid("Un ajuste es sobre el plan vigente de un cliente.")
     if (input.fromTemplateId) {
       if (kind !== "routine") throw invalid("Solo las rutinas parten de una plantilla.")
       if (!input.clientId) throw invalid("Para partir de una plantilla elige un cliente.")
@@ -109,6 +134,8 @@ export function aiRoutes(deps: Deps) {
       throw invalid("Las plantillas de dieta necesitan un cliente: sin su peso y talla no se calcula la energía.")
     await requireKindAccess(deps, ctx, kind, input.clientId)
     const subject = input.clientId ? await loadSubject(deps, ctx.org, input.clientId) : null
+    // Ajuste en el sitio (D19): el borrador parte del plan vigente y guarda su versión como base.
+    const base = adjusting && input.clientId ? await adjustBase(ctx.org.id, input.clientId, kind) : null
     for (const f of input.facts ?? [])
       if (f.saveToProfile && subject && f.field !== "context")
         await applyProfileAnswer(deps, subject.clientId, f.field, f.value, ctx.user.id)
@@ -131,26 +158,53 @@ export function aiRoutes(deps: Deps) {
         })
         .returning()
       const created = row as typeof aiThreads.$inferSelect
-      await tx.insert(aiDrafts).values({ threadId: created.id, kind })
+      const [d] = await tx
+        .insert(aiDrafts)
+        .values({ threadId: created.id, kind, base: base?.ref ?? null, currentVersion: base ? 1 : 0 })
+        .returning()
+      if (base && d)
+        await tx.insert(aiDraftVersions).values({
+          draftId: d.id,
+          number: 1,
+          content: base.draft,
+          cause: "restore",
+          changes: [],
+          warnings: [],
+          overrides: [],
+          why: "El plan como está hoy.",
+          createdById: ctx.user.id,
+        })
       return created
     })
     if (input.request)
       await addMessage(deps, thread.id, { authorKind: "person", authorId: ctx.user.id, body: input.request })
-    const runId = input.start
-      ? await startRun(
-          deps,
-          thread.id,
-          "generate",
-          { cause: "generate" },
-          ctx.user.id,
-          generateJob(deps, ctx, thread.id, {
-            cause: "generate",
-            scope: "all",
-            request: input.request ?? null,
-            userId: ctx.user.id,
-          }),
-        )
-      : null
+    // Un ajuste sin pedido espera instrucciones; con pedido, lo aplica el chat sobre el plan vigente.
+    const runId = adjusting
+      ? input.request
+        ? await startRun(
+            deps,
+            thread.id,
+            "chat",
+            { messageId: (await lastMessageId(thread.id)) ?? "" },
+            ctx.user.id,
+            chatJob(deps, ctx, thread.id, (await lastMessageId(thread.id)) ?? "", input.request),
+          )
+        : null
+      : input.start
+        ? await startRun(
+            deps,
+            thread.id,
+            "generate",
+            { cause: "generate" },
+            ctx.user.id,
+            generateJob(deps, ctx, thread.id, {
+              cause: "generate",
+              scope: "all",
+              request: input.request ?? null,
+              userId: ctx.user.id,
+            }),
+          )
+        : null
     return { thread, runId }
   }
 

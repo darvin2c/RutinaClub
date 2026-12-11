@@ -8,6 +8,7 @@ import {
   notifications,
   orgs,
   threadReads,
+  todayInZone,
   user,
   workoutSets,
   workouts,
@@ -26,9 +27,13 @@ import { body, forbidden, invalid, notFound, parseWith, query, zBoolString, zDay
 import { decodeCursor, encodeCursor, setNextCursor, timeCursor, zLimit } from "../lib/page"
 import { fileUrl, iso } from "../lib/serialize"
 import { readImageFile } from "../lib/upload"
+import { screenText } from "../services/ai-pain"
+import { progressSummary, replySuggestion, summarizeCheckin } from "../services/ai-summaries"
 import { checkinOut } from "../services/checkins"
 import { snippet } from "../services/notify"
+import { inboxChangedFor, orgRow } from "../services/proposals"
 import { staffOfClient } from "../services/recipients"
+import { painReported, watchClient } from "../services/watcher"
 
 const checkinData = z.object({
   date: zDay,
@@ -80,7 +85,7 @@ export function trackingRoutes(deps: Deps) {
       )
       .orderBy(desc(checkins.date), desc(checkins.createdAt))
       .limit(200)
-    return c.json(await checkinOut(deps, ctx.org, rows))
+    return c.json(await checkinOut(deps, ctx.org, rows, ctx.role !== "client"))
   })
 
   r.post("/checkins", auth, org, async (c) => {
@@ -127,6 +132,7 @@ export function trackingRoutes(deps: Deps) {
       })
       .returning()
     const created = row as typeof checkins.$inferSelect
+    afterCheckin(deps, ctx.org.id, ctx.user.id, created)
     deps.notifier.emit({
       userIds: await staffOfClient(deps.db, ctx.org.id, self),
       orgId: ctx.org.id,
@@ -168,7 +174,7 @@ export function trackingRoutes(deps: Deps) {
       body: snippet(input.comment),
       data: { clientId: row.clientId, checkinId: row.id },
     })
-    return c.json((await checkinOut(deps, ctx.org, [updated as typeof checkins.$inferSelect]))[0])
+    return c.json((await checkinOut(deps, ctx.org, [updated as typeof checkins.$inferSelect], true))[0])
   })
 
   r.get("/progress", auth, org, async (c) => {
@@ -384,6 +390,9 @@ export function trackingRoutes(deps: Deps) {
   const messageInput = z
     .object({
       body: z.string().trim().max(4000, "El mensaje es muy largo (máximo 4000 caracteres).").default(""),
+      /** Respuesta sugerida usada (§11.1): para medir en reportes. Nunca se envía sola. */
+      suggestionId: z.string().max(100).optional(),
+      suggestionEdited: z.boolean().optional(),
     })
     .strict()
 
@@ -394,6 +403,7 @@ export function trackingRoutes(deps: Deps) {
     const client = await getAccessibleClient(deps, ctx, clientId)
     const isForm = (c.req.header("content-type") ?? "").includes("multipart/form-data")
     let text: string
+    let suggestion: { id: string; edited: boolean } | null = null
     const keys: string[] = []
     if (isForm) {
       const form = await c.req.formData().catch(() => null)
@@ -418,7 +428,10 @@ export function trackingRoutes(deps: Deps) {
         keys.push(key)
       }
     } else {
-      text = (await body(c, messageInput)).body
+      const input = await body(c, messageInput)
+      text = input.body
+      if (input.suggestionId && ctx.role !== "client")
+        suggestion = { id: input.suggestionId, edited: input.suggestionEdited ?? false }
     }
     if (!text && keys.length === 0)
       throw invalid("Escribe un mensaje o adjunta una foto.", [{ path: "body", message: "Mensaje vacío" }])
@@ -431,10 +444,13 @@ export function trackingRoutes(deps: Deps) {
         authorId: ctx.user.id,
         body: text,
         photoKeys: keys,
+        suggestionId: suggestion?.id ?? null,
+        suggestionEdited: suggestion?.edited ?? null,
         createdAt: new Date(),
       })
       .returning()
     const created = row as MessageRow
+    if (ctx.user.id === clientId) afterClientMessage(deps, ctx.org.id, clientId, created.id, text, ctx.org.timezone)
     await markRead(ctx.org.id, clientId, ctx.user.id, created.createdAt)
     const [out] = await messagesOut(ctx.org.id, ctx.org.timezone, [created])
     const message = out as Message
@@ -587,5 +603,79 @@ export function trackingRoutes(deps: Deps) {
     )
   }
 
+  // ─── Textos IA para el equipo (docs/API-IA.md §11) ─────────────────────────────────────────────
+
+  /** Respuesta sugerida: solo si el último mensaje es del cliente y sin respuesta; si no, null. */
+  r.get("/threads/:clientId/suggestion", auth, org, async (c) => {
+    const ctx = c.get("ctx")
+    if (ctx.role === "client") throw forbidden("Esto es del equipo.")
+    const clientId = c.req.param("clientId")
+    await getAccessibleClient(deps, ctx, clientId)
+    return c.json(await replySuggestion(deps, ctx, clientId))
+  })
+
+  r.post("/checkins/:id/summary/refresh", auth, org, async (c) => {
+    const ctx = c.get("ctx")
+    if (ctx.role === "client") throw forbidden("Esto es del equipo.")
+    const [row] = await deps.db
+      .select()
+      .from(checkins)
+      .where(and(eq(checkins.id, c.req.param("id")), eq(checkins.orgId, ctx.org.id)))
+    if (!row) throw notFound("No encontramos el check-in.")
+    await getAccessibleClient(deps, ctx, row.clientId).catch(() => {
+      throw notFound("No encontramos el check-in.")
+    })
+    return c.json(await summarizeCheckin(deps, ctx.org, row))
+  })
+
+  r.get("/clients/:userId/progress/summary", auth, org, async (c) => {
+    const ctx = c.get("ctx")
+    if (ctx.role === "client") throw forbidden("Esto es del equipo.")
+    const clientId = c.req.param("userId")
+    await getAccessibleClient(deps, ctx, clientId)
+    const q = query(c, z.object({ weeks: z.coerce.number().int().min(1).max(26).default(4) }))
+    return c.json(await progressSummary(deps, ctx.org, clientId, q.weeks))
+  })
+
   return r
+}
+
+/** Lo que dispara un check-in, sin bloquear la respuesta: detección de dolor en la nota (§6.3). */
+function afterCheckin(deps: Deps, orgId: string, clientId: string, c: typeof checkins.$inferSelect) {
+  deps.watcher.poke(deps, orgId, clientId)
+  void inboxChangedFor(deps, orgId, clientId, ["attention", "day"]).catch(() => {})
+  // Primero el dolor (el resumen lo usa), luego el resumen del check-in (§11.3).
+  deps.background.run("Resumen del check-in", async () => {
+    if (c.note?.trim())
+      await screenText(
+        deps,
+        orgId,
+        clientId,
+        c.note as string,
+        { type: "checkin", refId: c.id, date: c.date },
+        painNow(deps, orgId, clientId),
+      )
+    await summarizeCheckin(deps, await orgRow(deps, orgId), c)
+  })
+}
+
+/** Un mensaje del cliente: detección de dolor (§6.3). */
+function afterClientMessage(deps: Deps, orgId: string, clientId: string, id: string, text: string, tz: string) {
+  deps.watcher.poke(deps, orgId, clientId)
+  if (text.trim())
+    deps.background.run("Dolor en el mensaje", () =>
+      screenText(
+        deps,
+        orgId,
+        clientId,
+        text,
+        { type: "message", refId: id, date: todayInZone(tz, deps.now()) },
+        painNow(deps, orgId, clientId),
+      ),
+    )
+}
+
+/** Con dolor claro, la regla `pain_reported` corre en el momento (no espera la pasada). */
+const painNow = (deps: Deps, orgId: string, clientId: string) => async () => {
+  await watchClient(deps, await orgRow(deps, orgId), clientId, [painReported])
 }
