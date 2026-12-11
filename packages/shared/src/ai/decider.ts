@@ -122,14 +122,18 @@ export class SimulatedDecider implements Decider {
       }
       const ids = Object.keys(q.options)
       if (ids.length === 0) throw new Error(`La pregunta ${key} no tiene opciones`)
-      const scores = ids.map((id, i) => {
-        const overlap = [...words(`${id} ${q.options[id]}`)].filter((w) => context.has(w)).length
-        // Pequeña preferencia por el orden en que vienen (las reglas ponen lo mejor primero).
-        return overlap * 10 + (ids.length - i) / ids.length
+      const overlap = ids.map((id) => [...words(`${id} ${q.options[id]}`)].filter((w) => context.has(w)).length)
+      // Más palabras en común primero; empate: el orden en que vienen (las reglas ponen lo mejor primero).
+      const order = ids.map((_, i) => i).sort((a, b) => (overlap[b] as number) - (overlap[a] as number) || a - b)
+      const probabilities = Object.fromEntries(ids.map((id) => [id, 0]))
+      const matched = (overlap[order[0] as number] as number) > 0
+      // §18: 0.78 / 0.12 / 0.05 con coincidencia; sin coincidencias 0.4, que fuerza la aclaración del §4.5.
+      const head = matched ? [0.78, 0.12, 0.05] : [0.4, 0.3, 0.15]
+      const rest = order.length > head.length ? (1 - head.reduce((x, y) => x + y, 0)) / (order.length - head.length) : 0
+      order.forEach((i, rank) => {
+        probabilities[ids[i] as string] = rank < head.length ? (head[rank] as number) : rest
       })
-      const total = scores.reduce((a, b) => a + b, 0)
-      const probabilities = Object.fromEntries(ids.map((id, i) => [id, (scores[i] as number) / total]))
-      const best = ids[scores.indexOf(Math.max(...scores))] as string
+      const best = ids[order[0] as number] as string
       answers[key] = { type: "choice", choice: best, probabilities }
     }
     const inputTokens = Math.ceil(JSON.stringify({ s: req.state, q: req.questions }).length / 4)

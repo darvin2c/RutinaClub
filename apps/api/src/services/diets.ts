@@ -1,5 +1,5 @@
-import { dietMeals, type diets, type foods } from "@easygym/db"
-import type { Diet, DietInput, Food } from "@easygym/shared/api-types"
+import { dietMealItems, dietMeals, type diets, foods } from "@easygym/db"
+import type { Diet, DietInput, DietMealItem, Food, Macros } from "@easygym/shared/api-types"
 import { asc, eq, inArray } from "drizzle-orm"
 import type { Deps } from "../deps"
 
@@ -32,7 +32,71 @@ export async function dietsOut(deps: Deps, rows: DietRow[]): Promise<Diet[]> {
       ),
     )
     .orderBy(asc(dietMeals.order))
-  return rows.map((r) => ({
+  const itemRows = meals.length
+    ? await deps.db
+        .select({ item: dietMealItems, name: foods.name, group: foods.group })
+        .from(dietMealItems)
+        .innerJoin(foods, eq(foods.id, dietMealItems.foodId))
+        .where(
+          inArray(
+            dietMealItems.mealId,
+            meals.map((m) => m.id),
+          ),
+        )
+        .orderBy(asc(dietMealItems.order))
+    : []
+  const itemsOf = (mealId: string): DietMealItem[] =>
+    itemRows
+      .filter((x) => x.item.mealId === mealId)
+      .map(({ item, name, group }) => ({
+        id: item.id,
+        foodId: item.foodId,
+        food: { name, group },
+        portion: { label: item.portionLabel, grams: item.grams, count: item.portionCount },
+        macros: { kcal: item.kcal, proteinG: item.proteinG, carbsG: item.carbsG, fatG: item.fatG },
+      }))
+  return rows.map((r) => dietOut(r, meals, itemsOf))
+}
+
+function sumMacros(list: Macros[]): Macros {
+  const t = list.reduce(
+    (a, m) => ({
+      kcal: a.kcal + m.kcal,
+      proteinG: a.proteinG + m.proteinG,
+      carbsG: a.carbsG + m.carbsG,
+      fatG: a.fatG + m.fatG,
+    }),
+    { kcal: 0, proteinG: 0, carbsG: 0, fatG: 0 },
+  )
+  return {
+    kcal: Math.round(t.kcal),
+    proteinG: Math.round(t.proteinG * 10) / 10,
+    carbsG: Math.round(t.carbsG * 10) / 10,
+    fatG: Math.round(t.fatG * 10) / 10,
+  }
+}
+
+function dietOut(
+  r: DietRow,
+  meals: (typeof dietMeals.$inferSelect)[],
+  itemsOf: (mealId: string) => DietMealItem[],
+): Diet {
+  const byFood = r.source === "ia"
+  const mealsOut = meals
+    .filter((m) => m.dietId === r.id)
+    .map((m) => {
+      const items = byFood ? itemsOf(m.id) : undefined
+      return {
+        id: m.id,
+        order: m.order,
+        name: m.name,
+        time: m.time,
+        exchanges: m.exchanges ?? {},
+        ...(m.exampleMenu !== null ? { exampleMenu: m.exampleMenu } : {}),
+        ...(items ? { items, totals: sumMacros(items.map((i) => i.macros)) } : {}),
+      }
+    })
+  return {
     id: r.id,
     name: r.name,
     isTemplate: r.isTemplate,
@@ -43,17 +107,13 @@ export async function dietsOut(deps: Deps, rows: DietRow[]): Promise<Diet[]> {
     carbsG: r.carbsG,
     fatG: r.fatG,
     ...(r.notes !== null ? { notes: r.notes } : {}),
-    meals: meals
-      .filter((m) => m.dietId === r.id)
-      .map((m) => ({
-        id: m.id,
-        order: m.order,
-        name: m.name,
-        time: m.time,
-        exchanges: m.exchanges ?? {},
-        ...(m.exampleMenu !== null ? { exampleMenu: m.exampleMenu } : {}),
-      })),
-  }))
+    meals: mealsOut,
+    source: r.source,
+    version: r.version,
+    approvedAt: r.approvedAt ? r.approvedAt.toISOString() : null,
+    energy: r.energy ?? null,
+    totals: byFood ? sumMacros(mealsOut.flatMap((m) => (m.items ?? []).map((i) => i.macros))) : null,
+  }
 }
 
 /** Reemplaza las comidas reutilizando filas por posición (los ids se mantienen al editar). */

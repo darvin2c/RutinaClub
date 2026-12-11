@@ -1,4 +1,6 @@
 import type { Db } from "@easygym/db"
+import type { Decider } from "@easygym/shared/ai/decider"
+import type { Author } from "./ai/author"
 import type { FoodClassifier } from "./ai/classifier"
 import type { Writer } from "./ai/writer"
 import type { Auth } from "./auth"
@@ -7,6 +9,7 @@ import type { Mailer } from "./mailer"
 import type { Pusher } from "./push"
 import type { Realtime } from "./realtime"
 import type { AuthLimits } from "./routes/auth"
+import type { RunQueue } from "./services/ai-runs"
 import type { Notifier } from "./services/notify"
 import type { Storage } from "./storage"
 
@@ -18,6 +21,14 @@ export type Deps = {
   mailer: Mailer
   classifier: FoodClassifier
   writer: Writer
+  /** Jev o el simulado (docs/API-IA.md §1.5). Se usa envuelto con `trackDecider` para dejar `ai_usage`. */
+  decider: Decider
+  /** Luna o la plantilla. */
+  author: Author
+  /** Corridas de los hilos de IA (§4.6). */
+  aiRuns: RunQueue
+  /** Reloj (las pruebas lo fijan). */
+  now: () => Date
   pusher: Pusher
   realtime: Realtime
   notifier: Notifier

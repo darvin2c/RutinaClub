@@ -265,8 +265,20 @@ export type RoutineExercise = {
   restSeconds: number
   targetWeightKg: number | null
   notes: string | null
+  /** Por tiempo (plancha «3 × 30 s»): segundos por serie; entonces `repsMin` y `repsMax` vienen en 0. */
+  durationS?: number | null
 }
-export type RoutineDay = { id: string; name: string; order: number; exercises: RoutineExercise[] }
+export type RoutineDay = {
+  id: string
+  name: string
+  order: number
+  exercises: RoutineExercise[]
+  /** 1 = lunes … 7 = domingo (rutinas hechas con IA). */
+  weekday?: number | null
+  estMinutes?: number | null
+}
+/** De dónde salió el plan: con IA (aprobado), a mano, o de antes de la IA (`legado`: intercambios y menú de ejemplo). */
+export type PlanSource = "ia" | "manual" | "legado"
 export type Routine = {
   id: string
   name: string
@@ -276,6 +288,9 @@ export type Routine = {
   startDate: string | null
   createdBy: PersonRef
   days: RoutineDay[]
+  source?: PlanSource
+  version?: number
+  approvedAt?: string | null
 }
 export type AssignInput = { clientId: string; startDate: string }
 
@@ -336,11 +351,25 @@ export type DietInput = {
   notes?: string
   meals: DietMealInput[]
 }
+/** Alimento de una comida (dietas con IA): macros guardados al aprobar (`gramos / 100 × tabla`). */
+export type DietMealItem = {
+  id: string
+  foodId: string
+  food: { name: string; group: string }
+  portion: { label: string; grams: number; count: number }
+  macros: Macros
+}
 export type Diet = Omit<DietInput, "meals"> & {
   id: string
   clientId: string | null
   startDate: string | null
-  meals: (DietMealInput & { id: string; order: number })[]
+  /** Dietas con IA: `items` por comida y `totals` (suma de los alimentos). Las `legado` traen intercambios. */
+  meals: (DietMealInput & { id: string; order: number; items?: DietMealItem[]; totals?: Macros | null })[]
+  source?: PlanSource
+  version?: number
+  approvedAt?: string | null
+  energy?: { method: string; bmr: number; tdee: number; adjustmentPct: number; label: string } | null
+  totals?: Macros | null
 }
 
 // ── Registro de comidas y foto del plato ───────────────────────────────────
@@ -434,6 +463,7 @@ export type NotificationKind =
   | "checkin_reminder"
   | "membership_expiring"
   | "profile_requested"
+  | "ai_handoff"
 export type AppNotification = {
   id: string
   kind: NotificationKind

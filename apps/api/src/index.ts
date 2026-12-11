@@ -19,6 +19,10 @@ const deps = depsFromEnv(handle)
 const app = createApp(deps)
 const stopJob = scheduleActiveClientsJob(deps)
 const stopReminders = scheduleReminders(deps)
+// Corridas de IA que quedaron a medias por un reinicio: `failed` (§4.6). Eventos de más de 24 h: fuera.
+await deps.aiRuns.recoverInterrupted()
+const purgeTimer = setInterval(() => void deps.aiRuns.purgeOldEvents(deps.now()).catch(() => {}), 3600_000)
+purgeTimer.unref()
 
 const server = serve({ fetch: app.fetch, port: deps.config.port }, (info) => {
   console.log(`API de Rutina Club en http://localhost:${info.port} (base de datos: ${handle.driver})`)
@@ -27,7 +31,9 @@ const server = serve({ fetch: app.fetch, port: deps.config.port }, (info) => {
 const shutdown = async () => {
   stopJob()
   stopReminders()
+  clearInterval(purgeTimer)
   server.close()
+  await deps.aiRuns.idle()
   await deps.notifier.idle()
   await handle.close()
   process.exit(0)

@@ -88,12 +88,17 @@ export async function routinesOut(deps: Deps, rows: RoutineRow[]): Promise<Routi
     clientId: r.clientId,
     startDate: r.startDate,
     createdBy: { id: r.createdBy, name: names.get(r.createdBy) ?? "" },
+    source: r.source,
+    version: r.version,
+    approvedAt: r.approvedAt ? r.approvedAt.toISOString() : null,
     days: days
       .filter((d) => d.routineId === r.id)
       .map((d) => ({
         id: d.id,
         name: d.name,
         order: d.order,
+        weekday: d.weekday,
+        estMinutes: d.estMinutes,
         exercises: items
           .filter((i) => i.item.dayId === d.id)
           .map((i) => ({
@@ -106,6 +111,7 @@ export async function routinesOut(deps: Deps, rows: RoutineRow[]): Promise<Routi
             restSeconds: i.item.restSeconds,
             targetWeightKg: i.item.targetWeightKg,
             notes: i.item.notes,
+            durationS: i.item.durationS,
           })),
       })),
   }))

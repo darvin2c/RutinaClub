@@ -1,0 +1,209 @@
+import type { AiPurpose } from "@easygym/shared/ai/decider"
+import OpenAI from "openai"
+
+/**
+ * Quien redacta (docs/API-IA.md §1.4): Luna con los hechos ya calculados, o la plantilla del `purpose`.
+ * La salida de Luna se valida (números, largo, términos prohibidos); si algo falla se usa la plantilla.
+ */
+export type AuthorRequest = {
+  purpose: AuthorPurpose
+  facts: Record<string, unknown>
+  maxWords: number
+  onDelta?: (text: string) => void
+}
+export type AuthorResult = {
+  text: string
+  writtenBy: "luna" | "plantilla"
+  usage: { inputTokens: number; outputTokens: number }
+}
+export interface Author {
+  readonly provider: "luna" | "simulado"
+  write(req: AuthorRequest): Promise<AuthorResult>
+}
+export type AuthorPurpose = Extract<AiPurpose, "routine_generate" | "diet_generate" | "chat_edit" | "client_note">
+
+// ─── Plantillas ─────────────────────────────────────────────────────────────────────────────────
+
+const list = (xs: string[]) => (xs.length <= 1 ? (xs[0] ?? "") : `${xs.slice(0, -1).join(", ")} y ${xs.at(-1)}`)
+const str = (v: unknown) => (typeof v === "string" ? v : "")
+const num = (v: unknown) => (typeof v === "number" ? v : 0)
+const strs = (v: unknown) => (Array.isArray(v) ? v.filter((x): x is string => typeof x === "string") : [])
+
+const JOINT_NAMES: Record<string, string> = {
+  rodilla: "la rodilla",
+  espalda_baja: "la espalda baja",
+  hombro: "el hombro",
+  codo: "el codo",
+  muneca: "la muñeca",
+  cadera: "la cadera",
+  tobillo: "el tobillo",
+  cuello: "el cuello",
+}
+const ALLERGEN_NAMES: Record<string, string> = {
+  lactosa: "lácteos con lactosa",
+  gluten: "gluten",
+  mariscos: "mariscos",
+  pescado: "pescado",
+  mani: "maní",
+  frutos_secos: "frutos secos",
+  huevo: "huevo",
+  soya: "soya",
+}
+
+export const TEMPLATES: Record<AuthorPurpose, (f: Record<string, unknown>) => string> = {
+  routine_generate: (f) => {
+    const joints = strs(f.injuredJoints).map((j) => JOINT_NAMES[j] ?? j)
+    const parts = [
+      `${str(f.split)}: ${num(f.daysPerWeek)} días de unos ${num(f.sessionMinutes)} min, nivel ${str(f.level)}.`,
+      `Usé ${num(f.usable)} de los ${num(f.total)} ejercicios del catálogo que le sirven.`,
+    ]
+    if (joints.length) parts.push(`Dejé fuera lo que carga ${list(joints)}.`)
+    if (num(f.removedForTime) > 0) parts.push(`Quité ${num(f.removedForTime)} accesorios para que entre en el tiempo.`)
+    parts.push("Las series, repeticiones y descansos salen de la tabla para su objetivo y nivel.")
+    return parts.join(" ")
+  },
+  diet_generate: (f) => {
+    const avoided = strs(f.avoided).map((a) => ALLERGEN_NAMES[a] ?? a)
+    const parts = [
+      `Su gasto estimado es de ${num(f.tdee)} kcal; la meta queda en ${num(f.kcal)} kcal (${str(f.label).toLowerCase()}) con ${num(f.proteinG)} g de proteína.`,
+      `Son ${num(f.meals)} comidas con alimentos de la tabla peruana; el día suma ${num(f.totalKcal)} kcal.`,
+    ]
+    if (avoided.length) parts.push(`Sin ${list(avoided)}.`)
+    if (str(f.diet)) parts.push(`Todo apto para dieta ${str(f.diet)}.`)
+    return parts.join(" ")
+  },
+  chat_edit: (f) => {
+    const done = str(f.summary)
+    if (!done) return "No cambié nada."
+    const extra: string[] = []
+    if (typeof f.kcalAfter === "number") extra.push(`queda en ${num(f.kcalAfter)} kcal`)
+    if (typeof f.proteinAfter === "number") extra.push(`${num(f.proteinAfter)} g de proteína`)
+    return extra.length ? `${done}; ${extra.join(" y ")}.` : `${done}.`
+  },
+  client_note: (f) => {
+    const first = str(f.firstName)
+    const plan = str(f.planName)
+    if (f.kind === "diet")
+      return `Hola ${first}, te dejo tu plan de alimentación: ${plan}. Son unas ${num(f.kcal)} kcal al día repartidas en ${num(f.meals)} comidas. Cualquier duda me escribes.`
+    return `Hola ${first}, te dejo tu rutina: ${plan}, ${num(f.daysPerWeek)} días por semana. Empieza con calma y anota tus pesos. Cualquier molestia me avisas.`
+  },
+}
+
+export function templateText(purpose: AuthorPurpose, facts: Record<string, unknown>): string {
+  return TEMPLATES[purpose](facts)
+}
+
+/** Manda el texto en trozos de 3 palabras (así llega igual por SSE con Luna, con plantilla y en simulado). */
+export function emitInChunks(text: string, onDelta?: (t: string) => void) {
+  if (!onDelta) return
+  const words = text.split(/(\s+)/)
+  for (let i = 0; i < words.length; i += 6) onDelta(words.slice(i, i + 6).join(""))
+}
+
+// ─── Validación de Luna ─────────────────────────────────────────────────────────────────────────
+
+const BANNED = [
+  /diagn[oó]stic/i,
+  /medicament/i,
+  /pastilla/i,
+  /f[aá]rmaco/i,
+  /te curar[aá]/i,
+  /\bcura\b/i,
+  /receta m[eé]dica/i,
+  /ibuprofeno|paracetamol|naproxeno|diclofenaco/i,
+]
+
+function factNumbers(facts: unknown, out = new Set<number>()): Set<number> {
+  if (typeof facts === "number") {
+    out.add(Math.round(facts * 10) / 10)
+    out.add(Math.round(facts))
+  } else if (typeof facts === "string") {
+    for (const m of facts.matchAll(/\d+(?:[.,]\d+)?/g)) out.add(Number(m[0].replace(",", ".")))
+  } else if (Array.isArray(facts)) for (const x of facts) factNumbers(x, out)
+  else if (facts && typeof facts === "object") for (const v of Object.values(facts)) factNumbers(v, out)
+  return out
+}
+
+/** null si el texto sirve; si no, el motivo. */
+export function validateAuthored(text: string, facts: Record<string, unknown>, maxWords: number): string | null {
+  if (!text.trim()) return "vacío"
+  if (text.split(/\s+/).filter(Boolean).length > maxWords) return "largo"
+  const banned = BANNED.find((re) => re.test(text))
+  if (banned) return "término prohibido"
+  const allowed = factNumbers(facts)
+  // Números del texto: «1 605» y «1605» valen igual; «1/2» se acepta si sus partes están.
+  for (const m of text.replace(/(\d)[\s.](\d{3})\b/g, "$1$2").matchAll(/\d+(?:,\d+)?/g)) {
+    const n = Number(m[0].replace(",", "."))
+    if (!allowed.has(n) && !allowed.has(Math.round(n))) return `número inventado: ${m[0]}`
+  }
+  return null
+}
+
+// ─── Implementaciones ───────────────────────────────────────────────────────────────────────────
+
+const INSTRUCTIONS: Record<AuthorPurpose, string> = {
+  routine_generate:
+    "Explica al profesional, en 2 o 3 oraciones, por qué la rutina quedó así: división, días, tiempo, lo que se evitó por lesiones y lo que se quitó por tiempo.",
+  diet_generate:
+    "Explica al profesional, en 2 o 3 oraciones, cómo se armó la dieta: gasto, meta de kcal y proteína, comidas, lo que se evitó.",
+  chat_edit:
+    "Cuenta al profesional, en 1 o 2 oraciones, qué se cambió en el borrador y cómo quedan las kcal o la proteína si vienen en los hechos.",
+  client_note:
+    "Escribe la nota breve que leerá el cliente al recibir su plan: cálida, tuteando, sin tecnicismos, con su nombre de pila.",
+}
+
+export class TemplateAuthor implements Author {
+  readonly provider = "simulado" as const
+  constructor(private readonly delayMs = 0) {}
+  async write(req: AuthorRequest): Promise<AuthorResult> {
+    const text = templateText(req.purpose, req.facts)
+    if (this.delayMs > 0) await new Promise((r) => setTimeout(r, this.delayMs))
+    emitInChunks(text, req.onDelta)
+    return { text, writtenBy: "plantilla", usage: { inputTokens: 0, outputTokens: 0 } }
+  }
+}
+
+export class LunaAuthor implements Author {
+  readonly provider = "luna" as const
+  private readonly client: OpenAI
+  constructor(
+    apiKey: string,
+    private readonly model: string,
+    private readonly log: (message: string) => void = console.error,
+  ) {
+    this.client = new OpenAI({ apiKey, timeout: 15000, maxRetries: 1 })
+  }
+
+  async write(req: AuthorRequest): Promise<AuthorResult> {
+    const fallback = () => {
+      const text = templateText(req.purpose, req.facts)
+      emitInChunks(text, req.onDelta)
+      return { text, writtenBy: "plantilla" as const }
+    }
+    try {
+      const response = await this.client.responses.create({
+        model: this.model,
+        store: false,
+        reasoning: { effort: "none" },
+        instructions:
+          `Eres el asistente de un equipo de entrenamiento y nutrición en Perú. ${INSTRUCTIONS[req.purpose]} ` +
+          `Máximo ${req.maxWords} palabras, español de Perú, llano. Usa SOLO los números del JSON, tal cual; no calcules otros. ` +
+          "No des diagnósticos ni hables de medicamentos. Sin emojis ni listas.",
+        input: JSON.stringify(req.facts),
+      })
+      const text = response.output_text?.trim() ?? ""
+      const usage = { inputTokens: response.usage?.input_tokens ?? 0, outputTokens: response.usage?.output_tokens ?? 0 }
+      const problem = validateAuthored(text, req.facts, req.maxWords)
+      if (problem) {
+        this.log(`Texto de Luna descartado (${req.purpose}: ${problem}); uso la plantilla.`)
+        return { ...fallback(), usage }
+      }
+      // Se valida antes de mostrar: por eso los trozos salen después, no mientras Luna escribe.
+      emitInChunks(text, req.onDelta)
+      return { text, writtenBy: "luna", usage }
+    } catch (err) {
+      this.log(`Luna no respondió (${req.purpose}), uso la plantilla: ${(err as Error).message}`)
+      return { ...fallback(), usage: { inputTokens: 0, outputTokens: 0 } }
+    }
+  }
+}

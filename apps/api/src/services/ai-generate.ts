@@ -1,0 +1,292 @@
+/**
+ * Corridas que generan o regeneran un borrador (docs/API-IA.md §4.4, §4.6, §5.2, §5.3).
+ */
+import { randomUUID } from "node:crypto"
+import { aiDrafts, aiMessages, aiRuns, aiThreads, aiUsage } from "@easygym/db"
+import { generateDiet } from "@easygym/shared/ai/diet"
+import { generateRoutine } from "@easygym/shared/ai/routine"
+import type { AiPart, DietDraft, RoutineDraft, RunStep } from "@easygym/shared/api-ia-types"
+import { and, eq } from "drizzle-orm"
+import type { AuthorPurpose } from "../ai/author"
+import { trackDecider, type UsageMeta, type UsageRecorder } from "../ai/decider"
+import type { Deps } from "../deps"
+import type { OrgCtx } from "../lib/context"
+import { aiContext } from "./ai-context"
+import type { RunHandle } from "./ai-runs"
+import {
+  addMessage,
+  addVersion,
+  currentVersion,
+  type DraftContent,
+  diffDrafts,
+  draftKindOf,
+  evaluate,
+  messagesOut,
+  threadsOut,
+  threadWorld,
+  versionsOut,
+} from "./ai-threads"
+
+export const newRowId = () => `r_${randomUUID().replace(/-/g, "").slice(0, 12)}`
+
+export function usageRecorder(deps: Deps): UsageRecorder {
+  return async (r) => {
+    await deps.db.insert(aiUsage).values({
+      orgId: r.meta.orgId,
+      userId: r.meta.userId,
+      threadId: r.meta.threadId ?? null,
+      purpose: r.purpose,
+      provider: r.provider,
+      model: r.model,
+      inputTokens: r.inputTokens,
+      outputTokens: r.outputTokens,
+    })
+  }
+}
+
+/** Redacta con Luna (o plantilla), manda los trozos por SSE y deja el uso. */
+export async function authorText(
+  deps: Deps,
+  run: RunHandle | null,
+  meta: UsageMeta,
+  purpose: AuthorPurpose,
+  facts: Record<string, unknown>,
+  maxWords: number,
+  messageId: string | null,
+) {
+  const pending: Promise<void>[] = []
+  const out = await deps.author.write({
+    purpose,
+    facts,
+    maxWords,
+    onDelta:
+      run && messageId
+        ? (delta) => void pending.push(run.emit("text", { runId: run.runId, messageId, delta }))
+        : undefined,
+  })
+  await Promise.all(pending)
+  if (deps.author.provider === "luna")
+    await usageRecorder(deps)({
+      purpose,
+      provider: "luna",
+      model: null,
+      inputTokens: out.usage.inputTokens,
+      outputTokens: out.usage.outputTokens,
+      meta,
+    })
+  return out
+}
+
+/** Crea la corrida (`queued`) y la pone en la cola. Devuelve su id. */
+export async function startRun(
+  deps: Deps,
+  threadId: string,
+  purpose: string,
+  input: Record<string, unknown>,
+  createdById: string | null,
+  job: (run: RunHandle) => Promise<void>,
+): Promise<string> {
+  const [run] = await deps.db
+    .insert(aiRuns)
+    .values({ threadId, purpose, input, createdById })
+    .returning({ id: aiRuns.id })
+  const runId = (run as { id: string }).id
+  deps.aiRuns.enqueue({
+    runId,
+    threadId,
+    purpose,
+    job,
+    onEnd: async (status) => {
+      if (status === "done") return
+      // Lo que quedó escribiéndose se marca como fallido o cancelado.
+      const rows = await deps.db
+        .update(aiMessages)
+        .set({ status: status === "canceled" ? "canceled" : "failed" })
+        .where(and(eq(aiMessages.runId, runId), eq(aiMessages.status, "streaming")))
+        .returning()
+      for (const m of rows) deps.aiRuns.publish(threadId, "message", (await messagesOut(deps, "UTC", [m]))[0])
+    },
+  })
+  return runId
+}
+
+export type GenerateInput = {
+  cause: "generate" | "regenerate"
+  scope: "all" | { dayKey: string } | { mealRowId: string }
+  request: string | null
+  userId: string
+}
+
+/** La corrida de generar o regenerar. `ctx` es el de quien la pidió. */
+export function generateJob(deps: Deps, ctx: OrgCtx, threadId: string, input: GenerateInput) {
+  return async (run: RunHandle) => {
+    const tz = ctx.org.timezone
+    const [thread] = await deps.db.select().from(aiThreads).where(eq(aiThreads.id, threadId))
+    const [draft] = await deps.db.select().from(aiDrafts).where(eq(aiDrafts.threadId, threadId))
+    if (!thread || !draft) throw new Error("Hilo sin borrador")
+    const kind = draftKindOf(thread.kind)
+    const meta: UsageMeta = { orgId: ctx.org.id, userId: input.userId, threadId }
+    const steps: RunStep[] = []
+    const step = async (s: RunStep) => {
+      steps.push(s)
+      await run.emit("step", { runId: run.runId, ...s })
+    }
+
+    const world = await threadWorld(deps, ctx, thread, input.request ?? thread.request)
+    const today = deps.now().toISOString().slice(0, 10)
+    const context = world.subject ? aiContext(world.subject, kind, today) : { uses: [], missing: [] }
+    const required = context.missing.filter((m) => m.required)
+    if (required.length || (kind === "diet" && !world.dietCtx)) {
+      // §4.4: no genera; pregunta lo que falta con opciones rápidas.
+      const first = required[0]
+      const parts: AiPart[] = [{ type: "facts", items: context.uses }]
+      for (const m of required)
+        parts.push({
+          type: "question",
+          field: m.field,
+          prompt: `${m.label}: ${m.impact}`,
+          chips: m.chips,
+          canAskClient: m.canAskClient,
+          answered: false,
+        })
+      const body = first
+        ? `Antes de armarla me falta ${required.map((m) => m.label.toLowerCase()).join(", ")}.`
+        : "Las plantillas de dieta necesitan un cliente: sin su peso y talla no puedo calcular la energía."
+      const msg = await addMessage(deps, threadId, {
+        authorKind: "ai",
+        body,
+        writtenBy: "plantilla",
+        parts,
+        runId: run.runId,
+      })
+      await run.emit("message", (await messagesOut(deps, tz, [msg]))[0])
+      return
+    }
+    await step({
+      key: "context",
+      label: "Leí su ficha",
+      detail: world.subject ? `${context.uses.length} datos de su ficha` : "Plantilla: sin datos de un cliente",
+      status: "done",
+    })
+    run.check()
+
+    const decider = trackDecider(deps.decider, usageRecorder(deps), meta)
+    const pendingEmits: Promise<void>[] = []
+    let content: DraftContent
+    let facts: Record<string, unknown>
+    let choices: unknown
+    if (kind === "routine") {
+      const r = await generateRoutine(world.exerciseList, world.routineCtx, decider, newRowId, {
+        onStep: (s) => void pendingEmits.push(step(s)),
+        onRow: (dayKey, row) => void pendingEmits.push(run.emit("row", { runId: run.runId, where: { dayKey }, row })),
+      })
+      content = r.draft
+      facts = r.facts
+      choices = r.choices
+    } else {
+      const r = await generateDiet(
+        world.foodList,
+        world.dietCtx as NonNullable<typeof world.dietCtx>,
+        decider,
+        newRowId,
+        {
+          onStep: (s) => void pendingEmits.push(step(s)),
+          onRow: (mealRowId, row) =>
+            void pendingEmits.push(run.emit("row", { runId: run.runId, where: { mealRowId }, row })),
+        },
+      )
+      content = r.draft
+      facts = r.facts
+      choices = r.choices
+    }
+    await Promise.all(pendingEmits)
+    run.check()
+
+    const before = await currentVersion(deps, draft)
+    const prev = (before?.content as DraftContent | undefined) ?? null
+    if (input.scope !== "all" && prev) content = mergeScope(kind, prev, content, input.scope)
+    const warnings = evaluate(kind, content, world)
+
+    const msg = await addMessage(deps, threadId, { authorKind: "ai", body: "", status: "streaming", runId: run.runId })
+    await step({ key: "why", label: "Escribí por qué así", detail: null, status: "running" })
+    const firstName = world.subject?.firstName ?? null
+    const why = await authorText(
+      deps,
+      run,
+      meta,
+      kind === "routine" ? "routine_generate" : "diet_generate",
+      { ...facts, firstName },
+      80,
+      msg.id,
+    )
+    steps[steps.length - 1] = { ...(steps.at(-1) as RunStep), status: "done" }
+    run.check()
+
+    const changes = diffDrafts(kind, prev, content)
+    const version = await addVersion(deps, draft.id, draft.currentVersion, {
+      content,
+      cause: input.cause,
+      changes,
+      warnings,
+      overrides: before?.overrides.filter((o) => warnings.some((w) => w.code === o.code && w.rowId === o.rowId)) ?? [],
+      choices,
+      facts,
+      why: why.text,
+      createdById: null,
+      messageId: msg.id,
+    })
+    await run.emit("version", (await versionsOut(deps, tz, kind, [version]))[0])
+    const parts: AiPart[] = [{ type: "steps", steps }]
+    if (world.subject && input.cause === "generate") parts.unshift({ type: "facts", items: context.uses })
+    if (changes.length && input.cause === "regenerate")
+      parts.push({ type: "change", versionId: version.id, changes, undoable: true })
+    if (warnings.length) parts.push({ type: "warnings", items: warnings })
+    const [done] = await deps.db
+      .update(aiMessages)
+      .set({ body: why.text, writtenBy: why.writtenBy, parts, status: "done" })
+      .where(eq(aiMessages.id, msg.id))
+      .returning()
+    await run.emit("message", (await messagesOut(deps, tz, [done as typeof msg]))[0])
+    const [t] = await deps.db.select().from(aiThreads).where(eq(aiThreads.id, threadId))
+    if (t) deps.aiRuns.publish(threadId, "thread", (await threadsOut(deps, tz, [t]))[0])
+  }
+}
+
+/** Regenerar un día o una comida: del borrador nuevo solo se toma esa parte; lo demás queda igual. */
+function mergeScope(
+  kind: "routine" | "diet",
+  prev: DraftContent,
+  next: DraftContent,
+  scope: { dayKey: string } | { mealRowId: string },
+): DraftContent {
+  if (kind === "routine" && "dayKey" in scope) {
+    const p = prev as RoutineDraft
+    const n = next as RoutineDraft
+    const fresh = n.days.find((d) => d.key === scope.dayKey)
+    return {
+      ...p,
+      days: p.days.map((d) =>
+        d.key === scope.dayKey && fresh ? { ...d, rows: fresh.rows, estMinutes: fresh.estMinutes } : d,
+      ),
+    }
+  }
+  if (kind === "diet" && "mealRowId" in scope) {
+    const p = prev as DietDraft
+    const n = next as DietDraft
+    const index = p.meals.findIndex((m) => m.rowId === scope.mealRowId)
+    const fresh = n.meals.find((m) => m.name === p.meals[index]?.name) ?? n.meals[index]
+    if (index < 0 || !fresh) return p
+    const meals = p.meals.map((m, i) => (i === index ? { ...m, items: fresh.items, totals: fresh.totals } : m))
+    const totals = meals.reduce(
+      (a, m) => ({
+        kcal: a.kcal + m.totals.kcal,
+        proteinG: a.proteinG + m.totals.proteinG,
+        carbsG: a.carbsG + m.totals.carbsG,
+        fatG: a.fatG + m.totals.fatG,
+      }),
+      { kcal: 0, proteinG: 0, carbsG: 0, fatG: 0 },
+    )
+    return { ...p, meals, totals: { ...totals, kcal: Math.round(totals.kcal) } }
+  }
+  return next
+}

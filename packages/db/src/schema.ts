@@ -676,6 +676,7 @@ export const NOTIFICATION_KINDS = [
   "checkin_reminder",
   "membership_expiring",
   "profile_requested",
+  "ai_handoff",
 ] as const
 export type NotificationKind = (typeof NOTIFICATION_KINDS)[number]
 

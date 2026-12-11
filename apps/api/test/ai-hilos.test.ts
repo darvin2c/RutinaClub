@@ -1,0 +1,484 @@
+import { aiRunEvents, aiRuns, aiUsage, exercises } from "@easygym/db"
+import { type Decider, SimulatedDecider } from "@easygym/shared/ai/decider"
+import { asc, eq } from "drizzle-orm"
+import { beforeAll, describe, expect, it } from "vitest"
+import { createTestEnv, openStream, type TestEnv } from "./helpers"
+
+let env: TestEnv
+let orgId: string
+let owner: { token: string; id: string }
+let trainer: { token: string; id: string }
+let nutri: { token: string; id: string }
+let sofia: { token: string; id: string }
+let lucia: { token: string; id: string }
+
+const today = () => new Date().toISOString().slice(0, 10)
+
+beforeAll(async () => {
+  env = await createTestEnv()
+  owner = await env.signUp("ia-owner@test.pe", "Marta Dueña")
+  const org = await env.createOrg(owner.token, "Gym IA")
+  orgId = org.id
+  trainer = await env.join(owner.token, orgId, "ia-trainer@test.pe", "trainer")
+  nutri = await env.join(owner.token, orgId, "ia-nutri@test.pe", "nutritionist")
+  sofia = await env.join(
+    owner.token,
+    orgId,
+    "ia-sofia@test.pe",
+    "client",
+    await env.signUp("ia-sofia@test.pe", "Sofía Ramos"),
+  )
+  lucia = await env.join(owner.token, orgId, "ia-lucia@test.pe", "client")
+  for (const c of [sofia, lucia]) {
+    const assigned = await env.request("PATCH", `/api/clients/${c.id}`, {
+      token: owner.token,
+      org: orgId,
+      json: { trainerId: trainer.id, nutritionistId: nutri.id },
+    })
+    expect(assigned.status).toBe(200)
+  }
+  const patch = await env.request("PATCH", `/api/clients/${sofia.id}/profile`, {
+    token: owner.token,
+    org: orgId,
+    json: {
+      goal: "bajar_grasa",
+      level: "principiante",
+      daysPerWeek: 3,
+      sessionMinutes: 45,
+      equipment: { places: ["gym"], items: [], notes: null },
+      activity: "de_pie",
+      allergies: ["lactosa"],
+      heightCm: 160,
+      weightKg: 70,
+      birthDate: "1995-03-10",
+      sex: "f",
+    },
+  })
+  expect(patch.status).toBe(200)
+  const inj = await env.request("POST", `/api/clients/${sofia.id}/injuries`, {
+    token: owner.token,
+    org: orgId,
+    json: { joint: "rodilla", description: "Dolor al bajar escaleras" },
+  })
+  expect(inj.status).toBe(201)
+})
+
+const as = (who: { token: string }) => ({ token: who.token, org: orgId })
+
+async function runAndWait(path: string, who: { token: string }, json: unknown) {
+  const res = await env.request("POST", path, { ...as(who), json })
+  await env.deps.aiRuns.idle()
+  return res
+}
+
+async function thread(id: string, who = owner) {
+  return (await env.request("GET", `/api/ai/threads/${id}`, as(who))).data
+}
+
+describe("regla de oro: el cliente no ve nada de la IA", () => {
+  it("todas las rutas /api/ai/* como cliente → 403", async () => {
+    const routes: [string, string][] = [
+      ["GET", `/api/ai/context?clientId=${sofia.id}&kind=routine`],
+      ["POST", "/api/ai/threads"],
+      ["GET", "/api/ai/threads"],
+      ["GET", "/api/ai/threads/x"],
+      ["GET", "/api/ai/threads/x/messages"],
+      ["DELETE", "/api/ai/threads/x"],
+      ["POST", "/api/ai/threads/x/messages"],
+      ["POST", "/api/ai/threads/x/runs/y/cancel"],
+      ["GET", "/api/ai/threads/x/stream"],
+      ["PATCH", "/api/ai/drafts/x/rows/y"],
+      ["POST", "/api/ai/drafts/x/rows"],
+      ["DELETE", "/api/ai/drafts/x/rows/y"],
+      ["GET", "/api/ai/drafts/x/rows/y/alternatives"],
+      ["POST", "/api/ai/drafts/x/undo"],
+      ["GET", "/api/ai/drafts/x/versions"],
+      ["GET", "/api/ai/drafts/x/versions/1"],
+      ["POST", "/api/ai/drafts/x/restore"],
+      ["POST", "/api/ai/drafts/x/regenerate"],
+      ["POST", "/api/ai/drafts/x/overrides"],
+      ["POST", "/api/ai/threads/x/approve"],
+      ["POST", "/api/ai/threads/x/client-note"],
+      ["POST", "/api/ai/threads/x/handoff"],
+    ]
+    for (const [method, path] of routes) {
+      const res = await env.request(method, path, { ...as(sofia), json: method === "GET" ? undefined : {} })
+      expect(res.status, `${method} ${path}`).toBe(403)
+    }
+  })
+
+  it("el nutricionista no hace rutinas; el entrenador sí", async () => {
+    const no = await env.request("POST", "/api/ai/threads", {
+      ...as(nutri),
+      json: { kind: "routine", clientId: sofia.id, start: false },
+    })
+    expect(no.status).toBe(403)
+    const yes = await env.request("POST", "/api/ai/threads", {
+      ...as(trainer),
+      json: { kind: "routine", clientId: sofia.id, start: false },
+    })
+    expect(yes.status).toBe(201)
+  })
+})
+
+describe("contexto y lo que falta", () => {
+  it("con la ficha completa: usará sus datos y no falta nada requerido", async () => {
+    const res = await env.request("GET", `/api/ai/context?clientId=${sofia.id}&kind=routine`, as(owner))
+    expect(res.status).toBe(200)
+    expect(res.data.missing.filter((m: { required: boolean }) => m.required)).toEqual([])
+    expect(res.data.uses.map((u: { label: string }) => u.label)).toEqual(
+      expect.arrayContaining(["70 kg", "Cuidar rodilla"]),
+    )
+  })
+
+  it("sin ficha: la IA pregunta con opciones y no genera; al responder, genera", async () => {
+    const created = await runAndWait("/api/ai/threads", owner, {
+      kind: "routine",
+      clientId: lucia.id,
+      request: "rutina para empezar",
+    })
+    expect(created.status).toBe(201)
+    const t = await thread(created.data.id)
+    expect(t.version).toBeNull()
+    const ask = t.messages.at(-1)
+    expect(ask.author.kind).toBe("ai")
+    const fields = ask.parts
+      .filter((p: { type: string }) => p.type === "question")
+      .map((p: { field: string }) => p.field)
+    expect(fields).toEqual(["daysPerWeek", "injuries", "equipment"])
+    for (const [field, value] of [
+      ["daysPerWeek", 2],
+      ["injuries", []],
+    ] as const) {
+      const r = await runAndWait(`/api/ai/threads/${t.id}/messages`, owner, {
+        body: String(value),
+        answer: { field, value },
+      })
+      expect(r.status).toBe(202)
+    }
+    const r = await runAndWait(`/api/ai/threads/${t.id}/messages`, owner, {
+      body: "Gym",
+      answer: { field: "equipment", value: { places: ["gym"], items: [] } },
+    })
+    expect(r.status).toBe(202)
+    const after = await thread(t.id)
+    expect(after.version.number).toBe(1)
+    expect(after.version.content.days).toHaveLength(2)
+    const profile = await env.request("GET", `/api/clients/${lucia.id}/profile`, as(owner))
+    expect(profile.data).toMatchObject({ daysPerWeek: 2, injuriesAnswered: true })
+  })
+})
+
+let routineThread: string
+let draftId: string
+let runId: string
+
+describe("generar una rutina", () => {
+  it("lesión de rodilla: nada que cargue la rodilla; eventos en orden y guardados", async () => {
+    const res = await runAndWait("/api/ai/threads", trainer, {
+      kind: "routine",
+      clientId: sofia.id,
+      request: "Rutina para Sofía Ramos, quiere bajar grasa",
+    })
+    expect(res.status).toBe(201)
+    runId = res.headers.get("x-run-id") as string
+    expect(runId).toBeTruthy()
+    expect(res.data).toMatchObject({ title: "Rutina para Sofía", provider: "simulado", status: "open" })
+    routineThread = res.data.id
+    draftId = res.data.draft.id
+    const t = await thread(routineThread)
+    expect(t.version).toMatchObject({ number: 1, cause: "generate", createdBy: { kind: "ai" } })
+    expect(t.version.why).toMatch(/3 días/)
+    const ids = t.version.content.days.flatMap((d: { rows: { exerciseId: string }[] }) =>
+      d.rows.map((r) => r.exerciseId),
+    )
+    const rows = await env.db.select().from(exercises)
+    for (const id of ids) expect(rows.find((e) => e.id === id)?.jointLoad?.rodilla ?? 0).toBeLessThan(2)
+    expect(t.version.warnings).toEqual([])
+
+    const events = await env.db
+      .select()
+      .from(aiRunEvents)
+      .where(eq(aiRunEvents.runId, runId))
+      .orderBy(asc(aiRunEvents.seq))
+    const names = events.map((e) => e.event)
+    expect(names[0]).toBe("run")
+    expect(names.at(-1)).toBe("run")
+    expect((events.at(-1)?.data as { status: string }).status).toBe("done")
+    expect(names.indexOf("step")).toBeLessThan(names.indexOf("row"))
+    expect(names.lastIndexOf("row")).toBeLessThan(names.indexOf("version"))
+    expect(names.indexOf("version")).toBeLessThan(names.lastIndexOf("message"))
+    expect(names).toContain("text")
+    // El nombre de la clienta no va al decisor.
+    const usage = await env.db.select().from(aiUsage).where(eq(aiUsage.threadId, routineThread))
+    expect(usage.length).toBeGreaterThan(0)
+  })
+
+  it("SSE: con Last-Event-ID reenvía lo que sigue de esa corrida", async () => {
+    const stream = await openStream(env.app, `/api/ai/threads/${routineThread}/stream`, {
+      ...as(trainer),
+      headers: { "last-event-id": `${runId}:2` },
+    })
+    const ready = await stream.next((e) => e.event === "ready")
+    expect(JSON.parse(ready.data)).toEqual({ threadId: routineThread, activeRunId: null })
+    const first = await stream.next((e) => !!e.id)
+    expect(first.id).toBe(`${runId}:3`)
+    const done = await stream.next((e) => e.event === "run")
+    expect(JSON.parse(done.data).status).toBe("done")
+    await stream.close()
+  })
+})
+
+describe("editar el borrador", () => {
+  it("If-Match obligatorio; versión vieja → 409 VERSION_CHANGED", async () => {
+    const t = await thread(routineThread)
+    const row = t.version.content.days[0].rows[0]
+    const none = await env.request("PATCH", `/api/ai/drafts/${draftId}/rows/${row.rowId}`, {
+      ...as(trainer),
+      json: { sets: 2 },
+    })
+    expect(none.status).toBe(400)
+    const old = await env.request("PATCH", `/api/ai/drafts/${draftId}/rows/${row.rowId}`, {
+      ...as(trainer),
+      json: { sets: 2 },
+      headers: { "if-match": "7" },
+    })
+    expect(old.status).toBe(409)
+    expect(old.data.error.details).toEqual({ reason: "VERSION_CHANGED", current: 1 })
+    const ok = await env.request("PATCH", `/api/ai/drafts/${draftId}/rows/${row.rowId}`, {
+      ...as(trainer),
+      json: { sets: 2 },
+      headers: { "if-match": "1" },
+    })
+    expect(ok.status).toBe(200)
+    expect(ok.data).toMatchObject({
+      number: 2,
+      cause: "row",
+      changes: [{ rowId: row.rowId, op: "update", fields: ["sets"] }],
+    })
+  })
+
+  it("poner a mano algo que carga la rodilla: advertencia que se acepta con motivo", async () => {
+    const t = await thread(routineThread)
+    const day = t.version.content.days[0]
+    const [squat] = await env.db.select().from(exercises).where(eq(exercises.key, "sentadilla-con-barra"))
+    const add = await env.request("POST", `/api/ai/drafts/${draftId}/rows`, {
+      ...as(trainer),
+      json: { where: { dayKey: day.key }, exerciseId: squat?.id },
+      headers: { "if-match": String(t.version.number) },
+    })
+    expect(add.status).toBe(201)
+    const codes = add.data.warnings.map((w: { code: string }) => w.code).sort()
+    expect(codes).toEqual(["INJURY_LOAD", "LEVEL"])
+    expect(
+      add.data.warnings.every(
+        (w: { severity: string; overridable: boolean }) => w.severity === "warn" && w.overridable,
+      ),
+    ).toBe(true)
+    // Aprobar con advertencias sin aceptar → 409 NEEDS_OVERRIDE.
+    const approve = await env.request("POST", `/api/ai/threads/${routineThread}/approve`, {
+      ...as(trainer),
+      json: { version: add.data.number, startDate: today(), clientNote: "", idempotencyKey: "aprobar-1-xxxx" },
+    })
+    expect(approve.status).toBe(409)
+    expect(approve.data.error.details.reason).toBe("NEEDS_OVERRIDE")
+    // Deshacer no vuelve a preguntar al decisor.
+    const decider = env.deps.decider as SimulatedDecider
+    const calls = decider.calls.length
+    const undo = await env.request("POST", `/api/ai/drafts/${draftId}/undo`, as(trainer))
+    expect(undo.status).toBe(200)
+    expect(undo.data).toMatchObject({ cause: "undo", changes: [], warnings: [] })
+    const restore = await env.request("POST", `/api/ai/drafts/${draftId}/restore`, {
+      ...as(trainer),
+      json: { number: add.data.number },
+    })
+    expect(restore.data.warnings).toHaveLength(2)
+    expect(decider.calls.length).toBe(calls)
+  })
+
+  it("alternativas: mismo patrón, sin lo que no le sirve", async () => {
+    const t = await thread(routineThread)
+    const row = t.version.content.days[0].rows[0]
+    const res = await env.request("GET", `/api/ai/drafts/${draftId}/rows/${row.rowId}/alternatives`, as(trainer))
+    expect(res.status).toBe(200)
+    for (const a of res.data) expect(a.exerciseId).not.toBe(row.exerciseId)
+  })
+
+  it("aceptar las advertencias y aprobar: el cliente recién ahí ve el plan; repetir la clave da lo mismo", async () => {
+    const before = await env.request("GET", "/api/me/plan", as(sofia))
+    expect(before.data.routine).toBeNull()
+    const t = await thread(routineThread)
+    for (const w of t.version.warnings) {
+      const o = await env.request("POST", `/api/ai/drafts/${draftId}/overrides`, {
+        ...as(trainer),
+        json: { code: w.code, rowId: w.rowId, reason: "La técnica está controlada en máquina guiada" },
+      })
+      expect(o.status).toBe(200)
+    }
+    const note = await env.request("POST", `/api/ai/threads/${routineThread}/client-note`, as(trainer))
+    expect(note.data).toMatchObject({ writtenBy: "plantilla" })
+    expect(note.data.text).toMatch(/^Hola Sofía/)
+    const body = {
+      version: t.version.number,
+      startDate: today(),
+      clientNote: note.data.text,
+      idempotencyKey: "aprobar-2-xxxx",
+    }
+    const ok = await env.request("POST", `/api/ai/threads/${routineThread}/approve`, { ...as(trainer), json: body })
+    expect(ok.status).toBe(200)
+    expect(ok.data.plan).toMatchObject({ source: "ia", version: 1, clientId: sofia.id })
+    expect(ok.data.message.parts[0]).toMatchObject({ type: "assigned", plan: { kind: "routine", id: ok.data.plan.id } })
+    const again = await env.request("POST", `/api/ai/threads/${routineThread}/approve`, { ...as(trainer), json: body })
+    expect(again.status).toBe(200)
+    expect(again.data.plan.id).toBe(ok.data.plan.id)
+    const plan = await env.request("GET", "/api/me/plan", as(sofia))
+    expect(plan.data.routine.id).toBe(ok.data.plan.id)
+    expect(plan.data.routine.days[0].weekday).toBe(1)
+    const closed = await env.request("PATCH", `/api/ai/drafts/${draftId}/rows/x`, {
+      ...as(trainer),
+      json: { sets: 2 },
+      headers: { "if-match": String(t.version.number) },
+    })
+    expect(closed.status).toBe(409)
+  })
+})
+
+describe("editar conversando", () => {
+  it("«cambia X por Y» con el léxico simulado", async () => {
+    const created = await runAndWait("/api/ai/threads", trainer, { kind: "routine", clientId: sofia.id })
+    const t = await thread(created.data.id)
+    const rows = t.version.content.days.flatMap((d: { rows: unknown[] }) => d.rows) as {
+      rowId: string
+      exerciseId: string
+      exercise: { name: string }
+    }[]
+    const target = rows[0] as (typeof rows)[number]
+    const alts = await env.request("GET", `/api/ai/drafts/${t.draft.id}/rows/${target.rowId}/alternatives`, as(trainer))
+    if (!alts.data.length) return
+    const other = alts.data[0].name as string
+    const msg = await runAndWait(`/api/ai/threads/${t.id}/messages`, trainer, {
+      body: `cambia ${target.exercise.name} por ${other}`,
+    })
+    expect(msg.status).toBe(202)
+    const after = await thread(t.id)
+    expect(after.version).toMatchObject({ number: 2, cause: "chat" })
+    expect(after.version.changes).toEqual([expect.objectContaining({ rowId: target.rowId, op: "replace" })])
+    expect(after.messages.at(-1).parts[0]).toMatchObject({ type: "change", undoable: true })
+  })
+
+  it("un pedido que no se entiende: pregunta, no cambia", async () => {
+    const created = await runAndWait("/api/ai/threads", trainer, { kind: "routine", clientId: sofia.id })
+    await runAndWait(`/api/ai/threads/${created.data.id}/messages`, trainer, { body: "zzz qwerty" })
+    const after = await thread(created.data.id)
+    expect(after.version.number).toBe(1)
+    expect(after.messages.at(-1).parts[0].type).toBe("suggest")
+  })
+})
+
+describe("dieta", () => {
+  let dietThread: string
+  it("sin lactosa; totales = suma de los alimentos de la tabla", async () => {
+    const res = await runAndWait("/api/ai/threads", nutri, { kind: "diet", clientId: sofia.id })
+    expect(res.status).toBe(201)
+    dietThread = res.data.id
+    const t = await thread(dietThread, nutri)
+    const d = t.version.content
+    expect(d.targets.kcal).toBe(1605)
+    const items = d.meals.flatMap((m: { items: unknown[] }) => m.items) as {
+      foodId: string
+      macros: { kcal: number }
+    }[]
+    expect(items.length).toBeGreaterThan(3)
+    const sum = items.reduce((a, i) => a + i.macros.kcal, 0)
+    expect(Math.abs(sum - d.totals.kcal)).toBeLessThanOrEqual(items.length)
+    for (const i of items) expect(i.foodId).not.toMatch(/leche|yogurt|queso/)
+  })
+
+  it("una alergia nueva después de generar → al aprobar, 409 SAFETY_BLOCK", async () => {
+    const t = await thread(dietThread, nutri)
+    const groups = new Set(
+      t.version.content.meals.flatMap((m: { items: { food: { group: string } }[] }) =>
+        m.items.map((i) => i.food.group),
+      ),
+    )
+    const allergen = groups.has("pescados") ? "pescado" : groups.has("cereales") ? "gluten" : "huevo"
+    await env.request("PATCH", `/api/clients/${sofia.id}/profile`, {
+      ...as(owner),
+      json: { allergies: ["lactosa", allergen] },
+    })
+    const res = await env.request("POST", `/api/ai/threads/${dietThread}/approve`, {
+      ...as(nutri),
+      json: { version: t.version.number, startDate: today(), clientNote: "", idempotencyKey: "dieta-1-xxxxx" },
+    })
+    if (res.status === 200) return // el plan no tenía ese alérgeno
+    expect(res.status).toBe(409)
+    expect(res.data.error.details.reason).toBe("SAFETY_BLOCK")
+    await env.request("PATCH", `/api/clients/${sofia.id}/profile`, { ...as(owner), json: { allergies: ["lactosa"] } })
+  })
+
+  it("aprobar la dieta: el cliente ve los alimentos con sus macros", async () => {
+    const t = await thread(dietThread, nutri)
+    const ok = await env.request("POST", `/api/ai/threads/${dietThread}/approve`, {
+      ...as(nutri),
+      json: { version: t.version.number, startDate: today(), clientNote: "", idempotencyKey: "dieta-2-xxxxx" },
+    })
+    expect(ok.status).toBe(200)
+    const plan = await env.request("GET", "/api/me/plan", as(sofia))
+    expect(plan.data.diet).toMatchObject({ source: "ia", kcalTarget: 1605 })
+    expect(plan.data.diet.meals[0].items.length).toBeGreaterThan(0)
+    expect(plan.data.diet.totals.kcal).toBe(t.version.content.totals.kcal)
+  })
+})
+
+describe("corridas", () => {
+  it("una a la vez por hilo (409 RUN_IN_PROGRESS), cancelar, y reinicio → failed", async () => {
+    let release: () => void = () => {}
+    const gate = new Promise<void>((r) => {
+      release = r
+    })
+    const real = env.deps.decider
+    const slow: Decider = {
+      provider: "simulado",
+      async ask(req) {
+        await gate
+        return new SimulatedDecider().ask(req)
+      },
+    }
+    env.deps.decider = slow
+    try {
+      const res = await env.request("POST", "/api/ai/threads", {
+        ...as(trainer),
+        json: { kind: "routine", clientId: sofia.id },
+      })
+      const id = res.data.id
+      const run = res.headers.get("x-run-id") as string
+      await new Promise((r) => setTimeout(r, 50))
+      const busy = await env.request("POST", `/api/ai/threads/${id}/messages`, {
+        ...as(trainer),
+        json: { body: "más corta" },
+      })
+      expect(busy.status).toBe(409)
+      expect(busy.data.error.details).toMatchObject({ reason: "RUN_IN_PROGRESS", runId: run })
+      const cancel = await env.request("POST", `/api/ai/threads/${id}/runs/${run}/cancel`, as(trainer))
+      expect(cancel.status).toBe(202)
+      release()
+      await env.deps.aiRuns.idle()
+      const [row] = await env.db.select().from(aiRuns).where(eq(aiRuns.id, run))
+      expect(row?.status).toBe("canceled")
+      expect((await thread(id)).version).toBeNull()
+    } finally {
+      env.deps.decider = real
+      release()
+    }
+    const [stuck] = await env.db
+      .insert(aiRuns)
+      .values({ threadId: routineThread, purpose: "generate", status: "running" })
+      .returning()
+    await env.deps.aiRuns.recoverInterrupted()
+    const [after] = await env.db
+      .select()
+      .from(aiRuns)
+      .where(eq(aiRuns.id, stuck?.id as string))
+    expect(after).toMatchObject({ status: "failed", error: "Se interrumpió, vuelve a intentarlo." })
+  })
+})

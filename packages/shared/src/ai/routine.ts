@@ -153,7 +153,12 @@ function exerciseOption(ex: CatalogExercise) {
   return `${ex.name} (${ex.equipment.replace("_", " ")}, ${ex.level})`
 }
 
-function prescribe(ex: CatalogExercise, slot: Slot, ctx: RoutineContext) {
+/** Series, repeticiones (o segundos) y descanso de la tabla, para generar y para agregar o reemplazar a mano. */
+export function prescribe(
+  ex: CatalogExercise,
+  slot: Pick<Slot, "accessory">,
+  ctx: Pick<RoutineContext, "goal" | "level">,
+) {
   const level = ctx.level ?? "principiante"
   if (ex.safety?.pattern === "cardio") {
     return { sets: 1, repsMin: null, repsMax: null, durationS: ctx.goal === "bajar_grasa" ? 900 : 600, restS: 0 }
@@ -172,7 +177,7 @@ function prescribe(ex: CatalogExercise, slot: Slot, ctx: RoutineContext) {
   }
 }
 
-function startWeight(ex: CatalogExercise, ctx: RoutineContext): number | null {
+export function startWeight(ex: CatalogExercise, ctx: Pick<RoutineContext, "level" | "recentBestKg">): number | null {
   if ((ctx.level ?? "principiante") === "principiante") return null
   const best = ctx.recentBestKg[ex.id]
   if (!best) return null

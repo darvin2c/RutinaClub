@@ -8,7 +8,12 @@
     "./brand-color": "./src/brand-color.ts",
     "./api-types": "./src/api-types.ts",
     "./api-ia-types": "./src/api-ia-types.ts",
-    "./ai/clinical": "./src/ai/clinical.ts"
+    "./ai/clinical": "./src/ai/clinical.ts",
+    "./ai/decider": "./src/ai/decider.ts",
+    "./ai/diet": "./src/ai/diet.ts",
+    "./ai/routine": "./src/ai/routine.ts",
+    "./ai/safety": "./src/ai/safety.ts",
+    "./ai/templates": "./src/ai/templates.ts"
   },
   "scripts": {
     "typecheck": "tsc --noEmit && tsc --noEmit -p tsconfig.test.json",

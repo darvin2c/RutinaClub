@@ -1,9 +1,11 @@
 import { createDb, type DbHandle, orgs } from "@easygym/db"
 import { seedCatalog } from "@easygym/db/seed"
+import { SimulatedDecider } from "@easygym/shared/ai/decider"
 import type { Org } from "@easygym/shared/api-types"
 import { eq } from "drizzle-orm"
 import postgres from "postgres"
 import sharp from "sharp"
+import { TemplateAuthor } from "../src/ai/author"
 import { SimulatedClassifier, SimulatedWriter } from "../src/ai/simulated"
 import { createApp } from "../src/app"
 import { createAuth } from "../src/auth"
@@ -13,6 +15,7 @@ import { LogMailer } from "../src/mailer"
 import { LogPusher } from "../src/push"
 import { Realtime } from "../src/realtime"
 import { createAuthLimits } from "../src/routes/auth"
+import { RunQueue } from "../src/services/ai-runs"
 import { Notifier } from "../src/services/notify"
 import { MemoryStorage } from "../src/storage"
 
@@ -81,6 +84,11 @@ export async function createTestEnv(options: { production?: boolean; ipFactor?: 
     mailer,
     classifier: new SimulatedClassifier(),
     writer: new SimulatedWriter(),
+    // Siempre simulado, aunque haya claves en el entorno.
+    decider: new SimulatedDecider(),
+    author: new TemplateAuthor(),
+    aiRuns: new RunQueue({ db: handle.db, log, concurrency: 2 }),
+    now: () => new Date(),
     pusher,
     realtime,
     notifier: new Notifier({ db: handle.db, pusher, realtime, log }),
