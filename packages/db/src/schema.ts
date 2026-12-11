@@ -377,6 +377,9 @@ export const workouts = pgTable(
     dayName: text("day_name").notNull(),
     startedAt: timestamp("started_at", { withTimezone: true }).notNull().defaultNow(),
     finishedAt: timestamp("finished_at", { withTimezone: true }),
+    /** Copia del historial hecha al dejar a un profesional (§9.5): el espacio de donde vino. Al volver a ese
+     * espacio la copia se borra (el original sigue allá), así ir y volver no duplica nada. */
+    copiedFromOrgId: text("copied_from_org_id"),
   },
   (t) => [index("workouts_client_idx").on(t.orgId, t.clientId, t.startedAt)],
 )
@@ -535,6 +538,9 @@ export const foodLogs = pgTable(
       .default("manual"),
     photoKey: text("photo_key"),
     createdAt: createdAt(),
+    /** Copia del historial hecha al dejar a un profesional (§9.5): el espacio de donde vino. Al volver a ese
+     * espacio la copia se borra (el original sigue allá), así ir y volver no duplica nada. */
+    copiedFromOrgId: text("copied_from_org_id"),
   },
   (t) => [index("food_logs_client_date_idx").on(t.orgId, t.clientId, t.date)],
 )
@@ -556,6 +562,9 @@ export const foodPhotos = pgTable(
     result: jsonb("result").$type<Record<string, unknown>>().notNull(),
     foodLogId: text("food_log_id"),
     createdAt: createdAt(),
+    /** Copia del historial hecha al dejar a un profesional (§9.5): el espacio de donde vino. Al volver a ese
+     * espacio la copia se borra (el original sigue allá), así ir y volver no duplica nada. */
+    copiedFromOrgId: text("copied_from_org_id"),
   },
   (t) => [index("food_photos_client_date_idx").on(t.orgId, t.clientId, t.date)],
 )
@@ -588,6 +597,9 @@ export const checkins = pgTable(
       flags: ("pain" | "weight_fast" | "photos")[]
     }>(),
     createdAt: createdAt(),
+    /** Copia del historial hecha al dejar a un profesional (§9.5): el espacio de donde vino. Al volver a ese
+     * espacio la copia se borra (el original sigue allá), así ir y volver no duplica nada. */
+    copiedFromOrgId: text("copied_from_org_id"),
   },
   (t) => [index("checkins_client_idx").on(t.orgId, t.clientId, t.date)],
 )
@@ -693,6 +705,9 @@ export const NOTIFICATION_KINDS = [
   "change_request_decided",
   "plan_auto_adjusted",
   "risk_flag",
+  "hire_request",
+  "hire_decided",
+  "review_received",
 ] as const
 export type NotificationKind = (typeof NOTIFICATION_KINDS)[number]
 
@@ -1207,3 +1222,163 @@ export const aiCache = pgTable("ai_cache", {
   value: jsonb("value").$type<unknown>().notNull(),
   createdAt: createdAt(),
 })
+
+// ─── Catálogo de profesionales y reseñas (docs/API-IA.md §9) ───────────────────────────────────
+
+/** Perfil público (opt-in). Sin precio (D3). */
+export const proProfiles = pgTable("pro_profiles", {
+  userId: text("user_id")
+    .primaryKey()
+    .references(() => user.id, { onDelete: "cascade" }),
+  visible: boolean("visible").notNull().default(false),
+  displayName: text("display_name").notNull(),
+  color: text("color").notNull(),
+  disciplines: jsonb("disciplines").$type<Discipline[]>().notNull().default([]),
+  headline: text("headline").notNull().default(""),
+  bio: text("bio").notNull().default(""),
+  specialties: jsonb("specialties").$type<string[]>().notNull().default([]),
+  goals: jsonb("goals").$type<string[]>().notNull().default([]),
+  modality: jsonb("modality").$type<("presencial" | "online")[]>().notNull().default([]),
+  districts: jsonb("districts").$type<string[]>().notNull().default([]),
+  languages: jsonb("languages").$type<string[]>().notNull().default([]),
+  acceptsClients: boolean("accepts_clients").notNull().default(true),
+  /** Espacio donde entra quien lo contrata (§9.4). Si ese espacio se borra, deja de aceptar clientes. */
+  hireOrgId: text("hire_org_id").references(() => orgs.id, { onDelete: "set null" }),
+  createdAt: createdAt(),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+})
+
+/** Números del perfil (últimos 90 días), recalculados cada noche y al publicarse o quitarse una reseña. */
+export const proStats = pgTable("pro_stats", {
+  userId: text("user_id")
+    .primaryKey()
+    .references(() => user.id, { onDelete: "cascade" }),
+  rating: doublePrecision("rating"),
+  reviewsCount: integer("reviews_count").notNull().default(0),
+  activeClients: integer("active_clients").notNull().default(0),
+  responseMedianMinutes: integer("response_median_minutes"),
+  compliancePct: integer("compliance_pct"),
+  computedAt: timestamp("computed_at", { withTimezone: true }).notNull().defaultNow(),
+})
+
+export const HIRE_STATUSES = ["pending", "accepted", "rejected", "canceled", "expired"] as const
+
+/** Solicitud de un usuario directo para que un profesional lo atienda (§9.3). Una pendiente por persona. */
+export const hireRequests = pgTable(
+  "hire_requests",
+  {
+    id: id(),
+    fromUserId: text("from_user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    toUserId: text("to_user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    hireOrgId: text("hire_org_id")
+      .notNull()
+      .references(() => orgs.id, { onDelete: "cascade" }),
+    personalOrgId: text("personal_org_id").references(() => orgs.id, { onDelete: "set null" }),
+    status: text("status", { enum: HIRE_STATUSES }).notNull().default("pending"),
+    message: text("message").notNull().default(""),
+    shareHistory: boolean("share_history").notNull().default(true),
+    /** Lo que ve el profesional al decidir (ficha, señales, sesiones…). Solo con `shareHistory` lleva la ficha. */
+    snapshot: jsonb("snapshot").$type<Record<string, unknown>>().notNull(),
+    searchedFor: jsonb("searched_for").$type<{ goal?: string; joint?: string; district?: string } | null>(),
+    aiRecommended: boolean("ai_recommended").notNull().default(false),
+    createdAt: createdAt(),
+    expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+    decidedAt: timestamp("decided_at", { withTimezone: true }),
+    decidedBy: text("decided_by").references(() => user.id, { onDelete: "set null" }),
+    rejectReason: text("reject_reason"),
+    /** Resumen de Luna para el profesional (sin nombres); null si no se pudo escribir. */
+    aiSummary: text("ai_summary"),
+  },
+  (t) => [
+    uniqueIndex("hire_requests_one_pending_idx").on(t.fromUserId).where(sql`${t.status} = 'pending'`),
+    index("hire_requests_to_idx").on(t.toUserId, t.status),
+    index("hire_requests_org_idx").on(t.hireOrgId, t.status),
+  ],
+)
+
+/** Hilo corto entre quien pide y el profesional mientras la solicitud está pendiente (se cierra al decidir). */
+export const hireRequestMessages = pgTable(
+  "hire_request_messages",
+  {
+    id: id(),
+    requestId: text("request_id")
+      .notNull()
+      .references(() => hireRequests.id, { onDelete: "cascade" }),
+    authorId: text("author_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    body: text("body").notNull(),
+    createdAt: createdAt(),
+  },
+  (t) => [index("hire_request_messages_req_idx").on(t.requestId, t.createdAt)],
+)
+
+export const REVIEW_TAGS = ["responde_rapido", "explica_bien", "planes_a_medida", "me_motiva"] as const
+
+/** Reseña de un cliente a un profesional (§9.6). Una por par; actualizarla guarda la anterior en el historial. */
+export const reviews = pgTable(
+  "reviews",
+  {
+    id: id(),
+    professionalId: text("professional_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    authorId: text("author_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    stars: integer("stars").notNull(),
+    tags: jsonb("tags").$type<(typeof REVIEW_TAGS)[number][]>().notNull().default([]),
+    comment: text("comment"),
+    replyText: text("reply_text"),
+    replyAt: timestamp("reply_at", { withTimezone: true }),
+    status: text("status", { enum: ["published", "held", "removed"] })
+      .notNull()
+      .default("published"),
+    /** En la cola de revisión de la plataforma (duda de Jev o 3 reportes). */
+    queued: boolean("queued").notNull().default(false),
+    moderation: jsonb("moderation").$type<Record<string, unknown> | null>(),
+    decisionNote: text("decision_note"),
+    createdAt: createdAt(),
+    editedAt: timestamp("edited_at", { withTimezone: true }),
+  },
+  (t) => [
+    uniqueIndex("reviews_pair_uq").on(t.professionalId, t.authorId),
+    index("reviews_pro_idx").on(t.professionalId, t.status, t.createdAt),
+  ],
+)
+
+export const reviewHistory = pgTable(
+  "review_history",
+  {
+    id: id(),
+    reviewId: text("review_id")
+      .notNull()
+      .references(() => reviews.id, { onDelete: "cascade" }),
+    stars: integer("stars").notNull(),
+    tags: jsonb("tags").$type<string[]>().notNull().default([]),
+    comment: text("comment"),
+    createdAt: createdAt(),
+  },
+  (t) => [index("review_history_review_idx").on(t.reviewId)],
+)
+
+export const reviewReports = pgTable(
+  "review_reports",
+  {
+    id: id(),
+    reviewId: text("review_id")
+      .notNull()
+      .references(() => reviews.id, { onDelete: "cascade" }),
+    reporterId: text("reporter_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    reason: text("reason", { enum: ["ofensiva", "falsa", "otra"] }).notNull(),
+    note: text("note"),
+    createdAt: createdAt(),
+  },
+  (t) => [uniqueIndex("review_reports_uq").on(t.reviewId, t.reporterId)],
+)

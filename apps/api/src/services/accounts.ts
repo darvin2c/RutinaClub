@@ -8,19 +8,25 @@ import {
   files,
   foodLogs,
   foodPhotos,
+  hireRequests,
   invitations,
   memberships,
   messages,
   orgs,
   parqResponses,
+  proProfiles,
+  proStats,
+  reviewReports,
+  reviews,
   riskSignals,
   user,
 } from "@easygym/db"
-import { and, eq, inArray, ne, sql } from "drizzle-orm"
+import { and, eq, inArray, ne, or, sql } from "drizzle-orm"
 import { uuidv7 } from "uuidv7"
 import { removeAvatar } from "../lib/avatar"
 import type { Storage } from "../storage"
 import { closeAllStaffAssignments } from "./assignments"
+import { refreshRating } from "./reviews"
 
 export const DELETED_NAME = "Cuenta eliminada"
 
@@ -95,8 +101,18 @@ export async function anonymizeBeforeDelete(
     .map((r) => ({ table: r.tbl.replace(/^"|"$/g, ""), column: r.col }))
     .filter((r) => !GOES_WITH_ACCOUNT.has(r.table))
 
+  // Catálogo (§17.3): las reseñas que escribió se borran y a quien las recibió se le recalcula el rating.
+  const rated = (await db.select({ id: reviews.professionalId }).from(reviews).where(eq(reviews.authorId, u.id))).map(
+    (r) => r.id,
+  )
   const ghostId = uuidv7()
   await db.transaction(async (tx) => {
+    // Catálogo: solicitudes (enviadas o recibidas), reseñas escritas y recibidas, reportes y el perfil público.
+    await tx.delete(hireRequests).where(or(eq(hireRequests.fromUserId, u.id), eq(hireRequests.toUserId, u.id)))
+    await tx.delete(reviews).where(or(eq(reviews.authorId, u.id), eq(reviews.professionalId, u.id)))
+    await tx.delete(reviewReports).where(eq(reviewReports.reporterId, u.id))
+    await tx.delete(proStats).where(eq(proStats.userId, u.id))
+    await tx.delete(proProfiles).where(eq(proProfiles.userId, u.id))
     if (personalOrgs.length) await tx.delete(orgs).where(inArray(orgs.id, personalOrgs))
     // Datos de salud de la persona (ficha, lesiones, señales de riesgo, PAR-Q): se borran, no pasan a la anónima.
     await tx.delete(clientProfileChanges).where(eq(clientProfileChanges.userId, u.id))
@@ -136,6 +152,7 @@ export async function anonymizeBeforeDelete(
       )
     await tx.update(files).set({ clientId: ghostId }).where(eq(files.clientId, u.id))
   })
+  for (const id of new Set(rated)) await refreshRating({ db, now: () => new Date() }, id).catch(() => {})
   for (const key of keys) await storage.delete(key).catch(() => {})
   await removeAvatar(storage, u.image).catch(() => {})
   log(`Cuenta eliminada: ${u.id} (historial anónimo en ${ghostId})`)

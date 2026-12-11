@@ -481,6 +481,9 @@ export type NotificationKind =
   | "change_request_decided"
   | "plan_auto_adjusted"
   | "risk_flag"
+  | "hire_request"
+  | "hire_decided"
+  | "review_received"
 export type AppNotification = {
   id: string
   kind: NotificationKind

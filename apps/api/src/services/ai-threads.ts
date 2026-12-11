@@ -409,8 +409,8 @@ export async function planWorld(
   kind: AiKind,
   clientId: string | null,
   request: string | null,
+  actor: Actor = "profesional",
 ): Promise<ThreadWorld> {
-  const actor: Actor = "profesional"
   const ctx = { org }
   const subject = clientId ? await loadSubject(deps, org, clientId) : null
   const now = deps.now()

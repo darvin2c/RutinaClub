@@ -1,5 +1,6 @@
 import { aiCache, orgs, todayInZone } from "@easygym/db"
 import type { Deps } from "../deps"
+import { expireHireRequests } from "../services/hire"
 import { expireDue } from "../services/proposals"
 import { localClock } from "../services/reminders"
 import { watchOrg } from "../services/watcher"
@@ -14,6 +15,7 @@ export const WATCH_HOUR = 3
  */
 export async function runWatcherTick(deps: Deps, now = deps.now()) {
   await expireDue(deps)
+  await expireHireRequests(deps)
   const list = await deps.db.select({ id: orgs.id, timezone: orgs.timezone }).from(orgs)
   let ran = 0
   for (const o of list) {

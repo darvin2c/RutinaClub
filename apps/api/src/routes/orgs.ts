@@ -1,4 +1,17 @@
-import { clients, files, memberships, normalizeTimezone, orgs, todayInZone, user } from "@easygym/db"
+import {
+  clients,
+  diets,
+  files,
+  foodLogs,
+  memberships,
+  normalizeTimezone,
+  orgs,
+  proProfiles,
+  routines,
+  todayInZone,
+  user,
+  workouts,
+} from "@easygym/db"
 import { normalizeBrandColor } from "@easygym/shared"
 import type { MeResponse } from "@easygym/shared/api-types"
 import { and, eq, inArray, ne } from "drizzle-orm"
@@ -14,6 +27,7 @@ import { body, invalid, notFound } from "../lib/http"
 import { orgOut, personOut } from "../lib/serialize"
 import { readImageFile } from "../lib/upload"
 import { orgDeletedMail } from "../mail/templates"
+import { returnToPersonal } from "../services/hire"
 import { meProfileExtras } from "./profile"
 
 export function orgRoutes(deps: Deps) {
@@ -256,8 +270,24 @@ export function orgRoutes(deps: Deps) {
     const keys = (await deps.db.select({ key: files.key }).from(files).where(eq(files.orgId, ctx.org.id))).map(
       (f) => f.key,
     )
+    // Quien llegó desde el catálogo vuelve a su espacio personal con una copia de su historial, antes del borrado.
+    const members = await deps.db.select({ userId: clients.userId }).from(clients).where(eq(clients.orgId, ctx.org.id))
+    for (const m of members)
+      await returnToPersonal(deps, m.userId, ctx.org).catch((err: Error) =>
+        deps.log(`No se pudo devolver a ${m.userId} a su espacio personal: ${err.message}`),
+      )
+    // Quien recibía clientes del catálogo en este espacio deja de recibirlos (§17.3) hasta elegir otro.
+    await deps.db.update(proProfiles).set({ acceptsClients: false }).where(eq(proProfiles.hireOrgId, ctx.org.id))
     // Todo lo de la organización cuelga de `orgs` con borrado en cascada.
-    await deps.db.delete(orgs).where(eq(orgs.id, ctx.org.id))
+    // Primero lo que apunta a ejercicios y alimentos propios del espacio (sus llaves no van en cascada y la cascada
+    // de `orgs` no garantiza el orden): entrenamientos y comidas, y los planes con sus filas.
+    await deps.db.transaction(async (tx) => {
+      await tx.delete(workouts).where(eq(workouts.orgId, ctx.org.id))
+      await tx.delete(foodLogs).where(eq(foodLogs.orgId, ctx.org.id))
+      await tx.delete(routines).where(eq(routines.orgId, ctx.org.id))
+      await tx.delete(diets).where(eq(diets.orgId, ctx.org.id))
+      await tx.delete(orgs).where(eq(orgs.id, ctx.org.id))
+    })
     for (const key of keys) await deps.storage.delete(key).catch(() => {})
     for (const p of people.filter((x) => !x.deletedAt))
       await deps.mailer

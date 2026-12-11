@@ -50,6 +50,13 @@
       "when": 1797011987164,
       "tag": "0006_ia_propuestas_y_pedidos",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1797020906047,
+      "tag": "0007_catalogo_profesionales",
+      "breakpoints": true
     }
   ]
 }

@@ -243,11 +243,14 @@ Eventos que generan aviso (bandeja + push si `prefs.push` y la categoría está 
 | `change_request_decided` | cliente: su pedido se aprobó, se rechazó o venció (`data.status`) | `plan` |
 | `plan_auto_adjusted` | profesional: un pedido de equipo se aplicó solo (D6) | `plan` |
 | `risk_flag` | equipo del cliente: señal de alarma en lo que escribió. **No se puede apagar** | — |
+| `hire_request` | profesional: alguien del catálogo quiere que lo atienda (`data.hireRequestId`; `docs/API-IA.md` §9.3) | `messages` |
+| `hire_decided` | quien pidió: lo aceptaron o no (`data.status`, y `data.orgId` si aceptó) | `messages` |
+| `review_received` | profesional: una reseña nueva publicada (`data.reviewId`) | `messages` |
 
 Los recordatorios los revisa la API al iniciar y cada 5 minutos, en la zona horaria de cada organización; cada uno sale una sola vez por día (o por semana / por fecha de vencimiento). Push por FCM HTTP v1 con `FCM_SERVICE_ACCOUNT_JSON`; tokens que FCM da por muertos se borran. Sin esa variable los avisos quedan igual en la bandeja y el envío se escribe en el log.
 
 ```ts
-type NotificationKind = "message" | "checkin_reviewed" | "checkin_submitted" | "routine_assigned" | "routine_changed" | "diet_assigned" | "diet_changed" | "workout_reminder" | "meal_reminder" | "checkin_reminder" | "membership_expiring" | "profile_requested" | "ai_handoff" | "proposal_created" | "change_request_submitted" | "change_request_decided" | "plan_auto_adjusted" | "risk_flag"
+type NotificationKind = "message" | "checkin_reviewed" | "checkin_submitted" | "routine_assigned" | "routine_changed" | "diet_assigned" | "diet_changed" | "workout_reminder" | "meal_reminder" | "checkin_reminder" | "membership_expiring" | "profile_requested" | "ai_handoff" | "proposal_created" | "change_request_submitted" | "change_request_decided" | "plan_auto_adjusted" | "risk_flag" | "hire_request" | "hire_decided" | "review_received"
 type AppNotification = { id: string; kind: NotificationKind; title: string; body: string
   data: Record<string, string>   // para abrir la pantalla: clientId, checkinId, routineId, dietId…
   org: { id: string; name: string } | null; createdAt: string; readAt: string | null
@@ -258,6 +261,14 @@ type NotificationPrefs = { push: boolean; messages: boolean; checkins: boolean; 
   weeklyCheckin: { enabled: boolean; weekday: number; time: string } }
 ```
 Push FCM: `notification { title, body }` y `data` = `AppNotification.data` + `{ notificationId, kind, orgId }`.
+
+## Catálogo de profesionales y reseñas
+
+Contrato completo en `docs/API-IA.md` §9 (hasta que ese documento se funda aquí). Sin 🏢 salvo lo marcado:
+
+- Perfil propio: `GET`/`PUT /api/me/pro-profile`. Buscar: `GET /api/catalog/professionals` (paginado), `GET /api/catalog/professionals/:userId` (con 3 reseñas), `GET …/:userId/reviews`.
+- Contratar: `POST /api/catalog/professionals/:userId/requests`, `GET /api/me/hire-requests`, `POST /api/me/hire-requests/:id/cancel`; 🏢 `GET /api/hire-requests`, `GET /api/hire-requests/:id`, `POST /api/hire-requests/:id/accept` y `/reject`. Dejar al profesional: `POST /api/me/leave`.
+- Reseñas: `GET /api/me/reviewable`, `POST /api/catalog/professionals/:userId/reviews`, `POST /api/reviews/:id/reply`, `POST /api/reviews/:id/report`. Plataforma (`user.platformRole = "staff"`): `GET /api/admin/reviews`, `POST /api/admin/reviews/:id/decide`.
 
 ## Matriz de permisos (resumen)
 
