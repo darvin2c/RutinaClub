@@ -4,7 +4,9 @@
 import {
   aiApprovals,
   aiDrafts,
+  aiMessages,
   aiThreads,
+  clients,
   dietMealItems,
   dietMeals,
   diets,
@@ -16,12 +18,14 @@ import {
   user,
 } from "@easygym/db"
 import { pendingWarnings } from "@easygym/shared/ai/safety"
-import type { AiPart, DietDraft, PlanRef, RoutineDraft } from "@easygym/shared/api-ia-types"
-import { and, eq } from "drizzle-orm"
+import type { AiMessage, AiPart, DietDraft, PlanRef, RoutineDraft } from "@easygym/shared/api-ia-types"
+import type { Diet, Routine } from "@easygym/shared/api-types"
+import { and, desc, eq } from "drizzle-orm"
 import { Hono } from "hono"
 import { z } from "zod"
 import type { Deps } from "../deps"
-import { type AppEnv, requireAuth } from "../lib/context"
+import { visibleClientsWhere } from "../lib/access"
+import { type AppEnv, type OrgCtx, requireAuth } from "../lib/context"
 import { body, HttpError, invalid, zDay } from "../lib/http"
 import { loadSubject } from "../services/ai-context"
 import { authorText } from "../services/ai-generate"
@@ -45,6 +49,43 @@ import { dietsOut } from "../services/diets"
 import { routinesOut } from "../services/routines"
 
 type Tx = Parameters<Parameters<Deps["db"]["transaction"]>[0]>[0]
+
+/** Una clave sin resultado más vieja que esto viene de una caída: se libera (o se rearma su resultado). */
+const STALE_KEY_MS = 2 * 60_000
+
+async function planOut(deps: Deps, kind: "routine" | "diet", planId: string): Promise<Routine | Diet> {
+  const plan =
+    kind === "routine"
+      ? (await routinesOut(deps, await deps.db.select().from(routines).where(eq(routines.id, planId))))[0]
+      : (await dietsOut(deps, await deps.db.select().from(diets).where(eq(diets.id, planId))))[0]
+  if (!plan) throw new Error("El plan aprobado no existe")
+  return plan
+}
+
+/** Si el hilo ya quedó aprobado (una caída después de confirmar), el resultado se arma con el plan y su mensaje. */
+async function recoverApproval(deps: Deps, tz: string, threadId: string) {
+  const [t] = await deps.db.select().from(aiThreads).where(eq(aiThreads.id, threadId))
+  if (t?.status !== "approved") return null
+  const [draft] = await deps.db.select().from(aiDrafts).where(eq(aiDrafts.threadId, threadId))
+  const kind = draft?.kind === "diet" ? "diet" : "routine"
+  const table = kind === "diet" ? diets : routines
+  const [row] = await deps.db
+    .select({ id: table.id })
+    .from(table)
+    .where(eq(table.threadId, threadId))
+    .orderBy(desc(table.approvedAt))
+    .limit(1)
+  if (!row) return null
+  const msgs = await deps.db
+    .select()
+    .from(aiMessages)
+    .where(and(eq(aiMessages.threadId, threadId), eq(aiMessages.authorKind, "system")))
+    .orderBy(desc(aiMessages.createdAt))
+  const assigned = msgs.find((m) => (m.parts as AiPart[]).some((p) => p.type === "assigned"))
+  if (!assigned) return null
+  const [message] = await messagesOut(deps, tz, [assigned])
+  return { plan: await planOut(deps, kind, row.id), message }
+}
 
 export function aiApproveRoutes(deps: Deps) {
   const r = new Hono<AppEnv>()
@@ -70,7 +111,23 @@ export function aiApproveRoutes(deps: Deps) {
       .from(aiApprovals)
       .where(and(eq(aiApprovals.threadId, thread.id), eq(aiApprovals.key, input.idempotencyKey)))
     if (prior?.result) return c.json(prior.result)
-    if (prior) throw new HttpError("conflict", "Ya se está aprobando.", { reason: "IN_PROGRESS" })
+    if (prior) {
+      // Hoy la clave y su resultado se guardan en la misma transacción, así que una clave sin resultado solo puede
+      // venir de una caída antigua. Pasado un rato se libera; si el plan ya se creó, se arma el resultado.
+      if (deps.now().getTime() - prior.createdAt.getTime() < STALE_KEY_MS)
+        throw new HttpError("conflict", "Ya se está aprobando.", { reason: "IN_PROGRESS" })
+      const recovered = await recoverApproval(deps, ctx.org.timezone, thread.id)
+      if (recovered) {
+        await deps.db
+          .update(aiApprovals)
+          .set({ result: recovered })
+          .where(and(eq(aiApprovals.threadId, thread.id), eq(aiApprovals.key, input.idempotencyKey)))
+        return c.json(recovered)
+      }
+      await deps.db
+        .delete(aiApprovals)
+        .where(and(eq(aiApprovals.threadId, thread.id), eq(aiApprovals.key, input.idempotencyKey)))
+    }
     requireOpen(thread)
     if (!draft) throw new HttpError("conflict", "Todavía no hay borrador.", { reason: "NO_DRAFT" })
     await requireNoRun(deps, thread.id)
@@ -99,9 +156,11 @@ export function aiApproveRoutes(deps: Deps) {
         warnings: pending.needsOverride,
       })
 
-    // 2. El plan, en una transacción que empieza por la clave (los reintentos simultáneos chocan aquí).
+    // 2. El plan, el mensaje y el resultado, en UNA transacción que empieza por la clave: los reintentos simultáneos
+    // chocan aquí, y una caída no deja una clave sin resultado.
     const now = deps.now()
-    const approved = await deps.db.transaction(async (tx) => {
+    const subject = thread.clientId ? await loadSubject(deps, ctx.org, thread.clientId) : null
+    const result = await deps.db.transaction(async (tx) => {
       const [key] = await tx
         .insert(aiApprovals)
         .values({ threadId: thread.id, key: input.idempotencyKey, result: null })
@@ -128,27 +187,25 @@ export function aiApproveRoutes(deps: Deps) {
           ? await insertRoutine(tx, current.content as RoutineDraft, meta)
           : await insertDiet(tx, current.content as DietDraft, meta)
       await tx.update(aiDrafts).set({ approvedVersion: current.number }).where(eq(aiDrafts.id, draft.id))
-      return { planId }
+      const txDeps: Deps = { ...deps, db: tx as unknown as Deps["db"] }
+      const plan = await planOut(txDeps, kind, planId)
+      const ref: PlanRef = { kind, id: planId, version: 1, name: plan.name }
+      const parts: AiPart[] = [{ type: "assigned", plan: ref, startDate: input.startDate, at: now.toISOString() }]
+      const msg = await addMessage(txDeps, thread.id, {
+        authorKind: "system",
+        body: subject ? `Asignado a ${subject.firstName} desde el ${input.startDate}.` : "Guardado como plantilla.",
+        parts,
+      })
+      const [message] = await messagesOut(txDeps, ctx.org.timezone, [msg])
+      const out = { plan, message: message as AiMessage, planId, ref }
+      await tx
+        .update(aiApprovals)
+        .set({ result: { plan, message } })
+        .where(and(eq(aiApprovals.threadId, thread.id), eq(aiApprovals.key, input.idempotencyKey)))
+      return out
     })
-
-    const plan =
-      kind === "routine"
-        ? (await routinesOut(deps, await deps.db.select().from(routines).where(eq(routines.id, approved.planId))))[0]
-        : (await dietsOut(deps, await deps.db.select().from(diets).where(eq(diets.id, approved.planId))))[0]
-    const ref: PlanRef = { kind, id: approved.planId, version: 1, name: (plan as { name: string }).name }
-    const parts: AiPart[] = [{ type: "assigned", plan: ref, startDate: input.startDate, at: now.toISOString() }]
-    const subject = thread.clientId ? await loadSubject(deps, ctx.org, thread.clientId) : null
-    const msg = await addMessage(deps, thread.id, {
-      authorKind: "system",
-      body: subject ? `Asignado a ${subject.firstName} desde el ${input.startDate}.` : "Guardado como plantilla.",
-      parts,
-    })
-    const [message] = await messagesOut(deps, ctx.org.timezone, [msg])
-    const result = { plan, message }
-    await deps.db
-      .update(aiApprovals)
-      .set({ result })
-      .where(and(eq(aiApprovals.threadId, thread.id), eq(aiApprovals.key, input.idempotencyKey)))
+    const { message, planId, ref } = result
+    const approved = { planId }
 
     // 3. Después de confirmar: aviso al cliente y eventos del hilo.
     if (thread.clientId && input.notifyClient)
@@ -164,7 +221,7 @@ export function aiApproveRoutes(deps: Deps) {
     const [t] = await deps.db.select().from(aiThreads).where(eq(aiThreads.id, thread.id))
     deps.aiRuns.publish(thread.id, "message", message)
     if (t) deps.aiRuns.publish(thread.id, "thread", (await threadsOut(deps, ctx.org.timezone, [t]))[0])
-    return c.json(result)
+    return c.json({ plan: result.plan, message })
   })
 
   /** La nota que leerá el cliente: se redacta la primera vez y queda guardada en el hilo. */
@@ -218,6 +275,26 @@ export function aiApproveRoutes(deps: Deps) {
     if (!m.disciplines.includes(discipline))
       throw invalid(input.kind === "diet" ? "Esa persona no hace nutrición." : "Esa persona no hace entrenamiento.")
     await requireKindAccess(deps, ctx, draftKindOf(thread.kind), thread.clientId)
+    // Quien recibe tiene que poder ver a este cliente (asignado, o el espacio deja ver a todos) y hacer ese plan.
+    const to: OrgCtx = {
+      user: { ...ctx.user, id: input.toUserId, name: m.name },
+      org: ctx.org,
+      role: m.role,
+      clientScope: m.role === "owner" || m.role === "admin" || ctx.org.staffSeesAllClients ? "all" : "assigned",
+    }
+    const [visible] = await deps.db
+      .select({ id: clients.userId })
+      .from(clients)
+      .where(and(visibleClientsWhere(to), eq(clients.userId, thread.clientId)))
+    if (!visible)
+      throw invalid(`${m.name.split(" ")[0]} no tiene a este cliente asignado. Asígnaselo primero en su ficha.`)
+    try {
+      await requireKindAccess(deps, to, input.kind, thread.clientId)
+    } catch {
+      throw invalid(
+        `${m.name.split(" ")[0]} no puede hacer ${input.kind === "diet" ? "dietas" : "rutinas"} para este cliente.`,
+      )
+    }
     const subject = await loadSubject(deps, ctx.org, thread.clientId)
     const [created] = await deps.db
       .insert(aiThreads)
