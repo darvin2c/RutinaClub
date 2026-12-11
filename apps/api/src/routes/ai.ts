@@ -23,13 +23,14 @@ import { z } from "zod"
 import { trackDecider } from "../ai/decider"
 import type { Deps } from "../deps"
 import { visibleClientsWhere } from "../lib/access"
-import { type AppEnv, isManager, type OrgCtx, requireAuth, requireOrg } from "../lib/context"
+import { type AppEnv, isManager, type OrgCtx, requireAuth } from "../lib/context"
 import { body, HttpError, invalid, query } from "../lib/http"
 import { decodeCursor, encodeCursor, setNextCursor, timeCursor, zLimit } from "../lib/page"
 import { applyProfileAnswer } from "../services/ai-answers"
 import { chatJob } from "../services/ai-chat"
 import { aiContext, loadSubject, stripNames } from "../services/ai-context"
 import { generateJob, startRun, usageRecorder } from "../services/ai-generate"
+import { requireRoutineTemplate } from "../services/ai-template"
 import {
   activeRun,
   addMessage,
@@ -98,8 +99,12 @@ export function aiRoutes(deps: Deps) {
   async function createThread(ctx: OrgCtx, input: CreateInput) {
     if (input.kind === "adjust_routine" || input.kind === "adjust_diet")
       throw invalid("Los ajustes de un plan vigente llegan con las propuestas (fase 3). Usa una rutina o dieta nueva.")
-    if (input.fromTemplateId) throw invalid("Partir de una plantilla todavía no está disponible.")
     const kind = draftKindOf(input.kind)
+    if (input.fromTemplateId) {
+      if (kind !== "routine") throw invalid("Solo las rutinas parten de una plantilla.")
+      if (!input.clientId) throw invalid("Para partir de una plantilla elige un cliente.")
+      await requireRoutineTemplate(deps, ctx.org.id, input.fromTemplateId)
+    }
     if (!input.clientId && kind === "diet")
       throw invalid("Las plantillas de dieta necesitan un cliente: sin su peso y talla no se calcula la energía.")
     await requireKindAccess(deps, ctx, kind, input.clientId)
@@ -142,6 +147,7 @@ export function aiRoutes(deps: Deps) {
             scope: "all",
             request: input.request ?? null,
             userId: ctx.user.id,
+            ...(input.fromTemplateId ? { templateId: input.fromTemplateId } : {}),
           }),
         )
       : null

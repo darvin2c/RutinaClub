@@ -229,6 +229,69 @@ describe("generar una rutina", () => {
   })
 })
 
+describe("partir de una plantilla", () => {
+  it("lo que no le sirve se cambia por otro parecido o se quita, con el motivo; lo demás queda igual", async () => {
+    const rows = await env.db.select().from(exercises)
+    const knee = (e: (typeof rows)[number]) => (e.jointLoad?.rodilla ?? 0) >= 2
+    const beginner = rows.filter((e) => e.level === "principiante" && e.orgId === null && e.pattern)
+    // Uno de nivel mayor al suyo que tiene un parecido de principiante; y uno que carga la rodilla, sin parecido.
+    const swappable = rows.find(
+      (e) =>
+        e.level === "intermedio" && !knee(e) && beginner.some((o) => o.pattern === e.pattern && !knee(o) && !o.impact),
+    )
+    const press = rows.find((e) => e.name === "Prensa de piernas")
+    const safe = beginner.find((e) => !knee(e) && e.pattern === "empuje_h")
+    if (!swappable || !press || !safe) throw new Error("El catálogo de prueba no tiene los ejercicios esperados")
+    const tpl = await env.request("POST", "/api/routines", {
+      ...as(trainer),
+      json: {
+        name: "Base 1 día",
+        isTemplate: true,
+        days: [
+          {
+            name: "Día A",
+            exercises: [
+              { exerciseId: swappable.id, sets: 4, repsMin: 8, repsMax: 10, restSeconds: 90 },
+              { exerciseId: press.id, sets: 3, repsMin: 10, repsMax: 12, restSeconds: 90 },
+              { exerciseId: safe.id, sets: 3, repsMin: 10, repsMax: 12, restSeconds: 60 },
+            ],
+          },
+        ],
+      },
+    })
+    expect(tpl.status).toBe(201)
+
+    const bad = await env.request("POST", "/api/ai/threads", {
+      ...as(trainer),
+      json: { kind: "routine", clientId: sofia.id, fromTemplateId: "no-existe" },
+    })
+    expect(bad.status).toBe(404)
+
+    const res = await runAndWait("/api/ai/threads", trainer, {
+      kind: "routine",
+      clientId: sofia.id,
+      fromTemplateId: tpl.data.id,
+    })
+    expect(res.status).toBe(201)
+    const t = await thread(res.data.id)
+    expect(t.version).toMatchObject({ number: 1, cause: "template" })
+    const day = t.version.content.days[0]
+    expect(day.rows).toHaveLength(2)
+    const [first, second] = day.rows
+    expect(first.exerciseId).not.toBe(swappable.id)
+    expect(knee(rows.find((e) => e.id === first.exerciseId) as (typeof rows)[number])).toBe(false)
+    // Se respeta lo que eligió quien hizo la plantilla.
+    expect(first).toMatchObject({ sets: 4, repsMin: 8, repsMax: 10, restS: 90 })
+    expect(second).toMatchObject({ exerciseId: safe.id, sets: 3, restS: 60 })
+    expect(t.version.changes.map((c: { op: string }) => c.op).sort()).toEqual(["remove", "replace"])
+    expect(t.version.why).toMatch(/plantilla «Base 1 día»/)
+    expect(t.version.why).toMatch(/es de un nivel mayor al suyo/)
+    expect(t.version.why).toMatch(/quité Prensa de piernas \(carga una articulación lesionada/)
+    const change = t.messages.at(-1).parts.find((p: { type: string }) => p.type === "change")
+    expect(change).toMatchObject({ undoable: false })
+  })
+})
+
 describe("editar el borrador", () => {
   it("If-Match obligatorio; versión vieja → 409 VERSION_CHANGED", async () => {
     const t = await thread(routineThread)

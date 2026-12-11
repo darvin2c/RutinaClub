@@ -13,6 +13,7 @@ import type { Deps } from "../deps"
 import type { OrgCtx } from "../lib/context"
 import { aiContext } from "./ai-context"
 import type { RunHandle } from "./ai-runs"
+import { routineFromTemplate } from "./ai-template"
 import {
   addMessage,
   addVersion,
@@ -115,6 +116,8 @@ export type GenerateInput = {
   scope: "all" | { dayKey: string } | { mealRowId: string }
   request: string | null
   userId: string
+  /** `fromTemplateId` (§4.3): copia la plantilla y la adapta a la seguridad de este cliente, sin IA. */
+  templateId?: string
 }
 
 /** La corrida de generar o regenerar. `ctx` es el de quien la pidió. */
@@ -175,7 +178,40 @@ export function generateJob(deps: Deps, ctx: OrgCtx, threadId: string, input: Ge
     let content: DraftContent
     let facts: Record<string, unknown>
     let choices: unknown
-    if (kind === "routine") {
+    let templateBase: DraftContent | null = null
+    let swapCount = 0
+    if (kind === "routine" && input.templateId) {
+      const r = await routineFromTemplate(
+        deps,
+        ctx.org.id,
+        input.templateId,
+        world.exerciseList,
+        world.routineCtx,
+        newRowId,
+      )
+      for (const day of r.content.days)
+        for (const row of day.rows) await run.emit("row", { runId: run.runId, where: { dayKey: day.key }, row })
+      await step({
+        key: "filter",
+        label: "Adapté la plantilla a su ficha",
+        detail: r.swaps.length
+          ? `${r.swaps.length} ${r.swaps.length === 1 ? "ejercicio cambiado" : "ejercicios cambiados"}`
+          : "Todo le sirve",
+        status: "done",
+      })
+      content = r.content
+      templateBase = r.base
+      swapCount = r.swaps.length
+      choices = null
+      facts = {
+        template: r.base.name,
+        daysPerWeek: r.content.days.length,
+        injuredJoints: world.routineCtx.injuredJoints,
+        swaps: r.swaps.map((x) =>
+          x.after ? `${x.before} por ${x.after} (${x.reason})` : `quité ${x.before} (${x.reason}, sin otro parecido)`,
+        ),
+      }
+    } else if (kind === "routine") {
       const r = await generateRoutine(world.exerciseList, world.routineCtx, decider, newRowId, {
         onStep: (s) => void pendingEmits.push(step(s)),
         onRow: (dayKey, row) => void pendingEmits.push(run.emit("row", { runId: run.runId, where: { dayKey }, row })),
@@ -203,7 +239,7 @@ export function generateJob(deps: Deps, ctx: OrgCtx, threadId: string, input: Ge
     run.check()
 
     const before = await currentVersion(deps, draft)
-    const prev = (before?.content as DraftContent | undefined) ?? null
+    const prev = templateBase ?? (before?.content as DraftContent | undefined) ?? null
     if (input.scope !== "all" && prev) content = mergeScope(kind, prev, content, input.scope)
     const warnings = evaluate(kind, content, world)
 
@@ -225,7 +261,7 @@ export function generateJob(deps: Deps, ctx: OrgCtx, threadId: string, input: Ge
     const changes = diffDrafts(kind, prev, content)
     const version = await addVersion(deps, draft.id, draft.currentVersion, {
       content,
-      cause: input.cause,
+      cause: input.templateId ? "template" : input.cause,
       changes,
       warnings,
       overrides: before?.overrides.filter((o) => warnings.some((w) => w.code === o.code && w.rowId === o.rowId)) ?? [],
@@ -238,8 +274,8 @@ export function generateJob(deps: Deps, ctx: OrgCtx, threadId: string, input: Ge
     await run.emit("version", (await versionsOut(deps, tz, kind, [version]))[0])
     const parts: AiPart[] = [{ type: "steps", steps }]
     if (world.subject && input.cause === "generate") parts.unshift({ type: "facts", items: context.uses })
-    if (changes.length && input.cause === "regenerate")
-      parts.push({ type: "change", versionId: version.id, changes, undoable: true })
+    if (changes.length && (input.cause === "regenerate" || swapCount > 0))
+      parts.push({ type: "change", versionId: version.id, changes, undoable: !!before })
     if (warnings.length) parts.push({ type: "warnings", items: warnings })
     const [done] = await deps.db
       .update(aiMessages)

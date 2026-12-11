@@ -53,6 +53,16 @@ const ALLERGEN_NAMES: Record<string, string> = {
 export const TEMPLATES: Record<AuthorPurpose, (f: Record<string, unknown>) => string> = {
   routine_generate: (f) => {
     const joints = strs(f.injuredJoints).map((j) => JOINT_NAMES[j] ?? j)
+    if (str(f.template)) {
+      const swaps = strs(f.swaps)
+      const out = [`Partí de la plantilla «${str(f.template)}»: ${num(f.daysPerWeek)} días.`]
+      out.push(
+        swaps.length
+          ? `Por su ficha cambié: ${swaps.join("; ")}.`
+          : "Todo lo de la plantilla le sirve; no cambié ningún ejercicio.",
+      )
+      return out.join(" ")
+    }
     const parts = [
       `${str(f.split)}: ${num(f.daysPerWeek)} días de unos ${num(f.sessionMinutes)} min, nivel ${str(f.level)}.`,
       `Usé ${num(f.usable)} de los ${num(f.total)} ejercicios del catálogo que le sirven.`,
