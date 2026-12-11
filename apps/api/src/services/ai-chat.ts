@@ -8,6 +8,7 @@ import { estimateDayMinutes } from "@easygym/shared/ai/clinical"
 import { type ChoiceQuestion, type Decider, ranked } from "@easygym/shared/ai/decider"
 import { type CatalogFood, foodExcludedBecause, macrosOf, portionOptions, recomputeDiet } from "@easygym/shared/ai/diet"
 import { type CatalogExercise, excludedBecause, prescribe, startWeight } from "@easygym/shared/ai/routine"
+import { EQUIPMENT_LABEL, MUSCLE_LABEL, replacementCandidates } from "@easygym/shared/ai/swap"
 import type {
   AiPart,
   Allergen,
@@ -235,23 +236,17 @@ function clarify(order: string[], noun: string): Outcome {
 
 // ─── Rutina ─────────────────────────────────────────────────────────────────────────────────────
 
-export function alternativesFor(row: RoutineRow, inDay: Set<string>, w: ThreadWorld): CatalogExercise[] {
-  const rank = { principiante: 0, intermedio: 1, avanzado: 2 } as const
-  return w.exerciseList
-    .filter(
-      (ex) =>
-        ex.safety?.pattern === row.exercise.pattern && !inDay.has(ex.id) && excludedBecause(ex, w.routineCtx) === null,
-    )
-    .map((ex, i) => ({
-      ex,
-      i,
-      score:
-        (ex.equipment === row.exercise.equipment ? 2 : 0) -
-        Math.abs(rank[ex.level] - (rank[row.exercise.level as keyof typeof rank] ?? 0)),
-    }))
-    .sort((a, b) => b.score - a.score || a.i - b.i)
-    .map((x) => x.ex)
-    .slice(0, 255)
+/**
+ * Reemplazos válidos de una fila, de mejor a peor: mismo músculo principal y mismo patrón, que le sirvan al cliente
+ * (regla dura de `@easygym/shared/ai/swap`). `prefer`: el equipo que el cliente dijo tener.
+ */
+export function alternativesFor(
+  row: RoutineRow,
+  inDay: Set<string>,
+  w: ThreadWorld,
+  prefer?: string[],
+): CatalogExercise[] {
+  return replacementCandidates(row, w.exerciseList, w.routineCtx, { exclude: inDay, prefer }).slice(0, 255)
 }
 
 export function replaceRow(row: RoutineRow, ex: CatalogExercise, w: ThreadWorld, by: RoutineRow["pick"]) {
@@ -461,15 +456,28 @@ async function routineEdit(decider: Decider, request: string, d: RoutineDraft, w
   // replace_exercise
   const inDay = new Set(day.rows.map((x) => x.exerciseId))
   const candidates = alternativesFor(row, inDay, w)
-  if (!candidates.length) return { reply: `No encontré otro ejercicio parecido a ${row.exercise.name} que le sirva.` }
+  // Sin un par del mismo músculo y movimiento no se inventa: se ofrece quitarlo.
+  if (!candidates.length)
+    return {
+      ask: `No hay otro ejercicio de ${MUSCLE_LABEL[row.exercise.primaryMuscle] ?? row.exercise.primaryMuscle} con el mismo movimiento que ${row.exercise.name} y que le sirva. ¿Lo quito del ${day.name}?`,
+      parts: [
+        {
+          type: "suggest",
+          prompt: "Elige",
+          chips: [{ label: "Sí, quítalo", request: `Quita ${row.exercise.name} del ${day.name}` }],
+        },
+      ],
+    }
   const pick = await decider.ask({
     purpose: "chat_edit",
     state: { request },
     questions: {
       replacement: {
         type: "choice",
-        instructions: `¿Por cuál ejercicio cambia ${row.exercise.name}?`,
-        options: Object.fromEntries(candidates.map((ex) => [ex.id, `${ex.name} (${ex.equipment})`])),
+        instructions: `¿Por cuál ejercicio cambia ${row.exercise.name}? Todos trabajan el mismo músculo con el mismo movimiento.`,
+        options: Object.fromEntries(
+          candidates.map((ex) => [ex.id, `${ex.name} (${EQUIPMENT_LABEL[ex.equipment] ?? ex.equipment})`]),
+        ),
       } satisfies ChoiceQuestion,
     },
   })

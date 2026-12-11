@@ -16,6 +16,7 @@ export type AiPurpose =
   | "progress_summary"
   | "checkin_summary"
   | "day_summary"
+  | "proposal_note"
   | "review_moderate"
   | "coach_chat"
   | "report_summary"

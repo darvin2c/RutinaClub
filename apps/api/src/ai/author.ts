@@ -27,6 +27,7 @@ export type AuthorPurpose = Extract<
   | "chat_edit"
   | "client_note"
   | "proposal_reason"
+  | "proposal_note"
   | "reply_suggest"
   | "progress_summary"
   | "checkin_summary"
@@ -103,6 +104,7 @@ export const TEMPLATES: Record<AuthorPurpose, (f: Record<string, unknown>) => st
   },
   // Los textos de fase 3 los arma el código con los datos (la plantilla ES el texto base); Luna solo lo reescribe.
   proposal_reason: (f) => str(f.text),
+  proposal_note: (f) => str(f.text),
   reply_suggest: (f) => str(f.text),
   progress_summary: (f) => str(f.text),
   checkin_summary: (f) => str(f.text),
@@ -153,11 +155,38 @@ function factNumbers(facts: unknown, out = new Set<number>()): Set<number> {
 }
 
 /** null si el texto sirve; si no, el motivo. */
+const foldText = (s: string) =>
+  s
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase()
+
+/** Si el texto se refiere al pedido: «pidió…» o una palabra con contenido del pedido (5 letras o más). */
+function namesRequest(text: string, request: string): boolean {
+  const t = foldText(text)
+  if (/\b(pidi[oó]|pide|pedido|solicit)/.test(t)) return true
+  const words = new Set(
+    foldText(request)
+      .split(/[^a-z]+/)
+      .filter((w) => w.length >= 5),
+  )
+  return t.split(/[^a-z]+/).some((w) => words.has(w))
+}
+
 export function validateAuthored(text: string, facts: Record<string, unknown>, maxWords: number): string | null {
   if (!text.trim()) return "vacío"
   if (text.split(/\s+/).filter(Boolean).length > maxWords) return "largo"
   const banned = BANNED.find((re) => re.test(text))
   if (banned) return "término prohibido"
+  // El «por qué» nunca se excusa por datos («No hay datos numéricos…»): parte de lo que se sabe.
+  if (
+    /\b(no hay|sin|faltan?|no (se )?(dispone|cuenta|tiene)n? (de )?)\s*(datos|informaci[oó]n)\b|datos num[eé]ricos/i.test(
+      text,
+    )
+  )
+    return "habla de datos que faltan"
+  // En un pedido del cliente, el porqué nombra el pedido.
+  if (typeof facts.request === "string" && !namesRequest(text, facts.request)) return "no nombra el pedido"
   // Un cambio de rutina no habla de comida («No se indican cambios en kcal…» confunde).
   if (facts.plan === "rutina" && /\b(kcal|calor[ií]as?|prote[ií]nas?|macros?)\b/i.test(text)) return "fuera de tema"
   const allowed = factNumbers(facts)
@@ -179,7 +208,9 @@ const INSTRUCTIONS: Record<AuthorPurpose, string> = {
   chat_edit:
     "Cuenta al profesional, en 1 o 2 oraciones, qué se cambió en el borrador. Si `plan` es «dieta», di cómo quedan las kcal y la proteína. Si es «rutina», habla solo de ejercicios, series, días o tiempo: nunca de kcal, calorías ni proteína.",
   proposal_reason:
-    "Explica al profesional, en 1 o 2 oraciones, por qué se propone este cambio, con lo que muestran los datos. Parte del texto base.",
+    "Explica al profesional, en 1 o 2 oraciones, por qué se propone este cambio. Parte del texto base y conserva sus ejercicios. Si hay `request`, empieza por lo que pidió el cliente y di cómo lo resuelve el cambio. Nunca digas que faltan datos ni hables de datos numéricos.",
+  proposal_note:
+    "Escribe la nota breve que leerá el cliente cuando su profesional apruebe este cambio: cálida, tuteando, en palabras simples, con su nombre de pila. Parte del texto base y conserva los ejercicios que nombra.",
   reply_suggest:
     "Redacta la respuesta que el profesional podría mandar a su cliente: breve, cálida, tuteando, sin diagnósticos. Parte del texto base.",
   progress_summary:

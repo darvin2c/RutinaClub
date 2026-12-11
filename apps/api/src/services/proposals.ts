@@ -56,6 +56,10 @@ export type NewProposal = {
   reason: string
   /** Texto base del «por qué» (Luna lo reescribe si está; si no, queda este). */
   why: string
+  /** Base de la nota al cliente, sin saludo (Luna la reescribe; queda como borrador en `clientNote`). */
+  note?: string
+  /** Lo que escribió el cliente, si la propuesta nace de un pedido: el «por qué» tiene que nombrarlo. */
+  request?: string
   evidence: Evidence[]
   base: PlanDraft
   after: DraftContent
@@ -124,15 +128,38 @@ export async function createProposal(deps: Deps, org: OrgRow, p: NewProposal): P
       ? startOfDayInZone(addDays(appliesTo.date, 1), org.timezone)
       : new Date(now.getTime() + EXPIRES_DAYS * 86_400_000)
   const meta = { orgId: org.id, userId: null, threadId: null }
+  const first = subject?.firstName ?? ""
   const why = await authorText(
     deps,
     null,
     meta,
     "proposal_reason",
-    { text: p.why, firstName: subject?.firstName ?? "" },
+    { text: p.why, firstName: first, ...(p.request ? { request: p.request } : {}) },
     60,
     null,
   )
+  // Borrador de la nota al cliente: lo ve y lo edita el profesional; si aprueba sin nota, sale este.
+  const noteBase =
+    p.note ??
+    (kind === "routine"
+      ? `Hice un ajuste en tu rutina: ${p.title.charAt(0).toLowerCase()}${p.title.slice(1)}. Cualquier duda me escribes.`
+      : `Hice un ajuste en tu plan de alimentación: ${p.title.charAt(0).toLowerCase()}${p.title.slice(1)}. Cualquier duda me escribes.`)
+  const note =
+    p.clientNote ??
+    (
+      await authorText(
+        deps,
+        null,
+        meta,
+        "proposal_note",
+        {
+          text: first ? `Hola ${first}, ${noteBase.charAt(0).toLowerCase()}${noteBase.slice(1)}` : noteBase,
+          firstName: first,
+        },
+        70,
+        null,
+      )
+    ).text
   const [row] = await deps.db
     .insert(proposals)
     .values({
@@ -159,7 +186,7 @@ export async function createProposal(deps: Deps, org: OrgRow, p: NewProposal): P
       changes,
       appliesTo,
       warnings,
-      clientNote: p.clientNote ?? null,
+      clientNote: note,
       requestId: p.requestId ?? null,
       followUpAt: p.followUpAt ?? null,
       expiresAt,

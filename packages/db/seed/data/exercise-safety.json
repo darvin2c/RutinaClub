@@ -3296,5 +3296,39 @@
     "timed": true,
     "stance": "suelo",
     "freeWeight": false
+  },
+  "sentadilla-goblet-con-mancuerna": {
+    "pattern": "sentadilla",
+    "jointLoad": {
+      "rodilla": 3,
+      "espalda_baja": 1,
+      "hombro": 0,
+      "codo": 0,
+      "muneca": 0,
+      "cadera": 2,
+      "tobillo": 1,
+      "cuello": 0
+    },
+    "impact": false,
+    "timed": false,
+    "stance": "de_pie",
+    "freeWeight": true
+  },
+  "sentadilla-con-mancuernas": {
+    "pattern": "sentadilla",
+    "jointLoad": {
+      "rodilla": 3,
+      "espalda_baja": 1,
+      "hombro": 0,
+      "codo": 0,
+      "muneca": 1,
+      "cadera": 2,
+      "tobillo": 1,
+      "cuello": 0
+    },
+    "impact": false,
+    "timed": false,
+    "stance": "de_pie",
+    "freeWeight": true
   }
 }
