@@ -598,7 +598,7 @@ export async function leaveOrg(deps: Deps, userId: string, orgId: string) {
     .where(and(eq(memberships.orgId, orgId), eq(memberships.userId, userId)))
   if (!row || !m || m.role !== "client") throw notFound("No encontramos ese espacio.")
   const personal = await personalOrgOf(deps.db, userId)
-  if (row.status !== "active" && !(personal && (await isPaused(deps, personal.id, userId))))
+  if (row.status !== "active" && !(personal && (await pausedBy(deps, personal.id, userId, orgId))))
     throw new HttpError("conflict", "Ya no estás activo en ese espacio.", { reason: "NOT_ACTIVE" })
   if (row.status === "active") await closeInOrg(deps, org, userId)
   const back = await returnToPersonal(deps, userId, org)
@@ -641,14 +641,29 @@ async function isPaused(deps: Deps, personalId: string, userId: string) {
 }
 
 /**
+ * El personal está en pausa **por una contratación en ese espacio**: la última aceptada fue ahí. Alguien que además
+ * es cliente de otro espacio (un gym que lo invitó) no vuelve al personal cuando ese otro lo da de baja.
+ */
+async function pausedBy(deps: Deps, personalId: string, userId: string, orgId: string) {
+  if (!(await isPaused(deps, personalId, userId))) return false
+  const [last] = await deps.db
+    .select({ hireOrgId: hireRequests.hireOrgId })
+    .from(hireRequests)
+    .where(and(eq(hireRequests.fromUserId, userId), eq(hireRequests.status, "accepted")))
+    .orderBy(desc(hireRequests.decidedAt))
+    .limit(1)
+  return last?.hireOrgId === orgId
+}
+
+/**
  * Vuelta al espacio personal (§9.5) cuando termina la relación con el profesional, por cualquier camino: el cliente
- * se va, el profesional lo pasa a inactivo o se borra el espacio. Solo si el personal está en pausa (lo pausó una
- * contratación): se reactiva y recibe una **copia** del historial (archivos duplicados) y del plan vigente,
+ * se va, el profesional lo pasa a inactivo o se borra el espacio. Solo si el personal está en pausa por la última
+ * contratación aceptada, y solo desde el espacio de esa contratación: se reactiva y recibe una **copia** del historial (archivos duplicados) y del plan vigente,
  * revalidado como directo. Sin espacio personal, o si ya estaba activo, no hace nada (null).
  */
 export async function returnToPersonal(deps: Deps, userId: string, org: OrgRow) {
   const personal = await personalOrgOf(deps.db, userId)
-  if (!personal || !(await isPaused(deps, personal.id, userId))) return null
+  if (!personal || !(await pausedBy(deps, personal.id, userId, org.id))) return null
   const now = deps.now()
   // Fuera de la transacción: el plan revalidado y los archivos copiados (si algo falla, se borran los nuevos).
   const plans = await plansForPersonal(deps, org, personal, userId)

@@ -9,6 +9,7 @@ import {
   foodLogs,
   foods,
   hireRequests,
+  memberships,
   monthInZone,
   notifications,
   proposals,
@@ -622,6 +623,47 @@ describe("fin de la relación por otros caminos", () => {
     expect(fp).toMatchObject({ status: "active", pausedAt: null })
     expect(await count(workouts, fio.personal, fio.id)).toBe(1)
     expect(await count(workouts, elena.personal, elena.id)).toBe(1)
+  })
+
+  it("cliente de un gym que además contrata a otra persona: la baja en el gym no la devuelve al personal", async () => {
+    const gaby = await direct("cat-gaby@test.pe", "Gaby Soto")
+    // Además es cliente del gym (la invitaron antes).
+    await env.db.insert(memberships).values({ orgId: gym, userId: gaby.id, role: "client" })
+    await env.db.insert(clients).values({ orgId: gym, userId: gaby.id, status: "active", trainerId: pedro.id })
+    const r = await env.request("POST", `/api/catalog/professionals/${karla.id}/requests`, {
+      token: gaby.token,
+      json: { message: "hola" },
+    })
+    expect(r.status).toBe(201)
+    expect(
+      (await env.request("POST", `/api/hire-requests/${r.data.id}/accept`, { token: karla.token, org: karlaOrg }))
+        .status,
+    ).toBe(200)
+    const personalOf = async () =>
+      must(
+        (
+          await env.db
+            .select()
+            .from(clients)
+            .where(and(eq(clients.orgId, gaby.personal), eq(clients.userId, gaby.id)))
+        )[0],
+      )
+    expect((await personalOf()).status).toBe("inactive")
+    // El gym la da de baja: sigue con Karla y su personal sigue en pausa.
+    const off = await env.request("PATCH", `/api/clients/${gaby.id}`, {
+      token: martin.token,
+      org: gym,
+      json: { status: "inactive" },
+    })
+    expect(off.status).toBe(200)
+    expect(await personalOf()).toMatchObject({ status: "inactive" })
+    expect(await count(workouts, gaby.personal, gaby.id)).toBe(0)
+    // Dejar el gym (ya inactiva) no hace nada; dejar a Karla sí la devuelve.
+    expect((await env.request("POST", "/api/me/leave", { token: gaby.token, json: { orgId: gym } })).status).toBe(409)
+    expect((await env.request("POST", "/api/me/leave", { token: gaby.token, json: { orgId: karlaOrg } })).status).toBe(
+      200,
+    )
+    expect(await personalOf()).toMatchObject({ status: "active", pausedAt: null })
   })
 })
 
