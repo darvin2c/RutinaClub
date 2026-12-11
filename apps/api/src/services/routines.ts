@@ -81,6 +81,16 @@ const ZERO_LOAD = {
   cuello: 0,
 } as const
 
+/** Días con una serie menos al volver de una pausa (§8.4). */
+export const RESUME_DAYS = 7
+
+/** Las series de hoy: la primera semana después de una pausa, una menos (mínimo 1). */
+export function liveSets(row: { sets: number; resumedAt: Date | null }, now: Date) {
+  return row.resumedAt && now.getTime() - row.resumedAt.getTime() < RESUME_DAYS * 86_400_000
+    ? Math.max(1, row.sets - 1)
+    : row.sets
+}
+
 export async function routinesOut(deps: Deps, rows: RoutineRow[]): Promise<Routine[]> {
   if (rows.length === 0) return []
   const ids = rows.map((r) => r.id)
@@ -129,13 +139,17 @@ export async function routinesOut(deps: Deps, rows: RoutineRow[]): Promise<Routi
             id: i.item.id,
             order: i.item.order,
             exercise: exerciseOut(i.exercise, deps.config),
-            sets: i.item.sets,
+            sets: liveSets(i.item, deps.now()),
             repsMin: i.item.repsMin,
             repsMax: i.item.repsMax,
             restSeconds: i.item.restSeconds,
             targetWeightKg: i.item.targetWeightKg,
             notes: i.item.notes,
             durationS: i.item.durationS,
+            pausedAt: i.item.pausedAt ? i.item.pausedAt.toISOString() : null,
+            pausedReason: i.item.pausedReason,
+            resumedAt:
+              i.item.resumedAt && liveSets(i.item, deps.now()) !== i.item.sets ? i.item.resumedAt.toISOString() : null,
           })),
       })),
   }))

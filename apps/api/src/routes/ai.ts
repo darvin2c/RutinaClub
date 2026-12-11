@@ -6,7 +6,6 @@ import {
   aiDrafts,
   aiDraftVersions,
   aiMessages,
-  aiRunEvents,
   aiRuns,
   aiThreads,
   clients,
@@ -17,9 +16,8 @@ import {
   user,
 } from "@easygym/db"
 import type { AiPart } from "@easygym/shared/api-ia-types"
-import { and, asc, count, desc, eq, gt, inArray, lt, or } from "drizzle-orm"
+import { and, count, desc, eq, gt, inArray, lt, or } from "drizzle-orm"
 import { Hono } from "hono"
-import { streamSSE } from "hono/streaming"
 import { z } from "zod"
 import { trackDecider } from "../ai/decider"
 import type { Deps } from "../deps"
@@ -27,6 +25,7 @@ import { visibleClientsWhere } from "../lib/access"
 import { type AppEnv, isManager, type OrgCtx, requireAuth } from "../lib/context"
 import { body, HttpError, invalid, query } from "../lib/http"
 import { decodeCursor, encodeCursor, setNextCursor, timeCursor, zLimit } from "../lib/page"
+import { threadSse } from "../lib/thread-sse"
 import { applyProfileAnswer } from "../services/ai-answers"
 import { chatJob } from "../services/ai-chat"
 import { aiContext, loadSubject, stripNames } from "../services/ai-context"
@@ -603,84 +602,24 @@ export function aiRoutes(deps: Deps) {
   r.get("/ai/threads/:id/stream", auth, requireAiOrg(deps, { allowQuery: true }), async (c) => {
     const ctx = c.get("ctx")
     const { thread } = await loadThread(deps, ctx, c.req.param("id"), "read")
-    const lastEventId = c.req.header("last-event-id") || c.req.query("lastEventId") || null
     const headers = c.req.raw.headers
-    c.header("Cache-Control", "no-cache, no-transform")
-    c.header("X-Accel-Buffering", "no")
-    return streamSSE(c, async (stream) => {
-      let open = true
-      /** Última `seq` enviada por corrida: lo que llega en vivo y ya se reenvió desde la base no se repite. */
-      const sent = new Map<string, number>()
-      const send = async (event: string, data: unknown, id?: string) => {
-        if (!open) return
-        if (id) {
-          const [runId, seqText] = id.split(":")
-          const seq = Number(seqText)
-          if ((sent.get(runId as string) ?? 0) >= seq) return
-          sent.set(runId as string, seq)
-        }
-        await stream.writeSSE({ event, data: JSON.stringify(data), ...(id ? { id } : {}) }).catch(() => {
-          open = false
-        })
-      }
-      const buffered: { event: string; data: unknown; id?: string }[] = []
-      let replaying = true
-      const unsubscribe = deps.aiRuns.subscribe(thread.id, (e) => {
-        if (replaying) buffered.push(e)
-        else void send(e.event, e.data, e.id)
-      })
-      stream.onAbort(() => {
-        open = false
-        unsubscribe()
-      })
-      try {
-        const run = await activeRun(deps, thread.id)
-        await stream.writeSSE({
-          event: "ready",
-          data: JSON.stringify({ threadId: thread.id, activeRunId: run?.id ?? null }),
-          retry: 3000,
-        })
-        // Reenvío: desde Last-Event-ID de esa corrida; o, sin él, lo que va de la corrida en curso.
-        const [fromRun, fromSeq] = lastEventId?.includes(":") ? lastEventId.split(":") : [run?.id, "0"]
-        if (fromRun) {
-          const events = await deps.db
-            .select()
-            .from(aiRunEvents)
-            .where(and(eq(aiRunEvents.runId, fromRun), gt(aiRunEvents.seq, Number(fromSeq) || 0)))
-            .orderBy(asc(aiRunEvents.seq))
-          if (events.length === 0 && lastEventId) {
-            // Los eventos ya se borraron (24 h): el estado actual.
-            const { thread: t, draft } = await loadThread(deps, ctx, thread.id, "read")
-            await send("thread", (await threadsOut(deps, ctx.org.timezone, [t]))[0])
-            const v = draft ? await currentVersion(deps, draft) : null
-            if (v) await send("version", (await versionsOut(deps, ctx.org.timezone, draftKindOf(t.kind), [v]))[0])
-            const [m] = await deps.db
-              .select()
-              .from(aiMessages)
-              .where(eq(aiMessages.threadId, t.id))
-              .orderBy(desc(aiMessages.createdAt))
-              .limit(1)
-            if (m) await send("message", (await messagesOut(deps, ctx.org.timezone, [m]))[0])
-          }
-          for (const e of events) await send(e.event, e.data, `${e.runId}:${e.seq}`)
-        }
-        replaying = false
-        for (const e of buffered.splice(0)) await send(e.event, e.data, e.id)
-        while (open) {
-          await stream.sleep(deps.config.sseHeartbeatMs)
-          if (!open) break
-          if (!(await stillAllowed(headers, ctx, thread.id))) {
-            await send("closed", { message: "Ya no tienes acceso a este hilo." })
-            break
-          }
-          await stream.write(": latido\n\n").catch(() => {
-            open = false
-          })
-        }
-      } finally {
-        open = false
-        unsubscribe()
-      }
+    return threadSse(c, deps, {
+      threadId: thread.id,
+      // Los eventos ya se borraron (24 h): el estado actual.
+      snapshot: async (send) => {
+        const { thread: t, draft } = await loadThread(deps, ctx, thread.id, "read")
+        await send("thread", (await threadsOut(deps, ctx.org.timezone, [t]))[0])
+        const v = draft ? await currentVersion(deps, draft) : null
+        if (v) await send("version", (await versionsOut(deps, ctx.org.timezone, draftKindOf(t.kind), [v]))[0])
+        const [m] = await deps.db
+          .select()
+          .from(aiMessages)
+          .where(eq(aiMessages.threadId, t.id))
+          .orderBy(desc(aiMessages.createdAt))
+          .limit(1)
+        if (m) await send("message", (await messagesOut(deps, ctx.org.timezone, [m]))[0])
+      },
+      allowed: () => stillAllowed(headers, ctx, thread.id),
     })
   })
 

@@ -11,6 +11,7 @@ import { authRoutes } from "./routes/auth"
 import { catalogRoutes } from "./routes/catalog"
 import { changeRequestRoutes } from "./routes/change-requests"
 import { clientRoutes } from "./routes/clients"
+import { coachRoutes } from "./routes/coach"
 import { fileRoutes } from "./routes/files"
 import { notificationRoutes } from "./routes/notifications"
 import { nutritionRoutes } from "./routes/nutrition"
@@ -79,6 +80,7 @@ export function createApp(deps: Deps) {
   api.route("/", trackingRoutes(deps))
   api.route("/", fileRoutes(deps))
   api.route("/", aiRoutes(deps))
+  api.route("/", coachRoutes(deps))
   api.route("/", aiDraftRoutes(deps))
   api.route("/", aiApproveRoutes(deps))
   api.route("/", proposalRoutes(deps))

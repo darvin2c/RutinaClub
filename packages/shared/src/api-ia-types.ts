@@ -248,6 +248,38 @@ export type AiPart =
       kind: "diet" | "routine"
       status: "offered" | "sent" | "dismissed"
     }
+  // ── Entrenador IA del usuario directo (§8) ──
+  /** «Te lo dejé listo en Hoy»: el cambio de solo ese día que dejó el entrenador IA. */
+  | {
+      type: "today_override"
+      date: string
+      label: string
+      minutes: number | null
+      rows: RoutineRow[]
+      /** En circuito: vueltas y descanso entre vueltas. */
+      rounds?: number
+      restBetweenRoundsS?: number
+    }
+  /** «Esto no lo ajusto sola»: señal de riesgo. Solo pausa lo que carga esa zona (`jointLoad ≥ 2`). */
+  | {
+      type: "risk"
+      title: string
+      body: string
+      paused: { exerciseName: string; rowId: string }[]
+      /** «Si el dolor es fuerte, se hincha o no puedes apoyar, ve a un médico.»; null si no es alarma. */
+      alarm: string | null
+      joint: Joint | null
+    }
+  /** Lo que se puede hacer después. `send` manda `request` como mensaje; `open_catalog` abre el catálogo con `query`. */
+  | {
+      type: "actions"
+      items: {
+        label: string
+        action: "open_today" | "open_catalog" | "keep_going" | "send"
+        request?: string
+        query?: { joint?: Joint; goal?: string }
+      }[]
+    }
 
 export type AiMessage = {
   id: string
@@ -570,12 +602,29 @@ export type ChangeRequest = {
 }
 export type ChangeRequestCreate = { kind: ChangeRequestKind; text: string; date?: string }
 
-export type PlanOverride = { label: string; rows: RoutineRow[] }
+export type PlanOverride = {
+  label: string
+  rows: RoutineRow[]
+  /** Circuito del entrenador IA (§8.2); null en un cambio normal. */
+  minutes?: number | null
+  rounds?: number | null
+  restBetweenRoundsS?: number | null
+}
 export type MyPlanToday = { date: string; routineDayId: string | null; override: PlanOverride | null }
 
 // ── Usuario directo (§8) ───────────────────────────────────────────────────
 
+/** `GET /api/me/coach`. `adjustments`: lo que aplicó solo (`auto_applied`) en las últimas 4 semanas, lo nuevo primero. */
 export type CoachState = { threadId: string; adjustments: Proposal[]; riskBlocked: Proposal[] }
+export type CoachIntent =
+  | "question_general"
+  | "shorten_today"
+  | "swap_equipment"
+  | "move_session"
+  | "pain_report"
+  | "diet_question"
+  | "plan_change"
+  | "other"
 export type Subscription = { status: "none" | "trial" | "active" | "lapsed"; trialEndsAt: string | null }
 
 // ── Catálogo de profesionales (§9) ─────────────────────────────────────────
