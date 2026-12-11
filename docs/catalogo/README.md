@@ -20,7 +20,7 @@ La IA solo elige ejercicios y alimentos que pasan los filtros de seguridad (docs
    - Platos peruanos sin receta (466): lo que lleva cada familia de platos; por ejemplo, a la huancaína lleva queso y galleta, el chaufa lleva huevo y sillao, el chupe leche y huevo, la ocopa maní.
 3. **Revisión de errores** con listas cruzadas: lácteos fuera de su grupo, mariscos que no lo eran («compota», «cereal mixto»), carnes que salían vegetarianas, y otros.
 
-**Columna `duda`:** lo que conviene mirar primero. Son 32 ejercicios y 193 alimentos.
+**Columna `duda`:** lo que conviene mirar primero. Son 32 ejercicios y 242 alimentos.
 
 ## Qué se pide
 
@@ -50,16 +50,16 @@ Corrijan el CSV (o anoten al lado) y yo paso los cambios al JSON.
   - embutidos;
   - frituras envasadas;
   - fórmulas infantiles;
-  - especias y condimentos;
+  - especias y condimentos (también ajíes, rocoto y maíz morado);
   - bebidas azucaradas y con alcohol;
   - azúcar refinada.
 - **Lo que queda apto para planes, por grupo:**
 
 | Grupo | Aptos |
 |---|---|
-| cereales | 148 |
+| cereales | 144 |
 | frutas | 136 |
-| verduras | 101 |
+| verduras | 89 |
 | pescados | 87 |
 | leguminosas | 82 |
 | tubérculos | 70 |
