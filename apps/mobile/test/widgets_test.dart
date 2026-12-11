@@ -681,6 +681,19 @@ void main() {
       expect(api.calls('GET', '/api/me/plan').first.headers['X-Org-Id'], isNotNull);
     });
 
+    testWidgets('rutina nueva que empieza el lunes: dice cuándo, no ofrece entrenarla hoy', (tester) async {
+      await withClock(Clock.fixed(DateTime(2026, 12, 11, 12)), () async {
+        final api = demoApi();
+        final plan = Map<String, dynamic>.from(fixture('plan') as Map);
+        plan['routine'] = Map<String, dynamic>.from(plan['routine'] as Map)..['startDate'] = '2026-12-14';
+        api.on('GET', '/api/me/plan', (_) => plan);
+        await pumpApp(tester, api);
+        expect(find.byKey(const Key('routine-starts-later')), findsOneWidget);
+        expect(find.text('EMPIEZA EL LUNES 14 DE DICIEMBRE'), findsOneWidget);
+        expect(find.text('Empezar entrenamiento'), findsNothing);
+      });
+    });
+
     testWidgets('al bajar aparece el vidrio bajo la barra de estado', (tester) async {
       await pumpApp(tester, demoApi());
       Finder glass() => find.descendant(of: find.byType(StatusBarVeil), matching: find.byType(BackdropFilter));

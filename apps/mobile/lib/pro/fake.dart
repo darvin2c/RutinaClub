@@ -125,6 +125,9 @@ class FakeProRepository implements ProRepository {
   };
 
   @override
+  Future<void> sendMessage(String clientId, String text) async {}
+
+  @override
   Future<List<LibraryItem>> library() async => const [
     LibraryItem(name: 'Prensa de piernas', detail: 'Cuádriceps · máquina · principiante'),
     LibraryItem(name: 'Sentadilla goblet con kettlebell', detail: 'Cuádriceps · kettlebell · principiante'),

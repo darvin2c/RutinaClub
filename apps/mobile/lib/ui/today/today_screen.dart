@@ -1,5 +1,7 @@
+import 'package:clock/clock.dart' as time;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/format.dart';
@@ -330,6 +332,11 @@ class _WorkoutHero extends ConsumerWidget {
     final b = context.brand;
     final day = plan.nextDay;
     if (plan.routine == null || day == null) return const _NoRoutine();
+    // Una rutina nueva que empieza más adelante: se dice cuándo, no se ofrece entrenarla hoy.
+    final starts = DateTime.tryParse(plan.routine!.startDate ?? '');
+    if (starts != null && DateUtils.dateOnly(starts).isAfter(DateUtils.dateOnly(time.clock.now()))) {
+      return _StartsLater(name: plan.routine!.name, starts: starts, trainer: plan.routine!.createdByName);
+    }
     final saved = ref.watch(savedWorkoutProvider).value;
     final inProgress = saved != null && saved.finishedAt == null && saved.routineDayId == day.id;
     final fg = b.fillForeground;
@@ -591,6 +598,49 @@ class _FirstStep extends StatelessWidget {
             ),
           ],
         ),
+      ),
+    );
+  }
+}
+
+/// La rutina nueva aún no empieza: cuándo, y quién la armó.
+class _StartsLater extends StatelessWidget {
+  const _StartsLater({required this.name, required this.starts, this.trainer});
+  final String name;
+  final DateTime starts;
+  final String? trainer;
+
+  @override
+  Widget build(BuildContext context) {
+    final b = context.brand;
+    final g = b.grays;
+    final day = DateFormat("EEEE d 'de' MMMM", 'es_PE').format(starts);
+    return Surface(
+      key: const Key('routine-starts-later'),
+      child: Row(
+        children: [
+          Container(
+            width: 52,
+            height: 52,
+            decoration: BoxDecoration(gradient: b.heroGradient, borderRadius: BorderRadius.circular(18)),
+            child: Icon(Icons.event_available_rounded, color: b.fillForeground),
+          ),
+          const SizedBox(width: 14),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text('EMPIEZA EL ${day.toUpperCase()}', style: TextStyle(fontSize: 12.5, letterSpacing: 1, fontWeight: FontWeight.w800, color: g.mutedForeground)),
+                const SizedBox(height: 4),
+                Text(name, style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: g.foreground)),
+                if (trainer != null) ...[
+                  const SizedBox(height: 2),
+                  Text('Te la armó ${trainer!.split(' ').first}. Mírala en Entreno.', style: TextStyle(fontSize: 14, color: g.mutedForeground)),
+                ],
+              ],
+            ),
+          ),
+        ],
       ),
     );
   }

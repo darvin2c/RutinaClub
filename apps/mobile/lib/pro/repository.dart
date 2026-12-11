@@ -7,6 +7,9 @@ abstract interface class ProRepository {
   Future<List<ClientRow>> clients();
   Future<List<Conversation>> conversations();
   Future<List<ChatLine>> chat(String clientId);
+
+  /// Le escribe al cliente (el hilo de mensajes de siempre).
+  Future<void> sendMessage(String clientId, String text);
   Future<List<LibraryItem>> library();
 
   /// Aprueba una propuesta: el cliente la ve desde ahora.

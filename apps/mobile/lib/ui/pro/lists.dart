@@ -290,6 +290,10 @@ class _ProChatScreenState extends ConsumerState<ProChatScreen> {
 
   void _send(String text) {
     if (text.trim().isEmpty) return;
+    final body = text.trim();
+    ref.read(servicesProvider).pro.sendMessage(widget.clientId, body).catchError((Object _) {
+      if (mounted) showToast(context, 'No se pudo enviar. Revisa tu conexión.', error: true);
+    });
     setState(() {
       _lines = [...?_lines, ChatLine(mine: true, text: text.trim(), time: 'ahora')];
       _suggestion = null;
