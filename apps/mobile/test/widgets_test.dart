@@ -208,7 +208,8 @@ void main() {
       expect(find.descendant(of: find.byKey(const Key('session-current')), matching: find.text('Pixel 7')), findsOneWidget);
       expect(find.text('Este teléfono'), findsOneWidget);
       expect(find.text('Chrome'), findsOneWidget);
-      expect(find.textContaining('Panel web en Windows · Activa hace 3 h'), findsOneWidget);
+      // Cerca de medianoche «hace 3 h» pasa a «ayer»: el texto sale de la misma función que usa la app.
+      expect(find.textContaining('Panel web en Windows · Activa ${agoText(DateTime.now().subtract(const Duration(hours: 3)))}'), findsOneWidget);
       expect(find.text('Samsung SM-A546E'), findsOneWidget);
 
       await tester.tap(find.byKey(const Key('session-close-s2')));

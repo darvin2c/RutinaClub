@@ -133,14 +133,12 @@ export function orgRoutes(deps: Deps) {
     const u = c.get("user")
     const created = await deps.db.transaction(async (tx) => {
       const [o] = await tx.insert(orgs).values({ name: input.name, kind: input.kind }).returning()
-      await tx
-        .insert(memberships)
-        .values({
-          orgId: (o as typeof orgs.$inferSelect).id,
-          userId: u.id,
-          role: "owner",
-          disciplines: ["training", "nutrition"],
-        })
+      await tx.insert(memberships).values({
+        orgId: (o as typeof orgs.$inferSelect).id,
+        userId: u.id,
+        role: "owner",
+        disciplines: ["training", "nutrition"],
+      })
       return o as typeof orgs.$inferSelect
     })
     return c.json(orgOut(created, deps.config), 201)
