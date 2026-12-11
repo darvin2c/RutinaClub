@@ -884,9 +884,16 @@ for studio, view in [(s, v) for s in ARGS.get("studios", ["light"]) for v in ARG
     fo.directory = os.path.join(base, "mascara")
     frames = ARGS.get("stills") or list(range(1, ARGS["frames"] + 1))
     for f in frames:
+        png = os.path.join(base, f"{f:04d}.png")
+        # reanudar: un cuadro con su PNG y su máscara ya escritos no se repite (render.ts borra cuadros/ si cambió
+        # algo que los invalide: ver firma.json)
+        if ARGS.get("resume") and all(
+            os.path.exists(p) and os.path.getsize(p) > 0 for p in (png, os.path.join(fo.directory, f"m_{f:04d}_mascara.png"))
+        ):
+            continue
         scene.frame_set(f)
         fo.file_name = f"m_{f:04d}_"
-        scene.render.filepath = os.path.join(base, f"{f:04d}.png")
+        scene.render.filepath = png
         t0 = time.perf_counter()
         bpy.ops.render.render(write_still=True)
         per_frame.append(time.perf_counter() - t0)

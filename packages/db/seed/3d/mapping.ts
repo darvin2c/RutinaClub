@@ -32,10 +32,16 @@ export const SOURCES: Record<string, Source> = {
     // tenset toca el pecho alto (-0.05): se baja a la línea de los pezones, con antebrazos verticales abajo
     tweak: { touchY: -0.1, params: { gripWidth: 1.55 } },
     hide: ["rack"], // sin rack: la barra se cruzaba visualmente con los parantes
-    view: { az: -30, elev: 0.6 },
-    // lateral desde la cabecera en diagonal: de costado puro el disco tapa el pecho durante la bajada
-    sideAz: -110,
-    sideElev: 0.45,
+    // 3/4 desde los pies en diagonal, como MoveKit. A -30 la barra (2.2 m) iba casi horizontal y, en vertical 4:5,
+    // fijaba el ancho del encuadre: la figura quedaba chica. El ancho proyectado de la barra (2.2·cos az) y el del
+    // cuerpo (≈2·sin az) se igualan cerca de -48°, donde el conjunto es más angosto y la cámara se acerca. Elevación
+    // 0.45 en vez de 0.6: la de 0.6 era casi cenital, tapaba la cabeza y aplanaba el relieve.
+    view: { az: -50, elev: 0.45 },
+    // lateral desde la cabecera a 45°. A -110 el disco cercano tapaba el pecho en la bajada: la línea de la cámara al
+    // esternón pasaba a ≈0.4 m del disco (radio 0.22 m más el manguito). A -135 pasa a ≈1.1 m y el disco queda a
+    // un lado de la cabeza; se ve el recorrido vertical de la barra sobre el pecho.
+    sideAz: -135,
+    sideElev: 0.3,
   },
   "press-de-banca-inclinado-con-barra": t(103),
   "press-de-banca-declinado-con-barra": t(116),
