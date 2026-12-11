@@ -84,84 +84,8 @@ class ApiAiRepository implements AiRepository {
   }
 
   @override
-  Stream<AiThreadEvent> watch(String threadId) {
-    late final StreamController<AiThreadEvent> out;
-    CancelToken? cancel;
-    StreamSubscription<SseEvent>? sub;
-    Timer? retry;
-    String? lastId;
-    Duration? serverRetry;
-    var failures = 0;
-    var stopped = false;
-    late final Future<void> Function() connectNow;
-
-    void again() {
-      if (stopped) return;
-      failures++;
-      final backoff = Duration(seconds: 1 << min(failures - 1, 4));
-      var wait = serverRetry != null && serverRetry! > backoff ? serverRetry! : backoff;
-      if (wait > maxBackoff) wait = maxBackoff;
-      retry?.cancel();
-      retry = Timer(wait, () => unawaited(connectNow()));
-    }
-
-    connectNow = () async {
-      if (stopped) return;
-      cancel = CancelToken();
-      try {
-        final stream = await api.openSse('/api/ai/threads/$threadId/stream', lastEventId: lastId, cancel: cancel);
-        if (stopped) return;
-        sub = stream.listen(
-          (e) {
-            if (stopped) return;
-            if (e.retry != null) serverRetry = e.retry;
-            if (e.id != null) lastId = e.id;
-            if (e.event == 'ready') failures = 0;
-            Object? data;
-            try {
-              data = jsonDecode(e.data);
-            } catch (_) {
-              return;
-            }
-            if (data is! Map) return;
-            final ev = aiEventFrom(e.event, asJson(data));
-            if (ev == null) return;
-            out.add(ev);
-            if (ev is AiClosed) {
-              stopped = true;
-              cancel?.cancel();
-            }
-          },
-          onError: (_) => again(),
-          onDone: again,
-          cancelOnError: true,
-        );
-      } catch (e) {
-        if (e is ApiException && (e.status == 401 || e.status == 403 || e.status == 404)) {
-          out.add(AiClosed(e.message));
-          stopped = true;
-          return;
-        }
-        again();
-      }
-    };
-
-    out = StreamController<AiThreadEvent>(
-      onListen: connectNow,
-      onCancel: () {
-        stopped = true;
-        retry?.cancel();
-        final s = sub;
-        sub = null;
-        s
-          ?..onData((_) {})
-          ..onError((_) {})
-          ..onDone(() {});
-        cancel?.cancel();
-      },
-    );
-    return out.stream;
-  }
+  Stream<AiThreadEvent> watch(String threadId) =>
+      aiEventStream(api, '/api/ai/threads/$threadId/stream', maxBackoff: maxBackoff);
 
   @override
   Future<({AiMsg message, String? runId})> send(String threadId, String body, {String? field, Object? value}) async {
@@ -282,4 +206,85 @@ class ApiAiRepository implements AiRepository {
       facts: [for (final f in (asJson(j['basedOn'])['facts'] as List? ?? const [])) '$f'],
     );
   }
+}
+
+/// Los eventos de un hilo de la IA (§4.6) desde [path], en vivo. Reconecta solo con
+/// `Last-Event-ID`; un 401, 403 o 404 lo cierra con [AiClosed]. Se deja de escuchar cancelando.
+Stream<AiThreadEvent> aiEventStream(ApiClient api, String path, {Duration maxBackoff = const Duration(seconds: 15)}) {
+  late final StreamController<AiThreadEvent> out;
+  CancelToken? cancel;
+  StreamSubscription<SseEvent>? sub;
+  Timer? retry;
+  String? lastId;
+  Duration? serverRetry;
+  var failures = 0;
+  var stopped = false;
+  late final Future<void> Function() connectNow;
+
+  void again() {
+    if (stopped) return;
+    failures++;
+    final backoff = Duration(seconds: 1 << min(failures - 1, 4));
+    var wait = serverRetry != null && serverRetry! > backoff ? serverRetry! : backoff;
+    if (wait > maxBackoff) wait = maxBackoff;
+    retry?.cancel();
+    retry = Timer(wait, () => unawaited(connectNow()));
+  }
+
+  connectNow = () async {
+    if (stopped) return;
+    cancel = CancelToken();
+    try {
+      final stream = await api.openSse(path, lastEventId: lastId, cancel: cancel);
+      if (stopped) return;
+      sub = stream.listen(
+        (e) {
+          if (stopped) return;
+          if (e.retry != null) serverRetry = e.retry;
+          if (e.id != null) lastId = e.id;
+          if (e.event == 'ready') failures = 0;
+          Object? data;
+          try {
+            data = jsonDecode(e.data);
+          } catch (_) {
+            return;
+          }
+          if (data is! Map) return;
+          final ev = aiEventFrom(e.event, asJson(data));
+          if (ev == null) return;
+          out.add(ev);
+          if (ev is AiClosed) {
+            stopped = true;
+            cancel?.cancel();
+          }
+        },
+        onError: (_) => again(),
+        onDone: again,
+        cancelOnError: true,
+      );
+    } catch (e) {
+      if (e is ApiException && (e.status == 401 || e.status == 403 || e.status == 404)) {
+        out.add(AiClosed(e.message));
+        stopped = true;
+        return;
+      }
+      again();
+    }
+  };
+
+  out = StreamController<AiThreadEvent>(
+    onListen: connectNow,
+    onCancel: () {
+      stopped = true;
+      retry?.cancel();
+      final s = sub;
+      sub = null;
+      s
+        ?..onData((_) {})
+        ..onError((_) {})
+        ..onDone(() {});
+      cancel?.cancel();
+    },
+  );
+  return out.stream;
 }
