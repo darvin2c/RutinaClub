@@ -25,7 +25,14 @@ import {
   workoutSets,
   workouts,
 } from "@easygym/db"
-import type { DietDraft, HireMessage, HireRequest, PlanRef, RoutineDraft, SafetyWarning } from "@easygym/shared/api-ia-types"
+import type {
+  DietDraft,
+  HireMessage,
+  HireRequest,
+  PlanRef,
+  RoutineDraft,
+  SafetyWarning,
+} from "@easygym/shared/api-ia-types"
 import { and, count, desc, eq, gte, inArray, isNull, lte } from "drizzle-orm"
 import { uuidv7 } from "uuidv7"
 import type { Deps } from "../deps"

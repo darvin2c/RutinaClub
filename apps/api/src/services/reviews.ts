@@ -109,7 +109,10 @@ export async function moderate(
 // ─── Quién puede puntuar ───────────────────────────────────────────────────────────────────────
 
 /** Días que alguien fue cliente asignado de cada profesional (sumando todos los tramos, en cualquier espacio). */
-export async function daysTogether(deps: Deps, clientId: string): Promise<Map<string, { days: number; since: Date; open: boolean }>> {
+export async function daysTogether(
+  deps: Deps,
+  clientId: string,
+): Promise<Map<string, { days: number; since: Date; open: boolean }>> {
   const rows = await deps.db.select().from(clientAssignments).where(eq(clientAssignments.clientId, clientId))
   const now = deps.now().getTime()
   const out = new Map<string, { days: number; since: Date; open: boolean }>()

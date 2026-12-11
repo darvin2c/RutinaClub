@@ -516,7 +516,13 @@ export type HireRequest = {
   aiSummary: string | null
 }
 /** Hilo corto de una solicitud pendiente (§9.3). */
-export type HireMessage = { id: string; author: { id: string; name: string }; mine: boolean; body: string; createdAt: string }
+export type HireMessage = {
+  id: string
+  author: { id: string; name: string }
+  mine: boolean
+  body: string
+  createdAt: string
+}
 
 export type AttentionKindV2 =
   | "no_workout"
