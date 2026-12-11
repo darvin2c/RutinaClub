@@ -5,7 +5,7 @@ import { aiDrafts, aiDraftVersions, aiMessages, aiRuns, aiThreads, clients, isoI
 import type { Actor } from "@easygym/shared/ai/clinical"
 import type { CatalogFood, DietContext } from "@easygym/shared/ai/diet"
 import type { CatalogExercise, RoutineContext } from "@easygym/shared/ai/routine"
-import { evaluateDiet, evaluateRoutine } from "@easygym/shared/ai/safety"
+import { evaluateDiet, evaluateRoutine, onlyNewWarnings } from "@easygym/shared/ai/safety"
 import type {
   AiMessage,
   AiPart,
@@ -430,6 +430,27 @@ export async function planWorld(
     exerciseList,
     foodList,
   }
+}
+
+/** El plan base de un ajuste (D19): la versión 1 del borrador. Null si el hilo no es un ajuste. */
+export async function adjustBase(deps: Deps, thread: Pick<ThreadRow, "kind">, draftId: string) {
+  if (thread.kind !== "adjust_routine" && thread.kind !== "adjust_diet") return null
+  const [v1] = await deps.db
+    .select({ content: aiDraftVersions.content })
+    .from(aiDraftVersions)
+    .where(and(eq(aiDraftVersions.draftId, draftId), eq(aiDraftVersions.number, 1)))
+  return (v1?.content as DraftContent | undefined) ?? null
+}
+
+/** Avisos del borrador; en un ajuste, solo los que trae el cambio (ver `onlyNewWarnings`). */
+export function evaluateChange(
+  kind: AiKind,
+  content: DraftContent,
+  w: ThreadWorld,
+  base: DraftContent | null,
+): SafetyWarning[] {
+  const all = evaluate(kind, content, w)
+  return base ? onlyNewWarnings(all, evaluate(kind, base, w)) : all
 }
 
 export function evaluate(kind: AiKind, content: DraftContent, w: ThreadWorld): SafetyWarning[] {

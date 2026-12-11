@@ -4,6 +4,7 @@
 import {
   aiApprovals,
   aiDrafts,
+  aiDraftVersions,
   aiMessages,
   aiThreads,
   changeRequests,
@@ -32,10 +33,13 @@ import { loadSubject } from "../services/ai-context"
 import { authorText } from "../services/ai-generate"
 import {
   addMessage,
+  adjustBase,
   clientInOrg,
   currentVersion,
+  type DraftContent,
+  diffDrafts,
   draftKindOf,
-  evaluate,
+  evaluateChange,
   loadThread,
   messagesOut,
   requireAiOrg,
@@ -47,6 +51,7 @@ import {
   versionChanged,
 } from "../services/ai-threads"
 import { afterPlanChanged } from "../services/change-requests"
+import { adjustNoteBase } from "../services/change-words"
 import { applyInPlace, planOut, supersedePending } from "../services/plan-draft"
 import { afterDecision, writeOverride } from "../services/proposals"
 
@@ -136,7 +141,13 @@ export function aiApproveRoutes(deps: Deps) {
     // 1. Seguridad otra vez, con la ficha de HOY (una lesión anotada después de generar cuenta).
     const kind = draftKindOf(thread.kind)
     const world = await threadWorld(deps, ctx, thread, thread.request)
-    const warnings = evaluate(kind, current.content as RoutineDraft | DietDraft, world)
+    // En un ajuste solo se aceptan los avisos que trae el cambio, no los que el plan ya tenía.
+    const warnings = evaluateChange(
+      kind,
+      current.content as RoutineDraft | DietDraft,
+      world,
+      await adjustBase(deps, thread, draft.id),
+    )
     const pending = pendingWarnings(warnings, current.overrides)
     if (pending.blocks.length)
       throw new HttpError("conflict", "Hay algo que no se puede asignar.", {
@@ -291,6 +302,20 @@ export function aiApproveRoutes(deps: Deps) {
     const subject = await loadSubject(deps, ctx.org, thread.clientId)
     const kind = draftKindOf(thread.kind)
     const content = current.content as RoutineDraft & DietDraft
+    const meta = { orgId: ctx.org.id, userId: ctx.user.id, threadId: thread.id }
+    // Un ajuste (D19) no es un plan nuevo: la nota cuenta qué cambió respecto del plan base (versión 1).
+    if (thread.kind === "adjust_routine" || thread.kind === "adjust_diet") {
+      const [base] = await deps.db
+        .select({ content: aiDraftVersions.content })
+        .from(aiDraftVersions)
+        .where(and(eq(aiDraftVersions.draftId, (draft as { id: string }).id), eq(aiDraftVersions.number, 1)))
+      const changes = base ? diffDrafts(kind, base.content as DraftContent, current.content as DraftContent) : []
+      const text = adjustNoteBase(kind, subject.firstName, changes)
+      const out = await authorText(deps, null, meta, "proposal_note", { text, firstName: subject.firstName }, 70, null)
+      const note = { text: out.text, writtenBy: out.writtenBy }
+      await deps.db.update(aiThreads).set({ clientNote: note }).where(eq(aiThreads.id, thread.id))
+      return c.json(note)
+    }
     const facts =
       kind === "routine"
         ? { kind, firstName: subject.firstName, planName: content.name, daysPerWeek: content.days.length }

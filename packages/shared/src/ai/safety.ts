@@ -201,3 +201,14 @@ export function pendingWarnings(warnings: SafetyWarning[], overrides: { code: st
     needsOverride: warnings.filter((w) => w.severity === "warn" && w.overridable && !accepted(w)),
   }
 }
+
+/**
+ * En un ajuste (D19) o una propuesta, solo cuentan los avisos que trae el cambio: los que ya tenía el plan base en la
+ * misma fila y con el mismo código se quitan. Los bloqueos y `PAIN_REVIEW` (el pedido por dolor) se quedan siempre.
+ */
+export function onlyNewWarnings(warnings: SafetyWarning[], base: SafetyWarning[]): SafetyWarning[] {
+  const had = new Set(base.map((w) => `${w.code}|${w.rowId ?? ""}`))
+  return warnings.filter(
+    (w) => w.severity === "block" || w.code === "PAIN_REVIEW" || !had.has(`${w.code}|${w.rowId ?? ""}`),
+  )
+}

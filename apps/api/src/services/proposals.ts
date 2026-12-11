@@ -16,7 +16,7 @@ import {
   todayInZone,
   user,
 } from "@easygym/db"
-import { pendingWarnings } from "@easygym/shared/ai/safety"
+import { onlyNewWarnings, pendingWarnings } from "@easygym/shared/ai/safety"
 import type {
   DietDraft,
   Evidence,
@@ -122,7 +122,11 @@ export async function createProposal(deps: Deps, org: OrgRow, p: NewProposal): P
   const changes = diffDrafts(kind, p.base.draft, p.after)
   if (!changes.length && p.kind !== "change_request") return null
   const world = await planWorld(deps, org, kind, p.clientId, null)
-  const warnings = [...evaluate(kind, p.after, world), ...(p.extraWarnings ?? [])]
+  // Solo los avisos que trae el cambio: los de filas que no cambian ya estaban en el plan aprobado.
+  const warnings = [
+    ...onlyNewWarnings(evaluate(kind, p.after, world), evaluate(kind, p.base.draft, world)),
+    ...(p.extraWarnings ?? []),
+  ]
   const subject = world.subject
   const appliesTo = p.appliesTo ?? { kind: "permanent" as const }
   const expiresAt =

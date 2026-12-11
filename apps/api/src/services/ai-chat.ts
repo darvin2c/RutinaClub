@@ -3,7 +3,7 @@
  * hace falta, elige el reemplazo entre candidatos que YA pasaron las reglas. Los números salen de opciones
  * discretas acotadas. Con confianza < 0.5 no cambia nada: pregunta con las 3 opciones más probables.
  */
-import { aiDrafts, aiMessages, aiThreads } from "@easygym/db"
+import { aiDrafts, aiDraftVersions, aiMessages, aiThreads } from "@easygym/db"
 import { estimateDayMinutes } from "@easygym/shared/ai/clinical"
 import { type ChoiceQuestion, type Decider, ranked } from "@easygym/shared/ai/decider"
 import { type CatalogFood, foodExcludedBecause, macrosOf, portionOptions, recomputeDiet } from "@easygym/shared/ai/diet"
@@ -19,22 +19,23 @@ import type {
   RoutineDraft,
   RoutineRow,
 } from "@easygym/shared/api-ia-types"
-import { eq } from "drizzle-orm"
+import { and, eq } from "drizzle-orm"
 import { trackDecider } from "../ai/decider"
 import type { Deps } from "../deps"
 import type { OrgCtx } from "../lib/context"
-import { DIET_OPS_MORE, dietMore, OP_LABEL_MORE, ROUTINE_OPS_MORE, routineMore } from "./ai-chat-more"
+import { DIET_OPS_MORE, dietMore, numberBefore, OP_LABEL_MORE, ROUTINE_OPS_MORE, routineMore } from "./ai-chat-more"
 import { stripNames } from "./ai-context"
 import { authorText, newRowId, usageRecorder } from "./ai-generate"
 import type { RunHandle } from "./ai-runs"
 import {
   addMessage,
   addVersion,
+  adjustBase,
   currentVersion,
   type DraftContent,
   diffDrafts,
   draftKindOf,
-  evaluate,
+  evaluateChange,
   messagesOut,
   type ThreadWorld,
   threadWorld,
@@ -127,6 +128,23 @@ function rowLabel(day: RoutineDraft["days"][number], row: RoutineRow) {
   return `${day.name} · ${row.exercise.name}`
 }
 
+/** Filas que cambiaron entre la versión 1 del borrador (el plan tal cual, en un ajuste) y la actual. */
+async function changedSinceBase(
+  deps: Deps,
+  draftId: string,
+  kind: "routine" | "diet",
+  now: DraftContent,
+): Promise<string[]> {
+  const [base] = await deps.db
+    .select({ content: aiDraftVersions.content })
+    .from(aiDraftVersions)
+    .where(and(eq(aiDraftVersions.draftId, draftId), eq(aiDraftVersions.number, 1)))
+  if (!base) return []
+  return diffDrafts(kind, base.content as DraftContent, now)
+    .filter((c) => c.op !== "remove")
+    .map((c) => c.rowId)
+}
+
 /** Corrida de un mensaje del profesional sobre un borrador que ya existe. */
 export function chatJob(deps: Deps, ctx: OrgCtx, threadId: string, messageId: string, text: string) {
   return async (run: RunHandle) => {
@@ -153,12 +171,14 @@ export function chatJob(deps: Deps, ctx: OrgCtx, threadId: string, messageId: st
       status: "running",
     })
     const before = current.content as DraftContent
+    // En un ajuste (D19), las filas que ya cambiaron respecto del plan: «déjalo igual pero con 4 series» habla de esas.
+    const focus = thread.kind.startsWith("adjust_") ? await changedSinceBase(deps, draft.id, kind, before) : []
     // El editor cambia su propia copia; `before` queda intacto para la diferencia.
     const working = structuredClone(before)
     const outcome =
       kind === "routine"
-        ? await routineEdit(decider, request, working as RoutineDraft, world)
-        : await dietEdit(decider, request, working as DietDraft, world)
+        ? await routineEdit(decider, request, working as RoutineDraft, world, focus)
+        : await dietEdit(decider, request, working as DietDraft, world, focus)
     await run.emit("step", {
       runId: run.runId,
       key: "interpret",
@@ -184,7 +204,7 @@ export function chatJob(deps: Deps, ctx: OrgCtx, threadId: string, messageId: st
 
     await run.emit("step", { runId: run.runId, key: "apply", label: "Apliqué el cambio", detail: null, status: "done" })
     const changes = diffDrafts(kind, before, outcome.content)
-    const warnings = evaluate(kind, outcome.content, world)
+    const warnings = evaluateChange(kind, outcome.content, world, await adjustBase(deps, thread, draft.id))
     const msg = await addMessage(deps, threadId, { authorKind: "ai", body: "", status: "streaming", runId: run.runId })
     const facts: Record<string, unknown> = {
       summary: outcome.summary,
@@ -267,7 +287,41 @@ export function replaceRow(row: RoutineRow, ex: CatalogExercise, w: ThreadWorld,
     Object.assign(row, prescribe(ex, {}, w.routineCtx), { targetWeightKg: startWeight(ex, w.routineCtx) })
 }
 
-async function routineEdit(decider: Decider, request: string, d: RoutineDraft, w: ThreadWorld): Promise<Outcome> {
+/**
+ * La fila de la que habla un pedido sin nombrarla («déjalo igual pero con 4 series»): la única que cambió respecto
+ * del plan base (en un ajuste), o la única del día pedido, o la única del borrador. Si hay más de una, null.
+ */
+function soleRow<T extends { row: { rowId: string }; day: { key: string } }>(
+  rows: T[],
+  focus: string[],
+  dayKey: string | null,
+): T | null {
+  const changed = rows.filter((x) => focus.includes(x.row.rowId))
+  if (changed.length === 1) return changed[0] as T
+  const inDay = dayKey ? rows.filter((x) => x.day.key === dayKey) : []
+  if (inDay.length === 1) return inDay[0] as T
+  return rows.length === 1 ? (rows[0] as T) : null
+}
+
+function prescriptionRule(text: string): [string, string] | null {
+  const sets = numberBefore(text, /series?\b/)
+  if (sets && sets >= 1 && sets <= 10) return ["sets", String(sets)]
+  const range = text.match(/(\d+)\s*(?:a|-)\s*(\d+)\s*rep/i)
+  if (range) return ["reps", `${range[1]}-${range[2]}`]
+  const reps = numberBefore(text, /rep(?:eticiones)?\b/)
+  if (reps) return ["reps", `${reps}-${reps}`]
+  const rest = numberBefore(text, /s(?:eg(?:undos)?)?\b/)
+  if (rest && /descans/i.test(text)) return ["rest", String(rest)]
+  return null
+}
+
+async function routineEdit(
+  decider: Decider,
+  request: string,
+  d: RoutineDraft,
+  w: ThreadWorld,
+  focus: string[] = [],
+): Promise<Outcome> {
   const rows = d.days.flatMap((day) => day.rows.map((row) => ({ day, row })))
   const state = { request, rows: rows.map((x) => rowLabel(x.day, x.row)) }
   const first = await decider.ask({
@@ -327,8 +381,11 @@ async function routineEdit(decider: Decider, request: string, d: RoutineDraft, w
         : null
   const more = await routineMore(op.choice, request, d, w, decider, dayKey)
   if (more) return more
-  const target = rows.find((x) => x.row.rowId === first.answers.target.choice)
-  const targetConfidence = first.answers.target.probabilities[first.answers.target.choice] ?? 0
+  const picked = rows.find((x) => x.row.rowId === first.answers.target.choice)
+  const pickedConfidence = first.answers.target.probabilities[first.answers.target.choice] ?? 0
+  // Si el decisor duda pero solo hay una fila posible (la que cambió en el ajuste), es esa.
+  const target = picked && pickedConfidence >= CONFIDENCE_MIN ? picked : (soleRow(rows, focus, dayKey) ?? picked)
+  const targetConfidence = target === picked ? pickedConfidence : 1
 
   if (op.choice === "avoid") {
     const [what, key] = first.answers.avoid.choice.split(":") as [string, string]
@@ -435,7 +492,8 @@ async function routineEdit(decider: Decider, request: string, d: RoutineDraft, w
   }
 
   if (op.choice === "update_prescription") {
-    const [field, raw] = first.answers.value.choice.split(":") as [string, string]
+    // Los números los lee una regla («4 series», «10 a 12 repeticiones», «90 segundos»): son muy cortos para el decisor.
+    const [field, raw] = prescriptionRule(request) ?? (first.answers.value.choice.split(":") as [string, string])
     if (field === "sets") row.sets = Number(raw)
     else if (field === "rest") row.restS = Number(raw)
     else if (field === "reps" && row.durationS == null) {
@@ -546,7 +604,13 @@ function swapItem(item: DietItem, food: CatalogFood, pick: DietItem["pick"]): Di
   }
 }
 
-async function dietEdit(decider: Decider, request: string, d: DietDraft, w: ThreadWorld): Promise<Outcome> {
+async function dietEdit(
+  decider: Decider,
+  request: string,
+  d: DietDraft,
+  w: ThreadWorld,
+  focus: string[] = [],
+): Promise<Outcome> {
   const ctx = w.dietCtx
   if (!ctx) return { reply: "Faltan datos de su ficha para recalcular la dieta." }
   const items = d.meals.flatMap((m) => m.items.map((item) => ({ meal: m, item })))
@@ -655,8 +719,12 @@ async function dietEdit(decider: Decider, request: string, d: DietDraft, w: Thre
     return { content: recomputeDiet(d, w.foods), summary: `Subí ${changed} porciones de proteína`, parts: [] }
   }
 
-  const target = items.find((x) => x.item.rowId === first.answers.target.choice)
-  if (!target || (first.answers.target.probabilities[first.answers.target.choice] ?? 0) < CONFIDENCE_MIN)
+  const picked = items.find((x) => x.item.rowId === first.answers.target.choice)
+  const sure = !!picked && (first.answers.target.probabilities[first.answers.target.choice] ?? 0) >= CONFIDENCE_MIN
+  const changedItems = items.filter((x) => focus.includes(x.item.rowId))
+  const sole = changedItems.length === 1 ? changedItems[0] : items.length === 1 ? items[0] : undefined
+  const target = sure ? picked : (sole ?? picked)
+  if (!target || (!sure && target !== sole))
     return {
       ask: "¿Sobre qué alimento es el cambio?",
       parts: [
