@@ -86,7 +86,8 @@ export async function createProposal(deps: Deps, org: OrgRow, p: NewProposal): P
       .select({ n: count() })
       .from(proposals)
       .where(and(eq(proposals.orgId, org.id), eq(proposals.clientId, p.clientId), eq(proposals.status, "pending")))
-    if ((pending?.n ?? 0) >= MAX_PENDING_PER_CLIENT) return null
+    // Lo de riesgo (dolor, pérdida rápida) entra aunque ya haya 3: no puede quedar tapado.
+    if ((pending?.n ?? 0) >= MAX_PENDING_PER_CLIENT && p.priority !== "risk") return null
     // Enfriamiento: tras «Descartar», la misma regla y objetivo no vuelven en 14 días.
     const [cooling] = await deps.db
       .select({ id: proposals.id })

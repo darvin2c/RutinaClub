@@ -25,6 +25,7 @@ import { body, conflict, forbidden, invalid, notFound, query } from "../lib/http
 import { decodeCursor, encodeCursor, setNextCursor, timeCursor, zLimit } from "../lib/page"
 import { iso } from "../lib/serialize"
 import { dietsOut } from "../services/diets"
+import { inboxChangedFor } from "../services/proposals"
 import { routinesOut } from "../services/routines"
 
 type WorkoutRow = typeof workouts.$inferSelect
@@ -391,6 +392,8 @@ export function workoutRoutes(deps: Deps) {
       .set({ finishedAt: new Date() })
       .where(eq(workouts.id, w.id))
       .returning()
+    deps.watcher.poke(deps, ctx.org.id, ctx.user.id)
+    void inboxChangedFor(deps, ctx.org.id, ctx.user.id, ["day"]).catch(() => {})
     return c.json((await workoutsOut(deps, ctx, [row as WorkoutRow]))[0])
   })
 

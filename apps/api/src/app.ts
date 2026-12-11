@@ -15,6 +15,7 @@ import { nutritionRoutes } from "./routes/nutrition"
 import { onboardingRoutes } from "./routes/onboarding"
 import { orgRoutes } from "./routes/orgs"
 import { profileRoutes } from "./routes/profile"
+import { proposalRoutes } from "./routes/proposals"
 import { publicRoutes } from "./routes/public"
 import { routineRoutes } from "./routes/routines"
 import { teamRoutes } from "./routes/team"
@@ -78,6 +79,7 @@ export function createApp(deps: Deps) {
   api.route("/", aiRoutes(deps))
   api.route("/", aiDraftRoutes(deps))
   api.route("/", aiApproveRoutes(deps))
+  api.route("/", proposalRoutes(deps))
   app.route("/api", api)
 
   app.notFound((c) => c.json({ error: { code: "not_found", message: "Esta ruta no existe." } }, 404))

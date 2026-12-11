@@ -235,7 +235,7 @@ function clarify(order: string[], noun: string): Outcome {
 
 // ─── Rutina ─────────────────────────────────────────────────────────────────────────────────────
 
-function alternativesFor(row: RoutineRow, inDay: Set<string>, w: ThreadWorld): CatalogExercise[] {
+export function alternativesFor(row: RoutineRow, inDay: Set<string>, w: ThreadWorld): CatalogExercise[] {
   const rank = { principiante: 0, intermedio: 1, avanzado: 2 } as const
   return w.exerciseList
     .filter(
@@ -254,7 +254,7 @@ function alternativesFor(row: RoutineRow, inDay: Set<string>, w: ThreadWorld): C
     .slice(0, 255)
 }
 
-function replaceRow(row: RoutineRow, ex: CatalogExercise, w: ThreadWorld, by: RoutineRow["pick"]) {
+export function replaceRow(row: RoutineRow, ex: CatalogExercise, w: ThreadWorld, by: RoutineRow["pick"]) {
   const wasTimed = row.durationS != null
   const isTimed = !!ex.safety?.timed || ex.safety?.pattern === "cardio"
   Object.assign(row, {

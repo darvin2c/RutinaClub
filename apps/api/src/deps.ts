@@ -12,6 +12,7 @@ import type { AuthLimits } from "./routes/auth"
 import type { RunQueue } from "./services/ai-runs"
 import type { Background } from "./services/background"
 import type { Notifier } from "./services/notify"
+import type { WatcherQueue } from "./services/watcher"
 import type { Storage } from "./storage"
 
 export type Deps = {
@@ -30,6 +31,8 @@ export type Deps = {
   aiRuns: RunQueue
   /** Trabajo de fondo (detección de dolor, resúmenes, vigilante por evento). */
   background: Background
+  /** Pasadas del vigilante por evento, con espera (§6.2). */
+  watcher: WatcherQueue
   /** Reloj (las pruebas lo fijan). */
   now: () => Date
   pusher: Pusher

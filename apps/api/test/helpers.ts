@@ -18,6 +18,7 @@ import { createAuthLimits } from "../src/routes/auth"
 import { RunQueue } from "../src/services/ai-runs"
 import { Background } from "../src/services/background"
 import { Notifier } from "../src/services/notify"
+import { WatcherQueue } from "../src/services/watcher"
 import { MemoryStorage } from "../src/storage"
 
 export type TestEnv = Awaited<ReturnType<typeof createTestEnv>>
@@ -90,6 +91,8 @@ export async function createTestEnv(options: { production?: boolean; ipFactor?: 
     author: new TemplateAuthor(),
     aiRuns: new RunQueue({ db: handle.db, log, concurrency: 2 }),
     background: new Background(log),
+    // Apagado: las pruebas del vigilante lo llaman directo.
+    watcher: new WatcherQueue(-1),
     now: () => new Date(),
     pusher,
     realtime,

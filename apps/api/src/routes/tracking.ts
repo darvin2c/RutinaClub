@@ -30,7 +30,9 @@ import { readImageFile } from "../lib/upload"
 import { screenText } from "../services/ai-pain"
 import { checkinOut } from "../services/checkins"
 import { snippet } from "../services/notify"
+import { inboxChangedFor, orgRow } from "../services/proposals"
 import { staffOfClient } from "../services/recipients"
+import { painReported, watchClient } from "../services/watcher"
 
 const checkinData = z.object({
   date: zDay,
@@ -596,16 +598,38 @@ export function trackingRoutes(deps: Deps) {
 
 /** Lo que dispara un check-in, sin bloquear la respuesta: detección de dolor en la nota (§6.3). */
 function afterCheckin(deps: Deps, orgId: string, clientId: string, c: typeof checkins.$inferSelect) {
+  deps.watcher.poke(deps, orgId, clientId)
+  void inboxChangedFor(deps, orgId, clientId, ["attention", "day"]).catch(() => {})
   if (c.note?.trim())
     deps.background.run("Dolor en el check-in", () =>
-      screenText(deps, orgId, clientId, c.note as string, { type: "checkin", refId: c.id, date: c.date }),
+      screenText(
+        deps,
+        orgId,
+        clientId,
+        c.note as string,
+        { type: "checkin", refId: c.id, date: c.date },
+        painNow(deps, orgId, clientId),
+      ),
     )
 }
 
 /** Un mensaje del cliente: detección de dolor (§6.3). */
 function afterClientMessage(deps: Deps, orgId: string, clientId: string, id: string, text: string, tz: string) {
+  deps.watcher.poke(deps, orgId, clientId)
   if (text.trim())
     deps.background.run("Dolor en el mensaje", () =>
-      screenText(deps, orgId, clientId, text, { type: "message", refId: id, date: todayInZone(tz, deps.now()) }),
+      screenText(
+        deps,
+        orgId,
+        clientId,
+        text,
+        { type: "message", refId: id, date: todayInZone(tz, deps.now()) },
+        painNow(deps, orgId, clientId),
+      ),
     )
+}
+
+/** Con dolor claro, la regla `pain_reported` corre en el momento (no espera la pasada). */
+const painNow = (deps: Deps, orgId: string, clientId: string) => async () => {
+  await watchClient(deps, await orgRow(deps, orgId), clientId, [painReported])
 }

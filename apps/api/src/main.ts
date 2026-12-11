@@ -12,6 +12,7 @@ import { authLimitsFromEnv } from "./routes/auth"
 import { RunQueue } from "./services/ai-runs"
 import { Background } from "./services/background"
 import { Notifier } from "./services/notify"
+import { WatcherQueue } from "./services/watcher"
 import { LocalStorage } from "./storage"
 
 /** Arma todas las dependencias desde el entorno. */
@@ -35,6 +36,7 @@ export function depsFromEnv(handle: DbHandle): Deps {
     author,
     aiRuns: new RunQueue({ db: handle.db, log, concurrency: Number(process.env.AI_RUN_CONCURRENCY ?? 2) || 2 }),
     background: new Background(log),
+    watcher: new WatcherQueue(),
     now: () => new Date(),
     pusher,
     realtime,
