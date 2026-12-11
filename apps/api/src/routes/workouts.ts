@@ -160,7 +160,7 @@ export function workoutRoutes(deps: Deps) {
     }
 
     // Racha: días seguidos con actividad (entrenamiento, comida o check-in) hasta hoy (o ayer).
-    const today = todayInZone(tz)
+    const today = todayInZone(tz, deps.now())
     const since = addDays(today, -120)
     const sinceInstant = startOfDayInZone(since, tz)
     const [ws, fs, cs] = await Promise.all([
