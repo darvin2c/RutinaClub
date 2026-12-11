@@ -520,8 +520,12 @@ class DraftCard extends StatelessWidget {
     this.onlyChanged = false,
     this.onShowAll,
     this.assigned = false,
+    this.adjust = false,
   });
   final Draft draft;
+
+  /// Un ajuste del plan que ya tiene: al aprobarse dice "Aprobado".
+  final bool adjust;
 
   /// Ya se asignó: deja de ser borrador (borde entero) y el cliente ya lo ve.
   final bool assigned;
@@ -566,7 +570,7 @@ class DraftCard extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Eyebrow(assigned ? (diet ? 'Asignada' : 'Asignado') : 'Borrador', dot: true),
+                  Eyebrow(assigned ? (adjust ? 'Aprobado' : diet ? 'Asignada' : 'Asignado') : 'Borrador', dot: true),
                   const SizedBox(height: 8),
                   Text(v.title, style: RcFont.title(26, color: g.foreground)),
                   const SizedBox(height: 4),

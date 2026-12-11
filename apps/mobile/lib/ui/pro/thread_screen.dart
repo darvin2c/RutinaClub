@@ -723,7 +723,7 @@ class _ThreadScreenState extends ConsumerState<ThreadScreen> {
   }
 
   String _status() {
-    if (_c.assigned) return _c.kind == DraftKind.diet ? 'Asignada' : 'Asignado';
+    if (_c.assigned) return _c.thread?.adjust == true ? 'Aprobado' : _c.kind == DraftKind.diet ? 'Asignada' : 'Asignado';
     if (_c.waitingClient) return 'Esperando a ${_c.clientName.split(' ').first}';
     if (_c.editing != null) return 'Editando en el sitio';
     final d = _c.draft;
@@ -756,6 +756,7 @@ class _ThreadScreenState extends ConsumerState<ThreadScreen> {
       onlyChanged: !_showAll,
       onShowAll: () => setState(() => _showAll = true),
       assigned: _c.assigned,
+      adjust: _c.thread?.adjust == true,
     ),
     AssignedItem(:final start) => AssignedCard(
       clientName: _c.clientName,
