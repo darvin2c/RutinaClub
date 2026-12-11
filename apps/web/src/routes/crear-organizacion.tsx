@@ -27,7 +27,7 @@ export const Route = createFileRoute("/crear-organizacion")({
   component: CreateOrgPage,
 })
 
-const KINDS: { kind: OrgKind; title: string; text: string; icon: typeof DumbbellIcon }[] = [
+const KINDS: { kind: Exclude<OrgKind, "personal">; title: string; text: string; icon: typeof DumbbellIcon }[] = [
   { kind: "gym", title: "Gym", text: "Con equipo: entrenadores y nutricionistas.", icon: DumbbellIcon },
   { kind: "trainer", title: "Entrenador", text: "Trabajas por tu cuenta con tus clientes.", icon: UserRoundIcon },
 ]
@@ -57,7 +57,7 @@ function CreateOrgPage() {
   })
 
   const form = useForm({
-    defaultValues: { name: "", kind: "gym" as OrgKind },
+    defaultValues: { name: "", kind: "gym" as Exclude<OrgKind, "personal"> },
     validators: { onSubmit: createOrgSchema },
     onSubmit: ({ value }) => create.mutateAsync({ name: value.name.trim(), kind: value.kind }).catch(() => undefined),
   })

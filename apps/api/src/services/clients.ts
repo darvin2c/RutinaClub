@@ -1,6 +1,7 @@
 import {
   addDays,
   checkins,
+  clientProfiles,
   clients,
   diets,
   foodLogs,
@@ -204,12 +205,14 @@ export async function buildClientDetail(deps: Deps, org: OrgRow, row: ClientRowD
     .orderBy(desc(checkins.date), desc(checkins.createdAt))
     .limit(1)
   const latestCheckin: Checkin | null = latest ? ((await checkinOut(deps, org, [latest]))[0] ?? null) : null
+  // Lo del cuerpo vive en la ficha (una por persona, docs/API-IA.md §3); las columnas viejas son el respaldo.
+  const [p] = await deps.db.select().from(clientProfiles).where(eq(clientProfiles.userId, row.userId))
   return {
     ...(base as ClientRow),
-    goal: row.goal,
-    heightCm: row.heightCm,
-    birthDate: row.birthDate,
-    sex: row.sex,
+    goal: p?.goalDetail ?? row.goal,
+    heightCm: p?.heightCm ?? row.heightCm,
+    birthDate: p?.birthDate ?? row.birthDate,
+    sex: p?.sex ?? row.sex,
     notes: row.notes,
     latestCheckin,
   }

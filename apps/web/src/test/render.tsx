@@ -25,7 +25,10 @@ export async function renderWithOrg(ui: ReactElement, { role = "owner" as Role, 
       image: user.image,
       emailVerified: true,
     },
-    memberships: [{ org, role, clientStatus: null }],
+    memberships: [{ org, role, clientStatus: null, disciplines: [] }],
+    profileComplete: 0,
+    clearance: null,
+    pendingProfileQuestions: false,
   }
   const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } })
   const value = { me, org, role, memberships: me.memberships, switchOrg: () => {} }

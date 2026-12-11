@@ -3,7 +3,9 @@
 // ── Comunes ─────────────────────────────────────────────────────────────────
 
 export type Role = "owner" | "admin" | "trainer" | "nutritionist" | "client"
-export type OrgKind = "gym" | "trainer"
+/** `personal`: espacio propio del usuario directo (docs/API-IA.md §2). */
+export type OrgKind = "gym" | "trainer" | "personal"
+export type Discipline = "training" | "nutrition"
 export type BrandTokensOut = {
   primary: string
   fill: string
@@ -29,6 +31,11 @@ export type Org = {
   staffSeesAllClients: boolean
   dailyPhotoLimit: number
   brand: Brand
+  district: string | null
+  /** Acepta clientes del catálogo de profesionales. */
+  catalogEnabled: boolean
+  /** Reemplazos simples de equipo aprobados solos (D6). */
+  autoApproveEquipmentSwaps: boolean
 }
 export type Person = { id: string; name: string; email: string; phone: string | null; image: string | null }
 export type ClientStatus = "active" | "inactive"
@@ -50,7 +57,10 @@ export type PersonFace = PersonRef & { image: string | null }
 
 export type PublicInvitation = {
   id: string
-  email: string
+  /** null en las invitaciones por enlace. */
+  email: string | null
+  /** Nombre que puso quien invita (invitaciones por enlace). */
+  name: string | null
   role: Role
   status: "pending" | "accepted" | "expired" | "canceled"
   expiresAt: string
@@ -61,12 +71,20 @@ export type PublicInvitation = {
 
 // ── Yo y organizaciones ─────────────────────────────────────────────────────
 
-export type Membership = { org: Org; role: Role; clientStatus: ClientStatus | null }
+export type Membership = { org: Org; role: Role; clientStatus: ClientStatus | null; disciplines: Discipline[] }
 export type Me = Person & { emailVerified: boolean }
-export type MeResponse = { user: Me; memberships: Membership[] }
+export type MeResponse = {
+  user: Me
+  memberships: Membership[]
+  /** 0..100: avance de la ficha (docs/API-IA.md §3). */
+  profileComplete: number
+  /** Solo si tiene espacio `personal`. */
+  clearance: import("./api-ia-types").Clearance | null
+  pendingProfileQuestions: boolean
+}
 export type DeleteAccountInput = { password: string }
 export type MePatch = { name?: string; phone?: string | null }
-export type OrgCreate = { name: string; kind: OrgKind }
+export type OrgCreate = { name: string; kind: Exclude<OrgKind, "personal"> }
 export type OrgPatch = {
   name?: string
   timezone?: string
@@ -74,13 +92,20 @@ export type OrgPatch = {
   dailyPhotoLimit?: number
   brandColor?: string
   appTheme?: "light" | "dark"
+  district?: string | null
+  catalogEnabled?: boolean
+  autoApproveEquipmentSwaps?: boolean
 }
 
 // ── Invitaciones y equipo ───────────────────────────────────────────────────
 
 export type Invitation = {
   id: string
-  email: string
+  /** null en las invitaciones por enlace. */
+  email: string | null
+  channel: "email" | "link"
+  name: string | null
+  phone: string | null
   role: Role
   status: string
   expiresAt: string
@@ -89,8 +114,8 @@ export type Invitation = {
 export type InvitationCreate = { email: string; role: Role }
 export type InvitationCreated = { invitation: Invitation; link: string | null }
 export type InvitationAccepted = { org: Org; role: Role }
-export type TeamMember = { person: Person; role: Role; clientsCount: number }
-export type TeamPatch = { role: Role }
+export type TeamMember = { person: Person; role: Role; clientsCount: number; disciplines: Discipline[] }
+export type TeamPatch = { role?: Role; disciplines?: Discipline[] }
 
 // ── Clientes ────────────────────────────────────────────────────────────────
 
@@ -408,6 +433,7 @@ export type NotificationKind =
   | "meal_reminder"
   | "checkin_reminder"
   | "membership_expiring"
+  | "profile_requested"
 export type AppNotification = {
   id: string
   kind: NotificationKind

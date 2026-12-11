@@ -167,6 +167,9 @@ export function createDb(): Db {
       brandColor: "#ff5a1f",
       appTheme: "light",
       logoUrl: null,
+      district: null,
+      catalogEnabled: false,
+      autoApproveEquipmentSwaps: false,
     },
     {
       id: ORG2,
@@ -178,6 +181,9 @@ export function createDb(): Db {
       brandColor: "#ea580c",
       appTheme: "dark",
       logoUrl: null,
+      district: null,
+      catalogEnabled: false,
+      autoApproveEquipmentSwaps: false,
     },
   ]
   const base = {

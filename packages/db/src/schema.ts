@@ -34,6 +34,8 @@ export const user = pgTable("user", {
   emailVerified: boolean("email_verified").notNull().default(false),
   image: text("image"),
   phone: text("phone"),
+  /** Rol de la plataforma (no de un espacio): `staff` modera reseñas del catálogo. */
+  platformRole: text("platform_role", { enum: ["staff"] }),
   /** Cuenta eliminada: los datos personales se borran y el historial queda anónimo. */
   deletedAt: timestamp("deleted_at", { withTimezone: true }),
   createdAt: createdAt(),
@@ -90,10 +92,16 @@ export const verification = pgTable("verification", {
 
 // ── Organizaciones y personas ─────────────────────────────────────────────
 
+export const ORG_KINDS = ["gym", "trainer", "personal"] as const
+export type OrgKind = (typeof ORG_KINDS)[number]
+export const DISCIPLINES = ["training", "nutrition"] as const
+export type Discipline = (typeof DISCIPLINES)[number]
+
 export const orgs = pgTable("orgs", {
   id: id(),
   name: text("name").notNull(),
-  kind: text("kind", { enum: ["gym", "trainer"] }).notNull(),
+  /** `personal`: espacio propio del usuario directo (sin dueño humano; la IA hace de profesional). */
+  kind: text("kind", { enum: ORG_KINDS }).notNull(),
   timezone: text("timezone").notNull().default("America/Lima"),
   staffSeesAllClients: boolean("staff_sees_all_clients").notNull().default(false),
   dailyPhotoLimit: integer("daily_photo_limit").notNull().default(6),
@@ -102,6 +110,15 @@ export const orgs = pgTable("orgs", {
     .notNull()
     .default("light"),
   logoKey: text("logo_key"),
+  /** Distrito (cercanía en el catálogo). */
+  district: text("district"),
+  /** Acepta clientes que llegan del catálogo de profesionales. */
+  catalogEnabled: boolean("catalog_enabled").notNull().default(false),
+  /** Reemplazos simples de equipo, solo por un día, aprobados sin el profesional (D6). */
+  autoApproveEquipmentSwaps: boolean("auto_approve_equipment_swaps").notNull().default(false),
+  /** Prueba gratis del cupo propio (espacio `personal`). Sin montos ni pasarela. */
+  trialStartedAt: timestamp("trial_started_at", { withTimezone: true }),
+  trialEndsAt: timestamp("trial_ends_at", { withTimezone: true }),
   createdAt: createdAt(),
 })
 
@@ -119,6 +136,8 @@ export const memberships = pgTable(
       .notNull()
       .references(() => user.id, { onDelete: "cascade" }),
     role: text("role", { enum: ROLES }).notNull(),
+    /** Qué arma: rutinas (`training`), dietas (`nutrition`) o las dos. Solo equipo. */
+    disciplines: jsonb("disciplines").$type<Discipline[]>().notNull().default([]),
     createdAt: createdAt(),
   },
   (t) => [uniqueIndex("memberships_org_user_uq").on(t.orgId, t.userId), index("memberships_user_idx").on(t.userId)],
@@ -146,6 +165,11 @@ export const clients = pgTable(
     birthDate: date("birth_date"),
     sex: text("sex", { enum: ["f", "m", "x"] }),
     notes: text("notes"),
+    /** Cómo llegó: invitado por el espacio, desde el catálogo, o es el dueño de su espacio `personal`. */
+    origin: text("origin", { enum: ["invited", "catalog", "direct"] })
+      .notNull()
+      .default("invited"),
+    pausedAt: timestamp("paused_at", { withTimezone: true }),
     createdAt: createdAt(),
   },
   (t) => [
@@ -163,7 +187,15 @@ export const invitations = pgTable(
     orgId: text("org_id")
       .notNull()
       .references(() => orgs.id, { onDelete: "cascade" }),
-    email: text("email").notNull(),
+    /** Null en las invitaciones por enlace (WhatsApp). */
+    email: text("email"),
+    channel: text("channel", { enum: ["email", "link"] })
+      .notNull()
+      .default("email"),
+    /** Código corto del enlace `/i/<code>` (solo `link`). */
+    code: text("code").unique(),
+    name: text("name"),
+    phone: text("phone"),
     role: text("role", { enum: ROLES }).notNull(),
     status: text("status", { enum: ["pending", "accepted", "canceled"] })
       .notNull()
@@ -595,6 +627,7 @@ export const NOTIFICATION_KINDS = [
   "meal_reminder",
   "checkin_reminder",
   "membership_expiring",
+  "profile_requested",
 ] as const
 export type NotificationKind = (typeof NOTIFICATION_KINDS)[number]
 
@@ -619,4 +652,162 @@ export const notifications = pgTable(
     createdAt: createdAt(),
   },
   (t) => [index("notifications_user_idx").on(t.userId, t.createdAt)],
+)
+
+// ── Ficha del cliente (una por persona) ────────────────────────────────────
+
+export const JOINTS = ["rodilla", "espalda_baja", "hombro", "codo", "muneca", "cadera", "tobillo", "cuello"] as const
+export type Joint = (typeof JOINTS)[number]
+export const ALLERGENS = ["lactosa", "gluten", "mariscos", "pescado", "mani", "frutos_secos", "huevo", "soya"] as const
+export type Allergen = (typeof ALLERGENS)[number]
+
+export type ProfileEquipment = { places: ("gym" | "casa" | "aire_libre")[]; items: string[]; notes: string | null }
+
+/** La ficha: contexto de la IA. Es de la persona (la ve el equipo con acceso en cada espacio donde es cliente). */
+export const clientProfiles = pgTable("client_profiles", {
+  userId: text("user_id")
+    .primaryKey()
+    .references(() => user.id, { onDelete: "cascade" }),
+  goal: text("goal", {
+    enum: ["bajar_grasa", "ganar_musculo", "energia", "rendimiento", "rehabilitacion", "mantener"],
+  }),
+  goalDetail: text("goal_detail"),
+  targetWeightKg: doublePrecision("target_weight_kg"),
+  targetDate: date("target_date"),
+  level: text("level", { enum: ["principiante", "intermedio", "avanzado"] }),
+  experience: text("experience"),
+  equipment: jsonb("equipment").$type<ProfileEquipment>(),
+  daysPerWeek: integer("days_per_week"),
+  preferredWeekdays: jsonb("preferred_weekdays").$type<number[]>().notNull().default([]),
+  sessionMinutes: integer("session_minutes"),
+  timeOfDay: text("time_of_day", { enum: ["temprano", "mediodia", "tarde", "noche"] }),
+  activity: text("activity", { enum: ["sedentaria", "de_pie", "activa", "muy_activa"] }),
+  trainingLikes: jsonb("training_likes").$type<string[]>().notNull().default([]),
+  trainingDislikes: jsonb("training_dislikes").$type<string[]>().notNull().default([]),
+  foodStyle: jsonb("food_style").$type<string[]>().notNull().default([]),
+  /** null = no se preguntó; [] = «ninguna». */
+  allergies: jsonb("allergies").$type<Allergen[]>(),
+  intolerances: jsonb("intolerances").$type<Allergen[]>().notNull().default([]),
+  foodDislikes: jsonb("food_dislikes").$type<string[]>().notNull().default([]),
+  /** «Sin lesiones» respondido explícitamente (si no, la IA pregunta). */
+  injuriesAnswered: boolean("injuries_answered").notNull().default(false),
+  heightCm: doublePrecision("height_cm"),
+  weightKg: doublePrecision("weight_kg"),
+  birthDate: date("birth_date"),
+  sex: text("sex", { enum: ["f", "m", "x"] }),
+  createdAt: createdAt(),
+  updatedAt: updatedAt(),
+})
+
+/** Historial de la ficha («anotada el 28 de noviembre»). */
+export const clientProfileChanges = pgTable(
+  "client_profile_changes",
+  {
+    id: id(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    field: text("field").notNull(),
+    before: jsonb("before"),
+    after: jsonb("after"),
+    /** Null: el cliente o la IA (ver `source`). */
+    byUserId: text("by_user_id").references(() => user.id, { onDelete: "set null" }),
+    source: text("source", { enum: ["cliente", "profesional", "ia_detectada", "sistema"] }).notNull(),
+    createdAt: createdAt(),
+  },
+  (t) => [index("client_profile_changes_user_idx").on(t.userId, t.createdAt)],
+)
+
+export const clientInjuries = pgTable(
+  "client_injuries",
+  {
+    id: id(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    joint: text("joint", { enum: [...JOINTS, "otra"] }).notNull(),
+    side: text("side", { enum: ["izquierda", "derecha", "ambas"] }),
+    description: text("description").notNull(),
+    since: date("since"),
+    status: text("status", { enum: ["activa", "resuelta"] })
+      .notNull()
+      .default("activa"),
+    source: text("source", { enum: ["cliente", "profesional", "ia_detectada"] }).notNull(),
+    confirmedBy: text("confirmed_by").references(() => user.id, { onDelete: "set null" }),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (t) => [index("client_injuries_user_idx").on(t.userId)],
+)
+
+export const riskSignals = pgTable(
+  "risk_signals",
+  {
+    id: id(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    kind: text("kind", { enum: ["dolor", "condicion_medica", "embarazo", "perdida_rapida", "parq"] }).notNull(),
+    joint: text("joint", { enum: JOINTS }),
+    detail: text("detail").notNull(),
+    sourceType: text("source_type", { enum: ["message", "checkin", "coach", "parq", "watcher", "request"] }).notNull(),
+    sourceRefId: text("source_ref_id"),
+    quote: text("quote"),
+    /** Espacio donde se detectó (null: de la persona, p. ej. el PAR-Q). */
+    orgId: text("org_id").references(() => orgs.id, { onDelete: "set null" }),
+    openedAt: timestamp("opened_at", { withTimezone: true }).notNull().defaultNow(),
+    closedAt: timestamp("closed_at", { withTimezone: true }),
+    closedBy: text("closed_by").references(() => user.id, { onDelete: "set null" }),
+    closeNote: text("close_note"),
+  },
+  (t) => [index("risk_signals_user_idx").on(t.userId, t.closedAt)],
+)
+
+export type ParqAnswersData = {
+  heart: boolean
+  chestPain: boolean
+  dizziness: boolean
+  bloodPressure: boolean
+  joints: boolean
+  pregnancy: boolean
+}
+
+/** Filtro de salud tipo PAR-Q. La vigente es la más reciente. */
+export const parqResponses = pgTable(
+  "parq_responses",
+  {
+    id: id(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    answers: jsonb("answers").$type<ParqAnswersData>().notNull(),
+    status: text("status", { enum: ["clear", "needs_clearance", "self_attested"] }).notNull(),
+    attestedAt: timestamp("attested_at", { withTimezone: true }),
+    createdAt: createdAt(),
+  },
+  (t) => [index("parq_responses_user_idx").on(t.userId, t.createdAt)],
+)
+
+/** Historial de asignaciones cliente ↔ profesional (para puntuar tras 2 semanas y para reportes). */
+export const clientAssignments = pgTable(
+  "client_assignments",
+  {
+    id: id(),
+    orgId: text("org_id")
+      .notNull()
+      .references(() => orgs.id, { onDelete: "cascade" }),
+    clientId: text("client_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    staffId: text("staff_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    discipline: text("discipline", { enum: DISCIPLINES }).notNull(),
+    from: timestamp("from", { withTimezone: true }).notNull().defaultNow(),
+    to: timestamp("to", { withTimezone: true }),
+  },
+  (t) => [
+    index("client_assignments_client_idx").on(t.orgId, t.clientId),
+    index("client_assignments_staff_idx").on(t.staffId),
+  ],
 )

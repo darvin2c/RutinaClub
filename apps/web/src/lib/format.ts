@@ -8,7 +8,7 @@ export const ROLE_LABEL: Record<Role, string> = {
   client: "Cliente",
 }
 
-export const ORG_KIND_LABEL: Record<OrgKind, string> = { gym: "Gym", trainer: "Entrenador" }
+export const ORG_KIND_LABEL: Record<OrgKind, string> = { gym: "Gym", trainer: "Entrenador", personal: "Por su cuenta" }
 
 export const MUSCLE_LABEL: Record<string, string> = {
   pecho: "Pecho",

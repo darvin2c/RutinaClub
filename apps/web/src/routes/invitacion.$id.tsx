@@ -158,7 +158,7 @@ function InvitationPage() {
 
   const user = me.data?.user
   if (user) {
-    const sameEmail = user.email.toLowerCase() === inv.email.toLowerCase()
+    const sameEmail = user.email.toLowerCase() === (inv.email ?? "").toLowerCase()
     return (
       <AuthLayout title="Aceptar invitación" subtitle={subtitle} brand={brand}>
         {sameEmail ? (
@@ -213,9 +213,14 @@ function InvitationPage() {
         ))}
       </div>
       {mode === "signup" ? (
-        <SignUpForm defaultEmail={inv.email} lockEmail submitLabel="Crear cuenta y aceptar" onDone={afterAuth} />
+        <SignUpForm
+          defaultEmail={inv.email ?? undefined}
+          lockEmail
+          submitLabel="Crear cuenta y aceptar"
+          onDone={afterAuth}
+        />
       ) : (
-        <SignInForm defaultEmail={inv.email} onDone={afterAuth} />
+        <SignInForm defaultEmail={inv.email ?? undefined} onDone={afterAuth} />
       )}
       <FormError message={accept.isError ? errorMessage(accept.error) : null} />
     </AuthLayout>

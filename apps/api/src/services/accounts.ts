@@ -1,5 +1,8 @@
 import {
   checkins,
+  clientInjuries,
+  clientProfileChanges,
+  clientProfiles,
   clients,
   type Db,
   files,
@@ -9,12 +12,15 @@ import {
   memberships,
   messages,
   orgs,
+  parqResponses,
+  riskSignals,
   user,
 } from "@easygym/db"
 import { and, eq, inArray, ne, sql } from "drizzle-orm"
 import { uuidv7 } from "uuidv7"
 import { removeAvatar } from "../lib/avatar"
 import type { Storage } from "../storage"
+import { closeAllStaffAssignments } from "./assignments"
 
 export const DELETED_NAME = "Cuenta eliminada"
 
@@ -60,7 +66,24 @@ export async function anonymizeBeforeDelete(
     .select({ key: files.key })
     .from(files)
     .where(and(eq(files.clientId, u.id), inArray(files.kind, ["checkin_photo", "food_photo"])))
-  const keys = [...new Set([...personal.map((f) => f.key), ...sentPhotos.flatMap((m) => m.keys)])]
+  // Su espacio `personal` (usuario directo) no tiene a nadie más: se borra entero, con sus archivos.
+  const personalOrgs = (
+    await db
+      .select({ id: orgs.id })
+      .from(memberships)
+      .innerJoin(orgs, eq(orgs.id, memberships.orgId))
+      .where(and(eq(memberships.userId, u.id), eq(orgs.kind, "personal")))
+  ).map((o) => o.id)
+  const personalFiles = personalOrgs.length
+    ? await db.select({ key: files.key }).from(files).where(inArray(files.orgId, personalOrgs))
+    : []
+  const keys = [
+    ...new Set([
+      ...personal.map((f) => f.key),
+      ...sentPhotos.flatMap((m) => m.keys),
+      ...personalFiles.map((f) => f.key),
+    ]),
+  ]
 
   // Columnas que apuntan a `user.id` (se leen del catálogo de Postgres para no olvidar tablas nuevas).
   const fkRows = await db.execute<{ tbl: string; col: string }>(sql`
@@ -74,7 +97,15 @@ export async function anonymizeBeforeDelete(
 
   const ghostId = uuidv7()
   await db.transaction(async (tx) => {
-    // Equipo: sale de las organizaciones y sus clientes quedan sin asignar.
+    if (personalOrgs.length) await tx.delete(orgs).where(inArray(orgs.id, personalOrgs))
+    // Datos de salud de la persona (ficha, lesiones, señales de riesgo, PAR-Q): se borran, no pasan a la anónima.
+    await tx.delete(clientProfileChanges).where(eq(clientProfileChanges.userId, u.id))
+    await tx.delete(clientInjuries).where(eq(clientInjuries.userId, u.id))
+    await tx.delete(riskSignals).where(eq(riskSignals.userId, u.id))
+    await tx.delete(parqResponses).where(eq(parqResponses.userId, u.id))
+    await tx.delete(clientProfiles).where(eq(clientProfiles.userId, u.id))
+    // Equipo: sale de las organizaciones y sus clientes quedan sin asignar (el historial queda, a nombre anónimo).
+    await closeAllStaffAssignments(tx, u.id)
     await tx.update(clients).set({ trainerId: null }).where(eq(clients.trainerId, u.id))
     await tx.update(clients).set({ nutritionistId: null }).where(eq(clients.nutritionistId, u.id))
     await tx.delete(memberships).where(and(eq(memberships.userId, u.id), ne(memberships.role, "client")))

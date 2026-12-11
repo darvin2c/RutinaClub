@@ -14,6 +14,7 @@ import { body, invalid, notFound } from "../lib/http"
 import { orgOut, personOut } from "../lib/serialize"
 import { readImageFile } from "../lib/upload"
 import { orgDeletedMail } from "../mail/templates"
+import { meProfileExtras } from "./profile"
 
 export function orgRoutes(deps: Deps) {
   const r = new Hono<AppEnv>()
@@ -23,17 +24,25 @@ export function orgRoutes(deps: Deps) {
   r.get("/me", auth, async (c) => {
     const u = c.get("user")
     const rows = await deps.db
-      .select({ org: orgs, role: memberships.role, client: clients })
+      .select({ org: orgs, role: memberships.role, disciplines: memberships.disciplines, client: clients })
       .from(memberships)
       .innerJoin(orgs, eq(orgs.id, memberships.orgId))
       .leftJoin(clients, and(eq(clients.orgId, memberships.orgId), eq(clients.userId, memberships.userId)))
       .where(eq(memberships.userId, u.id))
       .orderBy(memberships.createdAt)
+    const extras = await meProfileExtras(
+      deps,
+      u.id,
+      rows.some((m) => m.org.kind === "personal"),
+    )
     const out: MeResponse = {
       user: { ...personOut(u), emailVerified: u.emailVerified },
+      ...extras,
+      // Todas las membresías: equipo y cliente (una misma persona puede estar en varios espacios).
       memberships: rows.map((m) => ({
         org: orgOut(m.org, deps.config),
         role: m.role,
+        disciplines: m.disciplines,
         clientStatus:
           m.role === "client" && m.client
             ? isClientActive(m.client, todayInZone(m.org.timezone))
@@ -117,12 +126,19 @@ export function orgRoutes(deps: Deps) {
     })
   })
 
+  // Obsoleta: usa /api/onboarding/professional o /api/onboarding/gym (docs/API-IA.md §2.2). Se quita en la fase 5.
   r.post("/orgs", auth, async (c) => {
+    c.header("Deprecation", "true")
     const input = await body(c, z.object({ name: z.string().trim().min(1).max(120), kind: z.enum(["gym", "trainer"]) }))
     const u = c.get("user")
     const created = await deps.db.transaction(async (tx) => {
       const [o] = await tx.insert(orgs).values({ name: input.name, kind: input.kind }).returning()
-      await tx.insert(memberships).values({ orgId: (o as typeof orgs.$inferSelect).id, userId: u.id, role: "owner" })
+      await tx.insert(memberships).values({
+        orgId: (o as typeof orgs.$inferSelect).id,
+        userId: u.id,
+        role: "owner",
+        disciplines: ["training", "nutrition"],
+      })
       return o as typeof orgs.$inferSelect
     })
     return c.json(orgOut(created, deps.config), 201)
@@ -142,9 +158,15 @@ export function orgRoutes(deps: Deps) {
         dailyPhotoLimit: z.number().int().min(0).max(50).optional(),
         brandColor: z.string().optional(),
         appTheme: z.enum(["light", "dark"]).optional(),
+        district: z.string().trim().max(80).nullable().optional(),
+        catalogEnabled: z.boolean().optional(),
+        autoApproveEquipmentSwaps: z.boolean().optional(),
       }),
     )
     const patch: Partial<typeof orgs.$inferInsert> = {}
+    if (input.district !== undefined) patch.district = input.district || null
+    if (input.catalogEnabled !== undefined) patch.catalogEnabled = input.catalogEnabled
+    if (input.autoApproveEquipmentSwaps !== undefined) patch.autoApproveEquipmentSwaps = input.autoApproveEquipmentSwaps
     if (input.name !== undefined) patch.name = input.name
     if (input.staffSeesAllClients !== undefined) patch.staffSeesAllClients = input.staffSeesAllClients
     if (input.dailyPhotoLimit !== undefined) patch.dailyPhotoLimit = input.dailyPhotoLimit
