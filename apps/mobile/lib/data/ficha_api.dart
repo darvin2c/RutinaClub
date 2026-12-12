@@ -43,3 +43,42 @@ class MyFichaApi implements FichaApi {
     ),
   );
 }
+
+/// La ficha de un cliente para su equipo (`/api/clients/:id/...`, en la organización activa).
+class ClientFichaApi implements FichaApi {
+  ClientFichaApi(this.api, this.userId);
+  final ApiClient api;
+  final String userId;
+
+  String get _base => '/api/clients/${Uri.encodeComponent(userId)}';
+
+  @override
+  Future<ClientProfile> load() async => ClientProfile.fromJson(asJson(await api.get('$_base/profile')));
+
+  @override
+  Future<ClientProfile> patch(Map<String, Object?> patch) async =>
+      ClientProfile.fromJson(asJson(await api.patch('$_base/profile', body: patch)));
+
+  @override
+  Future<ClientProfile> addInjury({required String joint, String? side, required String description}) async =>
+      ClientProfile.fromJson(
+        asJson(await api.post('$_base/injuries', body: {'joint': joint, 'side': side, 'description': description})),
+      );
+
+  @override
+  Future<ClientProfile> updateInjury(String id, {String? status, String? description}) async => ClientProfile.fromJson(
+    asJson(
+      await api.patch(
+        '$_base/injuries/${Uri.encodeComponent(id)}',
+        // Lo que corrige el profesional queda confirmado por él.
+        body: {'status': ?status, 'description': ?description, 'confirm': true},
+      ),
+    ),
+  );
+
+  /// Las notas internas del equipo (el cliente no las ve).
+  Future<String?> notes() async => str(asJson(await api.get(_base))['notes']);
+
+  Future<String?> saveNotes(String? notes) async =>
+      str(asJson(await api.patch(_base, body: {'notes': notes}))['notes']);
+}

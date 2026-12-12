@@ -972,6 +972,56 @@ void main() {
       });
     });
 
+    // La ficha del cliente para su profesional (docs/app-ia/capturas/ficha-cliente/).
+    testWidgets('ficha del cliente $tag', skip: !_on, (tester) async {
+      await withClock(Clock.fixed(DateTime(2026, 12, 12, 10, 24)), () async {
+        _keepGoingOnOverflow();
+        final sem = tester.ensureSemantics();
+        debugDisableShadows = false;
+        systemDark(tester);
+        Future<void> tapR(Finder f) async {
+          await reveal(tester, f);
+          await tap(tester, f);
+        }
+
+        final api = proApi(role: 'trainer', dark: dark);
+        withFicha(api, base: '/api/clients/lucia', injuriesBase: '/api/clients/lucia/injuries');
+        var notes = 'Prefiere entrenar temprano. Viaja la última semana de diciembre.';
+        api
+          ..on('GET', '/api/clients/lucia', (_) => {'notes': notes})
+          ..on('PATCH', '/api/clients/lucia', (r) => {'notes': notes = r.json['notes'] as String});
+        await pumpApp(tester, api, withServices: demo4, size: size, textScale: scale);
+        await go(tester, '/pro/cliente/lucia?nombre=Lucía Fernández');
+        await reveal(tester, find.byKey(const Key('client-ficha')));
+        await Scrollable.ensureVisible(tester.element(find.byKey(const Key('client-ficha'))), alignment: 0.5);
+        await settle(tester);
+        await _snap(tester, 'fc-01-cliente-$tag');
+        await tapR(find.byKey(const Key('client-ficha-open')));
+        await _snap(tester, 'fc-02-ficha-$tag');
+        await reveal(tester, find.byKey(const Key('client-notes-edit')));
+        await Scrollable.ensureVisible(tester.element(find.byKey(const Key('client-notes-edit'))), alignment: 0.9);
+        await settle(tester);
+        await _snap(tester, 'fc-03-notas-$tag');
+        await tapR(find.byKey(const Key('client-notes-edit')));
+        FocusManager.instance.primaryFocus?.unfocus();
+        await settle(tester);
+        await _snap(tester, 'fc-04-editar-notas-$tag');
+        Navigator.of(tester.element(find.byKey(const Key('client-notes-save')))).pop();
+        await settle(tester);
+        await tapR(find.byKey(const Key('ficha-injury-inj-rodilla')));
+        await _snap(tester, 'fc-05-lesion-$tag');
+        Navigator.of(tester.element(find.byKey(const Key('ficha-sheet-save')))).pop();
+        await settle(tester);
+        await tapR(find.byKey(const Key('ficha-edit-goal')));
+        await _snap(tester, 'fc-06-objetivo-$tag');
+        Navigator.of(tester.element(find.byKey(const Key('ficha-sheet-save')))).pop();
+        await settle(tester);
+        await tester.pump(const Duration(seconds: 5));
+        debugDisableShadows = true;
+        sem.dispose();
+      });
+    });
+
     // Editar a mano, sin la IA (docs/app-ia/capturas/edicion-directa/).
     testWidgets('edicion directa $tag', skip: !_on, (tester) async {
       await withClock(Clock.fixed(DateTime(2026, 12, 12, 10, 24)), () async {

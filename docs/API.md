@@ -89,7 +89,7 @@ type Invitation = { id: string; email: string; role: Role; status: string; expir
 
 - `GET /api/clients?status=active|inactive|expiring|all&q=&staffId=&limit=100&cursor=` → `ClientRow[]` (solo los visibles para quien pide; `limit` 1–500, por defecto 100; paginado con `X-Next-Cursor`)
 - `GET /api/clients/:userId` → `ClientDetail` (el cliente puede pedir solo el suyo: así obtiene a su entrenador y nutricionista con teléfono para el botón de WhatsApp)
-- `PATCH /api/clients/:userId` `{ status?, endsAt?, membershipEndsAt?, trainerId?, nutritionistId?, goal?, heightCm?, birthDate?, sex?, notes? }` → `ClientDetail` (owner/admin; trainer/nutritionist solo `goal`/`notes`/datos físicos de sus clientes)
+- `PATCH /api/clients/:userId` `{ status?, endsAt?, membershipEndsAt?, trainerId?, nutritionistId?, goal?, heightCm?, birthDate?, sex?, notes? }` → `ClientDetail` (owner/admin; trainer/nutritionist solo `goal`/`notes`/datos físicos de sus clientes). `notes` son del equipo: en `GET /api/clients/:userId` el propio cliente las recibe como `null`
 
 ```ts
 type ClientRow = {

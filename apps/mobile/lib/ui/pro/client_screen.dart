@@ -21,6 +21,7 @@ import '../progress/photo_viewer.dart';
 import 'home.dart' show proHomeProvider;
 import 'lists.dart' show proClientsProvider;
 import 'pro_common.dart';
+import 'client_ficha.dart';
 import 'thread_screen.dart' show openPlanEditor;
 
 final progressSummaryProvider = FutureProvider.autoDispose.family<ProgressSummary, String>(
@@ -60,7 +61,8 @@ class ClientProgressScreen extends ConsumerWidget {
             ..invalidate(progressSummaryProvider(clientId))
             ..invalidate(staffCheckinsProvider(clientId))
             ..invalidate(staffProgressProvider(clientId))
-            ..invalidate(clientSheetProvider(clientId));
+            ..invalidate(clientSheetProvider(clientId))
+            ..invalidate(clientFichaProvider(clientId));
           await ref.read(progressSummaryProvider(clientId).future).catchError((_) => const ProgressSummary(text: ''));
         },
         child: ListView(
@@ -110,6 +112,8 @@ class ClientProgressScreen extends ConsumerWidget {
               _PlanCard(clientId: clientId, sheet: sheet, proposalId: summary.value?.pendingProposalId)
             else
               const SkeletonRows(rows: 2),
+            const SizedBox(height: 14),
+            ClientFichaCard(clientId: clientId, name: name),
             const SectionLabel('Progreso'),
             AsyncBody<ProgressSummary>(
               value: summary,

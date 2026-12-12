@@ -1,0 +1,66 @@
+{
+  "userId": "01a26c11-00d1-74ce-a24a-40f22113806e",
+  "goal": "bajar_grasa",
+  "goalDetail": "Bajar 5 kg y ganar fuerza",
+  "targetWeightKg": 61,
+  "targetDate": null,
+  "level": null,
+  "experience": null,
+  "injuries": [
+    {
+      "id": "01a26c11-3321-74ee-b923-614926a549e7",
+      "joint": "hombro",
+      "side": "izquierda",
+      "description": "Me tira al levantar el brazo",
+      "since": null,
+      "status": "activa",
+      "source": "cliente",
+      "confirmedBy": null,
+      "createdAt": "2026-12-12T16:03:16.257-05:00"
+    },
+    {
+      "id": "01a26c11-32fb-77ac-9a93-23b6ae561c08",
+      "joint": "rodilla",
+      "side": "derecha",
+      "description": "Me molesta al subir y bajar",
+      "since": "2026-11-28",
+      "status": "activa",
+      "source": "profesional",
+      "confirmedBy": {
+        "id": "01a26c11-00cf-7d43-a5cd-c1daf90adec2",
+        "name": "Karla Mendoza"
+      },
+      "createdAt": "2026-12-12T16:03:16.219-05:00"
+    }
+  ],
+  "injuriesAnswered": true,
+  "equipment": {
+    "places": [],
+    "items": [],
+    "notes": null
+  },
+  "daysPerWeek": 5,
+  "preferredWeekdays": [],
+  "sessionMinutes": null,
+  "timeOfDay": null,
+  "activity": null,
+  "trainingLikes": [],
+  "trainingDislikes": [],
+  "foodStyle": [],
+  "allergies": [],
+  "intolerances": [],
+  "foodDislikes": [],
+  "heightCm": 162,
+  "weightKg": null,
+  "birthDate": "1995-04-12",
+  "sex": "f",
+  "measurements": {
+    "date": "2026-12-12",
+    "weightKg": 66.5,
+    "waistCm": 73.8
+  },
+  "parq": null,
+  "riskSignals": [],
+  "completeness": 50,
+  "updatedAt": "2026-12-12T16:03:16.643-05:00"
+}
