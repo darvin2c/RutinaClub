@@ -350,6 +350,28 @@ void main() {
       });
     });
 
+    testWidgets('plantilla $tag', skip: !_on, (tester) async {
+      await withClock(Clock.fixed(DateTime(2026, 12, 10, 10, 24)), () async {
+        _keepGoingOnOverflow();
+        final sem = tester.ensureSemantics();
+        debugDisableShadows = false;
+        systemDark(tester);
+        await pumpApp(tester, proApi(dark: dark), size: size, textScale: scale);
+        await go(tester, '/pro/hilo?plantilla=tpl-fullbody', extra: 'Arma una rutina a partir de mi plantilla «Full body 3 días».');
+        await _snap(tester, 'plantilla-pregunta-$tag');
+        final pick = find.byKey(const Key('answer-Elegir cliente'));
+        if (pick.evaluate().isNotEmpty) {
+          await tester.tap(pick);
+          await settle(tester);
+        }
+        await _snap(tester, 'plantilla-selector-$tag');
+        debugDisableShadows = true;
+        sem.dispose();
+        await tester.pumpWidget(const SizedBox());
+        await tester.pump(const Duration(seconds: 5));
+      });
+    });
+
     testWidgets('directo $tag', skip: !_on, (tester) async {
       _keepGoingOnOverflow();
       final sem = tester.ensureSemantics();
