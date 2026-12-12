@@ -1,6 +1,7 @@
 import '../models/diet.dart';
 import 'ai_thread.dart';
 import 'library.dart';
+import 'threads.dart';
 import 'models.dart';
 
 /// Lo del profesional que vive en la API (inicio, clientes, mensajes, biblioteca).
@@ -21,6 +22,10 @@ abstract interface class ProRepository {
 
   /// Las plantillas del espacio: rutinas y dietas sin cliente, con todo su contenido.
   Future<List<LibraryTemplate>> templates();
+
+  /// Los hilos con la IA que siguen abiertos (borrador sin aprobar, esperando al cliente o a medias),
+  /// el más reciente primero.
+  Future<List<OpenThread>> openThreads();
 
   /// Una propuesta entera: por qué, en qué se basa y qué cambia.
   Future<Proposal> proposal(String proposalId);

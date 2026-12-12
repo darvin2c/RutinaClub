@@ -8,6 +8,7 @@ import '../models/json.dart';
 import '../models/org.dart';
 import 'ai_thread.dart' show equipmentLabel, listOfJson, muscleLabel;
 import 'library.dart';
+import 'threads.dart';
 import 'models.dart';
 import 'proposals.dart';
 import 'repository.dart';
@@ -160,6 +161,17 @@ class ApiProRepository implements ProRepository {
     } catch (e) {
       throw ApiException.from(e);
     }
+  }
+
+  @override
+  Future<List<OpenThread>> openThreads() async {
+    final lists = await Future.wait([
+      for (final status in ['open', 'waiting_client'])
+        api.get('/api/ai/threads', query: {'status': status, 'limit': 50}),
+    ]);
+    final all = [for (final l in lists) ...listOfJson(l).map(OpenThread.fromJson)]
+      ..sort((a, b) => b.lastActivityAt.compareTo(a.lastActivityAt));
+    return all;
   }
 
   @override
