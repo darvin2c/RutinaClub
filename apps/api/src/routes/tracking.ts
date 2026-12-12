@@ -53,6 +53,18 @@ const checkinData = z.object({
   note: z.string().max(2000).optional(),
 })
 
+/** Lo que se corrige de un check-in: `null` borra el dato; `measurements` reemplaza todas. */
+const checkinPatch = z
+  .object({
+    date: zDay.optional(),
+    weightKg: checkinData.shape.weightKg.unwrap().nullable().optional(),
+    bodyFatPct: checkinData.shape.bodyFatPct.unwrap().nullable().optional(),
+    measurements: checkinData.shape.measurements.unwrap().optional(),
+    note: z.string().max(2000).nullable().optional(),
+    keepPhotos: z.array(z.string()).max(3).optional(),
+  })
+  .strict()
+
 export function trackingRoutes(deps: Deps) {
   const r = new Hono<AppEnv>()
   const auth = requireAuth(deps)
@@ -152,6 +164,105 @@ export function trackingRoutes(deps: Deps) {
       data: { clientId: ctx.user.id, checkinId: created.id },
     })
     return c.json((await checkinOut(deps, ctx.org, [created]))[0], 201)
+  })
+
+  /** El check-in propio, para corregir o borrar (el cliente; también el de un espacio que ya no está activo). */
+  const ownCheckin = async (ctx: OrgCtx, id: string) => {
+    if (ctx.role !== "client") throw forbidden("Solo el cliente corrige sus check-ins.")
+    const [row] = await deps.db
+      .select()
+      .from(checkins)
+      .where(and(eq(checkins.id, id), eq(checkins.orgId, ctx.org.id), eq(checkins.clientId, ctx.user.id)))
+    if (!row) throw notFound("No encontramos el check-in.")
+    return row
+  }
+
+  /** Borra las fotos que ya nadie usa (una copia del historial puede compartir la misma). */
+  const dropPhotos = async (keys: string[]) => {
+    for (const key of keys) {
+      const [used] = await deps.db
+        .select({ id: checkins.id })
+        .from(checkins)
+        .where(sql`${checkins.photoKeys} @> ${JSON.stringify([key])}::jsonb`)
+        .limit(1)
+      if (used) continue
+      await deps.db.delete(files).where(eq(files.key, key))
+      await deps.storage.delete(key).catch(() => {})
+    }
+  }
+
+  /**
+   * Corregir un check-in: JSON con lo que cambia, o multipart (`data` + `photos` nuevas). `keepPhotos` son las
+   * `photoUrls` que se quedan (sin él, todas); entre las que quedan y las nuevas, hasta 3.
+   */
+  r.patch("/checkins/:id", auth, org, async (c) => {
+    const ctx = c.get("ctx")
+    const row = await ownCheckin(ctx, c.req.param("id"))
+    let json: unknown
+    let photos: File[] = []
+    if ((c.req.header("content-type") ?? "").includes("multipart/form-data")) {
+      const form = await c.req.formData().catch(() => null)
+      if (!form) throw invalid("Envía el check-in como multipart/form-data.")
+      try {
+        json = JSON.parse(String(form.get("data") ?? "{}"))
+      } catch {
+        throw invalid("El campo data debe ser JSON.", [{ path: "data", message: "JSON inválido" }])
+      }
+      photos = form.getAll("photos").filter((p): p is File => typeof p !== "string")
+    } else json = await c.req.json().catch(() => ({}))
+    const data = parseWith(checkinPatch, json)
+    const byUrl = new Map(row.photoKeys.map((k) => [fileUrl(deps.config, k), k]))
+    const kept = data.keepPhotos
+      ? data.keepPhotos.map((u) => byUrl.get(u)).filter((k): k is string => !!k)
+      : row.photoKeys
+    if (kept.length + photos.length > 3)
+      throw invalid("Máximo 3 fotos por check-in.", [{ path: "photos", message: "Máximo 3" }])
+    const changed =
+      Object.keys(data).some((k) => k !== "keepPhotos") || kept.length !== row.photoKeys.length || photos.length
+    if (!changed) throw invalid("Indica qué corregir.")
+    const added: string[] = []
+    for (const p of photos) {
+      const jpeg = await normalizeUpload(await readImageFile(p, deps.config.maxUploadBytes, "photos"))
+      const key = `checkins/${ctx.org.id}/${ctx.user.id}/${uuidv7()}.jpg`
+      await deps.storage.put(key, jpeg, "image/jpeg")
+      await deps.db.insert(files).values({
+        key,
+        orgId: ctx.org.id,
+        clientId: ctx.user.id,
+        kind: "checkin_photo",
+        contentType: "image/jpeg",
+        size: jpeg.length,
+      })
+      added.push(key)
+    }
+    const [updated] = await deps.db
+      .update(checkins)
+      .set({
+        ...(data.date !== undefined && { date: data.date }),
+        ...(data.weightKg !== undefined && { weightKg: data.weightKg }),
+        ...(data.bodyFatPct !== undefined && { bodyFatPct: data.bodyFatPct }),
+        ...(data.measurements !== undefined && { measurements: data.measurements as Record<string, number> }),
+        ...(data.note !== undefined && { note: data.note?.trim() ? data.note : null }),
+        photoKeys: [...kept, ...added],
+        // El resumen de la IA hablaba de lo de antes: se vuelve a escribir.
+        aiSummary: null,
+      })
+      .where(eq(checkins.id, row.id))
+      .returning()
+    const fresh = updated as typeof checkins.$inferSelect
+    await dropPhotos(row.photoKeys.filter((k) => !kept.includes(k)))
+    afterCheckin(deps, ctx.org.id, ctx.user.id, fresh)
+    return c.json((await checkinOut(deps, ctx.org, [fresh]))[0])
+  })
+
+  r.delete("/checkins/:id", auth, org, async (c) => {
+    const ctx = c.get("ctx")
+    const row = await ownCheckin(ctx, c.req.param("id"))
+    await deps.db.delete(checkins).where(eq(checkins.id, row.id))
+    await dropPhotos(row.photoKeys)
+    deps.watcher.poke(deps, ctx.org.id, ctx.user.id)
+    void inboxChangedFor(deps, ctx.org.id, ctx.user.id, ["attention", "day"]).catch(() => {})
+    return c.body(null, 204)
   })
 
   r.post("/checkins/:id/review", auth, org, async (c) => {

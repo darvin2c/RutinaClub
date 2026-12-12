@@ -103,6 +103,83 @@ describe("check-in y revisión", () => {
     expect(progress.data.photos).toHaveLength(2)
     expect((await env.request("GET", `/api/clients/${client.id}`, T)).data.latestCheckin.id).toBe(ck.data.id)
   })
+
+  it("el cliente corrige su check-in (datos y fotos) y lo borra; el progreso se recalcula", async () => {
+    const { org, trainer, client } = await setup("ckedit")
+    const C = { token: client.token, org: org.id }
+    const T = { token: trainer.token, org: org.id }
+    const form = new FormData()
+    form.append(
+      "data",
+      JSON.stringify({ date: "2026-12-07", weightKg: 75, measurements: { waistCm: 90 }, note: "Bien" }),
+    )
+    for (const s of [1, 2])
+      form.append(
+        "photos",
+        new Blob([(await testImage(s, 300, 400)) as Uint8Array<ArrayBuffer>], { type: "image/png" }),
+        `f${s}.png`,
+      )
+    const ck = (await env.request("POST", "/api/checkins", { ...C, form })).data
+    const [keep, drop] = ck.photoUrls as string[]
+    const dropPath = new URL(drop as string).pathname
+
+    // Solo el cliente, y solo lo suyo.
+    expect((await env.request("PATCH", `/api/checkins/${ck.id}`, { ...T, json: { weightKg: 74 } })).status).toBe(403)
+    expect((await env.request("PATCH", `/api/checkins/${ck.id}`, { ...C, json: {} })).status).toBe(400)
+    expect((await env.request("PATCH", `/api/checkins/${ck.id}`, { ...C, json: { weightKg: 5 } })).status).toBe(400)
+
+    // Datos: el peso se corrige, la grasa no estaba, la cintura se borra y queda el brazo; una foto se quita.
+    const fixed = await env.request("PATCH", `/api/checkins/${ck.id}`, {
+      ...C,
+      json: { weightKg: 74.2, measurements: { armCm: 31 }, note: null, keepPhotos: [keep] },
+    })
+    expect(fixed.status).toBe(200)
+    expect(fixed.data).toMatchObject({
+      id: ck.id,
+      date: "2026-12-07",
+      weightKg: 74.2,
+      measurements: { armCm: 31 },
+      note: null,
+    })
+    expect(fixed.data.photoUrls).toEqual([keep])
+    expect((await env.request("GET", dropPath, { token: client.token })).status).toBe(404)
+    const progress = (await env.request("GET", `/api/progress?clientId=${client.id}`, T)).data
+    expect(progress.weight).toEqual([{ date: "2026-12-07", kg: 74.2 }])
+    expect(progress.photos).toHaveLength(1)
+
+    // Una foto nueva por multipart (con la que ya estaba, 2); más de 3 no.
+    const more = new FormData()
+    more.append("data", JSON.stringify({ date: "2026-12-06" }))
+    more.append(
+      "photos",
+      new Blob([(await testImage(3, 300, 400)) as Uint8Array<ArrayBuffer>], { type: "image/png" }),
+      "f3.png",
+    )
+    const added = await env.request("PATCH", `/api/checkins/${ck.id}`, { ...C, form: more })
+    expect(added.status).toBe(200)
+    expect(added.data.date).toBe("2026-12-06")
+    expect(added.data.photoUrls).toHaveLength(2)
+    expect(added.data.photoUrls[0]).toBe(keep)
+    const tooMany = new FormData()
+    tooMany.append("data", "{}")
+    for (const s of [4, 5])
+      tooMany.append(
+        "photos",
+        new Blob([(await testImage(s, 50, 50)) as Uint8Array<ArrayBuffer>], { type: "image/png" }),
+        "x.png",
+      )
+    expect((await env.request("PATCH", `/api/checkins/${ck.id}`, { ...C, form: tooMany })).status).toBe(400)
+
+    // Borrar: el check-in y sus fotos se van; el progreso queda vacío.
+    expect((await env.request("DELETE", `/api/checkins/${ck.id}`, T)).status).toBe(403)
+    expect((await env.request("DELETE", `/api/checkins/${ck.id}`, C)).status).toBe(204)
+    expect((await env.request("DELETE", `/api/checkins/${ck.id}`, C)).status).toBe(404)
+    expect((await env.request("GET", new URL(keep as string).pathname, { token: client.token })).status).toBe(404)
+    const after = (await env.request("GET", `/api/progress?clientId=${client.id}`, T)).data
+    expect(after.weight).toEqual([])
+    expect(after.photos).toEqual([])
+    expect((await env.request("GET", "/api/checkins", C)).data).toEqual([])
+  })
 })
 
 describe("mensajes", () => {

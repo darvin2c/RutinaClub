@@ -172,6 +172,8 @@ class ApiClient {
 
   Future<dynamic> postMultipart(String path, FormData form) => _run(() => dio.post<dynamic>(path, data: form));
 
+  Future<dynamic> patchMultipart(String path, FormData form) => _run(() => dio.patch<dynamic>(path, data: form));
+
   Future<dynamic> _run(Future<Response<dynamic>> Function() call) async {
     try {
       final res = await call();

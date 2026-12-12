@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 import 'core/theme/app_theme.dart';
 import 'models/notification.dart';
 import 'models/org.dart';
+import 'models/tracking.dart';
 import 'state/mode.dart';
 import 'state/notifications.dart';
 import 'state/session.dart';
@@ -319,7 +320,7 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(path: '/solicitud/:id', builder: (_, s) => HireRequestScreen(id: s.pathParameters['id']!)),
       GoRoute(path: '/puntuar/:id', builder: (_, s) => ReviewScreen(userId: s.pathParameters['id']!)),
       GoRoute(path: '/comer/foto', builder: (_, _) => const PhotoScreen()),
-      GoRoute(path: '/progreso/checkin', builder: (_, _) => const CheckinScreen()),
+      GoRoute(path: '/progreso/checkin', builder: (_, s) => CheckinScreen(editing: s.extra is Checkin ? s.extra as Checkin : null)),
       ShellRoute(
         // Al llegar desde la entrada (o la carga) Hoy aparece mientras el logo vuela a su cabecera.
         pageBuilder: (context, state, child) => CustomTransitionPage<void>(

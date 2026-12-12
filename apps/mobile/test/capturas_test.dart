@@ -57,6 +57,22 @@ void _keepGoingOnOverflow() {
   addTearDown(() => FlutterError.onError = original);
 }
 
+/// El cliente de la demo; con [dark], su espacio en tema oscuro.
+FakeApi _demoApi({bool dark = false}) {
+  final api = demoApi();
+  if (!dark) return api;
+  final me = api.routes['GET /api/me']!;
+  api.on('GET', '/api/me', (r) async {
+    final j = jsonDecode(jsonEncode(await me(r))) as Map<String, dynamic>;
+    for (final m in j['memberships'] as List) {
+      final org = m['org'] as Map<String, dynamic>;
+      org['brand'] = {...?org['brand'] as Map<String, dynamic>?, 'appTheme': 'dark'};
+    }
+    return j;
+  });
+  return api;
+}
+
 /// El SSE del entrenador IA (`/api/me/coach/stream`), con un `retry` largo para no repetirlo.
 FakeRaw _coachStream(List<(String, Map<String, Object?>)> events) => FakeRaw([
   'retry: 600000\nevent: ready\ndata: ${jsonEncode({'threadId': 'coach', 'activeRunId': null})}\n\n',
@@ -524,18 +540,7 @@ void main() {
       _keepGoingOnOverflow();
       final sem = tester.ensureSemantics();
       debugDisableShadows = false;
-      final api = demoApi();
-      if (dark) {
-        final me = api.routes['GET /api/me']!;
-        api.on('GET', '/api/me', (r) async {
-          final j = jsonDecode(jsonEncode(await me(r))) as Map<String, dynamic>;
-          for (final m in j['memberships'] as List) {
-            final org = m['org'] as Map<String, dynamic>;
-            org['brand'] = {...?org['brand'] as Map<String, dynamic>?, 'appTheme': 'dark'};
-          }
-          return j;
-        });
-      }
+      final api = _demoApi(dark: dark);
       api.on('GET', '/api/foods/01a256da-fec2-7ed5-99ed-da12b39acc87', (_) => {
             'id': '01a256da-fec2-7ed5-99ed-da12b39acc87',
             'name': 'Pan francés fortificado con hierro',
@@ -553,6 +558,28 @@ void main() {
       debugDisableShadows = true;
       sem.dispose();
     }));
+
+    testWidgets('checkin corregir $tag', skip: !_on, (tester) async {
+      _keepGoingOnOverflow();
+      final sem = tester.ensureSemantics();
+      debugDisableShadows = false;
+      final api = _demoApi(dark: dark);
+      final id = ((fixture('checkins') as List).first as Map)['id'] as String;
+      await pumpApp(tester, api, size: size, textScale: scale);
+      await tap(tester, find.text('Progreso').last);
+      await tester.scrollUntilVisible(find.byKey(Key('checkin-edit-$id')), 200,
+          scrollable: find.descendant(of: find.byKey(const Key('progress-list')), matching: find.byType(Scrollable)).first);
+      await _snap(tester, 'checkin-tarjeta-$tag');
+      await tap(tester, find.byKey(Key('checkin-edit-$id')));
+      await _snap(tester, 'checkin-corregir-$tag');
+      await tester.scrollUntilVisible(find.byKey(const Key('checkin-delete')), 200,
+          scrollable: find.descendant(of: find.byKey(const Key('checkin-list')), matching: find.byType(Scrollable)).first);
+      await _snap(tester, 'checkin-corregir-abajo-$tag');
+      await tap(tester, find.byKey(const Key('checkin-delete')));
+      await _snap(tester, 'checkin-borrar-$tag');
+      debugDisableShadows = true;
+      sem.dispose();
+    });
 
     testWidgets('directo $tag', skip: !_on, (tester) async {
       _keepGoingOnOverflow();

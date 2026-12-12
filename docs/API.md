@@ -191,6 +191,8 @@ type PhotoAnalysis = { id: string; provider: "jev" | "simulado"; imageUrl: strin
 - `GET /api/checkins?clientId=&pending=true` → `Checkin[]`
 - `POST /api/checkins` (multipart: campo `data` JSON `{ date, weightKg?, bodyFatPct?, measurements?: { waistCm?, hipCm?, chestCm?, armCm?, thighCm? }, note? }` y hasta 3 `photos`) → `Checkin` (cliente)
 - `POST /api/checkins/:id/review` `{ comment }` → `Checkin` (equipo con acceso)
+- `PATCH /api/checkins/:id` → `Checkin` (cliente, solo lo suyo): JSON `{ date?, weightKg?, bodyFatPct?, measurements?, note?, keepPhotos? }` (`null` borra el dato; `measurements` reemplaza todas; `keepPhotos` son las `photoUrls` que se quedan) o multipart (`data` con ese JSON + `photos` nuevas); hasta 3 fotos entre las que quedan y las nuevas. El resumen de la IA se vuelve a escribir.
+- `DELETE /api/checkins/:id` → 204 (cliente, solo lo suyo; borra también sus fotos)
 - `GET /api/progress?clientId=` → `{ weight: [{ date, kg }], measurements: [{ date, ...medidas }], records: [{ exercise: { id, name }, weightKg, reps, date }], photos: [{ date, url, checkinId }] }`
 
 ```ts

@@ -288,6 +288,20 @@ class TrackingRepository {
     return Checkin.fromJson(asJson(await api.postMultipart('/api/checkins', form)));
   }
 
+  /// Corregir un check-in propio: [data] con lo que cambia (`null` borra el dato) y `keepPhotos`; las [photos]
+  /// nuevas van por multipart.
+  Future<Checkin> updateCheckin(String id, Json data, List<UploadImage> photos) async {
+    if (photos.isEmpty) return Checkin.fromJson(asJson(await api.patch('/api/checkins/$id', body: data)));
+    final form = FormData();
+    form.fields.add(MapEntry('data', jsonEncode(data)));
+    for (final p in photos.take(3)) {
+      form.files.add(MapEntry('photos', p.toMultipart()));
+    }
+    return Checkin.fromJson(asJson(await api.patchMultipart('/api/checkins/$id', form)));
+  }
+
+  Future<void> deleteCheckin(String id) => api.delete('/api/checkins/$id');
+
   Future<Progress> progress() async => Progress.fromJson(asJson(await api.get('/api/progress')));
 
   Future<List<Message>> messages(String clientId, {String? after}) async =>
