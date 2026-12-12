@@ -1,6 +1,6 @@
 /**
  * Prueba el correo con la configuración real, sin tocar la base:
- *   docker compose -f compose.prod.yaml exec api node dist/probar-correo.js tu@correo.com
+ *   docker compose --env-file infra/prod/.env -f compose.prod.yaml exec api node dist/probar-correo.js tu@correo.com
  *   (en desarrollo: pnpm --filter @easygym/api exec tsx src/probar-correo.ts tu@correo.com)
  * Revisa SMTP_URL y MAIL_FROM, se conecta al SMTP y manda los tres correos de la cuenta con enlaces de
  * ejemplo (no sirven: solo son para ver cómo llegan, y si caen en spam).

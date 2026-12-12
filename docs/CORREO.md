@@ -30,8 +30,8 @@ Las plantillas están en `apps/api/src/mail/templates.ts`: texto plano y HTML de
    - Si la clave tiene `@`, `:` o `/`, va codificada igual: `%40`, `%3A`, `%2F`.
 4. **La prueba, sin tocar la base:**
    ```
-   docker compose -f compose.prod.yaml up -d api
-   docker compose -f compose.prod.yaml exec api node dist/probar-correo.js tu@correo.com
+   docker compose --env-file infra/prod/.env -f compose.prod.yaml up -d api
+   docker compose --env-file infra/prod/.env -f compose.prod.yaml exec api node dist/probar-correo.js tu@correo.com
    ```
    Revisa la URL, se conecta, comprueba el usuario y manda los tres correos de la cuenta con enlaces de ejemplo. Dice ✓ o ✗ en cada paso. Si llegan a spam, falta SPF o DKIM.
 
