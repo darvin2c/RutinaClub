@@ -56,11 +56,12 @@ void main() {
       expect(find.text('Necesito el micrófono'), findsOneWidget);
       expect(find.textContaining('Ajustes › Apps › Rutina Club › Permisos'), findsOneWidget);
       expect(find.byKey(const Key('dictation-use')), findsNothing);
-      await tester.tap(find.byKey(const Key('dictation-retry')));
+      await tapIn(tester, find.byKey(const Key('dictation-retry')));
       await settle(tester);
       expect(d.listens, 2);
-      await tester.tap(find.byKey(const Key('dictation-use')));
+      await tapIn(tester, find.byKey(const Key('dictation-use')));
       await settle(tester);
+      await reveal(tester, find.textContaining('Rutina para sofía, 3 días'));
       expect(find.textContaining('Rutina para sofía, 3 días'), findsOneWidget);
     });
 

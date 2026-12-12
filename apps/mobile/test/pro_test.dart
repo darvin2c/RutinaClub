@@ -352,50 +352,53 @@ void main() {
     testWidgets('de la idea al cliente: ficha, pregunta, borrador, cambio conversando, deshacer, tocar fila y asignar', (tester) async {
       await withClock(Clock.fixed(DateTime(2026, 12, 10, 10, 24)), () async {
         await pumpApp(tester, proApi());
-        await tester.tap(find.byKey(const Key('idea-sofia')));
+        await tapIn(tester, find.byKey(const Key('idea-sofia')));
         await settle(tester);
         expect(find.text('Rutina para Sofía'), findsOneWidget);
         expect(find.text('34 años'), findsOneWidget);
         expect(find.text('Me falta una cosa: ¿tiene lesiones o molestias?'), findsOneWidget);
         expect(find.byKey(const Key('to-assign')), findsNothing, reason: 'sin borrador no hay qué asignar');
 
-        await tester.tap(find.byKey(const Key('answer-Ninguna')));
+        await tapIn(tester, find.byKey(const Key('answer-Ninguna')));
         await settle(tester);
         expect(find.byKey(const Key('draft')), findsOneWidget);
         expect(find.text('Sofía aún no lo ve'), findsOneWidget);
         expect(find.byKey(const Key('to-assign')), findsOneWidget);
 
+        await reveal(tester, find.byKey(const Key('composer')));
         await tester.enterText(find.byKey(const Key('composer')), 'cambia la sentadilla por prensa');
         await tester.pump();
-        await tester.tap(find.byKey(const Key('composer-action')));
+        await tapIn(tester, find.byKey(const Key('composer-action')));
         await settle(tester);
         expect(find.textContaining('Hecho en el Día A', findRichText: true), findsOneWidget);
+        await reveal(tester, find.byKey(const Key('changed-a1')));
         expect(find.byKey(const Key('changed-a1')), findsOneWidget);
         expect(find.text('1 fila cambiada'), findsOneWidget);
         expect(find.text('Versión 2 del borrador'), findsOneWidget);
         expect(find.byKey(const Key('row-b1')), findsNothing, reason: 'conversando, solo el día cambiado');
         await scrollTo(tester, find.byKey(const Key('draft-show-all')), const Key('thread'));
-        await tester.tap(find.byKey(const Key('draft-show-all')));
+        await tapIn(tester, find.byKey(const Key('draft-show-all')));
         await settle(tester);
         expect(find.byKey(const Key('draft-show-all')), findsNothing);
         await scrollTo(tester, find.byKey(const Key('row-b1')), const Key('thread'));
 
-        await tester.tap(find.byKey(const Key('undo')));
+        await tapIn(tester, find.byKey(const Key('undo')));
         await settle(tester);
         expect(find.byKey(const Key('changed-a1')), findsNothing);
         expect(find.byKey(const Key('change-bar')), findsNothing);
 
         await scrollTo(tester, find.byKey(const Key('row-a2')), const Key('thread'));
-        await tester.tap(find.byKey(const Key('row-a2')));
+        await tapIn(tester, find.byKey(const Key('row-a2')));
         await settle(tester);
         expect(find.text('Editando en el sitio'), findsOneWidget);
-        await tester.tap(find.bySemanticsLabel('Más Reps'));
+        await tapIn(tester, find.bySemanticsLabel('Más Reps'));
         await tester.pump();
-        await tester.tap(find.byKey(const Key('editor-close')));
+        await tapIn(tester, find.byKey(const Key('editor-close')));
         await settle(tester);
+        await reveal(tester, find.byKey(const Key('changed-a2')));
         expect(find.byKey(const Key('changed-a2')), findsOneWidget);
 
-        await tester.tap(find.byKey(const Key('to-assign')));
+        await tapIn(tester, find.byKey(const Key('to-assign')));
         await settle(tester);
         expect(find.text('Asignar a Sofía'), findsOneWidget);
         expect(find.text('Lunes 14'), findsOneWidget, reason: 'el próximo lunes');
@@ -405,15 +408,17 @@ void main() {
         // De vuelta en el hilo: la tarjeta de asignado y lo que la IA vigila desde ahora.
         expect(find.text('Rutina para Sofía'), findsOneWidget);
         expect(find.text('Asignado'), findsWidgets);
+        await reveal(tester, find.byKey(const Key('assigned')));
         expect(find.byKey(const Key('assigned')), findsOneWidget);
         expect(find.text('Asignada a Sofía'), findsOneWidget);
         expect(find.textContaining('empieza el lunes 14'), findsOneWidget);
+        await reveal(tester, find.text('Te aviso si no completa una sesión o si algo le molesta.'));
         expect(find.text('Te aviso si no completa una sesión o si algo le molesta.'), findsOneWidget);
         expect(find.byKey(const Key('to-assign')), findsNothing, reason: 'ya asignado');
         expect(find.byKey(const Key('change-bar')), findsNothing);
         await scrollTo(tester, find.byKey(const Key('seen')), const Key('thread'));
         expect(find.text('Sofía ya lo ve'), findsOneWidget, reason: 'el borrador pasa a asignado');
-        await tester.tap(find.byKey(const Key('pro-back')));
+        await tapIn(tester, find.byKey(const Key('pro-back')));
         await settle(tester);
         expect(find.byKey(const Key('pro-home')), findsOneWidget);
       });
@@ -421,47 +426,51 @@ void main() {
 
     testWidgets('dieta: sin lácteos baja de 1565 a 1529 kcal y marca los dos alimentos', (tester) async {
       await pumpApp(tester, proApi());
-      await tester.tap(find.byKey(const Key('idea-milagros')));
+      await tapIn(tester, find.byKey(const Key('idea-milagros')));
       await settle(tester);
-      await tester.tap(find.byKey(const Key('answer-4')));
+      await tapIn(tester, find.byKey(const Key('answer-4')));
       await settle(tester);
       expect(find.text('Déficit 1565 kcal'), findsOneWidget);
+      await reveal(tester, find.byKey(const Key('composer')));
       await tester.enterText(find.byKey(const Key('composer')), 'sin lácteos');
       await tester.pump();
-      await tester.tap(find.byKey(const Key('composer-action')));
+      await tapIn(tester, find.byKey(const Key('composer-action')));
       await settle(tester);
+      await reveal(tester, find.text('Déficit 1529 kcal'));
       expect(find.text('Déficit 1529 kcal'), findsOneWidget);
       expect(find.text('2 filas cambiadas'), findsOneWidget);
     });
 
     testWidgets('pedido dictado: la voz llena el pedido y abre el hilo', (tester) async {
       await pumpApp(tester, proApi());
-      await tester.tap(find.byKey(const Key('pro-request-action')));
+      await tapIn(tester, find.byKey(const Key('pro-request-action')));
       await settle(tester);
-      await tester.tap(find.byKey(const Key('dictation-use')));
+      await tapIn(tester, find.byKey(const Key('dictation-use')));
       await settle(tester);
+      await reveal(tester, find.textContaining('Rutina para sofía, 3 días'));
       expect(find.textContaining('Rutina para sofía, 3 días'), findsOneWidget);
       expect(find.text('34 años'), findsOneWidget);
     });
 
     testWidgets('mensajes: la respuesta sugerida aparece sola, no se envía sola y queda marcada', (tester) async {
       await pumpApp(tester, proApi());
-      await tester.tap(find.text('Mensajes'));
+      await tapIn(tester, find.text('Mensajes'));
       await settle(tester);
-      await tester.tap(find.byKey(const Key('conversation-lucia')));
+      await tapIn(tester, find.byKey(const Key('conversation-lucia')));
       await settle(tester);
       expect(find.byKey(const Key('suggestion')), findsOneWidget, reason: 'lo último es de Lucía');
+      await reveal(tester, find.text('RESPUESTA SUGERIDA · NO SE ENVÍA SOLA'));
       expect(find.text('RESPUESTA SUGERIDA · NO SE ENVÍA SOLA'), findsOneWidget);
       expect(find.textContaining('habla de dolor'), findsOneWidget);
-      final before = find.byType(MyBubble).evaluate().length;
-      expect(before, greaterThan(0));
-      await tester.tap(find.byKey(const Key('suggestion-edit')));
+      await tapIn(tester, find.byKey(const Key('suggestion-edit')));
       await settle(tester);
       expect(find.byKey(const Key('suggestion')), findsNothing);
+      await reveal(tester, find.byKey(const Key('pro-chat-input')));
       await tester.enterText(find.byKey(const Key('pro-chat-input')), 'Mejor no corras por ahora. El lunes vemos.');
-      await tester.tap(find.byKey(const Key('pro-chat-send')));
+      await tapIn(tester, find.byKey(const Key('pro-chat-send')));
       await settle(tester);
-      expect(find.byType(MyBubble).evaluate().length, before + 1);
+      const sent = 'Mejor no corras por ahora. El lunes vemos.';
+      expect(find.descendant(of: find.byType(MyBubble), matching: find.text(sent)), findsOneWidget, reason: 'va como mío');
       expect(find.text('Enviado ahora · sugerido por la IA, aprobado por ti'), findsOneWidget);
     });
 
@@ -495,25 +504,27 @@ void main() {
         return null;
       });
       await pumpApp(tester, api);
-      await tester.tap(find.text('Clientes'));
+      await tapIn(tester, find.text('Clientes'));
       await settle(tester);
-      await tester.tap(find.byKey(const Key('invite-client')));
+      await tapIn(tester, find.byKey(const Key('invite-client')));
       await settle(tester);
       expect(find.text('Invitar cliente'), findsOneWidget);
 
       // Sin nombre no se crea nada.
-      await tester.tap(find.byKey(const Key('invite-copy')));
+      await tapIn(tester, find.byKey(const Key('invite-copy')));
       await settle(tester);
       expect(find.text('Escribe su nombre.'), findsOneWidget);
       expect(api.calls('POST', '/api/invitations'), isEmpty);
 
+      await reveal(tester, find.byKey(const Key('invite-name')));
       await tester.enterText(find.byKey(const Key('invite-name')), 'Daniel Ríos');
+      await reveal(tester, find.byKey(const Key('invite-phone')));
       await tester.enterText(find.byKey(const Key('invite-phone')), '912 448 207');
       await tester.pump();
       expect(find.textContaining('Hola Daniel, soy Karla de Gym Titan', findRichText: true), findsOneWidget,
           reason: 'el mensaje se arma mientras escribe');
 
-      await tester.tap(find.byKey(const Key('invite-copy')));
+      await tapIn(tester, find.byKey(const Key('invite-copy')));
       await settle(tester);
       expect(api.calls('POST', '/api/invitations').single.json, {
         'channel': 'link',
@@ -524,7 +535,7 @@ void main() {
       expect(copied, 'https://rutinaclub.com/i/k8F2q');
       expect(find.textContaining('rutinaclub.com/i/k8F2q', findRichText: true), findsOneWidget);
 
-      await tester.tap(find.byKey(const Key('invite-copy')));
+      await tapIn(tester, find.byKey(const Key('invite-copy')));
       await settle(tester);
       expect(api.calls('POST', '/api/invitations'), hasLength(1), reason: 'mismos datos: la misma invitación');
       await tester.pump(const Duration(seconds: 5)); // el aviso de "Enlace copiado" se va
@@ -640,37 +651,39 @@ void main() {
     }
 
     Future<void> fill(WidgetTester tester) async {
+      await reveal(tester, find.byKey(const Key('signup-name')));
       await tester.enterText(find.byKey(const Key('signup-name')), 'Karla Mendoza');
+      await reveal(tester, find.byKey(const Key('signup-email')));
       await tester.enterText(find.byKey(const Key('signup-email')), 'k@x.pe');
+      await reveal(tester, find.byKey(const Key('signup-password')));
       await tester.enterText(find.byKey(const Key('signup-password')), 'Pesas2026!x!');
     }
 
     Future<void> choose(WidgetTester tester, String path) async {
-      await tester.tap(find.byKey(const Key('go-start')));
+      await tapIn(tester, find.byKey(const Key('go-start')));
       await settle(tester);
       expect(find.text('¿Cómo vas a usar Rutina Club?'), findsOneWidget);
       // Los caminos se desplazan: el del gym va al final.
       await tester.ensureVisible(find.byKey(Key(path)));
       await settle(tester, 4);
-      await tester.tap(find.byKey(Key(path)));
+      await tapIn(tester, find.byKey(Key(path)));
       await settle(tester);
     }
 
     Future<void> submit(WidgetTester tester) async {
       await scrollTo(tester, find.byKey(const Key('signup-submit')), const Key('entry-sheet'));
-      await tester.tap(find.byKey(const Key('signup-submit')));
+      await tapIn(tester, find.byKey(const Key('signup-submit')));
       await settle(tester, 40);
     }
 
     Future<void> tapKey(WidgetTester tester, String key) async {
-      await tester.ensureVisible(find.byKey(Key(key)));
-      await tester.tap(find.byKey(Key(key)));
+      await tapIn(tester, find.byKey(Key(key)));
       await settle(tester);
     }
 
     Future<void> createSpace(WidgetTester tester) async {
       await scrollTo(tester, find.byKey(const Key('space-submit')), const Key('entry-sheet'));
-      await tester.tap(find.byKey(const Key('space-submit')));
+      await tapIn(tester, find.byKey(const Key('space-submit')));
       await settle(tester, 40);
     }
 

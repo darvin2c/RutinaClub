@@ -745,17 +745,25 @@ class _FoodSearchState extends ConsumerState<FoodSearch> {
                                     Row(
                                       children: [
                                         if (f.isDish) ...[
-                                          Container(
-                                            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
-                                            decoration: BoxDecoration(color: b.soft, borderRadius: BorderRadius.circular(6)),
-                                            child: Text(
-                                              'PLATO',
-                                              style: TextStyle(fontSize: 9.5, fontWeight: FontWeight.w800, letterSpacing: 0.8, color: b.softForeground),
+                                          // Con la letra grande y poco ancho, «PLATO» se achica antes de salirse.
+                                          Flexible(
+                                            child: FittedBox(
+                                              fit: BoxFit.scaleDown,
+                                              alignment: Alignment.centerLeft,
+                                              child: Container(
+                                                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
+                                                decoration: BoxDecoration(color: b.soft, borderRadius: BorderRadius.circular(6)),
+                                                child: Text(
+                                                  'PLATO',
+                                                  style: TextStyle(fontSize: 9.5, fontWeight: FontWeight.w800, letterSpacing: 0.8, color: b.softForeground),
+                                                ),
+                                              ),
                                             ),
                                           ),
                                           const SizedBox(width: 6),
                                         ],
                                         Flexible(
+                                          flex: 3,
                                           child: Text(
                                             'P ${decimal(f.per100g.proteinG)} · C ${decimal(f.per100g.carbsG)} · G ${decimal(f.per100g.fatG)}',
                                             maxLines: 1,

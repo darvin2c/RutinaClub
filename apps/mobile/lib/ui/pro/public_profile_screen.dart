@@ -504,41 +504,44 @@ class _ReplySheetState extends State<_ReplySheet> {
     super.dispose();
   }
 
+  // Con el teclado y la letra grande no entra entera: se desplaza.
   @override
-  Widget build(BuildContext context) => Column(
-    mainAxisSize: MainAxisSize.min,
-    crossAxisAlignment: CrossAxisAlignment.stretch,
-    children: [
-      Row(
-        children: [
-          Expanded(child: Text('Responder a ${widget.review.author}', style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w800))),
-          Stars(stars: widget.review.stars),
-        ],
-      ),
-      if (widget.review.comment != null) ...[
-        const SizedBox(height: 8),
-        Text('«${widget.review.comment}»', style: const TextStyle(fontSize: 15, height: 1.4, fontStyle: FontStyle.italic)),
-      ],
-      const SizedBox(height: 12),
-      TextField(
-        key: const Key('reply-text'),
-        controller: _text,
-        autofocus: true,
-        minLines: 2,
-        maxLines: 5,
-        maxLength: 400,
-        textCapitalization: TextCapitalization.sentences,
-        decoration: InputDecoration(
-          hintText: 'Gracias por…',
-          filled: true,
-          fillColor: context.grays.card,
-          border: OutlineInputBorder(borderRadius: BorderRadius.circular(18)),
+  Widget build(BuildContext context) => SingleChildScrollView(
+    child: Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Row(
+          children: [
+            Expanded(child: Text('Responder a ${widget.review.author}', style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w800))),
+            Stars(stars: widget.review.stars),
+          ],
         ),
-      ),
-      const SizedBox(height: 6),
-      const Muted('La ve cualquiera en tu perfil. Puedes editarla después.', size: 13),
-      const SizedBox(height: 12),
-      BrandButton(key: const Key('reply-send'), label: 'Publicar respuesta', onTap: () => Navigator.of(context).pop(_text.text)),
-    ],
+        if (widget.review.comment != null) ...[
+          const SizedBox(height: 8),
+          Text('«${widget.review.comment}»', style: const TextStyle(fontSize: 15, height: 1.4, fontStyle: FontStyle.italic)),
+        ],
+        const SizedBox(height: 12),
+        TextField(
+          key: const Key('reply-text'),
+          controller: _text,
+          autofocus: true,
+          minLines: 2,
+          maxLines: 5,
+          maxLength: 400,
+          textCapitalization: TextCapitalization.sentences,
+          decoration: InputDecoration(
+            hintText: 'Gracias por…',
+            filled: true,
+            fillColor: context.grays.card,
+            border: OutlineInputBorder(borderRadius: BorderRadius.circular(18)),
+          ),
+        ),
+        const SizedBox(height: 6),
+        const Muted('La ve cualquiera en tu perfil. Puedes editarla después.', size: 13),
+        const SizedBox(height: 12),
+        BrandButton(key: const Key('reply-send'), label: 'Publicar respuesta', onTap: () => Navigator.of(context).pop(_text.text)),
+      ],
+    ),
   );
 }

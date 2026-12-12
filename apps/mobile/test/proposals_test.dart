@@ -147,13 +147,14 @@ void main() {
         });
       await pumpApp(tester, api);
       await scrollTo(tester, find.byKey(const Key('ask-change')), const Key('today-list'));
-      await tester.tap(find.byKey(const Key('ask-change')));
+      await tapIn(tester, find.byKey(const Key('ask-change')));
       await settle(tester);
       expect(find.text('¿Qué cambiamos hoy?'), findsOneWidget);
-      await tester.tap(find.byKey(const Key('change-time')));
+      await tapIn(tester, find.byKey(const Key('change-time')));
+      await reveal(tester, find.byKey(const Key('change-text')));
       await tester.enterText(find.byKey(const Key('change-text')), 'Hoy solo tengo 30 minutos');
       await tester.pump();
-      await tester.tap(find.byKey(const Key('change-send')));
+      await tapIn(tester, find.byKey(const Key('change-send')));
       await settle(tester);
       expect(api.calls('POST', '/api/me/change-requests').single.json, {'kind': 'time', 'text': 'Hoy solo tengo 30 minutos'});
       expect(find.byKey(const Key('change-waiting')), findsOneWidget);

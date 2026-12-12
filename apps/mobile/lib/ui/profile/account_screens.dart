@@ -634,9 +634,14 @@ class _DeleteAccountScreenState extends ConsumerState<DeleteAccountScreen> {
                       children: [
                         Icon(Icons.delete_forever_rounded, color: red),
                         const SizedBox(width: 8),
-                        Text(
-                          'Eliminar mi cuenta',
-                          style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: red),
+                        Flexible(
+                          child: FittedBox(
+                            fit: BoxFit.scaleDown,
+                            child: Text(
+                              'Eliminar mi cuenta',
+                              style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: red),
+                            ),
+                          ),
                         ),
                       ],
                     ),

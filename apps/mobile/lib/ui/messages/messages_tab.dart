@@ -626,6 +626,8 @@ class _MessagesTabState extends ConsumerState<MessagesTab> with WidgetsBindingOb
           seen: mine && _seen(m),
           showSeenLabel: mine && i == lastMineIndex && _seen(m),
           seenBy: mine && i == lastMineIndex ? _seenBy(m, faces) : const [],
+          // Lo que llega en vivo trae al autor sin foto: la que ya conocemos del hilo.
+          face: m.authorImage ?? faces[m.authorId]?.image,
           animate: _fresh.contains(m.id),
           onFailedTap: () => _onFailedTap(m),
         ),
@@ -788,9 +790,13 @@ class _Bubble extends StatelessWidget {
     required this.animate,
     required this.onFailedTap,
     this.seenBy = const [],
+    this.face,
   });
 
   final Message message;
+
+  /// La foto del autor (la del mensaje o, si llegó sin ella, la que conocemos del hilo).
+  final String? face;
   final bool mine;
   final bool first;
   final bool last;
@@ -849,7 +855,7 @@ class _Bubble extends StatelessWidget {
       mainAxisAlignment: mine ? MainAxisAlignment.end : MainAxisAlignment.start,
       crossAxisAlignment: CrossAxisAlignment.end,
       children: [
-        if (!mine) ...[SizedBox(width: 30, child: last ? PersonAvatar(name: m.authorName, image: m.authorImage, size: 30) : null), const SizedBox(width: 8)],
+        if (!mine) ...[SizedBox(width: 30, child: last ? PersonAvatar(name: m.authorName, image: face ?? m.authorImage, size: 30) : null), const SizedBox(width: 8)],
         Flexible(
           child: Opacity(
             opacity: m.pending ? 0.75 : 1,
