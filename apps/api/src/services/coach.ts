@@ -1035,6 +1035,8 @@ export async function coachApply(deps: Deps, org: OrgRow, userId: string, drafts
   const isRisk = (d: WatchDraft) => d.rule === "pain_reported" || d.rule === "weight_fast" || d.priority === "risk"
   // §8.4: con una señal de riesgo abierta, pausar es lo único automático; nada más se aplica.
   const blocked = (await riskOpen(deps, org, userId)) || drafts.some(isRisk)
+  // §2.4: con un embarazo marcado (en el filtro de salud o contado en el chat), la dieta no se ajusta sola.
+  const pregnant = await pregnancyOpen(deps, userId)
   for (const d of drafts) {
     if (isRisk(d)) {
       const joint = d.target.startsWith("joint:") ? (d.target.slice(6) as Joint) : null
@@ -1051,6 +1053,7 @@ export async function coachApply(deps: Deps, org: OrgRow, userId: string, drafts
     }
     if (blocked) continue
     const kind = d.base.kind
+    if (kind === "diet" && pregnant) continue
     const world = await planWorld(deps, org, kind, userId, null, "directo")
     const subject = world.subject
     const check =
@@ -1103,6 +1106,16 @@ export async function coachApply(deps: Deps, org: OrgRow, userId: string, drafts
 function jointOfEvidence(d: WatchDraft): Joint | null {
   for (const e of d.evidence as { joint?: Joint }[]) if (e.joint) return e.joint
   return null
+}
+
+/** Señal de embarazo abierta (del filtro de salud o del chat). */
+async function pregnancyOpen(deps: Deps, userId: string) {
+  const [row] = await deps.db
+    .select({ id: riskSignals.id })
+    .from(riskSignals)
+    .where(and(eq(riskSignals.userId, userId), eq(riskSignals.kind, "embarazo"), isNull(riskSignals.closedAt)))
+    .limit(1)
+  return !!row
 }
 
 /** `plan_change`: corre el vigilante ahora, con los límites; dice qué aplicó o por qué no. */

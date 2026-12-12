@@ -1,5 +1,15 @@
 // Entrenador IA del usuario directo (docs/API-IA.md §8): plan inicial, chat por intención, riesgo y límites.
-import { clientInjuries, clients, orgs, planOverrides, proposals, riskSignals, routines, workouts } from "@easygym/db"
+import {
+  clientInjuries,
+  clients,
+  diets,
+  orgs,
+  planOverrides,
+  proposals,
+  riskSignals,
+  routines,
+  workouts,
+} from "@easygym/db"
 import type { DietDraft, RoutineDraft } from "@easygym/shared/api-ia-types"
 import { and, eq } from "drizzle-orm"
 import { beforeAll, describe, expect, it } from "vitest"
@@ -25,7 +35,7 @@ let env: TestEnv
 type Direct = { token: string; id: string; org: string }
 let andrea: Direct
 
-async function direct(email: string, name: string): Promise<Direct> {
+async function direct(email: string, name: string, parq = NO_PARQ): Promise<Direct> {
   const p = await env.signUp(email, name)
   const res = await env.request("POST", "/api/onboarding/direct", {
     token: p.token,
@@ -44,7 +54,7 @@ async function direct(email: string, name: string): Promise<Direct> {
         sex: "f",
         injuries: [],
       },
-      parq: NO_PARQ,
+      parq,
     },
   })
   expect(res.status).toBe(201)
@@ -328,6 +338,60 @@ describe("riesgo (§8.4)", () => {
     expect(risk).toMatchObject({ title: "Esto necesita un médico", joint: null, paused: [] })
     expect(m.body).toMatch(/ve a un médico/)
     expect((part(m, "actions")?.items as { action: string }[]).map((a) => a.action)).toEqual(["open_catalog"])
+  })
+})
+
+describe("filtro de salud (§2.4)", () => {
+  /** Un ajuste chico de la dieta vigente (dentro de los límites del §8.3). */
+  async function dietDraft(who: Direct) {
+    const org = await orgRow(env.deps, who.org)
+    const [d] = await env.db
+      .select({ id: diets.id })
+      .from(diets)
+      .where(and(eq(diets.orgId, who.org), eq(diets.clientId, who.id), eq(diets.active, true)))
+    const base = await planDraftOf(env.db, who.org, { kind: "diet", id: (d as { id: string }).id })
+    if (base?.kind !== "diet") throw new Error("sin dieta")
+    const draft = {
+      kind: "progression" as const,
+      rule: "food_off_plan",
+      target: "diet",
+      title: "Ajustar la dieta",
+      reason: "Comidas fuera del plan.",
+      why: "Comidas fuera del plan.",
+      evidence: [],
+      base,
+      after: structuredClone(base.draft) as DietDraft,
+      scope: {},
+    }
+    // Una porción más del primer alimento: un cambio chico, sin tocar las kcal objetivo.
+    const item = draft.after.meals[0]?.items[0] as DietDraft["meals"][number]["items"][number]
+    item.portion = { ...item.portion, count: item.portion.count + 1, grams: item.portion.grams * 2 }
+    return { org, draft }
+  }
+
+  it("con un «sí» y sin visto bueno no arma el plan (409 NEEDS_CLEARANCE); con el visto bueno, sí", async () => {
+    const lu = await direct("coach-parq@test.pe", "Lu Parq", { ...NO_PARQ, heart: true })
+    const no = await req("POST", "/api/me/coach/plan", lu)
+    expect(no.status).toBe(409)
+    expect(no.data.error.details).toMatchObject({ reason: "NEEDS_CLEARANCE" })
+    expect((await req("POST", "/api/me/clearance/attest", lu, { confirm: true })).status).toBe(200)
+    expect((await req("POST", "/api/me/coach/plan", lu)).status).toBe(202)
+    await env.deps.aiRuns.idle()
+  })
+
+  it("embarazo marcado: la dieta no se ajusta sola; sin esa marca, el mismo ajuste sí", async () => {
+    const ok = await direct("coach-dieta@test.pe", "Dani Dieta")
+    await req("POST", "/api/me/coach/plan", ok)
+    await env.deps.aiRuns.idle()
+    const control = await dietDraft(ok)
+    expect(await coachApply(env.deps, control.org, ok.id, [control.draft])).toHaveLength(1)
+
+    const pia = await direct("coach-embarazo@test.pe", "Pía Espera", { ...NO_PARQ, pregnancy: true })
+    await req("POST", "/api/me/clearance/attest", pia, { confirm: true })
+    await req("POST", "/api/me/coach/plan", pia)
+    await env.deps.aiRuns.idle()
+    const held = await dietDraft(pia)
+    expect(await coachApply(env.deps, held.org, pia.id, [held.draft])).toHaveLength(0)
   })
 })
 

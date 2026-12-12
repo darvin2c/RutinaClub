@@ -26,6 +26,7 @@ import { brandOf, iso, orgOut, personOut } from "../lib/serialize"
 import { orgMailBrand } from "../mail/brand"
 import { invitationMail } from "../mail/templates"
 import { closeStaffAssignments, recordAssignment } from "../services/assignments"
+import { pausePersonal, personalOrgOf } from "../services/hire"
 import { forgetUseOf } from "../services/usage"
 
 const INVITE_DAYS = 7
@@ -184,6 +185,10 @@ export function teamRoutes(deps: Deps) {
           })
         if (trains) await recordAssignment(tx, o.id, u.id, "training", inv.invitedBy)
         if (feeds) await recordAssignment(tx, o.id, u.id, "nutrition", inv.invitedBy)
+        // Un usuario directo que pasa a entrenar con un profesional: su espacio personal se pausa y deja de contar
+        // este mes, igual que al contratar por el catálogo (§9.5). Solo paga quien lo atiende.
+        const personal = await personalOrgOf(tx, u.id)
+        if (personal) await pausePersonal(tx, personal, u.id, deps.now())
       }
       // Una sola vez aunque dos personas abran el enlace a la vez: solo gana quien la toma pendiente.
       const [taken] = await tx

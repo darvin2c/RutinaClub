@@ -15,6 +15,7 @@ import { threadSse } from "../lib/thread-sse"
 import { startRun } from "../services/ai-generate"
 import { activeRun, addMessage, messagesOut } from "../services/ai-threads"
 import { coachChatJob, coachPlanJob, coachState, coachThread, missingPlans, requireCoach } from "../services/coach"
+import { latestParq } from "../services/profile"
 import { requireGenerationQuota } from "./ai"
 
 /** Días de prueba del entrenador IA. */
@@ -56,6 +57,13 @@ export function coachRoutes(deps: Deps) {
   r.post("/me/coach/plan", auth, org, async (c) => {
     const ctx = c.get("ctx")
     await requireCoach(deps, ctx)
+    // §2.4: con algún «sí» en el filtro de salud y sin visto bueno, la IA no arma el plan sola.
+    if ((await latestParq(deps.db, ctx.user.id))?.status === "needs_clearance")
+      throw new HttpError(
+        "conflict",
+        "Por lo que marcaste en el filtro de salud, antes de armar tu plan necesitas el visto bueno de un médico o entrenar con un profesional.",
+        { reason: "NEEDS_CLEARANCE" },
+      )
     const thread = await coachThread(deps, ctx.org, ctx.user.id)
     // Con rutina y dieta vigentes no se rehace: los cambios se piden en el chat.
     const kinds = await missingPlans(deps, ctx.org.id, ctx.user.id)
