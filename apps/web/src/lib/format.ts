@@ -8,7 +8,7 @@ export const ROLE_LABEL: Record<Role, string> = {
   client: "Cliente",
 }
 
-export const ORG_KIND_LABEL: Record<OrgKind, string> = { gym: "Gym", trainer: "Entrenador", personal: "Por su cuenta" }
+export const ORG_KIND_LABEL: Record<OrgKind, string> = { gym: "Gym", trainer: "Profesional", personal: "Por su cuenta" }
 
 export function initials(name: string): string {
   const words = name.trim().split(/\s+/).filter(Boolean)

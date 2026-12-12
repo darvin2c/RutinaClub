@@ -16,6 +16,7 @@ import {
 import { type ReactNode, useState } from "react"
 import { z } from "zod"
 import { AppHome } from "@/components/app-home"
+import { FirstSteps, isFreshOrg } from "@/components/first-steps"
 import { EmptyState, ErrorState, PageHeader, PageShell, Panel } from "@/components/page"
 import { PersonAvatar } from "@/components/person-avatar"
 import { Button, buttonVariants } from "@/components/ui/button"
@@ -23,7 +24,7 @@ import { Skeleton } from "@/components/ui/skeleton"
 import type { ReportHighlight, ReportsOverview, ReportsProfessional } from "@/lib/api-types"
 import { ROLE_LABEL } from "@/lib/format"
 import { canSee } from "@/lib/permissions"
-import { useReportsOverview, useReportsProfessionals } from "@/lib/queries"
+import { useBillingSummary, useInvitations, useReportsOverview, useReportsProfessionals, useTeam } from "@/lib/queries"
 import {
   addDays,
   type Delta,
@@ -65,7 +66,40 @@ function HomePage() {
   return canSee(role, org.kind, "reportes") ? <ReportsPage /> : <AppHome />
 }
 
+/**
+ * Reportes, o los primeros pasos si la organización es nueva (nadie con clientes, nadie usó la app). Se espera a
+ * saberlo para no mostrar ceros un instante.
+ */
 function ReportsPage() {
+  const team = useTeam()
+  const billing = useBillingSummary()
+  const invitations = useInvitations()
+  const fresh = team.data && billing.data ? isFreshOrg(team.data, billing.data) : null
+  const failed = team.isError || billing.isError
+  if (fresh === null && !failed) {
+    return (
+      <PageShell>
+        <PageHeader title="Reportes" subtitle={<Skeleton className="h-5 w-56" />} />
+        <ReportsSkeleton />
+      </PageShell>
+    )
+  }
+  if (fresh) {
+    return (
+      <PageShell>
+        <PageHeader title="Reportes" subtitle="Tu gym está listo. Con estos pasos llegan tus primeros números." />
+        {invitations.isPending ? (
+          <ReportsSkeleton />
+        ) : (
+          <FirstSteps team={team.data ?? []} invitations={invitations.data ?? []} />
+        )}
+      </PageShell>
+    )
+  }
+  return <Reports />
+}
+
+function Reports() {
   const { org } = useOrg()
   const search = Route.useSearch()
   const navigate = useNavigate({ from: "/" })
