@@ -99,6 +99,10 @@ describe("«Necesitan atención» en la bandeja (§6.4)", () => {
       (a: { kind: string }) => a.kind === "checkin_pending",
     )
     expect(pending).toMatchObject({ action: { kind: "review_checkin", id: ci.data.id } })
+    // La fecha se lee como persona («Check-in del 9 dic sin revisar»), no en ISO.
+    const [, mm, dd] = day(0).split("-")
+    const months = ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic"]
+    expect(pending.detail).toBe(`Check-in del ${Number(dd)} ${months[Number(mm) - 1]} sin revisar`)
     const review = await x.env.request("POST", `/api/checkins/${ci.data.id}/review`, {
       ...as(x.trainer),
       json: { comment: "Vas bien, sigue así." },
@@ -156,7 +160,14 @@ describe("estado en la lista de clientes (GET /api/clients)", () => {
     const as = (who: { token: string }) => ({ token: who.token, org: x.orgId })
     const row = async (who: { token: string }) => {
       const res = await x.env.request("GET", "/api/clients?status=active", as(who))
-      return res.data.find((r: { person: { id: string } }) => r.person.id === x.client.id)
+      const listed = res.data.find((r: { person: { id: string } }) => r.person.id === x.client.id)
+      // La ficha (GET /api/clients/:id) dice lo mismo que la lista.
+      const detail = (await x.env.request("GET", `/api/clients/${x.client.id}`, as(who))).data
+      expect({ state: detail.state, stateDetail: detail.stateDetail }).toEqual({
+        state: listed.state,
+        stateDetail: listed.stateDetail,
+      })
+      return listed
     }
 
     // El entrenador no arma la dieta (tiene nutricionista): a él solo le falta la rutina. A la dueña, las dos.

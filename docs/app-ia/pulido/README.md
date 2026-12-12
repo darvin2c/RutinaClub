@@ -49,6 +49,11 @@ Prueba: `test/invitaciones_test.dart`.
 después (`retomar-inicio`), y la lista completa en `/pro/hilos` (`retomar-lista`). Prueba:
 `test/hilos_abiertos_test.dart`.
 
+`ficha/`: la ficha del cliente desde Clientes (ítem 5 de la cola), antes y después. Arriba, su estado (#58)
+con el porqué y su plan con «Armar» lo que falta (`ficha-arriba`); el check-in con la nota, todas las
+medidas, las fotos y el comentario ya dejado (`ficha-checkin`); y revisar y comentar (`ficha-revisar`).
+Prueba: `test/ficha_cliente_test.dart`.
+
 `antes-despues/`: cada pantalla con el antes (commit d39b42a) a la izquierda y el después a la derecha,
 en tres condiciones:
 
