@@ -88,7 +88,32 @@ abstract interface class AiRepository {
   Future<ReplySuggestion?> suggestion(String clientId);
 }
 
-/// El dictado: convierte la voz en texto que se va escribiendo.
+/// El dictado: convierte la voz en texto que se va escribiendo. El stream termina cuando la
+/// persona deja de hablar; si no se puede escuchar, falla con un [DictationException].
 abstract interface class Dictation {
   Stream<String> listen();
+}
+
+/// Por qué no se pudo dictar: cada caso tiene su salida en la hoja de dictado.
+enum DictationProblem {
+  /// Sin permiso del micrófono.
+  permission,
+
+  /// El teléfono no tiene reconocimiento de voz.
+  unavailable,
+
+  /// Escuchó, pero no entendió palabras (silencio o ruido).
+  noSpeech,
+
+  /// El reconocimiento necesita internet y no hay.
+  network,
+  other,
+}
+
+class DictationException implements Exception {
+  const DictationException(this.problem);
+  final DictationProblem problem;
+
+  @override
+  String toString() => 'DictationException($problem)';
 }

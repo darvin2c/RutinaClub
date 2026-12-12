@@ -1,6 +1,8 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <uses-permission android:name="android.permission.INTERNET"/>
     <uses-permission android:name="android.permission.VIBRATE"/>
+    <!-- El dictado: se pide al tocar el micrófono, no al abrir la app. -->
+    <uses-permission android:name="android.permission.RECORD_AUDIO"/>
     <!-- Android 13+: se pide en contexto (al activar los avisos), no al abrir la app. -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>
     <application
@@ -69,6 +71,10 @@
 
          In particular, this is used by the Flutter engine in io.flutter.plugin.text.ProcessTextPlugin. -->
     <queries>
+        <!-- Android 11+: ver el reconocimiento de voz del teléfono (el dictado). -->
+        <intent>
+            <action android:name="android.speech.RecognitionService"/>
+        </intent>
         <intent>
             <action android:name="android.intent.action.VIEW"/>
             <data android:scheme="https"/>

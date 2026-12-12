@@ -79,13 +79,28 @@ class _DictationSheet extends StatefulWidget {
 class _DictationSheetState extends State<_DictationSheet> {
   String _text = '';
   bool _done = false;
+  DictationProblem? _problem;
   StreamSubscription<String>? _sub;
 
   @override
   void initState() {
     super.initState();
+    _listen();
+  }
+
+  void _listen() {
+    unawaited(_sub?.cancel());
+    setState(() {
+      _text = '';
+      _done = false;
+      _problem = null;
+    });
     _sub = widget.dictation.listen().listen(
       (t) => setState(() => _text = t),
+      onError: (Object e) => setState(() {
+        _done = true;
+        _problem = e is DictationException ? e.problem : DictationProblem.other;
+      }),
       onDone: () => setState(() => _done = true),
     );
   }
@@ -98,9 +113,33 @@ class _DictationSheetState extends State<_DictationSheet> {
 
   String get _sentence => _text.isEmpty ? '' : '${_text[0].toUpperCase()}${_text.substring(1)}';
 
+  /// Qué pasó y qué hacer, sin códigos: (título, explicación, ¿tiene sentido reintentar?).
+  static (String, String, bool) _explain(DictationProblem p) => switch (p) {
+    DictationProblem.permission => (
+      'Necesito el micrófono',
+      'Para dictar, permite que Rutina Club use el micrófono. Si ya dijiste que no, actívalo en Ajustes › Apps › Rutina Club › Permisos.',
+      true,
+    ),
+    DictationProblem.unavailable => (
+      'Este teléfono no tiene dictado',
+      'Escríbelo en el cuadro; lo entiendo igual.',
+      false,
+    ),
+    DictationProblem.noSpeech => ('No te escuché', 'Habla cerca del teléfono y vuelve a intentarlo.', true),
+    DictationProblem.network => (
+      'Sin conexión para dictar',
+      'El dictado de este teléfono necesita internet. Vuelve a intentarlo en un momento.',
+      true,
+    ),
+    DictationProblem.other => ('No pude escucharte', 'Vuelve a intentarlo o escríbelo en el cuadro.', true),
+  };
+
   @override
   Widget build(BuildContext context) {
     final b = context.brand;
+    final problem = _problem;
+    final explained = problem == null ? null : _explain(problem);
+    final listening = !_done;
     return SafeArea(
       child: Padding(
         padding: const EdgeInsets.fromLTRB(22, 0, 22, 18),
@@ -113,24 +152,56 @@ class _DictationSheetState extends State<_DictationSheet> {
                 Container(
                   width: 44,
                   height: 44,
-                  decoration: BoxDecoration(color: _done ? b.grays.secondary : b.fill, shape: BoxShape.circle),
-                  child: Icon(Icons.mic_rounded, color: _done ? b.grays.foreground : b.fillForeground),
+                  decoration: BoxDecoration(color: listening ? b.fill : b.grays.secondary, shape: BoxShape.circle),
+                  child: Icon(
+                    problem != null ? Icons.mic_off_rounded : Icons.mic_rounded,
+                    color: listening ? b.fillForeground : b.grays.foreground,
+                  ),
                 ),
                 const SizedBox(width: 12),
-                Text(_done ? 'Listo' : 'Te escucho…', style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800)),
+                Expanded(
+                  child: Semantics(
+                    liveRegion: true,
+                    child: Text(
+                      explained?.$1 ?? (_done ? 'Listo' : 'Te escucho…'),
+                      key: const Key('dictation-status'),
+                      style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800),
+                    ),
+                  ),
+                ),
               ],
             ),
             const SizedBox(height: 16),
-            ConstrainedBox(
-              constraints: const BoxConstraints(minHeight: 72),
-              child: StreamingText(_sentence, streaming: !_done),
-            ),
+            if (explained != null)
+              Muted(explained.$2, key: const Key('dictation-problem'))
+            else
+              ConstrainedBox(
+                constraints: const BoxConstraints(minHeight: 72),
+                child: _text.isEmpty && listening
+                    ? const Muted('Di tu pedido; cuando hagas una pausa, lo escribo.')
+                    : StreamingText(_sentence, streaming: listening),
+              ),
             const SizedBox(height: 16),
-            BrandButton(
-              key: const Key('dictation-use'),
-              label: 'Usar lo dicho',
-              onTap: _text.isEmpty ? null : () => Navigator.of(context).pop(_sentence),
-            ),
+            if (explained != null && explained.$3)
+              BrandButton(
+                key: const Key('dictation-retry'),
+                label: 'Volver a intentar',
+                icon: Icons.mic_rounded,
+                onTap: _listen,
+              )
+            else if (explained != null)
+              BrandButton(
+                key: const Key('dictation-type'),
+                label: 'Escribirlo',
+                secondary: true,
+                onTap: () => Navigator.of(context).pop(),
+              )
+            else
+              BrandButton(
+                key: const Key('dictation-use'),
+                label: 'Usar lo dicho',
+                onTap: _text.isEmpty ? null : () => Navigator.of(context).pop(_sentence),
+              ),
           ],
         ),
       ),
