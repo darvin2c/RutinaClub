@@ -16,7 +16,7 @@ import {
 import { and, eq } from "drizzle-orm"
 import { afterEach, beforeAll, describe, expect, it } from "vitest"
 import { lastDay } from "../src/services/billing"
-import { rangeOf } from "../src/services/reports"
+import { comparableRanges, rangeOf, shortRange } from "../src/services/reports"
 import { forgetUse } from "../src/services/usage"
 import { createTestEnv, type TestEnv } from "./helpers"
 
@@ -302,9 +302,26 @@ describe("Reportes (§12.1)", () => {
     })
     expect(r.data.weeklyCompliance).toHaveLength(8)
     expect(r.data.summary.writtenBy).toBe("plantilla")
-    expect(r.data.summary.bullets).toContain("2 personas usaron la app este mes (+1 frente al período anterior).")
+    expect(r.data.through).toBe(range.to)
+    expect(r.data.summary.bullets).toContain(
+      `2 personas usaron la app este mes (+1 frente al ${shortRange(previous)}).`,
+    )
     expect(r.data.summary.bullets).toContain("rep-t tarda 6 h en aprobar sus propuestas.")
-    expect(r.data.summary.bullets).toContain("2 clientes no entrenan hace 7 días.")
+    // Sin contar dos veces a quien tiene entrenador y nutricionista; con nombres y su profesional.
+    expect(r.data.summary.bullets).toContain("2 clientes no entrenan hace 7 días: rep-c2 y rep-c.")
+    const idle = r.data.summary.highlights.find((h: { kind: string }) => h.kind === "idle_clients")
+    expect(idle.clients.map((c: { client: { id: string } }) => c.client.id)).toEqual([other.id, client.id])
+    expect(idle.clients[0].professional).toMatchObject({ id: trainer.id })
+    expect(idle.clients[0].lastWorkoutAt).toBeNull()
+    expect(r.data.summary.highlights.find((h: { kind: string }) => h.kind === "slow_approval")).toMatchObject({
+      professional: { id: trainer.id },
+      medianMinutes: 360,
+    })
+    // Cada semana trae las sesiones hechas sobre las planeadas.
+    for (const w of r.data.weeklyCompliance) {
+      expect(typeof w.done).toBe("number")
+      expect(typeof w.planned).toBe("number")
+    }
     const [saved] = await env.db.select().from(reportSummaries).where(eq(reportSummaries.orgId, org.id))
     expect(saved?.from).toBe(range.from)
 
@@ -330,6 +347,32 @@ describe("Reportes (§12.1)", () => {
     expect((await env.request("GET", "/api/reports/overview", { token: solo.token, org: own.id })).status).toBe(403)
     // En un espacio de profesional sí ve sus usuarios (su owner).
     expect((await env.request("GET", "/api/billing/summary", { token: solo.token, org: own.id })).status).toBe(200)
+  })
+
+  it("compara con el mismo tramo del período anterior mientras el período sigue en curso", () => {
+    // Diciembre al día 11 contra el 1–11 de noviembre; una semana al miércoles contra lunes–miércoles.
+    expect(comparableRanges("month", "2026-12-11", "2026-12-11")).toEqual({
+      range: { from: "2026-12-01", to: "2026-12-31" },
+      through: "2026-12-11",
+      current: { from: "2026-12-01", to: "2026-12-11" },
+      previous: { from: "2026-11-01", to: "2026-11-11" },
+    })
+    expect(comparableRanges("week", "2026-12-16", "2026-12-16").previous).toEqual({
+      from: "2026-12-07",
+      to: "2026-12-09",
+    })
+    // Marzo al 31 contra todo febrero (no hay 31 de febrero).
+    expect(comparableRanges("month", "2026-03-31", "2026-03-31").previous).toEqual({
+      from: "2026-02-01",
+      to: "2026-02-28",
+    })
+    // Un período cerrado, contra el anterior entero.
+    expect(comparableRanges("month", "2026-11-15", "2026-12-11").previous).toEqual({
+      from: "2026-10-01",
+      to: "2026-10-31",
+    })
+    expect(shortRange({ from: "2026-11-01", to: "2026-11-11" })).toBe("1–11 nov")
+    expect(shortRange({ from: "2026-10-28", to: "2026-11-03" })).toBe("28 oct–3 nov")
   })
 
   it("rangos de semana, mes y trimestre", () => {
