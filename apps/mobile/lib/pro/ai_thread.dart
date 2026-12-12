@@ -89,7 +89,11 @@ sealed class AiPart {
       chips: [for (final c in listOfJson(j['chips'])) (label: str(c['label']) ?? '', request: str(c['request']) ?? '')],
     ),
     'warnings' => WarningsPart([for (final w in listOfJson(j['items'])) safetyFromJson(w)]),
-    'assigned' => AssignedPart(DateTime.tryParse(str(j['startDate']) ?? '') ?? DateTime.now()),
+    'assigned' => AssignedPart(
+      DateTime.tryParse(str(j['startDate']) ?? '') ?? DateTime.now(),
+      kind: j['plan'] is Map ? str(asJson(j['plan'])['kind']) : null,
+      name: j['plan'] is Map ? str(asJson(j['plan'])['name']) : null,
+    ),
     'today_override' => TodayOverridePart(
       date: str(j['date']) ?? '',
       label: str(j['label']) ?? '',
@@ -157,8 +161,12 @@ class WarningsPart extends AiPart {
 }
 
 class AssignedPart extends AiPart {
-  const AssignedPart(this.startDate);
+  const AssignedPart(this.startDate, {this.kind, this.name});
   final DateTime startDate;
+
+  /// `routine` o `diet`, y su nombre ("Rutina en casa · 3 días"), si la API los manda.
+  final String? kind;
+  final String? name;
 }
 
 /// "Te lo dejé listo en Hoy": el cambio de solo hoy que hizo el entrenador IA (usuario directo).
