@@ -9,7 +9,13 @@
   },
   "body": "Hola, ¿cómo te sentiste con la rutina esta semana?",
   "photoUrls": [],
-  "readBy": [],
+  "readBy": [
+   {
+    "id": "01a26807-dd04-7a4a-bd02-b5e0dbc4bd23",
+    "name": "Lucía Fernández",
+    "image": null
+   }
+  ],
   "createdAt": "2026-12-11T15:14:34.764-05:00"
  },
  {
@@ -35,7 +41,26 @@
   },
   "body": "Sí, baja 5 kg y cuida la técnica. La próxima semana subimos.",
   "photoUrls": [],
-  "readBy": [],
+  "readBy": [
+   {
+    "id": "01a26807-dd04-7a4a-bd02-b5e0dbc4bd23",
+    "name": "Lucía Fernández",
+    "image": null
+   }
+  ],
   "createdAt": "2026-12-11T19:14:34.764-05:00"
+ },
+ {
+  "id": "01a26a72-e76a-77e0-bde5-72458e09216f",
+  "author": {
+   "id": "01a26807-dd04-7a4a-bd02-b5e0dbc4bd23",
+   "name": "Lucía Fernández",
+   "role": "client",
+   "image": null
+  },
+  "body": "Karla, me duele un poco la rodilla al correr. ¿Corro igual el sábado?",
+  "photoUrls": [],
+  "readBy": [],
+  "createdAt": "2026-12-12T08:30:44.970-05:00"
  }
 ]

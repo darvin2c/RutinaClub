@@ -3,12 +3,14 @@
 // lo que de verdad manda y recibe la API.
 import 'package:clock/clock.dart';
 import 'package:easygym/app.dart';
+import 'package:easygym/ui/hilo/hilo.dart';
 import 'package:easygym/ui/pro/thread_screen.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'support/fake_api.dart';
 import 'support/harness.dart';
 import 'support/pro_api.dart';
 
@@ -165,6 +167,118 @@ void main() {
       expect([for (final f in create['facts'] as List) (f as Map)['field']], containsAll(['daysPerWeek', 'equipment']));
       expect(find.text('Rutina para Sofía'), findsWidgets);
       await tester.pump(const Duration(seconds: 6));
+    });
+  });
+  group('Mensajes', () {
+    // Lucía le escribió a Karla por la rodilla (grabado: lo mandó Lucía y la IA sugirió la respuesta).
+    const pain = 'Karla, me duele un poco la rodilla al correr. ¿Corro igual el sábado?';
+
+    Future<String> openLucia(WidgetTester tester, FakeApi api) async {
+      await pumpApp(tester, api, withServices: withRealPro);
+      await settle(tester, 30);
+      await open(tester, find.text('Mensajes'));
+      await open(tester, find.byKey(const Key('conversation-$luciaId')));
+      return (proFixture('suggestion-lucia')! as Map)['body'] as String;
+    }
+
+    testWidgets('la conversación de Lucía y la respuesta que sugiere la IA; enviarla dice de qué sugerencia salió', (tester) async {
+      await withClock(Clock.fixed(today), () async {
+        final api = realProApi();
+        final suggested = await openLucia(tester, api);
+        await reveal(tester, find.text(pain));
+        expect(find.text(pain), findsOneWidget);
+        expect(find.text('Sí, baja 5 kg y cuida la técnica. La próxima semana subimos.'), findsOneWidget);
+        expect(api.calls('GET', '/api/threads/$luciaId/messages').single.query, {'limit': '50'});
+        // Habla de dolor: la API lo marca y la app lo dice.
+        await reveal(tester, find.byKey(const Key('suggestion')));
+        expect(find.text(suggested), findsOneWidget);
+        expect(find.textContaining('habla de dolor'), findsOneWidget);
+        expect(api.calls('POST', '/api/threads/$luciaId/messages'), isEmpty, reason: 'no se envía sola');
+
+        await open(tester, find.byKey(const Key('pro-chat-send')));
+        final sent = api.calls('POST', '/api/threads/$luciaId/messages').single.json;
+        expect(sent, {'body': suggested, 'suggestionId': 'f56c665b-5e52-4334-aa5c-2dea76e3236f', 'suggestionEdited': false});
+        expect(find.descendant(of: find.byType(MyBubble), matching: find.text(suggested)), findsOneWidget);
+        expect(find.byKey(const Key('suggestion')), findsNothing);
+      });
+    });
+
+    testWidgets('editar la sugerencia antes de mandarla: la API sabe que se cambió', (tester) async {
+      await withClock(Clock.fixed(today), () async {
+        final api = realProApi();
+        await openLucia(tester, api);
+        await open(tester, find.byKey(const Key('suggestion-edit')));
+        const mine = 'Mejor no corras el sábado. El lunes ajustamos tu rutina para cuidar la rodilla.';
+        await tester.enterText(find.byKey(const Key('pro-chat-input')), mine);
+        await open(tester, find.byKey(const Key('pro-chat-send')));
+        final sent = api.calls('POST', '/api/threads/$luciaId/messages').single.json;
+        expect(sent['body'], mine);
+        expect(sent['suggestionId'], 'f56c665b-5e52-4334-aa5c-2dea76e3236f');
+        expect(sent['suggestionEdited'], isTrue);
+      });
+    });
+  });
+
+  group('Editar el borrador', () {
+    const bench = 'Press de banca plano con mancuernas', flyes = 'Aperturas planas con mancuernas';
+
+    Future<FakeApi> openDraft(WidgetTester tester, {bool stale = false}) async {
+      final api = realProApi(staleDraft: stale);
+      await pumpApp(tester, api, withServices: withRealPro);
+      await settle(tester, 30);
+      router(tester).push('/pro/hilo?id=$hiloId');
+      await settle(tester, 30);
+      return api;
+    }
+
+    Future<void> swapAndAddSet(WidgetTester tester, FakeApi api) async {
+      await open(tester, find.byKey(const Key('row-$hiloRow')));
+      expect(api.calls('GET', '/api/ai/drafts/$hiloDraft/rows/$hiloRow/alternatives').single.query, {'limit': '6'});
+      await reveal(tester, find.byKey(const Key('swap-$flyes')));
+      expect(find.byKey(const Key('swap-Press inclinado con mancuernas')), findsOneWidget);
+      await tapIn(tester, find.byKey(const Key('swap-$flyes')));
+      await tester.pump();
+      await tapIn(tester, find.bySemanticsLabel('Más Series'));
+      await tester.pump();
+      await open(tester, find.byKey(const Key('editor-close')));
+    }
+
+    testWidgets('cambiar el ejercicio y las series va en una sola edición con su versión; deshacer vuelve', (tester) async {
+      await withClock(Clock.fixed(today), () async {
+        final api = await openDraft(tester);
+        expect(find.text('Rutina para Sofía'), findsWidgets);
+        await reveal(tester, find.text(bench));
+        expect(find.text(bench), findsOneWidget);
+
+        await swapAndAddSet(tester, api);
+        final patch = api.calls('PATCH', '/api/ai/drafts/$hiloDraft/rows/$hiloRow').single;
+        expect(patch.headers['If-Match'], '7', reason: 'sobre la versión que ve');
+        final alt = (proFixture('hilo-alternatives')! as List).first as Map;
+        expect(patch.json, {'exerciseId': alt['exerciseId'], 'sets': 4}, reason: 'solo lo que cambió');
+        await reveal(tester, find.byKey(const Key('changed-$hiloRow')));
+        expect(find.byKey(const Key('changed-$hiloRow')), findsOneWidget);
+        expect(find.text(flyes), findsWidgets);
+        expect(find.text('1 fila cambiada'), findsOneWidget);
+
+        await open(tester, find.byKey(const Key('undo')));
+        expect(api.calls('POST', '/api/ai/drafts/$hiloDraft/undo').single.headers['If-Match'], '8');
+        expect(find.byKey(const Key('change-bar')), findsNothing);
+        await reveal(tester, find.text(bench));
+        expect(find.text(bench), findsOneWidget);
+      });
+    });
+
+    testWidgets('si el borrador cambió en otro lado, lo dice y trae la versión nueva', (tester) async {
+      await withClock(Clock.fixed(today), () async {
+        final api = await openDraft(tester, stale: true);
+        await reveal(tester, find.text(bench));
+        final reads = api.calls('GET', '/api/ai/threads/$hiloId').length;
+        await swapAndAddSet(tester, api);
+        expect(find.text('El borrador cambió: te muestro la versión nueva.'), findsOneWidget);
+        expect(api.calls('GET', '/api/ai/threads/$hiloId').length, greaterThan(reads), reason: 'vuelve a leer el hilo');
+        expect(find.byKey(const Key('change-bar')), findsNothing);
+        await tester.pump(const Duration(seconds: 6));
+      });
     });
   });
 }

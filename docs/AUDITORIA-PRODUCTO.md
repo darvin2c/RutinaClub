@@ -10,8 +10,16 @@ Las rutas son relativas a `apps/api/src`, `apps/web/src` y `apps/mobile/lib`. La
 
 > **Cómo se prueba la app del profesional.** La app de producción usa los repositorios reales (`main.dart`: `ApiProRepository`, `ApiAiRepository`…).
 >
-> - **`test/pro_api_test.dart`:** prueba esos mismos repositorios sobre `FakeApi`, con respuestas grabadas de la API local con la semilla demo (`test/fixtures/api/pro/`, como Karla en Gym Titan). Cubre Inicio, la ficha de un cliente, aprobar una propuesta desde el mazo y con nota, Clientes, Biblioteca y Crear con IA (parse, creación del hilo y su stream). Verifica lo que la app manda: cuerpos y parámetros.
-> - **El resto de las pruebas del profesional** (`pro_test`, el hilo en detalle) siguen sobre los repositorios falsos (`fakeServices`).
+> - **`test/pro_api_test.dart`:** prueba esos mismos repositorios sobre `FakeApi`, con respuestas grabadas de la API local con la semilla demo (`test/fixtures/api/pro/`, como Karla en Gym Titan). Cubre:
+>   - Inicio y la ficha de un cliente.
+>   - Aprobar una propuesta, desde el mazo y con nota.
+>   - Clientes y Biblioteca.
+>   - Crear con IA: parse, creación del hilo y su stream.
+>   - Mensajes, con la respuesta que sugiere la IA, enviada tal cual o editada.
+>   - Editar el borrador: parecidos, cambiar ejercicio y series con `If-Match`, deshacer y el 409 si cambió en otro lado.
+>
+>   Verifica lo que la app manda: cuerpos, parámetros y cabeceras.
+> - **`pro_test`** sigue sobre los repositorios falsos (`fakeServices`). Prueba lo que depende de estados que la semilla no tiene, como el hilo con preguntas que van llegando por el stream.
 > - **La entrada y la invitación de clientes** se prueban contra `FakeApi`.
 
 ## Resumen
@@ -275,7 +283,7 @@ Con #58, #60 y #61 integrados, y #63 y #65 abiertos, no queda nada de API ni pan
 9. **Check-ins en la app del profesional.** Marcarlos revisados desde la app (`POST /api/checkins/:id/review`), y ver las fotos y todas las medidas en el progreso del cliente.
 10. **Biblioteca:** alimentos y plantillas en #64 («Usar como base» queda completo con `fromTemplateId` en Crear con IA). Falta abrir la ficha del ejercicio.
 11. **Catálogo:** hecho en #64 (puntuación y especialidad, sin `available`, idiomas, reportar reseña).
-12. ~~**Pruebas sobre `FakeApi`** de Inicio, Clientes, Biblioteca, el hilo y aprobar.~~ Hecho en `test/pro_api_test.dart`, con respuestas reales de la API. Mensajes y la edición del borrador siguen solo sobre los falsos.
+12. ~~**Pruebas sobre `FakeApi`** de Inicio, Clientes, Biblioteca, el hilo y aprobar.~~ Hecho en `test/pro_api_test.dart`, con respuestas reales de la API, incluidos Mensajes y la edición del borrador.
 
 ## Decisiones (tomadas el 12 de diciembre; PRODUCTO.md ya actualizado)
 
