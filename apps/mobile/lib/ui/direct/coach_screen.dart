@@ -440,7 +440,7 @@ class TodayOverrideCard extends StatelessWidget {
                 children: [
                   Expanded(child: Text(r.name, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700, height: 1.3))),
                   const SizedBox(width: 12),
-                  Text(_amount(r), style: const TextStyle(fontSize: 15.5, fontWeight: FontWeight.w800)),
+                  Flexible(child: Text(_amount(r), textAlign: TextAlign.end, style: const TextStyle(fontSize: 15.5, fontWeight: FontWeight.w800))),
                 ],
               ),
             ),
@@ -476,18 +476,18 @@ class RiskCard extends StatelessWidget {
       decoration: BoxDecoration(
         color: g.card,
         borderRadius: BorderRadius.circular(26),
-        border: const Border(top: BorderSide(color: StatusColors.danger, width: 5)),
+        border: Border(top: BorderSide(color: context.brand.danger, width: 5)),
         boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.06), blurRadius: 18, offset: const Offset(0, 6))],
       ),
       padding: const EdgeInsets.fromLTRB(20, 18, 20, 18),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          const Row(
+          Row(
             children: [
-              Icon(Icons.warning_amber_rounded, size: 20, color: StatusColors.danger),
+              Icon(Icons.warning_amber_rounded, size: 20, color: context.brand.danger),
               SizedBox(width: 8),
-              Expanded(child: Eyebrow('Esto no lo ajusto sola', color: StatusColors.danger)),
+              Expanded(child: Eyebrow('Esto no lo ajusto sola', color: context.brand.danger)),
             ],
           ),
           const SizedBox(height: 10),

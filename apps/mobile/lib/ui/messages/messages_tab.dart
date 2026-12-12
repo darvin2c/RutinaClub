@@ -9,7 +9,7 @@ import 'package:url_launcher/url_launcher.dart';
 
 import '../../core/api/api_client.dart';
 import '../../core/format.dart';
-import '../../core/theme/app_theme.dart' show StatusColors;
+import '../../core/theme/app_theme.dart' show StatusTones;
 import '../../models/org.dart';
 import '../../models/tracking.dart';
 import '../../state/data.dart';
@@ -687,9 +687,15 @@ class _Header extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Text(
-                  'Mensajes',
-                  style: TextStyle(fontSize: 28, fontWeight: FontWeight.w800, letterSpacing: -0.8, height: 1.1),
+                // Una palabra no se parte: con letra grande, se achica.
+                const FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: Alignment.centerLeft,
+                  child: Text(
+                    'Mensajes',
+                    maxLines: 1,
+                    style: TextStyle(fontSize: 28, fontWeight: FontWeight.w800, letterSpacing: -0.8, height: 1.1),
+                  ),
                 ),
                 const SizedBox(height: 2),
                 AnimatedSwitcher(
@@ -717,6 +723,7 @@ class _Header extends StatelessWidget {
             Semantics(
               button: true,
               label: 'Escribir a ${phone.name.split(' ').first} por WhatsApp',
+              onTap: () => onWhatsapp(phone), // excludeSemantics se lleva el del Pressable
               excludeSemantics: true,
               child: Pressable(
                 key: const Key('whatsapp'),
@@ -912,7 +919,7 @@ class _Meta extends StatelessWidget {
     final g = b.grays;
     final m = message;
     final style = TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: g.mutedForeground);
-    final danger = b.dark ? const Color(0xffff7a7a) : StatusColors.danger;
+    final danger = b.dark ? const Color(0xffff7a7a) : context.brand.danger;
     if (m.failed) {
       return Row(
         mainAxisSize: MainAxisSize.min,
@@ -1121,6 +1128,7 @@ class _JumpPill extends StatelessWidget {
     return Semantics(
       button: true,
       label: news ? '$unseen mensajes nuevos. Ir al final' : 'Ir al final',
+      onTap: onTap, // excludeSemantics se lleva el del Pressable
       excludeSemantics: true,
       child: Pressable(
         onTap: onTap,
@@ -1312,6 +1320,7 @@ class _SendButton extends StatelessWidget {
       button: true,
       enabled: enabled,
       label: 'Enviar',
+      onTap: enabled ? onTap : null, // excludeSemantics se lleva el del Pressable
       excludeSemantics: true,
       child: Pressable(
         key: const Key('message-send'),

@@ -2,6 +2,13 @@
 
 `recorrido-a.mp4`: el recorrido del directo en el emulador (Hoy, catálogo, perfil, contratar), con la API local.
 
+`recorrido-b.mp4`: el pulido B en el emulador: Hoy del directo en naranja plano y «tu entrenador IA»,
+el catálogo con el oficio («Entrenadora · Surco y online») y el perfil con su franja y la nota al frente.
+
+`b/`: el pulido B, antes (base 57ba6e1) a la izquierda y después a la derecha, en las mismas tres
+condiciones: la entrada, el directo, el profesional (hilo, propuesta, clientes, ficha, mensajes,
+biblioteca, perfil público) y el cliente (Hoy, entreno, sesión, comer, foto del plato, progreso, check-in).
+
 `antes-despues/`: cada pantalla con el antes (commit d39b42a) a la izquierda y el después a la derecha,
 en tres condiciones:
 

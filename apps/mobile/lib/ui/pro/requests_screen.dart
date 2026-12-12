@@ -378,13 +378,20 @@ class _RiskNote extends StatelessWidget {
   final RiskSignal risk;
 
   @override
-  Widget build(BuildContext context) => Container(
+  Widget build(BuildContext context) {
+    // En oscuro, el ámbar sobre fondo oscuro (no la tarjeta crema, que encandila).
+    final dark = context.brand.dark;
+    return Container(
     padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
-    decoration: BoxDecoration(color: StatusColors.warningSoft, borderRadius: BorderRadius.circular(18)),
+    decoration: BoxDecoration(
+      color: dark ? const Color(0xff33290f) : context.brand.warningSoft,
+      borderRadius: BorderRadius.circular(18),
+      border: dark ? Border.all(color: context.brand.warning.withValues(alpha: 0.35)) : null,
+    ),
     child: Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const Icon(Icons.warning_amber_rounded, size: 20, color: StatusColors.warning),
+        Icon(Icons.warning_amber_rounded, size: 20, color: context.brand.warning),
         const SizedBox(width: 10),
         Expanded(
           child: Text.rich(
@@ -394,12 +401,13 @@ class _RiskNote extends StatelessWidget {
                 TextSpan(text: risk.detail),
               ],
             ),
-            style: const TextStyle(fontSize: 15, height: 1.4, color: Color(0xff3d2a00)),
+            style: TextStyle(fontSize: 15, height: 1.4, color: dark ? const Color(0xffffe2a8) : const Color(0xff3d2a00)),
           ),
         ),
       ],
     ),
   );
+  }
 }
 
 class _AcceptedCard extends StatelessWidget {
@@ -412,16 +420,16 @@ class _AcceptedCard extends StatelessWidget {
     key: const Key('request-accepted'),
     padding: const EdgeInsets.fromLTRB(16, 16, 16, 16),
     decoration: BoxDecoration(
-      color: StatusColors.successSoft,
+      color: context.brand.successSoft,
       borderRadius: BorderRadius.circular(22),
-      border: Border.all(color: StatusColors.success.withValues(alpha: 0.6)),
+      border: Border.all(color: context.brand.success.withValues(alpha: 0.6)),
     ),
     child: Row(
       children: [
         Container(
           width: 46,
           height: 46,
-          decoration: const BoxDecoration(color: StatusColors.success, shape: BoxShape.circle),
+          decoration: BoxDecoration(color: context.brand.success, shape: BoxShape.circle),
           child: const Icon(Icons.check_rounded, color: Colors.white),
         ),
         const SizedBox(width: 14),

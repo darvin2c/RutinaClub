@@ -61,3 +61,57 @@ Services Function(Services) demo4 = (b) => Services(
   coach: FakeCoachRepository(pace: Duration.zero),
 );
 
+
+/// Lucía, clienta de Gym Titan (la de la demo); con [dark], su gym en tema oscuro.
+FakeApi clientApi({bool dark = false}) {
+  final api = demoApi();
+  // Empezar un día: la sesión con sus series vacías (la vez anterior, 40 × 8).
+  api.on('POST', '/api/workouts', (r) {
+      final dayId = r.json['routineDayId'];
+      final routine = (fixture('plan') as Map<String, dynamic>)['routine'] as Map<String, dynamic>;
+      final day = (routine['days'] as List).cast<Map<String, dynamic>>().firstWhere((d) => d['id'] == dayId);
+      final exercises = (day['exercises'] as List).cast<Map<String, dynamic>>();
+      return {
+        'id': 'w1',
+        'clientId': 'u1',
+        'routineDayId': dayId,
+        'dayName': day['name'],
+        'startedAt': '2026-12-12T13:00:00Z',
+        'finishedAt': null,
+        'sets': [
+          for (final e in exercises)
+            for (var n = 1; n <= ((e['sets'] as num?)?.toInt() ?? 3); n++)
+              {
+                'id': '${e['id']}-$n',
+                'routineExerciseId': e['id'],
+                'exerciseId': (e['exercise'] as Map<String, dynamic>)['id'],
+                'setNumber': n,
+                'weightKg': null,
+                'reps': null,
+                'done': false,
+                'previous': {'weightKg': 40, 'reps': 8},
+              },
+        ],
+      };
+    });
+  final days = ((fixture('plan') as Map<String, dynamic>)['routine'] as Map<String, dynamic>)['days'] as List;
+  for (final d in days.cast<Map<String, dynamic>>()) {
+    for (final e in (d['exercises'] as List).cast<Map<String, dynamic>>()) {
+      final id = (e['exercise'] as Map<String, dynamic>)['id'];
+      api.on('GET', '/api/exercises/$id/history', (_) => {
+        'record': {'weightKg': 45, 'reps': 6, 'date': '2026-12-01'},
+        'sessions': [],
+      });
+    }
+  }
+  if (!dark) return api;
+  final me = _me();
+  api.on('GET', '/api/me', (_) => {
+    ...me,
+    'memberships': [
+      for (final m in (me['memberships'] as List).cast<Map<String, dynamic>>())
+        {...m, 'org': _dark(m['org'] as Map<String, dynamic>, true)},
+    ],
+  });
+  return api;
+}

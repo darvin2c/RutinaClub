@@ -327,7 +327,8 @@ class _ProposalScreenState extends ConsumerState<ProposalScreen> {
                               shape: const StadiumBorder(),
                               textStyle: TextStyle(fontFamily: Theme.of(context).textTheme.bodyMedium?.fontFamily, fontSize: 16, fontWeight: FontWeight.w800),
                             ),
-                            child: Text(p.blocked ? 'Cerrar con una nota' : 'Descartar'),
+                            // Una línea: con letra grande se achica, no se parte ("Descart-ar").
+                            child: FittedBox(fit: BoxFit.scaleDown, child: Text(p.blocked ? 'Cerrar con una nota' : 'Descartar', maxLines: 1)),
                           ),
                         ),
                         if (!p.blocked) ...[
@@ -402,7 +403,7 @@ class _EvidenceCard extends StatelessWidget {
                                 Container(
                                   padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
                                   decoration: BoxDecoration(
-                                    color: c.ok ? StatusColors.successSoft : StatusColors.dangerSoft,
+                                    color: c.ok ? context.brand.successSoft : context.brand.dangerSoft,
                                     borderRadius: BorderRadius.circular(9),
                                   ),
                                   child: Text(
@@ -410,7 +411,7 @@ class _EvidenceCard extends StatelessWidget {
                                     style: TextStyle(
                                       fontSize: 13,
                                       fontWeight: FontWeight.w700,
-                                      color: c.ok ? StatusColors.success : StatusColors.danger,
+                                      color: c.ok ? context.brand.success : context.brand.danger,
                                     ),
                                   ),
                                 ),
@@ -457,7 +458,7 @@ class _ChangesCard extends StatelessWidget {
               children: [
                 Icon(seen ? Icons.visibility_outlined : Icons.visibility_off_outlined, size: 17, color: g.mutedForeground),
                 const SizedBox(width: 7),
-                Muted(seen ? '${p.firstName} ya lo ve' : '${p.firstName} aún no lo ve', size: 14),
+                Flexible(child: Muted(seen ? '${p.firstName} ya lo ve' : '${p.firstName} aún no lo ve', size: 14)),
               ],
             ),
             const SizedBox(height: 14),
@@ -567,11 +568,11 @@ class _RiskCard extends StatelessWidget {
   Widget build(BuildContext context) => Container(
     key: const Key('proposal-risk'),
     padding: const EdgeInsets.all(16),
-    decoration: BoxDecoration(color: StatusColors.warningSoft, borderRadius: BorderRadius.circular(20)),
+    decoration: BoxDecoration(color: context.brand.warningSoft, borderRadius: BorderRadius.circular(20)),
     child: Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const Icon(Icons.warning_amber_rounded, color: StatusColors.warning),
+        Icon(Icons.warning_amber_rounded, color: context.brand.warning),
         const SizedBox(width: 12),
         Expanded(
           child: Text(
@@ -604,16 +605,16 @@ class _ApprovedCard extends StatelessWidget {
         key: const Key('proposal-approved'),
         padding: const EdgeInsets.all(16),
         decoration: BoxDecoration(
-          color: b.dark ? StatusColors.success.withValues(alpha: 0.22) : StatusColors.successSoft,
+          color: b.dark ? context.brand.success.withValues(alpha: 0.22) : context.brand.successSoft,
           borderRadius: BorderRadius.circular(22),
-          border: Border.all(color: StatusColors.success.withValues(alpha: 0.8), width: 1.5),
+          border: Border.all(color: context.brand.success.withValues(alpha: 0.8), width: 1.5),
         ),
         child: Row(
           children: [
             Container(
               width: 46,
               height: 46,
-              decoration: const BoxDecoration(color: StatusColors.success, shape: BoxShape.circle),
+              decoration: BoxDecoration(color: context.brand.success, shape: BoxShape.circle),
               child: const Icon(Icons.check_rounded, color: Colors.white, size: 26),
             ),
             const SizedBox(width: 14),

@@ -214,8 +214,8 @@ class _ChangeRequestCardState extends ConsumerState<ChangeRequestCard> {
                     Container(
                       width: 48,
                       height: 48,
-                      decoration: const BoxDecoration(color: StatusColors.warningSoft, shape: BoxShape.circle),
-                      child: const Icon(Icons.schedule_rounded, color: StatusColors.warning),
+                      decoration: BoxDecoration(color: context.brand.warningSoft, shape: BoxShape.circle),
+                      child: Icon(Icons.schedule_rounded, color: context.brand.warning),
                     ),
                     const SizedBox(width: 14),
                     Expanded(
@@ -279,12 +279,12 @@ class _ChangeRequestCardState extends ConsumerState<ChangeRequestCard> {
             width: 44,
             height: 44,
             decoration: BoxDecoration(
-              color: approved ? StatusColors.successSoft : g.secondary,
+              color: approved ? context.brand.successSoft : g.secondary,
               shape: BoxShape.circle,
             ),
             child: Icon(
               approved ? Icons.check_rounded : Icons.info_outline_rounded,
-              color: approved ? StatusColors.success : g.mutedForeground,
+              color: approved ? context.brand.success : g.mutedForeground,
             ),
           ),
           const SizedBox(width: 14),

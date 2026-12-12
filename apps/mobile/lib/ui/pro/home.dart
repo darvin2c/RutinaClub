@@ -505,14 +505,14 @@ class _AttentionList extends StatelessWidget {
                       ),
                     ),
                     if (items[i].since.isEmpty && items[i].urgent)
-                      const Icon(Icons.priority_high_rounded, size: 20, color: StatusColors.danger),
+                      Icon(Icons.priority_high_rounded, size: 20, color: context.brand.danger),
                     const SizedBox(width: 10),
                     Text(
                       items[i].since,
                       style: TextStyle(
                         fontSize: 14,
                         fontWeight: FontWeight.w800,
-                        color: items[i].urgent ? StatusColors.danger : g.mutedForeground,
+                        color: items[i].urgent ? context.brand.danger : g.mutedForeground,
                       ),
                     ),
                   ],
@@ -545,8 +545,8 @@ class _AllCaughtUp extends StatelessWidget {
                 Container(
                   width: 44,
                   height: 44,
-                  decoration: BoxDecoration(color: StatusColors.successSoft, borderRadius: BorderRadius.circular(14)),
-                  child: const Icon(Icons.check_rounded, color: StatusColors.success),
+                  decoration: BoxDecoration(color: context.brand.successSoft, borderRadius: BorderRadius.circular(14)),
+                  child: Icon(Icons.check_rounded, color: context.brand.success),
                 ),
                 const SizedBox(width: 12),
                 Expanded(

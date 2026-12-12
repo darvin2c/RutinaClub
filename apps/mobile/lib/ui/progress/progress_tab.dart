@@ -730,7 +730,12 @@ class _RecordsCardState extends State<_RecordsCard> {
                           ),
                         ),
                         const SizedBox(width: 8),
-                        Row(
+                        // La marca no empuja al nombre fuera: con letra grande se achica.
+                        ConstrainedBox(
+                          constraints: const BoxConstraints(maxWidth: 120),
+                          child: FittedBox(
+                            fit: BoxFit.scaleDown,
+                            child: Row(
                           crossAxisAlignment: CrossAxisAlignment.end,
                           children: [
                             RollingNumber(decimal(r.weightKg), memory: 'progress.record.${r.exerciseName}', style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800)),
@@ -740,6 +745,8 @@ class _RecordsCardState extends State<_RecordsCard> {
                             ),
                             Text(' × ${r.reps}', style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w800)),
                           ],
+                            ),
+                          ),
                         ),
                       ],
                     ),
@@ -841,7 +848,7 @@ class _CheckinTile extends StatelessWidget {
                         Container(
                           padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                           decoration: BoxDecoration(
-                            color: reviewed ? StatusColors.successSoft : StatusColors.warningSoft,
+                            color: reviewed ? context.brand.successSoft : context.brand.warningSoft,
                             borderRadius: BorderRadius.circular(9),
                           ),
                           child: Row(
@@ -850,7 +857,7 @@ class _CheckinTile extends StatelessWidget {
                               Icon(
                                 reviewed ? Icons.done_all_rounded : Icons.schedule_rounded,
                                 size: 13,
-                                color: reviewed ? StatusColors.success : StatusColors.warning,
+                                color: reviewed ? context.brand.success : context.brand.warning,
                               ),
                               const SizedBox(width: 4),
                               Text(
@@ -858,7 +865,7 @@ class _CheckinTile extends StatelessWidget {
                                 style: TextStyle(
                                   fontSize: 11.5,
                                   fontWeight: FontWeight.w800,
-                                  color: reviewed ? StatusColors.success : StatusColors.warning,
+                                  color: reviewed ? context.brand.success : context.brand.warning,
                                 ),
                               ),
                             ],

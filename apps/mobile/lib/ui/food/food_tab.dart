@@ -231,26 +231,29 @@ class _DayCard extends ConsumerWidget {
             emptyText: 'Toma foto a tus platos o agrégalos a mano y lleva la cuenta del día.',
           ),
           const SizedBox(height: 18),
-          Row(
-            children: [
-              Expanded(
-                child: BrandButton(
-                  key: const Key('food-photo'),
-                  icon: Icons.photo_camera_rounded,
-                  label: 'Foto del plato',
-                  onTap: () => context.push('/comer/foto'),
-                ),
-              ),
-              const SizedBox(width: 10),
-              BrandButton(
+          // Lado a lado; si no entran enteros (pantalla angosta, letra grande), uno bajo el otro.
+          LayoutBuilder(
+            builder: (context, box) {
+              final photo = BrandButton(
+                key: const Key('food-photo'),
+                icon: Icons.photo_camera_rounded,
+                label: 'Foto del plato',
+                onTap: () => context.push('/comer/foto'),
+              );
+              final add = BrandButton(
                 key: const Key('food-add'),
                 secondary: true,
                 compact: true,
                 icon: Icons.add_rounded,
                 label: 'Agregar',
                 onTap: () => showAddFood(context, ref, meal: current),
-              ),
-            ],
+              );
+              final scale = MediaQuery.textScalerOf(context).scale(100) / 100;
+              if (box.maxWidth / scale < 290) {
+                return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [photo, const SizedBox(height: 10), add]);
+              }
+              return Row(children: [Expanded(child: photo), const SizedBox(width: 10), add]);
+            },
           ),
         ],
       ),
@@ -501,16 +504,16 @@ class _EntryRow extends ConsumerWidget {
         background: Container(
           alignment: Alignment.centerRight,
           padding: const EdgeInsets.only(right: 18),
-          decoration: BoxDecoration(color: StatusColors.dangerSoft, borderRadius: BorderRadius.circular(16)),
+          decoration: BoxDecoration(color: context.brand.dangerSoft, borderRadius: BorderRadius.circular(16)),
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
               Text(
                 'Borrar',
-                style: TextStyle(fontWeight: FontWeight.w800, color: StatusColors.danger),
+                style: TextStyle(fontWeight: FontWeight.w800, color: context.brand.danger),
               ),
               const SizedBox(width: 6),
-              Icon(Icons.delete_outline_rounded, color: StatusColors.danger),
+              Icon(Icons.delete_outline_rounded, color: context.brand.danger),
             ],
           ),
         ),
@@ -806,11 +809,11 @@ class _SearchHint extends StatelessWidget {
                 Container(
                   width: 40,
                   height: 40,
-                  decoration: BoxDecoration(shape: BoxShape.circle, color: notFound ? StatusColors.warningSoft : b.soft),
+                  decoration: BoxDecoration(shape: BoxShape.circle, color: notFound ? context.brand.warningSoft : b.soft),
                   child: Icon(
                     notFound ? Icons.search_off_rounded : Icons.restaurant_rounded,
                     size: 20,
-                    color: notFound ? StatusColors.warning : b.softForeground,
+                    color: notFound ? context.brand.warning : b.softForeground,
                   ),
                 ),
                 const SizedBox(width: 12),

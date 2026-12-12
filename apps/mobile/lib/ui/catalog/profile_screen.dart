@@ -47,8 +47,7 @@ class _Body extends ConsumerWidget {
     final p = profile;
     final s = p.card.stats;
     final g = context.grays;
-    // La cabecera en el tono de Rutina Club, como su avatar (no en el color de su espacio).
-    final band = Color.alphaBlend(context.brand.fill.withValues(alpha: context.brand.dark ? 0.2 : 0.1), g.card);
+    final b = context.brand;
     final response = responseText(s.responseMedianMinutes);
     final pending = ref.watch(myHireRequestsProvider).value?.where((r) => r.pending).firstOrNull;
     final mine = pending?.toUserId == p.userId;
@@ -58,8 +57,11 @@ class _Body extends ConsumerWidget {
       if (p.card.modality.contains('online')) 'Online',
     ];
     final top = MediaQuery.paddingOf(context).top;
+    const avatar = 108.0;
+    final bandHeight = top + 120;
     return AnnotatedRegion<SystemUiOverlayStyle>(
-      value: context.brand.dark ? SystemUiOverlayStyle.light : SystemUiOverlayStyle.dark,
+      // Sobre la franja naranja, los íconos del sistema en blanco.
+      value: SystemUiOverlayStyle.light,
       child: Column(
         children: [
           Expanded(
@@ -67,33 +69,60 @@ class _Body extends ConsumerWidget {
               key: const Key('pro-profile'),
               padding: EdgeInsets.zero,
               children: [
-                Container(
-                  color: band,
-                  padding: EdgeInsets.fromLTRB(20, top + 4, 20, 22),
+                // La franja de la marca y su foto (o iniciales) grande montada en el borde.
+                Stack(
+                  clipBehavior: Clip.none,
+                  children: [
+                    Column(
+                      children: [
+                        _Band(height: bandHeight),
+                        const SizedBox(height: avatar / 2 + 6),
+                      ],
+                    ),
+                    Positioned(
+                      left: 8,
+                      top: top + 4,
+                      child: IconButton(
+                        key: const Key('profile-back'),
+                        tooltip: 'Atrás',
+                        color: b.fillForeground,
+                        icon: const Icon(Icons.arrow_back_rounded),
+                        onPressed: () => context.canPop() ? context.pop() : context.go('/profesionales'),
+                      ),
+                    ),
+                    Positioned(
+                      left: 20,
+                      top: bandHeight - avatar / 2,
+                      child: Container(
+                        padding: const EdgeInsets.all(4),
+                        decoration: BoxDecoration(color: g.canvas, shape: BoxShape.circle),
+                        child: ProInitials(
+                          initials: p.card.initials,
+                          color: p.card.color,
+                          size: avatar - 8,
+                          image: p.card.image,
+                          name: p.card.displayName,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(20, 12, 20, 6),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Align(
-                        alignment: Alignment.centerLeft,
-                        child: IconButton(
-                          key: const Key('profile-back'),
-                          tooltip: 'Atrás',
-                          icon: const Icon(Icons.arrow_back_rounded),
-                          onPressed: () => context.canPop() ? context.pop() : context.go('/profesionales'),
-                        ),
-                      ),
-                      const SizedBox(height: 10),
-                      ProInitials(initials: p.card.initials, color: p.card.color, size: 92, image: p.card.image, name: p.card.displayName),
-                      const SizedBox(height: 18),
-                      Semantics(header: true, child: Text(p.card.displayName, style: RcFont.title(34, color: g.foreground))),
+                      Semantics(header: true, child: Text(p.card.displayName, style: RcFont.title(32, color: g.foreground))),
                       const SizedBox(height: 4),
-                      // Lo mismo que en su tarjeta: qué hace y dónde atiende.
+                      // Lo mismo que en su tarjeta: su oficio y dónde atiende.
                       if (p.card.roleLine.isNotEmpty) Muted(p.card.roleLine, size: 16),
                       const SizedBox(height: 18),
-                      _Stats([
-                        (s.rating == null ? 'Nuevo' : ratingText(s.rating!), s.reviewsCount == 1 ? '1 reseña' : '${s.reviewsCount} reseñas'),
+                      // La puntuación es la protagonista; el resto, cifras de apoyo.
+                      _Rating(rating: s.rating, count: s.reviewsCount),
+                      const SizedBox(height: 14),
+                      _Figures([
                         ('${s.activeClients}', 'clientes activos'),
-                        (response ?? '—', 'responde'),
+                        (response ?? '—', 'para responder'),
                         (s.compliancePct == null ? '—' : '${s.compliancePct} %', 'cumplen su plan'),
                       ]),
                     ],
@@ -188,56 +217,130 @@ class _Body extends ConsumerWidget {
       showGlassSheet<void>(context, builder: (_) => Padding(padding: sheetPadding, child: _AllReviews(profile: p)));
 }
 
-/// Las cuatro cifras: en una fila si entran a su tamaño; si no (pantalla angosta o letra grande),
-/// en dos filas de dos, del mismo alto, antes que partir "responde" en dos.
-class _Stats extends StatelessWidget {
-  const _Stats(this.items);
+/// La franja de la marca: naranja plano con un círculo de luz que le da cuerpo (no un degradado).
+class _Band extends StatelessWidget {
+  const _Band({required this.height});
+  final double height;
+
+  @override
+  Widget build(BuildContext context) {
+    final b = context.brand;
+    return SizedBox(
+      height: height,
+      width: double.infinity,
+      child: ClipRect(
+        child: ColoredBox(
+          color: b.fill,
+          child: Stack(
+            children: [
+              Positioned(
+                right: -70,
+                top: -90,
+                child: Container(
+                  width: 260,
+                  height: 260,
+                  decoration: BoxDecoration(shape: BoxShape.circle, color: Colors.white.withValues(alpha: 0.10)),
+                ),
+              ),
+              Positioned(
+                right: 60,
+                bottom: -120,
+                child: Container(
+                  width: 200,
+                  height: 200,
+                  decoration: BoxDecoration(shape: BoxShape.circle, color: Colors.black.withValues(alpha: 0.05)),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// ★ 4,9 en grande con sus reseñas; sin reseñas, "Nuevo en Rutina Club".
+class _Rating extends StatelessWidget {
+  const _Rating({required this.rating, required this.count});
+  final double? rating;
+  final int count;
+
+  @override
+  Widget build(BuildContext context) {
+    final g = context.grays;
+    final r = rating;
+    if (r == null) {
+      return Row(
+        children: [
+          Icon(Icons.auto_awesome_rounded, size: 22, color: context.brand.primary),
+          const SizedBox(width: 8),
+          Flexible(
+            child: Text('Nuevo en Rutina Club', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: context.brand.primary)),
+          ),
+        ],
+      );
+    }
+    return Semantics(
+      label: '${ratingText(r)} estrellas, ${count == 1 ? '1 reseña' : '$count reseñas'}',
+      excludeSemantics: true,
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.center,
+        children: [
+          const Icon(Icons.star_rounded, size: 34, color: Stars.gold),
+          const SizedBox(width: 6),
+          Text(ratingText(r), style: RcFont.title(36, color: g.foreground)),
+          const SizedBox(width: 12),
+          Flexible(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Stars(stars: r.round(), size: 15),
+                const SizedBox(height: 2),
+                Text(count == 1 ? '1 reseña' : '$count reseñas', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: g.mutedForeground)),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Las cifras de apoyo en una tarjeta, separadas por líneas; del mismo alto aunque una etiqueta baje.
+class _Figures extends StatelessWidget {
+  const _Figures(this.items);
   final List<(String, String)> items;
 
   @override
-  Widget build(BuildContext context) => LayoutBuilder(
-    builder: (context, box) {
-      final scale = MediaQuery.textScalerOf(context).scale(100) / 100;
-      final perRow = box.maxWidth / scale >= 330 ? 4 : 2;
-      Widget row(Iterable<(String, String)> cells) => IntrinsicHeight(
+  Widget build(BuildContext context) {
+    final g = context.grays;
+    return Container(
+      padding: const EdgeInsets.symmetric(vertical: 14),
+      decoration: BoxDecoration(color: g.card, borderRadius: BorderRadius.circular(20), border: Border.all(color: g.border)),
+      child: IntrinsicHeight(
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            for (final (i, (v, l)) in cells.indexed) ...[if (i > 0) const SizedBox(width: 8), _Stat(value: v, label: l)],
+            for (final (i, (v, l)) in items.indexed) ...[
+              if (i > 0) VerticalDivider(width: 1, thickness: 1, color: g.border),
+              Expanded(
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 6),
+                  child: Column(
+                    children: [
+                      FittedBox(fit: BoxFit.scaleDown, child: Text(v, style: RcFont.title(22, color: g.foreground))),
+                      const SizedBox(height: 2),
+                      Muted(l, size: 12.5, align: TextAlign.center, maxLines: 2),
+                    ],
+                  ),
+                ),
+              ),
+            ],
           ],
         ),
-      );
-      return Column(
-        children: [
-          for (var i = 0; i < items.length; i += perRow) ...[
-            if (i > 0) const SizedBox(height: 8),
-            row(items.skip(i).take(perRow)),
-          ],
-        ],
-      );
-    },
-  );
-}
-
-class _Stat extends StatelessWidget {
-  const _Stat({required this.value, required this.label});
-  final String value;
-  final String label;
-
-  @override
-  Widget build(BuildContext context) => Expanded(
-    child: Container(
-      padding: const EdgeInsets.fromLTRB(6, 12, 6, 12),
-      decoration: BoxDecoration(color: context.grays.card, borderRadius: BorderRadius.circular(20)),
-      child: Column(
-        children: [
-          FittedBox(fit: BoxFit.scaleDown, child: Text(value, style: RcFont.title(22, color: context.grays.foreground))),
-          const SizedBox(height: 2),
-          Muted(label, size: 12.5, align: TextAlign.center, maxLines: 2),
-        ],
       ),
-    ),
-  );
+    );
+  }
 }
 
 class _Label extends StatelessWidget {

@@ -473,8 +473,8 @@ class SafetyList extends StatelessWidget {
             padding: const EdgeInsets.fromLTRB(12, 10, 14, 10),
             decoration: BoxDecoration(
               color: w.block
-                  ? (dark ? StatusColors.danger.withValues(alpha: 0.22) : StatusColors.dangerSoft)
-                  : (dark ? StatusColors.warning.withValues(alpha: 0.3) : StatusColors.warningSoft),
+                  ? (dark ? context.brand.danger.withValues(alpha: 0.22) : context.brand.dangerSoft)
+                  : (dark ? context.brand.warning.withValues(alpha: 0.3) : context.brand.warningSoft),
               borderRadius: BorderRadius.circular(14),
             ),
             child: Row(
@@ -483,7 +483,7 @@ class SafetyList extends StatelessWidget {
                 Icon(
                   w.block ? Icons.block_rounded : Icons.warning_amber_rounded,
                   size: 20,
-                  color: dark ? Colors.white : (w.block ? StatusColors.danger : StatusColors.warning),
+                  color: dark ? Colors.white : (w.block ? context.brand.danger : context.brand.warning),
                 ),
                 const SizedBox(width: 10),
                 Expanded(
@@ -493,7 +493,7 @@ class SafetyList extends StatelessWidget {
                       fontSize: 14.5,
                       height: 1.35,
                       fontWeight: FontWeight.w600,
-                      color: dark ? Colors.white : (w.block ? StatusColors.danger : StatusColors.warning),
+                      color: dark ? Colors.white : (w.block ? context.brand.danger : context.brand.warning),
                     ),
                   ),
                 ),
@@ -579,9 +579,11 @@ class DraftCard extends StatelessWidget {
                     children: [
                       Icon(assigned ? Icons.visibility_outlined : Icons.visibility_off_outlined, size: 17, color: g.mutedForeground),
                       const SizedBox(width: 7),
-                      Text(
-                        '$first ${assigned ? 'ya' : 'aún no'} ${diet ? 'la' : 'lo'} ve',
-                        style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: g.mutedForeground),
+                      Flexible(
+                        child: Text(
+                          '$first ${assigned ? 'ya' : 'aún no'} ${diet ? 'la' : 'lo'} ve',
+                          style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: g.mutedForeground),
+                        ),
                       ),
                     ],
                   ),
@@ -677,9 +679,9 @@ class AssignedCard extends StatelessWidget {
         key: const Key('assigned'),
         padding: const EdgeInsets.all(16),
         decoration: BoxDecoration(
-          color: b.dark ? StatusColors.success.withValues(alpha: 0.22) : StatusColors.successSoft,
+          color: b.dark ? context.brand.success.withValues(alpha: 0.22) : context.brand.successSoft,
           borderRadius: BorderRadius.circular(22),
-          border: Border.all(color: StatusColors.success.withValues(alpha: b.dark ? 0.6 : 0.8), width: 1.5),
+          border: Border.all(color: context.brand.success.withValues(alpha: b.dark ? 0.6 : 0.8), width: 1.5),
         ),
         child: Row(
           children: [
@@ -691,7 +693,7 @@ class AssignedCard extends StatelessWidget {
               child: Container(
                 width: 46,
                 height: 46,
-                decoration: const BoxDecoration(color: StatusColors.success, shape: BoxShape.circle),
+                decoration: BoxDecoration(color: context.brand.success, shape: BoxShape.circle),
                 child: const Icon(Icons.check_rounded, color: Colors.white, size: 26),
               ),
             ),

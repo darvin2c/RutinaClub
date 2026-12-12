@@ -215,8 +215,8 @@ class _Fact extends StatelessWidget {
   Widget build(BuildContext context) {
     final g = context.grays;
     final tone = switch (good) {
-      true => StatusColors.success,
-      false => StatusColors.danger,
+      true => context.brand.success,
+      false => context.brand.danger,
       null => g.mutedForeground,
     };
     return Surface(
@@ -318,8 +318,8 @@ class _TrendBadge extends StatelessWidget {
   Widget build(BuildContext context) {
     final g = context.grays;
     final (label, fg, bg) = switch (trend) {
-      'up' => ('Sube', StatusColors.success, StatusColors.successSoft),
-      'down' => ('Se cae', StatusColors.danger, StatusColors.dangerSoft),
+      'up' => ('Sube', context.brand.success, context.brand.successSoft),
+      'down' => ('Se cae', context.brand.danger, context.brand.dangerSoft),
       _ => ('Igual', g.mutedForeground, g.secondary),
     };
     return Container(
@@ -404,13 +404,13 @@ class _Flag extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Container(
     padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-    decoration: BoxDecoration(color: StatusColors.warningSoft, borderRadius: BorderRadius.circular(14)),
+    decoration: BoxDecoration(color: context.brand.warningSoft, borderRadius: BorderRadius.circular(14)),
     child: Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        const Icon(Icons.warning_amber_rounded, size: 15, color: StatusColors.warning),
+        Icon(Icons.warning_amber_rounded, size: 15, color: context.brand.warning),
         const SizedBox(width: 5),
-        Text(text, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w800, color: StatusColors.warning)),
+        Text(text, style: TextStyle(fontSize: 13, fontWeight: FontWeight.w800, color: context.brand.warning)),
       ],
     ),
   );

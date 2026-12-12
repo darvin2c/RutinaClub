@@ -57,6 +57,7 @@ class _SourceTile extends StatelessWidget {
     return Semantics(
       button: true,
       label: label,
+      onTap: onTap, // excludeSemantics se lleva el del Pressable
       excludeSemantics: true,
       child: Pressable(
         onTap: onTap,

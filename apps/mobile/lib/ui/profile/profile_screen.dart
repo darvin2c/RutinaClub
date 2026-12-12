@@ -366,7 +366,7 @@ class _Header extends StatelessWidget {
     final b = context.brand;
     final g = b.grays;
     final verified = me.emailVerified;
-    final ok = b.dark ? const Color(0xff4ade80) : StatusColors.success;
+    final ok = b.dark ? const Color(0xff4ade80) : context.brand.success;
     final warn = b.dark ? const Color(0xfffbbf24) : const Color(0xffb45309);
     return Column(
       children: [
@@ -374,6 +374,7 @@ class _Header extends StatelessWidget {
           button: true,
           container: true,
           label: me.image == null ? 'Agregar foto de perfil' : 'Cambiar foto de perfil',
+          onTap: busy ? null : onPhoto, // excludeSemantics se lleva el del Pressable
           excludeSemantics: true,
           child: Pressable(
             key: const Key('profile-photo'),
@@ -630,7 +631,7 @@ class SettingsRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final b = context.brand;
     final g = b.grays;
-    final red = b.dark ? const Color(0xffff7a7a) : StatusColors.danger;
+    final red = b.dark ? const Color(0xffff7a7a) : context.brand.danger;
     final fg = danger ? red : b.softForeground;
     return Semantics(
       button: true,
@@ -683,11 +684,12 @@ class _PhotoSheet extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final b = context.brand;
-    final red = b.dark ? const Color(0xffff7a7a) : StatusColors.danger;
+    final red = b.dark ? const Color(0xffff7a7a) : context.brand.danger;
     Widget tile(String value, IconData icon, String label, {Color? color}) => Expanded(
       child: Semantics(
         button: true,
         label: label,
+        onTap: () => Navigator.pop(context, value), // excludeSemantics se lleva el del Pressable
         excludeSemantics: true,
         child: Pressable(
           key: Key('photo-$value'),

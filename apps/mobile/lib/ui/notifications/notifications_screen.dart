@@ -321,7 +321,10 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
                       onTap: () => context.canPop() ? context.pop() : context.go('/hoy'),
                     ),
                     const Spacer(),
-                    AnimatedOpacity(
+                    // Con letra grande, la pastilla se achica en vez de empujar los botones fuera.
+                    Flexible(
+                      flex: 20,
+                      child: AnimatedOpacity(
                       duration: const Duration(milliseconds: 220),
                       opacity: unread > 0 ? 1 : 0,
                       child: IgnorePointer(
@@ -336,18 +339,24 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
                             alignment: Alignment.center,
                             decoration: BoxDecoration(color: b.soft, borderRadius: BorderRadius.circular(22)),
                             child: Row(
+                              mainAxisSize: MainAxisSize.min,
                               children: [
                                 Icon(Icons.done_all_rounded, size: 18, color: b.softForeground),
                                 const SizedBox(width: 6),
-                                Text(
-                                  'Marcar leídos',
-                                  style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w800, color: b.softForeground),
+                                Flexible(
+                                  child: Text(
+                                    'Marcar leídos',
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w800, color: b.softForeground),
+                                  ),
                                 ),
                               ],
                             ),
                           ),
                         ),
                       ),
+                    ),
                     ),
                     const SizedBox(width: 6),
                     RoundIconButton(
@@ -466,6 +475,7 @@ class NotificationTile extends StatelessWidget {
     return Semantics(
       button: true,
       label: '${unread ? 'Sin leer. ' : ''}${n.title}. ${n.body}. $meta',
+      onTap: onTap, // excludeSemantics se lleva el del Pressable
       excludeSemantics: true,
       child: Pressable(
         key: Key('notification-${n.id}'),
@@ -943,6 +953,7 @@ class _ReminderRow extends StatelessWidget {
                       Semantics(
                         button: true,
                         label: 'Hora: ${reminder.time}. Cambiar',
+                        onTap: onTime, // excludeSemantics se lleva el del Pressable
                         excludeSemantics: true,
                         child: Pressable(
                           key: key is ValueKey<String> ? Key('${(key! as ValueKey<String>).value}-time') : null,

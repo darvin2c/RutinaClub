@@ -22,6 +22,7 @@ import '../direct/coach_screen.dart' show CoachAdjustedCard;
 import '../food/nutrition.dart';
 import 'change_request.dart';
 import '../fx/brand_fx.dart';
+import '../hilo/hilo.dart' show inkOf;
 import '../fx/flame.dart';
 import '../fx/kit.dart';
 import '../fx/mesh.dart';
@@ -375,14 +376,16 @@ class _WorkoutHero extends ConsumerWidget {
     // Una rutina nueva que empieza más adelante: se dice cuándo, no se ofrece entrenarla hoy.
     final starts = DateTime.tryParse(plan.routine!.startDate ?? '');
     final override = plan.override;
+    // Por su cuenta el plan lo arma su entrenador IA, no la persona que figure como autora.
+    final personal = ref.watch(sessionProvider).active?.org.kind == 'personal';
+    final trainer = personal ? 'tu entrenador IA' : plan.routine!.createdByName;
     if (override == null && starts != null && DateUtils.dateOnly(starts).isAfter(DateUtils.dateOnly(time.clock.now()))) {
-      return _StartsLater(name: plan.routine!.name, starts: starts, trainer: plan.routine!.createdByName);
+      return _StartsLater(name: plan.routine!.name, starts: starts, trainer: trainer.isEmpty ? null : trainer, ai: personal);
     }
     final saved = ref.watch(savedWorkoutProvider).value;
     final inProgress = saved != null && saved.finishedAt == null && saved.routineDayId == day.id;
     final fg = b.fillForeground;
     final glass = b.meshChip(0.16);
-    final trainer = plan.routine!.createdByName;
 
     return DecoratedBox(
       key: const Key('workout-card'),
@@ -569,10 +572,15 @@ class _WorkoutHero extends ConsumerWidget {
                                 context,
                                 professional: trainer.isEmpty ? 'tu entrenador' : trainer.split(' ').first,
                               ),
+                        // Grafito sobre el color (con letra blanca); en un color claro, velo blanco con
+                        // la letra del color. Un velo oscuro sobre el naranja lo volvía mostaza.
                         child: Container(
                           height: 50,
                           alignment: Alignment.center,
-                          decoration: BoxDecoration(color: glass, borderRadius: BorderRadius.circular(18)),
+                          decoration: BoxDecoration(
+                            color: b.darkInk ? Colors.white.withValues(alpha: 0.55) : inkOf(context).withValues(alpha: 0.88),
+                            borderRadius: BorderRadius.circular(18),
+                          ),
                           child: Row(
                             mainAxisSize: MainAxisSize.min,
                             children: [
@@ -787,10 +795,11 @@ class _RestToday extends ConsumerWidget {
 }
 
 class _StartsLater extends StatelessWidget {
-  const _StartsLater({required this.name, required this.starts, this.trainer});
+  const _StartsLater({required this.name, required this.starts, this.trainer, this.ai = false});
   final String name;
   final DateTime starts;
   final String? trainer;
+  final bool ai;
 
   @override
   Widget build(BuildContext context) {
@@ -817,7 +826,7 @@ class _StartsLater extends StatelessWidget {
                 Text(name, style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: g.foreground)),
                 if (trainer != null) ...[
                   const SizedBox(height: 2),
-                  Text('Te la armó ${trainer!.split(' ').first}. Mírala en Entreno.', style: TextStyle(fontSize: 14, color: g.mutedForeground)),
+                  Text(ai ? 'Te la armó tu entrenador IA. Mírala en Entreno.' : 'Te la armó ${trainer!.split(' ').first}. Mírala en Entreno.', style: TextStyle(fontSize: 14, color: g.mutedForeground)),
                 ],
               ],
             ),
