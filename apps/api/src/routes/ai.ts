@@ -105,6 +105,8 @@ export function aiRoutes(deps: Deps) {
         kind === "routine"
           ? "No tiene una rutina vigente que ajustar. Crea una nueva."
           : "No tiene una dieta por alimentos que ajustar. Crea una nueva.",
+        // La app ofrece armar uno nuevo en vez de mostrar el error.
+        { reason: "NO_PLAN" },
       )
     return found
   }
