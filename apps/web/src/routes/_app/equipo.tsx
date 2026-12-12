@@ -128,76 +128,114 @@ function Members({ query }: { query: ReturnType<typeof useTeam> }) {
   if (query.isPending) return <LoadingRows rows={4} />
   if (query.isError) return <ErrorState error={query.error} onRetry={() => query.refetch()} />
   if (query.data.length === 0) return <EmptyState icon={BriefcaseIcon} title="Aún no hay equipo" className="border-0" />
+  const actionsFor = (m: TeamMember) => {
+    const isMe = m.person.id === me.user.id
+    const editable = m.role !== "owner" && !isMe && (role === "owner" || m.role !== "admin" || role === "admin")
+    if (!editable) return null
+    return (
+      <MemberActions
+        member={m}
+        onRole={(next) =>
+          changeRole.mutate(
+            { userId: m.person.id, role: next },
+            {
+              onSuccess: () => toast.success("Rol cambiado"),
+              onError: (err) => toast.error(errorMessage(err)),
+            },
+          )
+        }
+        onRemove={() =>
+          removeMember.mutate(m.person.id, {
+            onSuccess: () => toast.success("Quitado del equipo"),
+            onError: (err) => toast.error(errorMessage(err)),
+          })
+        }
+      />
+    )
+  }
   return (
-    <div className="relative -mx-1 overflow-x-auto">
-      <table className="w-full min-w-[720px] border-collapse text-left">
-        <thead>
-          <tr className="border-b">
-            <th className={cn(th, "pl-1")}>Persona</th>
-            <th className={th}>Rol</th>
-            <th className={cn(th, "text-right")}>Clientes</th>
-            <th className={th}>En el catálogo</th>
-            <th className={th}>Último uso</th>
-            <th className={cn(th, "w-10 pr-1")}>
-              <span className="sr-only">Acciones</span>
-            </th>
-          </tr>
-        </thead>
-        <tbody>
-          {query.data.map((m) => {
-            const isMe = m.person.id === me.user.id
-            const editable = m.role !== "owner" && !isMe && (role === "owner" || m.role !== "admin" || role === "admin")
-            const works = PROFESSIONALS.includes(m.role)
-            return (
-              <tr key={m.person.id} className="border-b last:border-b-0" data-testid="team-member">
-                <td className="py-3 pr-3 pl-1">
-                  <span className="flex items-center gap-3">
-                    <PersonAvatar name={m.person.name} image={m.person.image} className="size-10" />
-                    <span className="flex min-w-0 flex-col">
-                      <span className="truncate font-bold text-[15px]">
-                        {m.person.name}
-                        {isMe ? <span className="font-normal text-muted-foreground"> (tú)</span> : null}
+    <>
+      {/* En el celular, una lista: todo a la vista y el menú siempre a mano (sin desplazar la tabla). */}
+      <ul className="-mx-1 flex flex-col md:hidden">
+        {query.data.map((m) => {
+          const isMe = m.person.id === me.user.id
+          const works = PROFESSIONALS.includes(m.role)
+          return (
+            <li
+              key={m.person.id}
+              className="flex items-start gap-3 border-b px-1 py-3 last:border-b-0"
+              data-testid="team-member-card"
+            >
+              <PersonAvatar name={m.person.name} image={m.person.image} className="size-10" />
+              <span className="flex min-w-0 flex-1 flex-col gap-1">
+                <span className="truncate font-bold text-[15px]">
+                  {m.person.name}
+                  {isMe ? <span className="font-normal text-muted-foreground"> (tú)</span> : null}
+                </span>
+                <span className="truncate text-muted-foreground text-sm">
+                  {ROLE_LABEL[m.role]}
+                  {works || m.clientsCount > 0
+                    ? ` · ${m.clientsCount} ${m.clientsCount === 1 ? "cliente" : "clientes"}`
+                    : ""}
+                </span>
+                <span className="flex flex-wrap items-center gap-2 text-muted-foreground text-sm">
+                  {m.catalog ? <CatalogPill catalog={m.catalog} /> : null}
+                  <span>Último uso: {lastUse(m.lastActiveAt, now, org.timezone)}</span>
+                </span>
+              </span>
+              <span className="shrink-0">{actionsFor(m)}</span>
+            </li>
+          )
+        })}
+      </ul>
+      <div className="relative -mx-1 hidden overflow-x-auto md:block">
+        <table className="w-full min-w-[720px] border-collapse text-left">
+          <thead>
+            <tr className="border-b">
+              <th className={cn(th, "pl-1")}>Persona</th>
+              <th className={th}>Rol</th>
+              <th className={cn(th, "text-right")}>Clientes</th>
+              <th className={th}>En el catálogo</th>
+              <th className={th}>Último uso</th>
+              <th className={cn(th, "w-10 pr-1")}>
+                <span className="sr-only">Acciones</span>
+              </th>
+            </tr>
+          </thead>
+          <tbody>
+            {query.data.map((m) => {
+              const isMe = m.person.id === me.user.id
+              const works = PROFESSIONALS.includes(m.role)
+              return (
+                <tr key={m.person.id} className="border-b last:border-b-0" data-testid="team-member">
+                  <td className="py-3 pr-3 pl-1">
+                    <span className="flex items-center gap-3">
+                      <PersonAvatar name={m.person.name} image={m.person.image} className="size-10" />
+                      <span className="flex min-w-0 flex-col">
+                        <span className="truncate font-bold text-[15px]">
+                          {m.person.name}
+                          {isMe ? <span className="font-normal text-muted-foreground"> (tú)</span> : null}
+                        </span>
+                        <span className="truncate text-muted-foreground text-sm">{m.person.email}</span>
                       </span>
-                      <span className="truncate text-muted-foreground text-sm">{m.person.email}</span>
                     </span>
-                  </span>
-                </td>
-                <td className="px-3 text-[15px]">{ROLE_LABEL[m.role]}</td>
-                <td className="px-3 text-right text-[15px] tabular-nums">
-                  {works || m.clientsCount > 0 ? m.clientsCount : <span className="text-muted-foreground">—</span>}
-                </td>
-                <td className="px-3">
-                  <CatalogPill catalog={m.catalog} />
-                </td>
-                <td className="whitespace-nowrap px-3 text-[15px]">{lastUse(m.lastActiveAt, now, org.timezone)}</td>
-                <td className="pr-1 pl-3 text-right">
-                  {editable ? (
-                    <MemberActions
-                      member={m}
-                      onRole={(next) =>
-                        changeRole.mutate(
-                          { userId: m.person.id, role: next },
-                          {
-                            onSuccess: () => toast.success("Rol cambiado"),
-                            onError: (err) => toast.error(errorMessage(err)),
-                          },
-                        )
-                      }
-                      onRemove={() =>
-                        removeMember.mutate(m.person.id, {
-                          onSuccess: () => toast.success("Quitado del equipo"),
-                          onError: (err) => toast.error(errorMessage(err)),
-                        })
-                      }
-                    />
-                  ) : null}
-                </td>
-              </tr>
-            )
-          })}
-        </tbody>
-      </table>
-    </div>
+                  </td>
+                  <td className="px-3 text-[15px]">{ROLE_LABEL[m.role]}</td>
+                  <td className="px-3 text-right text-[15px] tabular-nums">
+                    {works || m.clientsCount > 0 ? m.clientsCount : <span className="text-muted-foreground">—</span>}
+                  </td>
+                  <td className="px-3">
+                    <CatalogPill catalog={m.catalog} />
+                  </td>
+                  <td className="whitespace-nowrap px-3 text-[15px]">{lastUse(m.lastActiveAt, now, org.timezone)}</td>
+                  <td className="pr-1 pl-3 text-right">{actionsFor(m)}</td>
+                </tr>
+              )
+            })}
+          </tbody>
+        </table>
+      </div>
+    </>
   )
 }
 

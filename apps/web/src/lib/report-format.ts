@@ -45,6 +45,24 @@ export function addDays(day: string, n: number): string {
 }
 
 /** Hoy (`YYYY-MM-DD`) en la zona del espacio. */
+/** El período que contiene `day` (misma regla que la API, §12.1): semana lunes–domingo, mes o trimestre calendario. */
+export function periodRange(period: Period, day: string): { from: string; to: string } {
+  if (period === "week") {
+    const [y, m, d] = day.split("-").map(Number) as [number, number, number]
+    const weekday = (new Date(Date.UTC(y, m - 1, d)).getUTCDay() + 6) % 7
+    const from = addDays(day, -weekday)
+    return { from, to: addDays(from, 6) }
+  }
+  const year = Number(day.slice(0, 4))
+  const month = Number(day.slice(5, 7))
+  const first = period === "month" ? month : Math.floor((month - 1) / 3) * 3 + 1
+  const span = period === "month" ? 1 : 3
+  const from = `${year}-${String(first).padStart(2, "0")}-01`
+  const nextYear = first + span > 12 ? year + 1 : year
+  const nextMonth = ((first + span - 1) % 12) + 1
+  return { from, to: addDays(`${nextYear}-${String(nextMonth).padStart(2, "0")}-01`, -1) }
+}
+
 export function todayIn(timeZone: string, now: Date = new Date()): string {
   const p = zoned(now, timeZone)
   return `${p.y}-${pad(p.m)}-${pad(p.d)}`

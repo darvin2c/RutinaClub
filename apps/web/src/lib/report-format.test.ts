@@ -9,6 +9,7 @@ import {
   longDay,
   minutesDelta,
   monthLong,
+  periodRange,
   pointsDelta,
   previousLabel,
   shortDay,
@@ -122,5 +123,17 @@ describe("último uso", () => {
     // 23:50 del 10 en Lima ya es el 11 en UTC: sigue siendo «Ayer».
     expect(lastUse("2026-12-11T04:50:00Z", now, LIMA)).toBe("Ayer, 23:50")
     expect(lastUse("2026-12-11T05:05:00Z", now, LIMA)).toBe("Hoy, 0:05")
+  })
+})
+
+describe("periodRange (misma regla que la API)", () => {
+  it("semana lunes–domingo, mes y trimestre calendario, cruzando el año", () => {
+    expect(periodRange("week", "2026-12-16")).toEqual({ from: "2026-12-14", to: "2026-12-20" })
+    expect(periodRange("week", "2026-12-14")).toEqual({ from: "2026-12-14", to: "2026-12-20" })
+    expect(periodRange("week", "2026-12-20")).toEqual({ from: "2026-12-14", to: "2026-12-20" })
+    expect(periodRange("month", "2026-02-10")).toEqual({ from: "2026-02-01", to: "2026-02-28" })
+    expect(periodRange("month", "2026-12-31")).toEqual({ from: "2026-12-01", to: "2026-12-31" })
+    expect(periodRange("quarter", "2026-11-03")).toEqual({ from: "2026-10-01", to: "2026-12-31" })
+    expect(periodRange("quarter", "2027-01-01")).toEqual({ from: "2027-01-01", to: "2027-03-31" })
   })
 })

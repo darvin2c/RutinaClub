@@ -46,7 +46,11 @@ test.describe("dueño del gimnasio", () => {
     await page.setViewportSize({ width: 390, height: 844 })
     await page.goto("/")
     await expect(page.getByRole("region", { name: "Usuarios activos" })).toBeVisible()
-    await expect(page.getByRole("table")).toBeVisible()
+    // En el celular, una ficha por profesional en vez de la tabla.
+    await expect(page.getByRole("table")).toBeHidden()
+    await expect(page.getByRole("list", { name: "Profesionales" }).getByRole("listitem").first()).toContainText(
+      "Cumplimiento",
+    )
     const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)
     expect(overflow).toBeLessThanOrEqual(1)
   })

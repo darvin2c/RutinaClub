@@ -30,6 +30,7 @@ import {
   minutesDelta,
   PERIODS,
   type Period,
+  periodRange,
   pointsDelta,
   shortDay,
   summaryTitle,
@@ -65,8 +66,9 @@ function ReportsPage() {
   const overview = useReportsOverview(period, search.from)
   const pros = useReportsProfessionals(period, search.from)
   const today = todayIn(org.timezone)
-  const range = overview.data?.range
-  const canGoNext = !!range && range.to < today
+  // Se calcula aquí (no con la respuesta): las flechas responden al instante aunque el período tarde en cargar.
+  const range = periodRange(period, search.from ?? today)
+  const canGoNext = range.to < today
 
   const go = (next: { period?: Period; from?: string }) =>
     navigate({ search: { period: next.period ?? period, from: next.from }, replace: false })
@@ -78,8 +80,7 @@ function ReportsPage() {
         variant="ghost"
         size="icon-sm"
         aria-label="Período anterior"
-        disabled={!range}
-        onClick={() => range && go({ from: addDays(range.from, -1) })}
+        onClick={() => go({ from: addDays(range.from, -1) })}
       >
         <ChevronLeftIcon />
       </Button>
@@ -90,7 +91,6 @@ function ReportsPage() {
         aria-label="Período siguiente"
         disabled={!canGoNext}
         onClick={() => {
-          if (!range) return
           const next = addDays(range.to, 1)
           go({ from: next > today ? undefined : next })
         }}
@@ -441,46 +441,76 @@ function Professionals({ query }: { query: ReturnType<typeof useReportsProfessio
           className="border-0"
         />
       ) : (
-        <div className="relative -mx-1 overflow-x-auto">
-          <table className="w-full min-w-[860px] border-collapse text-left">
-            <thead>
-              <tr className="border-b">
-                <th className={cn(th, "pl-1")}>Profesional</th>
-                <th className={cn(th, "text-right")}>Clientes</th>
-                <th className={th}>Cumplimiento</th>
-                <th className={th}>Propuestas de la IA</th>
-                <th className={cn(th, "text-right")}>Tiempo hasta aprobar</th>
-                <th className={cn(th, "pr-1 text-right")}>Sin entrenar +7 días</th>
-              </tr>
-            </thead>
-            <tbody>
-              {rows.map((r) => (
-                <tr key={r.person.id} className="border-b last:border-b-0">
-                  <td className="py-3.5 pr-3 pl-1">
-                    <span className="flex items-center gap-3">
-                      <PersonAvatar name={r.person.name} image={r.person.image} className="size-10" />
-                      <span className="flex min-w-0 flex-col">
-                        <span className="truncate font-bold text-[15px]">{r.person.name}</span>
-                        <span className="text-muted-foreground text-sm">{ROLE_LABEL[r.role]}</span>
-                      </span>
+        <>
+          {/* En el celular, una ficha por profesional con los mismos números, sin tabla que desplazar. */}
+          <ul className="-mx-1 flex flex-col md:hidden" aria-label="Profesionales">
+            {rows.map((r) => (
+              <li key={r.person.id} className="flex flex-col gap-3 border-b px-1 py-4 last:border-b-0">
+                <span className="flex items-center gap-3">
+                  <PersonAvatar name={r.person.name} image={r.person.image} className="size-10" />
+                  <span className="flex min-w-0 flex-col">
+                    <span className="truncate font-bold text-[15px]">{r.person.name}</span>
+                    <span className="text-muted-foreground text-sm">
+                      {ROLE_LABEL[r.role]} · {r.clients} {r.clients === 1 ? "cliente" : "clientes"}
                     </span>
-                  </td>
-                  <td className="px-3 text-right text-[15px] tabular-nums">{r.clients}</td>
-                  <td className="px-3">
-                    <Meter value={r.compliance} />
-                  </td>
-                  <td className="px-3">
-                    <StackedProposals p={r.proposals} />
-                  </td>
-                  <td className="px-3 text-right text-[15px] tabular-nums">
+                  </span>
+                </span>
+                <span className="grid grid-cols-[8.5rem_1fr] items-center gap-x-3 gap-y-2.5 text-sm">
+                  <span className="text-muted-foreground">Cumplimiento</span>
+                  <Meter value={r.compliance} />
+                  <span className="text-muted-foreground">Propuestas</span>
+                  <StackedProposals p={r.proposals} />
+                  <span className="text-muted-foreground">Hasta aprobar</span>
+                  <span className="text-[15px] tabular-nums">
                     {r.timeToApproveMedianMinutes === null ? "—" : formatMinutes(r.timeToApproveMedianMinutes)}
-                  </td>
-                  <td className="pr-1 pl-3 text-right text-[15px] tabular-nums">{r.inactive7d}</td>
+                  </span>
+                  <span className="text-muted-foreground">Sin entrenar 7 días</span>
+                  <span className="text-[15px] tabular-nums">{r.inactive7d}</span>
+                </span>
+              </li>
+            ))}
+          </ul>
+          <div className="relative -mx-1 hidden overflow-x-auto md:block">
+            <table className="w-full min-w-[860px] border-collapse text-left">
+              <thead>
+                <tr className="border-b">
+                  <th className={cn(th, "pl-1")}>Profesional</th>
+                  <th className={cn(th, "text-right")}>Clientes</th>
+                  <th className={th}>Cumplimiento</th>
+                  <th className={th}>Propuestas de la IA</th>
+                  <th className={cn(th, "text-right")}>Tiempo hasta aprobar</th>
+                  <th className={cn(th, "pr-1 text-right")}>Sin entrenar +7 días</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+              </thead>
+              <tbody>
+                {rows.map((r) => (
+                  <tr key={r.person.id} className="border-b last:border-b-0">
+                    <td className="py-3.5 pr-3 pl-1">
+                      <span className="flex items-center gap-3">
+                        <PersonAvatar name={r.person.name} image={r.person.image} className="size-10" />
+                        <span className="flex min-w-0 flex-col">
+                          <span className="truncate font-bold text-[15px]">{r.person.name}</span>
+                          <span className="text-muted-foreground text-sm">{ROLE_LABEL[r.role]}</span>
+                        </span>
+                      </span>
+                    </td>
+                    <td className="px-3 text-right text-[15px] tabular-nums">{r.clients}</td>
+                    <td className="px-3">
+                      <Meter value={r.compliance} />
+                    </td>
+                    <td className="px-3">
+                      <StackedProposals p={r.proposals} />
+                    </td>
+                    <td className="px-3 text-right text-[15px] tabular-nums">
+                      {r.timeToApproveMedianMinutes === null ? "—" : formatMinutes(r.timeToApproveMedianMinutes)}
+                    </td>
+                    <td className="pr-1 pl-3 text-right text-[15px] tabular-nums">{r.inactive7d}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </>
       )}
     </Panel>
   )

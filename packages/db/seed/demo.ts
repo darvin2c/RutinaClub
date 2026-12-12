@@ -19,6 +19,7 @@ import {
   memberships,
   messages,
   orgs,
+  proProfiles,
   proposals,
   type Role,
   routineDays,
@@ -1038,7 +1039,8 @@ export async function seedDemo(db: Db, options: { log?: (msg: string) => void; n
     dietTemplates[kind] = (await insertDiet(db, gymId, nutriId, kind, {})).id
   }
 
-  const startDate = addDays(today, -28)
+  // Desde el inicio del historial (§12.1: el cumplimiento cuenta desde que existe la rutina).
+  const startDate = addDays(today, -HISTORY_DAYS)
   const thisMonth = monthInZone(now)
   const prevMonth = monthInZone(startOfDayInZone(addDays(today, -32)))
   for (const [i, plan] of CLIENTS.entries()) {
@@ -1163,6 +1165,47 @@ export async function seedDemo(db: Db, options: { log?: (msg: string) => void; n
           .insert(clientAssignments)
           .values({ orgId: c.orgId, clientId: c.userId, staffId, discipline, from: c.createdAt })
   }
+  // Catálogo (§9): el gym aparece; Diego y Karla publicados, Valeria con su perfil oculto. La nota sale de las
+  // reseñas (la pasada diaria la recalcula), así que aquí no se inventa ninguna.
+  await db.update(orgs).set({ catalogEnabled: true, district: "Santiago de Surco" }).where(eq(orgs.id, gymId))
+  const pro = (userId: string, displayName: string, color: string, disciplines: ("training" | "nutrition")[]) => ({
+    userId,
+    displayName,
+    color,
+    disciplines,
+    modality: ["presencial", "online"] as ("presencial" | "online")[],
+    districts: ["santiago de surco"],
+    languages: ["es"],
+  })
+  await db
+    .insert(proProfiles)
+    .values([
+      {
+        ...pro(diegoId, "Diego Ramos", "#2563eb", ["training"]),
+        visible: true,
+        headline: "Fuerza e hipertrofia",
+        specialties: ["hipertrofia", "fuerza"],
+        goals: ["ganar_musculo"],
+        hireOrgId: gymId,
+      },
+      {
+        ...pro(karlaId, "Karla Mendoza", "#9333ea", ["training"]),
+        visible: true,
+        headline: "Bajar grasa con cardio y fuerza",
+        specialties: ["perdida_de_grasa"],
+        goals: ["bajar_grasa"],
+        hireOrgId: coachId,
+      },
+      {
+        ...pro(nutriId, "Valeria Torres", "#059669", ["nutrition"]),
+        visible: false,
+        headline: "Nutrición deportiva",
+        specialties: ["nutricion_deportiva"],
+        goals: ["bajar_grasa", "ganar_musculo"],
+        hireOrgId: gymId,
+      },
+    ])
+    .onConflictDoNothing()
   log(`Listo. Entra con dueno@demo.pe / ${DEMO_PASSWORD} (hoy ${today}, ${isoInZone(now)}).`)
 
   return { gymId, coachId, users: { ...staff, lucia: luciaId } }
