@@ -25,6 +25,9 @@ Future<List<ClientPick>?> showClientPicker(BuildContext context, {bool multi = f
       builder: (_) => _ClientPicker(multi: multi, allowed: allowed),
     );
 
+/// Cuántos a la vez en «varios clientes» (lo que acepta `POST /api/ai/threads/batch`).
+const maxPicks = 20;
+
 class _ClientPicker extends ConsumerStatefulWidget {
   const _ClientPicker({required this.multi, this.allowed});
   final bool multi;
@@ -57,9 +60,18 @@ class _ClientPickerState extends ConsumerState<_ClientPicker> {
     final g = context.grays;
     final all = ref.watch(proClientsProvider);
     final q = _fold(_q.text.trim());
-    final height = MediaQuery.sizeOf(context).height * 0.78;
+    final mq = MediaQuery.of(context);
+    // Con el teclado abierto, lo que queda bajo la barra de estado (y un margen para el asa).
+    final room = mq.size.height - mq.viewInsets.bottom - mq.padding.top - 48;
+    final height = room <= 0 ? 0.0 : (mq.size.height * 0.78).clamp(0.0, room).toDouble();
+    final note = widget.multi
+        ? const Padding(
+            padding: EdgeInsets.fromLTRB(14, 0, 14, 8),
+            child: Muted('Un plan para cada uno, con su ficha: cada uno se revisa y se aprueba aparte.', size: 14.5),
+          )
+        : null;
     return Padding(
-      padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
+      padding: EdgeInsets.only(bottom: mq.viewInsets.bottom),
       child: SizedBox(
         height: height,
         child: Column(
@@ -70,11 +82,6 @@ class _ClientPickerState extends ConsumerState<_ClientPicker> {
               padding: const EdgeInsets.fromLTRB(22, 0, 22, 4),
               child: Text(widget.multi ? '¿Para quiénes?' : '¿Para quién?', style: RcFont.title(22, color: g.foreground)),
             ),
-            if (widget.multi)
-              const Padding(
-                padding: EdgeInsets.fromLTRB(22, 0, 22, 6),
-                child: Muted('Un plan para cada uno, con su ficha: cada uno se revisa y se aprueba aparte.', size: 14.5),
-              ),
             Padding(
               padding: const EdgeInsets.fromLTRB(16, 6, 16, 8),
               child: TextField(
@@ -94,11 +101,15 @@ class _ClientPickerState extends ConsumerState<_ClientPicker> {
                   if (rows.isEmpty) {
                     return const Padding(padding: EdgeInsets.all(24), child: Muted('Nadie con ese nombre.', size: 15, align: TextAlign.center));
                   }
+                  // La nota va con la lista (se desplaza con ella): con letra grande no le quita lugar.
+                  final lead = note == null || q.isNotEmpty ? 0 : 1;
                   return ListView.separated(
                     padding: const EdgeInsets.fromLTRB(8, 0, 8, 12),
-                    itemCount: rows.length,
-                    separatorBuilder: (_, _) => Divider(height: 1, indent: 66, color: g.border.withValues(alpha: 0.6)),
-                    itemBuilder: (_, i) => _row(rows[i]),
+                    itemCount: rows.length + lead,
+                    separatorBuilder: (_, i) => i < lead
+                        ? const SizedBox.shrink()
+                        : Divider(height: 1, indent: 66, color: g.border.withValues(alpha: 0.6)),
+                    itemBuilder: (_, i) => i < lead ? note! : _row(rows[i - lead]),
                   );
                 }(),
                 AsyncError() => const Padding(
@@ -113,7 +124,9 @@ class _ClientPickerState extends ConsumerState<_ClientPicker> {
                 padding: EdgeInsets.fromLTRB(16, 8, 16, 12 + MediaQuery.paddingOf(context).bottom),
                 child: BrandButton(
                   key: const Key('client-picker-done'),
-                  label: _chosen.length < 2 ? 'Elige dos o más' : 'Armar para ${_chosen.length}',
+                  label: _chosen.length < 2
+                      ? 'Elige dos o más'
+                      : 'Armar para ${_chosen.length}${_chosen.length >= maxPicks ? ' (el máximo)' : ''}',
                   icon: Icons.auto_awesome_rounded,
                   onTap: _chosen.length < 2 ? null : () => _done(_chosen.values.toList()),
                 ),
@@ -128,7 +141,13 @@ class _ClientPickerState extends ConsumerState<_ClientPicker> {
     final ok = widget.allowed?.call(c) ?? true;
     final on = _chosen.containsKey(c.id);
     final b = context.brand;
-    void toggle() => setState(() => on ? _chosen.remove(c.id) : _chosen[c.id] = c);
+    void toggle() => setState(() {
+      if (on) {
+        _chosen.remove(c.id);
+      } else if (_chosen.length < maxPicks) {
+        _chosen[c.id] = c;
+      }
+    });
     return Semantics(
       button: true,
       enabled: ok,

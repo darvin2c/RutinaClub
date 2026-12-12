@@ -33,6 +33,7 @@ import {
   loadSubject,
   routineContextOf,
   type Subject,
+  stripNames,
 } from "./ai-context"
 
 export type ThreadRow = typeof aiThreads.$inferSelect
@@ -150,6 +151,22 @@ export async function threadsOut(deps: Deps, tz: string, rows: ThreadRow[]): Pro
     deps,
     rows.flatMap((r) => [r.clientId, r.createdBy]),
   )
+  const busy = new Set(
+    (
+      await deps.db
+        .select({ threadId: aiRuns.threadId })
+        .from(aiRuns)
+        .where(
+          and(
+            inArray(
+              aiRuns.threadId,
+              rows.map((r) => r.id),
+            ),
+            inArray(aiRuns.status, ["queued", "running"]),
+          ),
+        )
+    ).map((r) => r.threadId),
+  )
   return rows.map((t) => {
     const d = drafts.find((x) => x.threadId === t.id)
     const client = t.clientId ? names.get(t.clientId) : null
@@ -176,6 +193,7 @@ export async function threadsOut(deps: Deps, tz: string, rows: ThreadRow[]): Pro
       createdAt: isoInZone(t.createdAt, tz),
       lastActivityAt: isoInZone(t.lastActivityAt, tz),
       provider: t.provider,
+      working: busy.has(t.id),
     }
   })
 }
@@ -412,6 +430,22 @@ export async function planWorld(
   actor: Actor = "profesional",
 ): Promise<ThreadWorld> {
   const ctx = { org }
+  // Ningún nombre de cliente del espacio llega al modelo (el pedido puede nombrar a otros: «para Sofía y
+  // Diego», «como la de Rosa»). Los ajenos, solo escritos como nombre (con mayúscula), para no borrar
+  // «dolores de espalda» si hay una Dolores. El del propio cliente ya lo quita su contexto, como siempre.
+  if (request) {
+    const people = await deps.db
+      .select({ name: user.name })
+      .from(clients)
+      .innerJoin(user, eq(user.id, clients.userId))
+      .where(eq(clients.orgId, org.id))
+    request =
+      stripNames(
+        request,
+        people.map((p) => p.name),
+        { asNames: true },
+      ) || null
+  }
   const subject = clientId ? await loadSubject(deps, org, clientId) : null
   const now = deps.now()
   const today = now.toISOString().slice(0, 10)

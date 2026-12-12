@@ -220,12 +220,16 @@ async function recentOf(deps: Deps, org: OrgRow, clientId: string): Promise<Subj
 
 const fold = (s: string) => s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase()
 
-/** Quita del texto libre cada palabra de los nombres conocidos (de ≥ 3 letras), sin importar tildes ni mayúsculas. */
-export function stripNames(text: string, names: string[]): string {
+/**
+ * Quita del texto libre cada palabra de los nombres conocidos (de ≥ 3 letras), sin importar tildes ni mayúsculas.
+ * Con `asNames`, solo donde va con mayúscula (escrita como nombre): «Dolores» sí, «dolores de espalda» no.
+ */
+export function stripNames(text: string, names: string[], opts: { asNames?: boolean } = {}): string {
   const parts = new Set(names.flatMap((n) => fold(n).split(/\s+/)).filter((w) => w.length >= 3))
+  const named = (w: string) => !opts.asNames || /^\p{Lu}/u.test(w)
   return text
     .split(/(\s+|[.,;:!?¿¡()"«»])/)
-    .map((w) => (parts.has(fold(w)) ? "" : w))
+    .map((w) => (parts.has(fold(w)) && named(w) ? "" : w))
     .join("")
     .replace(/\s{2,}/g, " ")
     .replace(/\s+([.,;:!?])/g, "$1")

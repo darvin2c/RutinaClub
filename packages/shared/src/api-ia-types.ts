@@ -209,6 +209,8 @@ export type AiThread = {
   createdAt: string
   lastActivityAt: string
   provider: AiProvider
+  /** La IA lo está armando o lo tiene en cola (una corrida `queued` o `running`). */
+  working: boolean
 }
 
 export type RunStepKey =

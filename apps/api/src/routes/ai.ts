@@ -38,6 +38,7 @@ import {
   draftKindOf,
   loadThread,
   messagesOut,
+  people,
   requireAiOrg,
   requireAiStaff,
   requireKindAccess,
@@ -366,7 +367,30 @@ export function aiRoutes(deps: Deps) {
       }),
     )
     const ids = [...new Set(input.clientIds)]
-    for (const id of ids) await requireKindAccess(deps, ctx, input.kind, id)
+    // Quien no atiende a alguno: 404 (para él no existe). Si es de otra persona del equipo (la dieta de quien
+    // tiene nutricionista), se dice de quiénes, para armarles a los demás.
+    const notYours: string[] = []
+    for (const id of ids) {
+      try {
+        await requireKindAccess(deps, ctx, input.kind, id)
+      } catch (e) {
+        if (!(e instanceof HttpError) || e.code !== "forbidden") throw e
+        notYours.push(id)
+      }
+    }
+    if (notYours.length) {
+      const names = await people(deps, notYours)
+      throw new HttpError(
+        "forbidden",
+        input.kind === "diet"
+          ? "Las dietas son del equipo de nutrición."
+          : "Las rutinas son del equipo de entrenamiento.",
+        {
+          reason: "NOT_YOURS",
+          clients: notYours.map((id) => ({ id, name: names.get(id)?.name ?? "Cuenta eliminada" })),
+        },
+      )
+    }
     await requireGenerationQuota(deps, ctx, ids.length)
     const created: (typeof aiThreads.$inferSelect)[] = []
     for (const clientId of ids)

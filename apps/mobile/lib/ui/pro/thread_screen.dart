@@ -52,9 +52,12 @@ class StatusItem extends ThreadItem {
 
 /// Lo que se habló antes de abrir el hilo (para quién, qué): solo vive en la app.
 class _Local {
-  _Local.mine(this.text) : mine = true, options = null, onOption = null;
-  _Local.ai(this.text, {this.options, this.onOption}) : mine = false;
+  _Local.mine(this.text) : mine = true, options = null, onOption = null, sticky = false;
+  _Local.ai(this.text, {this.options, this.onOption, this.sticky = false}) : mine = false;
   final bool mine;
+
+  /// Opciones que se pueden tocar varias veces (abrir cada hilo de «varios clientes»): no se contestan.
+  final bool sticky;
   final String text;
   final List<String>? options;
   final void Function(String)? onOption;
@@ -81,8 +84,12 @@ class ThreadController extends ChangeNotifier {
   /// del cliente cambia lo que no le sirva (`fromTemplateId`). Solo rutinas.
   String? templateId;
 
-  /// Abre el selector de clientes (lo pone la pantalla); null si se cerró sin elegir.
-  Future<ClientPick?> Function()? pickClient;
+  /// Abre el selector de clientes (lo pone la pantalla); null si se cerró sin elegir. Con [multi], varios.
+  Future<List<ClientPick>?> Function({bool multi, DraftKind? kind})? pickClients;
+
+  /// Abre otro hilo (los de «varios clientes») o la lista de lo que quedó abierto.
+  void Function(String threadId)? onOpenThread;
+  void Function()? onOpenList;
   AiThreadInfo? thread;
   final _messages = <AiMsg>[];
   final _texts = <String, String>{};
@@ -179,6 +186,7 @@ class ThreadController extends ChangeNotifier {
                 onOption: l.onOption == null
                     ? null
                     : (o) {
+                        if (l.sticky) return l.onOption!(o);
                         if (l.answer != null || busy) return;
                         l.answer = o;
                         _local.add(_Local.mine(o));
@@ -476,32 +484,130 @@ class ThreadController extends ChangeNotifier {
   /// No se entendió para quién: se elige de la lista o se escribe el nombre. Lo elegido se suma al
   /// pedido y se vuelve a entender (así queda también qué pidió).
   void _askWho(String text) {
-    final pick = pickClient;
+    final pick = pickClients;
+    final fromTemplate = templateId != null;
     late final _Local ask;
     ask = _Local.ai(
-      templateId != null
+      fromTemplate
           ? '¿Para quién es? Parto de tu plantilla y lo que no le sirva según su ficha lo cambio por algo parecido.'
           : pick == null
           ? '¿Para quién es? Escribe su nombre, por ejemplo «Rutina para Sofía, 3 días».'
-          : '¿Para quién es? Elígelo o escribe su nombre.',
-      options: pick == null ? null : const ['Elegir cliente'],
+          : '¿Para quién es? Elígelo o escribe su nombre. Si es para varios, armo uno para cada uno.',
+      // Desde una plantilla, de a uno: cada rutina parte de ella con la ficha de ese cliente.
+      options: pick == null ? null : [_pickOne, if (!fromTemplate) _pickMany],
       onOption: pick == null
           ? null
           : (o) async {
-              if (o != 'Elegir cliente') return _start('$text. Para $o.');
-              final c = await pick();
-              _local.removeLast(); // «Elegir cliente»: va el nombre elegido.
-              if (c == null) {
+              if (o != _pickOne && o != _pickMany) return _start('$text. Para $o.');
+              final many = o == _pickMany;
+              final picked = await pick(multi: many);
+              _local.removeLast(); // La opción tocada: va lo elegido.
+              if (picked == null || picked.isEmpty) {
                 ask.answer = null;
                 return _notify();
               }
-              ask.answer = c.name;
-              _local.add(_Local.mine(c.name));
-              return _start('$text. Para ${c.name}.');
+              final names = picked.map((c) => c.name).toList();
+              ask.answer = o;
+              _local.add(_Local.mine(_names(names)));
+              if (many) return _batch(text, picked);
+              return _start('$text. Para ${names.single}.');
             },
     );
     _local.add(ask);
     _notify();
+  }
+
+  static const _pickOne = 'Elegir cliente';
+  static const _pickMany = 'Varios clientes';
+
+  /// Cómo nombrarlos en corto: el nombre de pila, o el completo si dos lo comparten.
+  static List<String> _labels(List<String> names) {
+    final first = [for (final n in names) n.split(' ').first];
+    return [for (var i = 0; i < names.length; i++) first.where((f) => f == first[i]).length > 1 ? names[i] : first[i]];
+  }
+
+  static String _names(List<String> names) {
+    final l = _labels(names);
+    return l.length < 2 ? l.join() : '${l.sublist(0, l.length - 1).join(', ')} y ${l.last}';
+  }
+
+  /// «Varios clientes»: qué se arma (del pedido, o se pregunta) y un hilo para cada uno.
+  Future<void> _batch(String text, List<ClientPick> picked, {DraftKind? kind}) async {
+    if (kind == null) {
+      ParsedRequest? p;
+      try {
+        // Con el primer nombre para que se entienda; solo interesa qué pidió.
+        p = await ai.parse('$text. Para ${picked.first.name}.');
+      } catch (_) {}
+      if (p != null && p.kindKnown) return _batch(text, picked, kind: p.kind);
+      _local.add(
+        _Local.ai(
+          '¿Qué les armo?',
+          options: const ['Una rutina', 'Una dieta'],
+          onOption: (o) => _batch(text, picked, kind: o == 'Una dieta' ? DraftKind.diet : DraftKind.routine),
+        ),
+      );
+      return _notify();
+    }
+    _pending = true;
+    _notify();
+    try {
+      final threads = await ai.createBatch(kind, [for (final c in picked) c.id], text);
+      final plan = kind == DraftKind.diet ? 'dietas' : 'rutinas';
+      final labels = _labels([for (final t in threads) t.clientName]);
+      const all = 'Ver todas en Para retomar';
+      _local.add(
+        _Local.ai(
+          'Estoy armando ${threads.length} $plan, una para cada uno, con su ficha. Van de a una: ábrelas cuando quieras. '
+          'Cada una se revisa y se aprueba aparte, porque lo que le sirve a uno puede no servirle a otro.',
+          options: [...labels, all],
+          sticky: true,
+          onOption: (o) {
+            final i = labels.indexOf(o);
+            if (i >= 0) {
+              onOpenThread?.call(threads[i].id);
+            } else {
+              onOpenList?.call();
+            }
+          },
+        ),
+      );
+    } on ApiException catch (e) {
+      final theirs = e.reason == 'NOT_YOURS' ? _notYours(e) : const <String>{};
+      final others = [for (final c in picked) if (!theirs.contains(c.id)) c];
+      if (theirs.isEmpty) {
+        _failBatch(e, text);
+      } else {
+        final who = _names([for (final c in picked) if (theirs.contains(c.id)) c.name]);
+        final many = theirs.length > 1;
+        _local.add(
+          _Local.ai(
+            kind == DraftKind.diet
+                ? '$who ya ${many ? 'tienen' : 'tiene'} nutricionista en tu equipo: ${many ? 'sus dietas las arma' : 'su dieta la arma'} esa persona.'
+                : '$who: ${e.message}',
+            options: others.isEmpty ? null : ['Armar para ${others.length == 1 ? _names([others.single.name]) : 'los otros ${others.length}'}'],
+            onOption: others.isEmpty ? null : (_) => _batch(text, others, kind: kind),
+          ),
+        );
+        if (others.isEmpty) _askWho(text);
+      }
+    } catch (e) {
+      _failBatch(e, text);
+    }
+    _pending = false;
+    _notify();
+  }
+
+  static Set<String> _notYours(ApiException e) => {
+    for (final c in (e.details?['clients'] as List?) ?? const [])
+      if (c is Map && c['id'] is String) c['id'] as String,
+  };
+
+  /// No se armó ninguno (sin conexión, el tope del día…): se dice y se puede volver a elegir.
+  void _failBatch(Object e, String text) {
+    _fail(e);
+    _local.add(_Local.ai('No armé ninguno.'));
+    _askWho(text);
   }
 
   /// Antes de abrir el hilo: que quede claro para quién y qué.
@@ -509,11 +615,18 @@ class ThreadController extends ChangeNotifier {
     // Desde una plantilla: siempre una rutina nueva que parte de ella.
     if (templateId != null && p.templateId == null) p = p.pick(kind: DraftKind.routine, adjust: false, templateId: templateId);
     if (p.candidates.length > 1) {
+      // Nombró a varios («para Sofía y Diego»): también puede ser para todos. Dos con el mismo nombre, no.
+      final firsts = {for (final c in p.candidates) c.name.split(' ').first.toLowerCase()};
+      final all = p.allNamed && firsts.length == p.candidates.length && templateId == null && !p.adjust
+          ? 'Para los ${p.candidates.length}'
+          : null;
       _local.add(
         _Local.ai(
           '¿Para quién es?',
-          options: [for (final c in p.candidates) c.name],
-          onOption: (o) => _decide(p.pick(client: p.candidates.firstWhere((c) => c.name == o))),
+          options: [for (final c in p.candidates) c.name, ?all],
+          onOption: (o) => o == all
+              ? _batch(p.text, p.candidates, kind: p.kindKnown ? p.kind : null)
+              : _decide(p.pick(client: p.candidates.firstWhere((c) => c.name == o))),
         ),
       );
       return _notify();
@@ -686,10 +799,15 @@ class _ThreadScreenState extends ConsumerState<ThreadScreen> {
     },
   )
     ..templateId = widget.templateId
-    ..pickClient = () async {
+    ..pickClients = ({multi = false, kind}) async {
       if (!mounted) return null;
-      final picked = await showClientPicker(context);
-      return picked?.firstOrNull;
+      return showClientPicker(context, multi: multi);
+    }
+    ..onOpenThread = (id) {
+      if (mounted) context.push(Uri(path: '/pro/hilo', queryParameters: {'id': id}).toString());
+    }
+    ..onOpenList = () {
+      if (mounted) context.push('/pro/hilos');
     };
   final _scroll = ScrollController();
 

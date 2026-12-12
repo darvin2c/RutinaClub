@@ -50,6 +50,7 @@ class ApiAiRepository implements AiRepository {
           if (str(f['field']) != 'daysPerWeek') ?str(f['label']),
       ].join(' · '),
       candidates: tied.length > 1 ? tied : const [],
+      allNamed: tied.length > 1 && best.confidence >= 0.999,
       facts: facts,
     );
   }
@@ -75,6 +76,17 @@ class ApiAiRepository implements AiRepository {
       throw ApiException.from(e);
     }
   }
+
+  @override
+  Future<List<AiThreadInfo>> createBatch(DraftKind kind, List<String> clientIds, String request) async => [
+    for (final j in listOfJson(
+      await api.post(
+        '/api/ai/threads/batch',
+        body: {'kind': kind == DraftKind.diet ? 'diet' : 'routine', 'clientIds': clientIds, if (request.trim().isNotEmpty) 'request': request},
+      ),
+    ))
+      AiThreadInfo.fromJson(j),
+  ];
 
   @override
   Future<AiSnapshot> load(String threadId) async {

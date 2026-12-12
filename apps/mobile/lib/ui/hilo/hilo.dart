@@ -333,6 +333,8 @@ class _Choice extends StatelessWidget {
     final ink = inkOf(context);
     return Semantics(
       button: true,
+      // Ya contestada: se lee como opción elegida (o no), no como botón muerto.
+      enabled: onTap != null,
       selected: selected,
       child: Pressable(
         onTap: onTap,

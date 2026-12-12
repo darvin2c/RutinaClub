@@ -412,6 +412,7 @@ type AiThread = {
   proposalId: string | null             // si nació de "Editar" una propuesta (§6)
   createdBy: { id: string; name: string }; createdAt: string; lastActivityAt: string
   provider: "ia" | "simulado"           // "simulado": la app muestra "Modo demostración"
+  working: boolean                      // una corrida en cola o andando: «La IA lo está armando»
 }
 type PlanRef = { kind: "routine" | "diet"; id: string; version: number; name: string }   // plan vigente que se ajusta
 
@@ -513,7 +514,7 @@ type ParsedRequest = {
   - `start: true` arranca la generación (una corrida, §4.6). La respuesta trae `runId` en la cabecera `X-Run-Id`.
   - Los `facts` con `saveToProfile: true` se guardan en la ficha con historial, `source: "profesional"`.
   - `fromTemplateId`: el borrador parte de la plantilla y la seguridad de **este** cliente cambia las filas que no le sirven. Cada cambio queda como `RowChange` con su motivo.
-- `POST /api/ai/threads/batch` `{ kind, clientIds: string[] (≤ 20), request? }` → 201 `AiThread[]`. «Varios clientes» (D12): un hilo por cliente, generados en cola de a uno.
+- `POST /api/ai/threads/batch` `{ kind, clientIds: string[] (≤ 20), request? }` → 201 `AiThread[]`. «Varios clientes» (D12): un hilo por cliente, generados en cola de a uno. Todo o nada: un cliente que no atiende → 404; si alguno tiene a otra persona del equipo para ese plan (la dieta de quien tiene nutricionista) → 403 con `details: { reason: "NOT_YOURS", clients: [{ id, name }] }`, para armarles a los demás; sin cupo para todos → 429. La app lo usa desde «Varios clientes» y «Para los N».
 - `GET /api/ai/threads?status=open&clientId=&kind=&limit=&cursor=` → `AiThread[]`.
 - `GET /api/ai/threads/:id` → `AiThread & { messages: AiMessage[] /* últimos 50 */; version: DraftVersion | null /* la actual */ }`.
 - `GET /api/ai/threads/:id/messages?cursor=` → `AiMessage[]` (paginado como `docs/API.md`).
@@ -1445,7 +1446,7 @@ Solo las ve el equipo con acceso y la propia persona. **Nunca** salen en el cat�
 
 ### 17.2 Qué se envía a los modelos (mínimo)
 
-- **A Jev**: datos estructurados de la ficha sin identificadores (sin nombre, correo, teléfono ni ids), el pedido del profesional, las filas del borrador y los textos a clasificar. **Ningún nombre va como opción de Jev**: el cliente del pedido libre lo resuelve el código (§4.3). En el texto libre del profesional o del cliente se quitan los nombres conocidos (del cliente y del profesional) cuando aparecen tal cual; lo demás va como se escribió, y la app avisa: «No escribas datos que no hagan falta».
+- **A Jev**: datos estructurados de la ficha sin identificadores (sin nombre, correo, teléfono ni ids), el pedido del profesional, las filas del borrador y los textos a clasificar. **Ningún nombre va como opción de Jev**: el cliente del pedido libre lo resuelve el código (§4.3). En el texto libre del profesional o del cliente se quitan los nombres conocidos (del cliente y del profesional) cuando aparecen tal cual, y en el pedido de un hilo también los de los demás clientes del espacio («para Sofía y Diego»), pero estos solo escritos con mayúscula, para no borrar «dolores de espalda» si hay una Dolores; lo demás va como se escribió, y la app avisa: «No escribas datos que no hagan falta».
 - **A Luna**: el **nombre de pila**, como hoy, y los hechos calculados. Se usa `store: false`.
 - No se envían fotos de check-in a ningún modelo. La foto del plato sigue como hoy.
 
