@@ -174,8 +174,9 @@ function portionOptions(food: Pick<FoodRow, "portions">) {
   }))
 }
 
-const ACCENTS = "áàäâéèëêíìïîóòöôúùüûñ"
-const PLAIN = "aaaaeeeeiiiioooouuuun"
+// Con las mayúsculas: con collation "C", `lower()` de Postgres no baja "Á" ni "Ñ".
+const ACCENTS = "áàäâéèëêíìïîóòöôúùüûñÁÀÄÂÉÈËÊÍÌÏÎÓÒÖÔÚÙÜÛÑ"
+const PLAIN = "aaaaeeeeiiiioooouuuunaaaaeeeeiiiioooouuuun"
 /** El nombre sin mayúsculas ni tildes, en SQL (`translate` funciona igual en Postgres y en PGlite). */
 const foldedName = sql`translate(lower(${foods.name}), ${ACCENTS}, ${PLAIN})`
 const foldSearch = (s: string) =>
