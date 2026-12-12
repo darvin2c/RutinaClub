@@ -4,6 +4,7 @@ import {
   clients,
   dayInZone,
   diets,
+  exercises,
   foodLogs,
   mondayOf,
   routineDays,
@@ -22,7 +23,7 @@ import { z } from "zod"
 import type { Deps } from "../deps"
 import { getAccessibleClient, requireActiveSelfClient, resolveClientId, visibleClientsWhere } from "../lib/access"
 import { type AppEnv, type OrgCtx, requireAuth, requireOrg } from "../lib/context"
-import { body, conflict, forbidden, invalid, notFound, query } from "../lib/http"
+import { body, forbidden, invalid, notFound, query } from "../lib/http"
 import { decodeCursor, encodeCursor, setNextCursor, timeCursor, zLimit } from "../lib/page"
 import { iso } from "../lib/serialize"
 import { overrideFor } from "../services/change-requests"
@@ -44,6 +45,16 @@ async function workoutsOut(deps: Deps, ctx: OrgCtx, rows: WorkoutRow[]): Promise
       ),
     )
     .orderBy(asc(workoutSets.exerciseOrder), asc(workoutSets.setNumber))
+  const ids = [...new Set(sets.map((s) => s.exerciseId))]
+  const names = new Map(
+    (ids.length
+      ? await deps.db
+          .select({ id: exercises.id, name: exercises.name })
+          .from(exercises)
+          .where(inArray(exercises.id, ids))
+      : []
+    ).map((e) => [e.id, e.name]),
+  )
   const out: Workout[] = []
   for (const w of rows) {
     const mine = sets.filter((s) => s.workoutId === w.id)
@@ -88,6 +99,7 @@ async function workoutsOut(deps: Deps, ctx: OrgCtx, rows: WorkoutRow[]): Promise
         id: s.id,
         routineExerciseId: s.routineExerciseId,
         exerciseId: s.exerciseId,
+        exerciseName: names.get(s.exerciseId) ?? "",
         setNumber: s.setNumber,
         weightKg: s.weightKg,
         reps: s.reps,
@@ -349,14 +361,20 @@ export function workoutRoutes(deps: Deps) {
     return c.json((await workoutsOut(deps, ctx, [w]))[0])
   })
 
+  /**
+   * Guardar series: durante la sesión, o para corregir un entrenamiento ya terminado (peso, repeticiones, hecha).
+   * Con `replace`, las series que no vienen se borran (quitar una serie de más al corregir).
+   */
   r.put("/workouts/:id/sets", auth, org, async (c) => {
     const ctx = c.get("ctx")
-    await requireActiveSelfClient(deps, ctx)
+    if (ctx.role !== "client") throw forbidden("Solo el cliente registra sus series.")
     const w = await loadWorkout(ctx, c.req.param("id"))
-    if (w.finishedAt) throw conflict("Este entrenamiento ya terminó.")
+    // Lo ya entrenado se corrige aunque la membresía no esté activa; una sesión nueva, no.
+    if (!w.finishedAt) await requireActiveSelfClient(deps, ctx)
     const input = await body(
       c,
       z.object({
+        replace: z.boolean().optional(),
         sets: z
           .array(
             z.object({
@@ -390,6 +408,11 @@ export function workoutRoutes(deps: Deps) {
           { path: "sets", message: "Ejercicio no encontrado" },
         ])
     await deps.db.transaction(async (tx) => {
+      if (input.replace) {
+        const keep = new Set(input.sets.map((s) => `${s.routineExerciseId}:${s.setNumber}`))
+        const gone = existing.filter((e) => !keep.has(`${e.routineExerciseId}:${e.setNumber}`)).map((e) => e.id)
+        if (gone.length) await tx.delete(workoutSets).where(inArray(workoutSets.id, gone))
+      }
       for (const s of input.sets) {
         const meta = info.get(s.routineExerciseId) as { exerciseId: string; order: number }
         await tx
@@ -410,7 +433,23 @@ export function workoutRoutes(deps: Deps) {
           })
       }
     })
+    if (w.finishedAt) {
+      // Corregir lo terminado cambia récords, racha y cumplimiento (se calculan al leer); avisar a quien lo mira.
+      deps.watcher.poke(deps, ctx.org.id, ctx.user.id)
+      void inboxChangedFor(deps, ctx.org.id, ctx.user.id, ["day"]).catch(() => {})
+    }
     return c.json((await workoutsOut(deps, ctx, [w]))[0])
+  })
+
+  /** Borrar un entrenamiento propio (terminado o a medias): sus series se van con él. */
+  r.delete("/workouts/:id", auth, org, async (c) => {
+    const ctx = c.get("ctx")
+    if (ctx.role !== "client") throw forbidden("Solo el cliente borra sus entrenamientos.")
+    const w = await loadWorkout(ctx, c.req.param("id"))
+    await deps.db.delete(workouts).where(eq(workouts.id, w.id))
+    deps.watcher.poke(deps, ctx.org.id, ctx.user.id)
+    void inboxChangedFor(deps, ctx.org.id, ctx.user.id, ["attention", "day"]).catch(() => {})
+    return c.body(null, 204)
   })
 
   r.post("/workouts/:id/finish", auth, org, async (c) => {

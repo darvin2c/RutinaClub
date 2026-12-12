@@ -48,6 +48,7 @@ import 'ui/progress/progress_tab.dart';
 import 'ui/shell.dart';
 import 'ui/today/today_screen.dart';
 import 'ui/workout/session_screen.dart';
+import 'ui/workout/workout_edit_screen.dart';
 import 'ui/workout/workout_tab.dart';
 
 /// Avisa al router cuando cambia la sesión (entrar, salir) o la app que toca (otro espacio).
@@ -211,6 +212,7 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(path: '/perfil/contrasena', pageBuilder: (_, s) => _authPage(s, const PasswordScreen())),
       GoRoute(path: '/perfil/sesiones', pageBuilder: (_, s) => _authPage(s, const SessionsScreen())),
       GoRoute(path: '/perfil/eliminar', pageBuilder: (_, s) => _authPage(s, const DeleteAccountScreen())),
+      GoRoute(path: '/entreno/registro/:id', builder: (_, s) => WorkoutEditScreen(id: s.pathParameters['id']!)),
       GoRoute(
         path: '/entreno/sesion/:dayId',
         // Fundido: la malla de la tarjeta de Hoy vuela (Hero) hasta la cabecera de la sesión.

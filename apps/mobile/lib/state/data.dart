@@ -84,6 +84,14 @@ final exchangeGroupsProvider = FutureProvider<Map<String, String>>((ref) async {
   }
 });
 
+/// Los últimos entrenamientos terminados (para corregirlos o borrarlos desde Entreno).
+final recentWorkoutsProvider = FutureProvider<List<Workout>>((ref) async {
+  ref.watch(activeOrgIdProvider);
+  ref.watch(offlineProvider);
+  final list = await ref.read(servicesProvider).training.workouts(limit: 10);
+  return [for (final w in list) if (w.finishedAt != null) w];
+});
+
 final progressProvider = FutureProvider<Progress>((ref) async {
   ref.watch(activeOrgIdProvider);
   ref.watch(offlineProvider);

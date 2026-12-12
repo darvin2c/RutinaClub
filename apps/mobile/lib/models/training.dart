@@ -433,6 +433,7 @@ class WorkoutSet {
     this.id,
     required this.routineExerciseId,
     this.exerciseId,
+    this.exerciseName = '',
     required this.setNumber,
     this.weightKg,
     this.reps,
@@ -446,6 +447,7 @@ class WorkoutSet {
       id: str(j['id']),
       routineExerciseId: str(j['routineExerciseId']) ?? '',
       exerciseId: str(j['exerciseId']),
+      exerciseName: str(j['exerciseName']) ?? '',
       setNumber: toInt(j['setNumber']) ?? 1,
       weightKg: toDouble(j['weightKg']),
       reps: toInt(j['reps']),
@@ -457,6 +459,9 @@ class WorkoutSet {
   final String? id;
   final String routineExerciseId;
   final String? exerciseId;
+
+  /// El nombre que manda la API (un entrenamiento pasado se lee aunque la rutina haya cambiado).
+  final String exerciseName;
   final int setNumber;
   final double? weightKg;
   final int? reps;
@@ -468,6 +473,7 @@ class WorkoutSet {
         id: id,
         routineExerciseId: routineExerciseId,
         exerciseId: exerciseId,
+        exerciseName: exerciseName,
         setNumber: setNumber,
         weightKg: clearWeight ? null : (weightKg ?? this.weightKg),
         reps: clearReps ? null : (reps ?? this.reps),
@@ -488,6 +494,7 @@ class WorkoutSet {
         ...toPut(),
         'id': id,
         'exerciseId': exerciseId,
+        if (exerciseName.isNotEmpty) 'exerciseName': exerciseName,
         'previous': previous == null ? null : {'weightKg': previous!.weightKg, 'reps': previous!.reps},
       };
 }

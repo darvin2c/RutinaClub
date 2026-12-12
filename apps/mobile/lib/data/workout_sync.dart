@@ -125,12 +125,15 @@ class WorkoutStore {
     });
   }
 
-  Future<void> _rememberLast(ActiveWorkout w) async {
-    final j = await store.readJson(_lastKey(w.orgId)) ?? {};
-    for (final s in w.sets.where((s) => s.done)) {
+  Future<void> _rememberLast(ActiveWorkout w) => rememberSets(w.orgId, w.sets);
+
+  /// Guarda las series hechas como «la vez anterior» (sin red, la próxima sesión se prellena con esto).
+  Future<void> rememberSets(String orgId, List<WorkoutSet> sets) async {
+    final j = await store.readJson(_lastKey(orgId)) ?? {};
+    for (final s in sets.where((s) => s.done)) {
       j['${s.routineExerciseId}:${s.setNumber}'] = {'weightKg': s.weightKg, 'reps': s.reps};
     }
-    await store.writeJson(_lastKey(w.orgId), j);
+    await store.writeJson(_lastKey(orgId), j);
   }
 
   /// Empieza un día. Sin red, la sesión empieza igual en el teléfono y se crea en la API después.

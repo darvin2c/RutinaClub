@@ -197,9 +197,17 @@ class TrainingRepository {
 
   Future<Workout> workout(String id) async => Workout.fromJson(asJson(await api.get('/api/workouts/$id')));
 
-  Future<Workout> saveSets(String workoutId, List<WorkoutSet> sets) async => Workout.fromJson(
-        asJson(await api.put('/api/workouts/$workoutId/sets', body: {'sets': sets.map((s) => s.toPut()).toList()})),
+  /// Guardar series. Con [replace] (al corregir uno terminado), las que no van se borran.
+  Future<Workout> saveSets(String workoutId, List<WorkoutSet> sets, {bool replace = false}) async => Workout.fromJson(
+        asJson(
+          await api.put(
+            '/api/workouts/$workoutId/sets',
+            body: {'sets': sets.map((s) => s.toPut()).toList(), if (replace) 'replace': true},
+          ),
+        ),
       );
+
+  Future<void> deleteWorkout(String workoutId) => api.delete('/api/workouts/$workoutId');
 
   Future<Workout> finish(String workoutId) async =>
       Workout.fromJson(asJson(await api.post('/api/workouts/$workoutId/finish')));

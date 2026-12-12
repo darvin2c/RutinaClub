@@ -3,6 +3,8 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/api/api_client.dart';
+import '../../core/format.dart';
+import '../../models/json.dart' show dayKey;
 import '../../data/workout_sync.dart';
 import '../../models/training.dart';
 import '../../state/data.dart';
@@ -37,7 +39,8 @@ Future<void> openSession(BuildContext context, WidgetRef ref, String dayId) asyn
   await context.push('/entreno/sesion/$dayId');
   ref
     ..invalidate(savedWorkoutProvider)
-    ..invalidate(planProvider);
+    ..invalidate(planProvider)
+    ..invalidate(recentWorkoutsProvider);
 }
 
 class WorkoutTab extends ConsumerWidget {
@@ -51,6 +54,7 @@ class WorkoutTab extends ConsumerWidget {
       onRefresh: () async {
         ref.invalidate(planProvider);
         ref.invalidate(savedWorkoutProvider);
+        ref.invalidate(recentWorkoutsProvider);
       },
       child: ListView(
         padding: const EdgeInsets.only(bottom: 24),
@@ -102,6 +106,7 @@ class WorkoutTab extends ConsumerWidget {
                           minutes: day.id == p.overrideDay?.id ? p.override?.minutes : null,
                         ),
                       ),
+                    const _RecentWorkouts(),
                   ],
                 );
               },
@@ -176,6 +181,61 @@ class _DayCard extends ConsumerWidget {
       ),
     );
   }
+}
+
+/// Lo ya entrenado: se toca para corregir series o borrarlo. Sin nada (o sin red), no ocupa lugar.
+class _RecentWorkouts extends ConsumerWidget {
+  const _RecentWorkouts();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final list = ref.watch(recentWorkoutsProvider).value ?? const <Workout>[];
+    if (list.isEmpty) return const SizedBox.shrink();
+    final g = context.grays;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        const SizedBox(height: 14),
+        const SectionTitle('Lo que entrenaste'),
+        for (final w in list.take(5))
+          Padding(
+            padding: const EdgeInsets.only(bottom: 8),
+            child: Panel(
+              key: Key('recent-workout-${w.id}'),
+              padding: const EdgeInsets.fromLTRB(16, 12, 12, 12),
+              onTap: () async {
+                await context.push('/entreno/registro/${w.id}');
+                ref.invalidate(recentWorkoutsProvider);
+              },
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(w.dayName, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
+                        const SizedBox(height: 2),
+                        Muted('${weekdayDate(dayKey(w.startedAt))} · ${workoutLine(w)}', size: 12.5),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Semantics(label: 'Corregir', child: Icon(Icons.edit_outlined, size: 18, color: g.mutedForeground)),
+                ],
+              ),
+            ),
+          ),
+      ],
+    );
+  }
+}
+
+/// "6 series · hasta 42.5 kg" (las hechas).
+String workoutLine(Workout w) {
+  final done = w.sets.where((s) => s.done).toList();
+  final top = done.map((s) => s.weightKg ?? 0).fold<double>(0, (a, b) => a > b ? a : b);
+  final n = done.length;
+  return [n == 1 ? '1 serie' : '$n series', if (top > 0) 'hasta ${decimal(top)} kg'].join(' · ');
 }
 
 /// El directo sin rutina: no hay a quién esperar; la arma su entrenador IA.

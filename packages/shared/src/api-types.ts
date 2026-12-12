@@ -360,6 +360,8 @@ export type WorkoutSet = {
   id: string
   routineExerciseId: string
   exerciseId: string
+  /** El nombre del ejercicio, para mostrar un entrenamiento pasado aunque la rutina haya cambiado. */
+  exerciseName: string
   setNumber: number
   weightKg: number | null
   reps: number | null
