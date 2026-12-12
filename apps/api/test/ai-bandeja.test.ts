@@ -76,6 +76,46 @@ describe("bandeja «Por aprobar» e Inicio (§6.4)", () => {
   })
 })
 
+describe("«Necesitan atención» en la bandeja (§6.4)", () => {
+  it("comidas sin registrar, check-in sin revisar y membresía por vencer; revisado o lejano, ya no", async () => {
+    const x = await iaWorld("bjat", { env: w.env })
+    await approvedPlan(x, "diet")
+    const as = (who: { token: string }) => ({ token: who.token, org: x.orgId })
+    const attention = async (who = x.nutri) =>
+      (
+        (await x.env.request("GET", "/api/ai/inbox", as(who))).data.attention as { kind: string; action: unknown }[]
+      ).map((a) => a.kind)
+
+    // Con dieta y sin registros de comida.
+    expect(await attention()).toContain("no_food_log")
+
+    // Un check-in sin revisar: lo ven quienes lo atienden, con la acción de revisarlo.
+    const form = new FormData()
+    form.set("data", JSON.stringify({ date: day(0), weightKg: 67, measurements: {} }))
+    const ci = await x.env.request("POST", "/api/checkins", { ...as(x.client), form })
+    expect(ci.status).toBe(201)
+    await x.env.deps.background.idle()
+    const pending = (await x.env.request("GET", "/api/ai/inbox", as(x.trainer))).data.attention.find(
+      (a: { kind: string }) => a.kind === "checkin_pending",
+    )
+    expect(pending).toMatchObject({ action: { kind: "review_checkin", id: ci.data.id } })
+    const review = await x.env.request("POST", `/api/checkins/${ci.data.id}/review`, {
+      ...as(x.trainer),
+      json: { comment: "Vas bien, sigue así." },
+    })
+    expect(review.status).toBe(200)
+    expect(await attention(x.trainer)).not.toContain("checkin_pending")
+
+    // La membresía vence en 3 días: aviso; en 10, todavía no.
+    const ends = async (d: string) =>
+      x.env.request("PATCH", `/api/clients/${x.client.id}`, { ...as(x.owner), json: { membershipEndsAt: d } })
+    await ends(day(3))
+    expect(await attention()).toContain("membership_expiring")
+    await ends(day(10))
+    expect(await attention()).not.toContain("membership_expiring")
+  })
+})
+
 describe("respuesta sugerida (§11.1)", () => {
   it("solo con un mensaje del cliente sin responder; se guarda por mensaje", async () => {
     const m = await say("No podré ir mañana en la mañana, ¿puedo cambiar el horario?")
