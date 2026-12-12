@@ -34,7 +34,7 @@ import { patchProfile } from "../services/profile"
 import { forgetUseOf } from "../services/usage"
 import { CAN_NUTRI, CAN_TRAIN } from "./team"
 
-const withStates = (rows: ClientRow[], states: Awaited<ReturnType<typeof clientStates>>) =>
+const withStates = <T extends ClientRow>(rows: T[], states: Awaited<ReturnType<typeof clientStates>>) =>
   rows.map((r) => ({
     ...r,
     state: states.get(r.person.id)?.state ?? null,
@@ -150,7 +150,10 @@ export function clientRoutes(deps: Deps) {
   r.get("/clients/:userId", auth, org, async (c) => {
     const ctx = c.get("ctx")
     const row = await getAccessibleClient(deps, ctx, c.req.param("userId"))
-    return c.json(await buildClientDetail(deps, ctx.org, row))
+    const detail = await buildClientDetail(deps, ctx.org, row)
+    // El mismo estado que en la lista (al día, atención, sin plan, propuesta), para la ficha en la app.
+    const [withState] = withStates([detail], await clientStates(deps, ctx, [detail.person.id]))
+    return c.json(withState)
   })
 
   r.patch("/clients/:userId", auth, org, async (c) => {

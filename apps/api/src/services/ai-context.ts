@@ -135,7 +135,7 @@ export function mealPatternsOf(
 export const currentWeight = (s: Subject) => s.recent.checkin?.weightKg ?? s.profile.weightKg
 
 const MONTHS = ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic"]
-const shortDay = (d: string) => `${Number(d.slice(8, 10))} ${MONTHS[Number(d.slice(5, 7)) - 1]}`
+export const shortDay = (d: string) => `${Number(d.slice(8, 10))} ${MONTHS[Number(d.slice(5, 7)) - 1]}`
 
 export async function loadSubject(deps: Deps, org: OrgRow, clientId: string): Promise<Subject> {
   const profile = await getProfile(deps.db, clientId, org.timezone)

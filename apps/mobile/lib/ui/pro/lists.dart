@@ -183,9 +183,8 @@ class ProClientsScreen extends ConsumerWidget {
                         key: Key('client-${c.id}'),
                         name: c.name,
                         detail: c.detail,
-                        onTap: () => c.state == ClientState.noPlan
-                            ? context.push('/pro/hilo', extra: 'Rutina para ${c.name.split(' ').first}')
-                            : context.push('/pro/cliente/${c.id}?nombre=${Uri.encodeComponent(c.name)}'),
+                        // Siempre la ficha: ahí está armar lo que falta, su plan y sus check-ins.
+                        onTap: () => context.push('/pro/cliente/${c.id}?nombre=${Uri.encodeComponent(c.name)}'),
                       ),
                   ]),
                 ],

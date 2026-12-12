@@ -532,6 +532,15 @@ class ProHome {
 
 enum ClientState { proposal, attention, noPlan, onTrack }
 
+/// El estado de la API (`state` de `GET /api/clients` y de la ficha); null si no viene (cliente inactivo).
+ClientState? clientStateFromApi(Object? v) => switch (v) {
+  'propuesta' => ClientState.proposal,
+  'atencion' => ClientState.attention,
+  'sin_plan' => ClientState.noPlan,
+  'al_dia' => ClientState.onTrack,
+  _ => null,
+};
+
 class ClientRow {
   const ClientRow({required this.id, required this.name, required this.initials, required this.detail, required this.state});
   final String id;

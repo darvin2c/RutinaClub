@@ -28,6 +28,7 @@ import type { Deps } from "../deps"
 import { visibleClientsWhere } from "../lib/access"
 import type { OrgCtx } from "../lib/context"
 import { visibleProposals } from "../routes/proposals"
+import { shortDay } from "./ai-context"
 import { authorText } from "./ai-generate"
 import { threadsOut } from "./ai-threads"
 import { hireRequestsOut, orgHireRequests } from "./hire"
@@ -195,7 +196,7 @@ export async function attentionOf(deps: Deps, ctx: OrgCtx, people: People) {
       attention.push({
         client: face(id),
         kind: "checkin_pending",
-        detail: `Check-in del ${c.date} sin revisar`,
+        detail: `Check-in del ${shortDay(c.date)} sin revisar`,
         action: { kind: "review_checkin", id: c.id },
       })
     if (!hasRoutine && canKind(ctx, "routine", p.c.nutritionistId))
@@ -226,7 +227,7 @@ export async function attentionOf(deps: Deps, ctx: OrgCtx, people: People) {
       attention.push({
         client: face(id),
         kind: "membership_expiring",
-        detail: `Su membresía vence el ${ends}`,
+        detail: `Su membresía vence el ${shortDay(ends)}`,
         action: { kind: "open_profile", id },
       })
     const prof = profiles.find((x) => x.userId === id)

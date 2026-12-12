@@ -74,10 +74,12 @@ class ApiProRepository implements ProRepository {
       final name = str(p['name']) ?? '';
       final routine = c['routine'] is Map ? str(asJson(c['routine'])['name']) : null;
       final idle = _daysSince(c['lastWorkoutAt']);
-      final (state, detail) = switch ((routine, idle)) {
-        (null, _) => (ClientState.noPlan, 'Sin rutina'),
-        (_, final d?) when d >= 7 => (ClientState.attention, 'Sin entrenar hace $d días'),
-        (final r?, _) => (ClientState.onTrack, r),
+      // El estado lo da la API (#58, según quién mira); si no viene, se deduce de la rutina y del último entreno.
+      final (state, detail) = switch ((clientStateFromApi(c['state']), routine, idle)) {
+        (final s?, _, _) => (s, str(c['stateDetail']) ?? routine ?? 'Al día'),
+        (null, null, _) => (ClientState.noPlan, 'Sin rutina'),
+        (null, _, final d?) when d >= 7 => (ClientState.attention, 'Sin entrenar hace $d días'),
+        (null, final r?, _) => (ClientState.onTrack, r),
       };
       rows.add(ClientRow(id: str(p['id']) ?? '', name: name, initials: initials(name), detail: detail, state: state));
     }

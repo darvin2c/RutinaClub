@@ -308,6 +308,29 @@ void main() {
       sem.dispose();
     });
 
+    testWidgets('ficha $tag', skip: !_on, (tester) async {
+      _keepGoingOnOverflow();
+      final sem = tester.ensureSemantics();
+      debugDisableShadows = false;
+      systemDark(tester);
+      await pumpApp(tester, proApi(role: 'trainer', dark: dark), withServices: demo4, size: size, textScale: scale);
+      await go(tester, '/pro/cliente/lucia?nombre=Lucía Fernández');
+      await _snap(tester, 'ficha-arriba-$tag');
+      await scrollTo(tester, find.byKey(const Key('checkin-ck2')), const Key('client-progress'));
+      await tester.drag(find.byKey(const Key('client-progress')), const Offset(0, -120));
+      await settle(tester);
+      await _snap(tester, 'ficha-checkin-$tag');
+      final review = find.byKey(const Key('checkin-review-open-ck2'));
+      if (review.evaluate().isNotEmpty) {
+        await scrollTo(tester, review, const Key('client-progress'));
+        await tester.tap(review);
+        await settle(tester);
+      }
+      await _snap(tester, 'ficha-revisar-$tag');
+      debugDisableShadows = true;
+      sem.dispose();
+    });
+
     testWidgets('directo $tag', skip: !_on, (tester) async {
       _keepGoingOnOverflow();
       final sem = tester.ensureSemantics();

@@ -1,16 +1,25 @@
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/api/api_client.dart';
 import '../../core/format.dart';
 import '../../core/theme/app_theme.dart';
 import '../../models/tracking.dart';
+import '../../models/org.dart';
 import '../../pro/insights.dart';
+import '../../pro/models.dart';
 import '../../state/services.dart';
+import '../../state/session.dart';
 import '../common.dart';
 import '../fx/brand_fx.dart';
+import '../fx/kit.dart';
 import '../fx/trend_chart.dart';
 import '../hilo/hilo.dart';
+import '../progress/photo_viewer.dart';
+import 'home.dart' show proHomeProvider;
+import 'lists.dart' show proClientsProvider;
 import 'pro_common.dart';
 
 final progressSummaryProvider = FutureProvider.autoDispose.family<ProgressSummary, String>(
@@ -18,6 +27,9 @@ final progressSummaryProvider = FutureProvider.autoDispose.family<ProgressSummar
 );
 final staffCheckinsProvider = FutureProvider.autoDispose.family<List<StaffCheckin>, String>(
   (ref, id) => ref.watch(servicesProvider).insights.checkins(id),
+);
+final clientSheetProvider = FutureProvider.autoDispose.family<ClientSheet, String>(
+  (ref, id) => ref.watch(servicesProvider).insights.client(id),
 );
 final staffProgressProvider = FutureProvider.autoDispose.family<Progress, String>(
   (ref, id) => ref.watch(servicesProvider).insights.progress(id),
@@ -37,6 +49,8 @@ class ClientProgressScreen extends ConsumerWidget {
     final summary = ref.watch(progressSummaryProvider(clientId));
     final checkins = ref.watch(staffCheckinsProvider(clientId));
     final progress = ref.watch(staffProgressProvider(clientId));
+    final sheet = ref.watch(clientSheetProvider(clientId)).value;
+    final name = this.name.isNotEmpty ? this.name : sheet?.name ?? '';
     return Scaffold(
       backgroundColor: g.canvas,
       body: RefreshIndicator(
@@ -44,7 +58,8 @@ class ClientProgressScreen extends ConsumerWidget {
           ref
             ..invalidate(progressSummaryProvider(clientId))
             ..invalidate(staffCheckinsProvider(clientId))
-            ..invalidate(staffProgressProvider(clientId));
+            ..invalidate(staffProgressProvider(clientId))
+            ..invalidate(clientSheetProvider(clientId));
           await ref.read(progressSummaryProvider(clientId).future).catchError((_) => const ProgressSummary(text: ''));
         },
         child: ListView(
@@ -78,13 +93,23 @@ class ClientProgressScreen extends ConsumerWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(name, style: RcFont.title(28, color: g.foreground)),
-                      const Muted('Progreso', size: 15),
+                      const SizedBox(height: 4),
+                      if (sheet?.state case final st?) _StatePill(state: st) else const Muted('Cliente', size: 15),
                     ],
                   ),
                 ),
               ],
             ),
-            const SizedBox(height: 22),
+            if (sheet?.stateDetail case final d? when d.isNotEmpty) ...[
+              const SizedBox(height: 12),
+              Muted(d, size: 15),
+            ],
+            const SizedBox(height: 18),
+            if (sheet != null)
+              _PlanCard(clientId: clientId, sheet: sheet, proposalId: summary.value?.pendingProposalId)
+            else
+              const SkeletonRows(rows: 2),
+            const SectionLabel('Progreso'),
             AsyncBody<ProgressSummary>(
               value: summary,
               onRetry: () => ref.invalidate(progressSummaryProvider(clientId)),
@@ -107,7 +132,7 @@ class ClientProgressScreen extends ConsumerWidget {
                   : Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
-                        for (final c in list) ...[_CheckinTile(item: c), const SizedBox(height: 10)],
+                        for (final c in list) ...[_CheckinTile(clientId: clientId, item: c), const SizedBox(height: 10)],
                       ],
                     ),
             ),
@@ -254,7 +279,7 @@ class _WeightCard extends StatelessWidget {
           Row(
             children: [
               const Expanded(child: Text('Peso', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800))),
-              Muted('kg · ${w.length} check-ins', size: 13.5),
+              Flexible(flex: 2, child: Muted('kg · ${w.length} check-ins', size: 13.5, align: TextAlign.end)),
             ],
           ),
           const SizedBox(height: 10),
@@ -338,20 +363,25 @@ class _TrendBadge extends StatelessWidget {
 }
 
 /// Un check-in: fecha, cifras y lo que la IA vio en él (dolor, peso que baja rápido, fotos).
-class _CheckinTile extends StatelessWidget {
-  const _CheckinTile({required this.item});
+class _CheckinTile extends ConsumerWidget {
+  const _CheckinTile({required this.clientId, required this.item});
+  final String clientId;
   final StaffCheckin item;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final c = item.checkin;
     final s = item.summary;
-    final waist = c.measurements['waist'];
+    final g = context.grays;
+    // Todas las medidas que mandó, con su nombre (las claves de la API: waistCm, hipCm…).
     final facts = [
       if (c.weightKg != null) '${decimal(c.weightKg)} kg',
-      if (waist != null) 'cintura ${decimal(waist)} cm',
-      if (c.photoUrls.isNotEmpty) c.photoUrls.length == 1 ? '1 foto' : '${c.photoUrls.length} fotos',
+      if (c.bodyFatPct != null) '${decimal(c.bodyFatPct)} % grasa',
+      for (final e in measurementNames.entries)
+        if (c.measurements[e.key] case final v?) '${e.value.toLowerCase()} ${decimal(v)} cm',
     ];
+    final note = c.note?.trim() ?? '';
+    final review = c.review;
     return Surface(
       key: Key('checkin-${c.id}'),
       radius: 22,
@@ -362,7 +392,15 @@ class _CheckinTile extends StatelessWidget {
           Row(
             children: [
               Expanded(child: Text(friendlyDate(c.date), style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800))),
-              if (item.reviewed) const Muted('Revisado', size: 13),
+              if (item.reviewed)
+                Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(Icons.check_circle_rounded, size: 16, color: context.brand.success),
+                    const SizedBox(width: 4),
+                    Muted('Revisado', size: 13),
+                  ],
+                ),
             ],
           ),
           if (facts.isNotEmpty) ...[const SizedBox(height: 2), Muted(facts.join(' · '), size: 14)],
@@ -387,10 +425,334 @@ class _CheckinTile extends StatelessWidget {
                 ],
               ),
             ),
-          ] else if (c.note != null && c.note!.trim().isNotEmpty) ...[
-            const SizedBox(height: 10),
-            Text('«${c.note!.trim()}»', style: const TextStyle(fontSize: 15, height: 1.4, fontStyle: FontStyle.italic)),
           ],
+          // Lo que escribió, con sus palabras (aunque la IA lo resuma).
+          if (note.isNotEmpty) ...[
+            const SizedBox(height: 10),
+            Text('«$note»', style: const TextStyle(fontSize: 15, height: 1.4, fontStyle: FontStyle.italic)),
+          ],
+          if (c.photoUrls.isNotEmpty) ...[
+            const SizedBox(height: 12),
+            _CheckinPhotos(checkin: c),
+          ],
+          const SizedBox(height: 12),
+          if (review != null)
+            Container(
+              key: Key('checkin-review-${c.id}'),
+              padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
+              decoration: BoxDecoration(color: g.secondary, borderRadius: BorderRadius.circular(14)),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Muted(review.byName.isEmpty ? 'Tu comentario' : 'Comentario de ${review.byName.split(' ').first}', size: 13),
+                  const SizedBox(height: 2),
+                  Text(review.comment, style: const TextStyle(fontSize: 15, height: 1.35)),
+                ],
+              ),
+            )
+          else
+            BrandButton(
+              key: Key('checkin-review-open-${c.id}'),
+              label: 'Revisar y comentar',
+              icon: Icons.rate_review_outlined,
+              height: 48,
+              secondary: true,
+              onTap: () => reviewCheckin(context, ref, clientId: clientId, item: item),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+class _CheckinPhotos extends StatelessWidget {
+  const _CheckinPhotos({required this.checkin});
+  final Checkin checkin;
+
+  @override
+  Widget build(BuildContext context) {
+    final photos = [for (final u in checkin.photoUrls) ProgressPhoto(date: checkin.date, url: u, checkinId: checkin.id)];
+    return SizedBox(
+      height: 76,
+      child: ListView.separated(
+        scrollDirection: Axis.horizontal,
+        itemCount: photos.length,
+        separatorBuilder: (_, _) => const SizedBox(width: 8),
+        itemBuilder: (_, i) => Semantics(
+          button: true,
+          label: 'Foto ${i + 1} de ${photos.length}',
+          onTap: () => openPhotoViewer(context, photos, i),
+          excludeSemantics: true,
+          child: GestureDetector(
+            key: Key('checkin-photo-${checkin.id}-$i'),
+            onTap: () => openPhotoViewer(context, photos, i),
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(14),
+              child: SizedBox(width: 76, height: 76, child: ApiImage(photos[i].url)),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Revisar un check-in: un comentario (obligatorio en la API; le llega al cliente con un aviso). Una vez por
+/// check-in: revisado, la ficha muestra el comentario y no ofrece mandar otro.
+Future<void> reviewCheckin(BuildContext context, WidgetRef ref, {required String clientId, required StaffCheckin item}) async {
+  final first = ref.read(clientSheetProvider(clientId)).value?.name.split(' ').first ?? '';
+  final comment = await showModalBottomSheet<String>(
+    context: context,
+    showDragHandle: true,
+    isScrollControlled: true,
+    backgroundColor: context.grays.card,
+    builder: (_) => _ReviewSheet(item: item, first: first),
+  );
+  if (comment == null || !context.mounted) return;
+  try {
+    await ref.read(servicesProvider).insights.review(item.checkin.id, comment);
+    HapticFeedback.lightImpact();
+    ref
+      ..invalidate(staffCheckinsProvider(clientId))
+      ..invalidate(clientSheetProvider(clientId))
+      ..invalidate(proClientsProvider)
+      ..invalidate(proHomeProvider);
+    if (context.mounted) showToast(context, first.isEmpty ? 'Revisado: le llega tu comentario.' : 'Revisado: a $first le llega tu comentario.');
+  } on ApiException catch (e) {
+    if (context.mounted) showToast(context, e.message, error: true);
+  }
+}
+
+class _ReviewSheet extends StatefulWidget {
+  const _ReviewSheet({required this.item, required this.first});
+  final StaffCheckin item;
+  final String first;
+
+  @override
+  State<_ReviewSheet> createState() => _ReviewSheetState();
+}
+
+class _ReviewSheetState extends State<_ReviewSheet> {
+  final _text = TextEditingController();
+
+  /// Para empezar rápido; se pueden editar.
+  static const _quick = ['¡Vas muy bien! Sigue así.', 'Buen avance, ajustemos lo que falta.', 'Hablemos de la molestia antes del próximo entreno.'];
+
+  @override
+  void initState() {
+    super.initState();
+    _text.addListener(() => setState(() {}));
+  }
+
+  @override
+  void dispose() {
+    _text.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final ok = _text.text.trim().isNotEmpty;
+    return Padding(
+      padding: EdgeInsets.fromLTRB(22, 0, 22, 16 + MediaQuery.viewInsetsOf(context).bottom),
+      child: SingleChildScrollView(
+        child: Column(
+          key: const Key('review-sheet'),
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text('Check-in del ${friendlyDate(widget.item.checkin.date)}', style: RcFont.title(22, color: context.grays.foreground)),
+            const SizedBox(height: 4),
+            Muted(
+              widget.first.isEmpty ? 'Tu comentario le llega con un aviso.' : 'Tu comentario le llega a ${widget.first} con un aviso.',
+              size: 15,
+            ),
+            const SizedBox(height: 14),
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                // Píldoras propias: con letra grande el texto baja de línea (un chip no lo hace).
+                for (final q in _quick)
+                  Material(
+                    color: context.brand.soft,
+                    borderRadius: BorderRadius.circular(16),
+                    child: InkWell(
+                      borderRadius: BorderRadius.circular(16),
+                      onTap: () => _text
+                        ..text = q
+                        ..selection = TextSelection.collapsed(offset: q.length),
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
+                        child: Text(
+                          q,
+                          style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: context.brand.softForeground),
+                        ),
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+            const SizedBox(height: 12),
+            TextField(
+              key: const Key('review-input'),
+              controller: _text,
+              minLines: 2,
+              maxLines: 5,
+              maxLength: 2000,
+              textCapitalization: TextCapitalization.sentences,
+              decoration: const InputDecoration(hintText: 'Escribe tu comentario', counterText: ''),
+            ),
+            const SizedBox(height: 14),
+            BrandButton(
+              key: const Key('review-send'),
+              label: 'Marcar revisado y enviar',
+              icon: Icons.send_rounded,
+              onTap: ok ? () => Navigator.of(context).pop(_text.text.trim()) : null,
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _StatePill extends StatelessWidget {
+  const _StatePill({required this.state});
+  final ClientState state;
+
+  @override
+  Widget build(BuildContext context) {
+    final b = context.brand;
+    final (label, color) = switch (state) {
+      ClientState.proposal => ('Propuesta por aprobar', b.primary),
+      ClientState.attention => ('Necesita atención', b.danger),
+      ClientState.noPlan => ('Sin plan', b.warning),
+      ClientState.onTrack => ('Al día', b.success),
+    };
+    return Container(
+      key: const Key('client-state'),
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+      decoration: BoxDecoration(color: color.withValues(alpha: 0.12), borderRadius: BorderRadius.circular(20)),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Container(width: 8, height: 8, decoration: BoxDecoration(color: color, shape: BoxShape.circle)),
+          const SizedBox(width: 6),
+          Flexible(child: Text(label, style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w800, color: color))),
+        ],
+      ),
+    );
+  }
+}
+
+/// Su plan: la rutina y la dieta activas (o armarlas), la propuesta por aprobar, quién lo lleva y cuánto cumple.
+class _PlanCard extends ConsumerWidget {
+  const _PlanCard({required this.clientId, required this.sheet, this.proposalId});
+  final String clientId;
+  final ClientSheet sheet;
+  final String? proposalId;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final g = context.grays;
+    final first = sheet.name.split(' ').first;
+    final m = ref.watch(activeMembershipProvider);
+    // Como en Inicio: el entrenador arma rutinas y el nutricionista dietas; el entrenador también la dieta si
+    // el cliente no tiene nutricionista (docs/API.md). Dueño o admin, lo que tengan.
+    final role = m?.role;
+    bool does(String d) => m?.disciplines.isEmpty != false || m!.disciplines.contains(d);
+    final canRoutine = role != Role.nutritionist && does('training');
+    final canDiet = (role != Role.trainer || sheet.nutritionist == null) && (role == Role.trainer || does('nutrition'));
+    String pct(int? v) => v == null ? '—' : '$v %';
+    final team = [
+      if (sheet.trainer case final t?) 'Entrenador: $t',
+      if (sheet.nutritionist case final n?) 'Nutrición: $n',
+    ];
+    return Surface(
+      key: const Key('client-plan'),
+      padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          const Eyebrow('Su plan'),
+          const SizedBox(height: 6),
+          _PlanRow(
+            icon: Icons.fitness_center_rounded,
+            kind: 'Rutina',
+            name: sheet.routine,
+            actionKey: const Key('client-build-routine'),
+            onBuild: canRoutine ? () => context.push('/pro/hilo', extra: 'Rutina para $first') : null,
+          ),
+          Divider(height: 1, color: g.border.withValues(alpha: 0.7)),
+          _PlanRow(
+            icon: Icons.restaurant_rounded,
+            kind: 'Dieta',
+            name: sheet.diet,
+            actionKey: const Key('client-build-diet'),
+            onBuild: canDiet ? () => context.push('/pro/hilo', extra: 'Dieta para $first') : null,
+          ),
+          if (sheet.state == ClientState.proposal && proposalId != null) ...[
+            const SizedBox(height: 10),
+            BrandButton(
+              key: const Key('client-proposal'),
+              label: 'Ver la propuesta',
+              icon: Icons.auto_awesome_rounded,
+              height: 48,
+              onTap: () => context.push('/pro/propuesta/$proposalId'),
+            ),
+          ],
+          const SizedBox(height: 10),
+          Muted('Últimos 7 días: entrenó ${pct(sheet.workoutPct)} · comidas ${pct(sheet.dietPct)}', size: 14),
+          if (team.isNotEmpty) ...[const SizedBox(height: 2), Muted(team.join(' · '), size: 14)],
+          if (sheet.goal case final goal? when goal.trim().isNotEmpty) ...[
+            const SizedBox(height: 2),
+            Muted('Objetivo: $goal', size: 14),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+class _PlanRow extends StatelessWidget {
+  const _PlanRow({required this.icon, required this.kind, required this.name, required this.actionKey, this.onBuild});
+  final IconData icon;
+  final String kind;
+  final String? name;
+  final Key actionKey;
+  final VoidCallback? onBuild;
+
+  @override
+  Widget build(BuildContext context) {
+    final b = context.brand;
+    final g = b.grays;
+    final has = name != null && name!.isNotEmpty;
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 10),
+      child: Row(
+        children: [
+          Container(
+            width: 38,
+            height: 38,
+            decoration: BoxDecoration(color: has ? b.soft : g.secondary, borderRadius: BorderRadius.circular(12)),
+            child: Icon(icon, size: 20, color: has ? b.primary : g.mutedForeground),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Muted(kind, size: 13),
+                Text(
+                  has ? name! : 'Sin ${kind.toLowerCase()}',
+                  style: TextStyle(fontSize: 15.5, fontWeight: FontWeight.w800, color: has ? g.foreground : g.mutedForeground),
+                ),
+              ],
+            ),
+          ),
+          if (!has && onBuild != null)
+            TextButton(key: actionKey, onPressed: onBuild, child: Text('Armar ${kind.toLowerCase()}')),
         ],
       ),
     );
