@@ -576,6 +576,13 @@ export async function loadClientData(deps: Deps, org: OrgRow, clientId: string):
 export async function watchClient(deps: Deps, org: OrgRow, clientId: string, only?: (typeof RULES)[number][]) {
   const data = await loadClientData(deps, org, clientId)
   if (!data) return []
+  // Usuario directo (§8.1): nadie aprueba; el entrenador IA aplica solo dentro de los límites, o bloquea por riesgo.
+  if (org.kind === "personal") {
+    const drafts = (only ?? RULES).flatMap((rule) => rule(data)).map((d) => ({ ...d, base: d.base }))
+    for (const d of drafts) if (d.rule === "weight_fast") await openFastLoss(deps, org.id, clientId, d.reason)
+    const { coachApply } = await import("./coach")
+    return coachApply(deps, org, clientId, drafts)
+  }
   const created = []
   for (const rule of only ?? RULES)
     for (const d of rule(data)) {

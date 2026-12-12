@@ -98,6 +98,8 @@ export const ACTIVITY_MAX = 1.725
 export const DEFICIT_PCT_DEFAULT = 0.15
 export const DEFICIT_PCT_BMI_25 = 0.2
 export const DEFICIT_MAX_KCAL = 500
+/** Margen bajo `DEFICIT_MAX_PCT` al fijar la meta (directo con IMC ≥ 25: 17 %, no 20 %). */
+export const DEFICIT_MARGIN_PCT = 0.03
 export const SURPLUS_PCT = 0.1
 
 /** g de proteína por kg. Con IMC ≥ 30 se calcula sobre el peso a IMC 25. */
@@ -159,7 +161,11 @@ export function energyPlan(
   const bodyBmi = bmi(body.weightKg, body.heightCm)
   let delta = 0
   if (goal === "bajar_grasa") {
-    const pct = bodyBmi >= 25 ? DEFICIT_PCT_BMI_25 : DEFICIT_PCT_DEFAULT
+    // Con margen bajo el tope del actor: las porciones suman un poco distinto de la meta y no deben pasarlo.
+    const pct = Math.min(
+      bodyBmi >= 25 ? DEFICIT_PCT_BMI_25 : DEFICIT_PCT_DEFAULT,
+      DEFICIT_MAX_PCT[actor] - DEFICIT_MARGIN_PCT,
+    )
     delta = -Math.min(tdee * pct, DEFICIT_MAX_KCAL)
   } else if (goal === "ganar_musculo") delta = tdee * SURPLUS_PCT
   let kcal = tdee + delta

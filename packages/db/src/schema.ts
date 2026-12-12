@@ -119,6 +119,8 @@ export const orgs = pgTable("orgs", {
   /** Prueba gratis del cupo propio (espacio `personal`). Sin montos ni pasarela. */
   trialStartedAt: timestamp("trial_started_at", { withTimezone: true }),
   trialEndsAt: timestamp("trial_ends_at", { withTimezone: true }),
+  /** Espacio `personal`: pagado hasta (lo pone la web al cobrar; la API no tiene pasarela ni montos, §8.2). */
+  paidUntil: timestamp("paid_until", { withTimezone: true }),
   createdAt: createdAt(),
 })
 
@@ -357,6 +359,8 @@ export const routineExercises = pgTable(
     /** Pausado por una señal de riesgo (§8.4). */
     pausedAt: timestamp("paused_at", { withTimezone: true }),
     pausedReason: text("paused_reason"),
+    /** Vuelve de una pausa (§8.4): la primera semana va con una serie menos. */
+    resumedAt: timestamp("resumed_at", { withTimezone: true }),
   },
   (t) => [index("routine_exercises_day_idx").on(t.dayId)],
 )
@@ -952,6 +956,10 @@ export const aiThreads = pgTable(
   (t) => [
     index("ai_threads_org_idx").on(t.orgId, t.status, t.lastActivityAt),
     index("ai_threads_client_idx").on(t.orgId, t.clientId),
+    /** Un solo hilo `coach` por persona en su espacio personal (§8.2). */
+    uniqueIndex("ai_threads_coach_uq")
+      .on(t.orgId, t.clientId)
+      .where(sql`${t.kind} = 'coach'`),
   ],
 )
 
@@ -1210,6 +1218,10 @@ export const planOverrides = pgTable(
     rows: jsonb("rows").$type<unknown[]>().notNull(),
     proposalId: text("proposal_id"),
     label: text("label").notNull(),
+    /** Circuito del entrenador IA («20 minutos, 3 vueltas, 45 s entre vueltas»); null en un cambio normal. */
+    minutes: integer("minutes"),
+    rounds: integer("rounds"),
+    restBetweenRoundsS: integer("rest_between_rounds_s"),
     createdAt: createdAt(),
   },
   (t) => [uniqueIndex("plan_overrides_client_date_idx").on(t.orgId, t.clientId, t.date)],

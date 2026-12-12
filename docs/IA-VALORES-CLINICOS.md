@@ -50,6 +50,7 @@ Esto no bloquea el desarrollo: se programa con estos valores y se ajustan cuando
 | Otros objetivos | sin ajuste | |
 | Piso de kcal (absoluto) | mujer 1200 · hombre 1500 · «x» 1350 | |
 | Usuario directo | la meta nunca queda bajo su gasto basal (se achica el déficit) | |
+| Margen bajo el déficit máximo | la meta queda 3 puntos debajo del tope del actor (directo con IMC ≥ 25: −17 %), porque las porciones no suman exacto la meta | |
 
 Ejemplo de prueba: mujer de 31 años, 70 kg y 160 cm, de pie, 3 días por semana.
 - Gasto basal: 1384 kcal.

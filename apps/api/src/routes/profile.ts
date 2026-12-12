@@ -7,6 +7,7 @@ import type { Deps } from "../deps"
 import { getAccessibleClient } from "../lib/access"
 import { type AppEnv, type OrgCtx, requireAuth, requireOrg } from "../lib/context"
 import { body, forbidden, notFound, query } from "../lib/http"
+import { resolveJoint } from "../services/coach"
 import {
   addInjuriesFromAnswers,
   addInjury,
@@ -127,6 +128,8 @@ export function profileRoutes(deps: Deps) {
     )
     const row = await updateInjury(deps.db, u.id, c.req.param("id"), input, { userId: u.id, source: "cliente" })
     if (!row) throw notFound("No encontramos esa molestia.")
+    // §8.4: al marcarla resuelta, lo que el entrenador IA pausó por esa zona vuelve (con una serie menos).
+    if (input.status === "resuelta" && row.joint !== "otra") await resolveJoint(deps, u.id, row.joint)
     return c.json(await getProfile(deps.db, u.id, PERSON_TZ))
   })
 

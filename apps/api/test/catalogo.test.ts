@@ -254,6 +254,8 @@ describe("contratar y traspaso", () => {
     expect(box.data.map((h: { id: string }) => h.id)).toEqual([reqId])
     const inbox = await env.request("GET", "/api/ai/inbox", { token: karla.token, org: karlaOrg })
     expect(inbox.data.hireRequests.map((h: { id: string }) => h.id)).toEqual([reqId])
+    // Los avisos salen sin bloquear la respuesta: se espera a que terminen de escribirse.
+    await env.deps.notifier.idle()
     const notice = await env.db
       .select()
       .from(notifications)
@@ -344,6 +346,8 @@ describe("contratar y traspaso", () => {
       .from(proposals)
       .where(and(eq(proposals.orgId, karlaOrg), eq(proposals.kind, "review_inherited_plan")))
     expect(p).toMatchObject({ status: "pending", planId: history.routineId, source: "catalog", changes: [] })
+    // Los avisos salen sin bloquear la respuesta: se espera a que terminen de escribirse.
+    await env.deps.notifier.idle()
     const decided = await env.db
       .select()
       .from(notifications)
@@ -365,6 +369,8 @@ describe("contratar y traspaso", () => {
     expect(ok.status).toBe(200)
     const [reviewed] = await env.db.select().from(routines).where(eq(routines.id, history.routineId))
     expect(reviewed).toMatchObject({ version: 1, approvedBy: karla.id })
+    // Los avisos salen sin bloquear la respuesta: se espera a que terminen de escribirse.
+    await env.deps.notifier.idle()
     const planNotices = await env.db
       .select()
       .from(notifications)
@@ -746,6 +752,8 @@ describe("reseñas", () => {
     expect(res.data).toMatchObject({ stars: 4, status: "published", author: { displayName: "Beto R." } })
     const [stats] = await env.db.select().from(proStats).where(eq(proStats.userId, karla.id))
     expect(stats).toMatchObject({ rating: 4, reviewsCount: 1 })
+    // Los avisos salen sin bloquear la respuesta: se espera a que terminen de escribirse.
+    await env.deps.notifier.idle()
     const notice = await env.db
       .select()
       .from(notifications)

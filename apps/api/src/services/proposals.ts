@@ -511,6 +511,11 @@ export async function expireDue(deps: Deps): Promise<number> {
     .set({ status: "expired" })
     .where(and(eq(proposals.status, "pending"), lt(proposals.expiresAt, now)))
     .returning()
+  // Las señales del entrenador IA sin articulación (alarma, embarazo, pérdida rápida) vencen solas (§8.4).
+  await deps.db
+    .update(proposals)
+    .set({ status: "expired" })
+    .where(and(eq(proposals.status, "blocked_risk"), eq(proposals.source, "coach"), lt(proposals.expiresAt, now)))
   const reqIds = due.map((d) => d.requestId).filter((x): x is string => !!x)
   // Los pedidos con alarma no reciben «Hoy sigue tu plan normal»: los resuelve el profesional en persona.
   const alarmed = new Set(

@@ -271,6 +271,11 @@ export type RoutineExercise = {
   notes: string | null
   /** Por tiempo (plancha «3 × 30 s»): segundos por serie; entonces `repsMin` y `repsMax` vienen en 0. */
   durationS?: number | null
+  /** En pausa por una señal de riesgo (§8.4): no entra al entrenamiento hasta cerrar la señal. */
+  pausedAt?: string | null
+  pausedReason?: string | null
+  /** Volvió de una pausa hace menos de 7 días: `sets` ya viene con una serie menos. */
+  resumedAt?: string | null
 }
 export type RoutineDay = {
   id: string
@@ -307,7 +312,17 @@ export type MyPlan = {
   diet: Diet | null
   nextDayId: string | null
   /** Hoy: el día que toca y, si el profesional aprobó un cambio «solo por hoy», sus filas (§7.3). */
-  today?: { date: string; routineDayId: string | null; override: { label: string; rows: unknown[] } | null }
+  today?: {
+    date: string
+    routineDayId: string | null
+    override: {
+      label: string
+      rows: unknown[]
+      minutes?: number | null
+      rounds?: number | null
+      restBetweenRoundsS?: number | null
+    } | null
+  }
   streakDays: number
   week: { date: string; workedOut: boolean }[]
 }

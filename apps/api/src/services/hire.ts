@@ -710,23 +710,35 @@ async function plansForPersonal(deps: Deps, from: OrgRow, personal: OrgRow, user
     const got = await planDraftOf(deps.db, from.id, { kind, id: plan.id })
     if (!got) continue
     const world = await planWorld(deps, personal, kind, userId, null, "directo")
-    let draft = got.draft as RoutineDraft | DietDraft
-    let cut = 0
-    for (let pass = 0; pass < 3; pass++) {
-      const blocks = evaluate(kind, draft, world).filter((w: SafetyWarning) => w.severity === "block")
-      if (!blocks.length) break
-      if (blocks.some((w) => !w.rowId)) {
-        draft = null as unknown as RoutineDraft
-        break
-      }
-      const bad = new Set(blocks.map((w) => w.rowId as string))
-      const r = cutRows(kind, draft, bad)
-      draft = r.draft
-      cut += r.cut
-    }
-    if (draft && !isEmpty(kind, draft)) out.push({ kind, draft, cut })
+    const { draft, cut } = cutBlocked(kind, got.draft as RoutineDraft | DietDraft, world)
+    if (draft) out.push({ kind, draft, cut })
   }
   return out
+}
+
+/**
+ * Quita las filas que bloquean (como directo, §8.3). Si lo que bloquea es el plan entero, o no queda nada, `draft`
+ * es null: ese plan necesita un profesional.
+ */
+export function cutBlocked<D extends RoutineDraft | DietDraft>(
+  kind: "routine" | "diet",
+  start: D,
+  world: Awaited<ReturnType<typeof planWorld>>,
+): { draft: D | null; cut: number } {
+  let draft = start
+  let cut = 0
+  for (let pass = 0; pass < 3; pass++) {
+    const blocks = evaluate(kind, draft, world).filter((w: SafetyWarning) => w.severity === "block")
+    if (!blocks.length) break
+    if (blocks.some((w) => !w.rowId)) return { draft: null, cut }
+    const bad = new Set(blocks.map((w) => w.rowId as string))
+    const r = cutRows(kind, draft, bad)
+    draft = r.draft as D
+    cut += r.cut
+  }
+  if (evaluate(kind, draft, world).some((w) => w.severity === "block") || isEmpty(kind, draft))
+    return { draft: null, cut }
+  return { draft, cut }
 }
 
 function cutRows(kind: "routine" | "diet", d: RoutineDraft | DietDraft, bad: Set<string>) {

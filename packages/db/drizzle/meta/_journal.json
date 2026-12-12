@@ -57,6 +57,13 @@
       "when": 1797020906047,
       "tag": "0007_catalogo_profesionales",
       "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1797025824705,
+      "tag": "0008_entrenador_ia",
+      "breakpoints": true
     }
   ]
 }

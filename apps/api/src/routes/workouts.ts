@@ -28,7 +28,7 @@ import { iso } from "../lib/serialize"
 import { overrideFor } from "../services/change-requests"
 import { dietsOut } from "../services/diets"
 import { inboxChangedFor } from "../services/proposals"
-import { routinesOut } from "../services/routines"
+import { liveSets, routinesOut } from "../services/routines"
 
 type WorkoutRow = typeof workouts.$inferSelect
 
@@ -160,7 +160,7 @@ export function workoutRoutes(deps: Deps) {
     }
 
     // Racha: días seguidos con actividad (entrenamiento, comida o check-in) hasta hoy (o ayer).
-    const today = todayInZone(tz)
+    const today = todayInZone(tz, deps.now())
     const since = addDays(today, -120)
     const sinceInstant = startOfDayInZone(since, tz)
     const [ws, fs, cs] = await Promise.all([
@@ -202,7 +202,15 @@ export function workoutRoutes(deps: Deps) {
     const todayOut = {
       date: today,
       routineDayId: ovr?.routineDayId ?? nextDayId,
-      override: ovr ? { label: ovr.label, rows: ovr.rows } : null,
+      override: ovr
+        ? {
+            label: ovr.label,
+            rows: ovr.rows,
+            minutes: ovr.minutes,
+            rounds: ovr.rounds,
+            restBetweenRoundsS: ovr.restBetweenRoundsS,
+          }
+        : null,
     }
     const out: MyPlan = { routine: routineOut, diet: dietOut, nextDayId, today: todayOut, streakDays, week }
     return c.json(out)
@@ -251,11 +259,14 @@ export function workoutRoutes(deps: Deps) {
             sets: r.sets,
             targetWeightKg: r.targetWeightKg,
           }))
-        : await deps.db
-            .select()
-            .from(routineExercises)
-            .where(eq(routineExercises.dayId, day.day.id))
-            .orderBy(asc(routineExercises.order))
+        : // Lo pausado por una señal de riesgo (§8.4) no entra; lo que volvió hace poco va con una serie menos.
+          (
+            await deps.db
+              .select()
+              .from(routineExercises)
+              .where(and(eq(routineExercises.dayId, day.day.id), isNull(routineExercises.pausedAt)))
+              .orderBy(asc(routineExercises.order))
+          ).map((x) => ({ ...x, sets: liveSets(x, deps.now()) }))
     const w = await deps.db.transaction(async (tx) => {
       const [row] = await tx
         .insert(workouts)
