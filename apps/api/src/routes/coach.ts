@@ -2,9 +2,8 @@
  * Entrenador IA del usuario directo (docs/API-IA.md §8.2): solo en su espacio `personal` (🏢 con `X-Org-Id`).
  * El usuario directo no usa `/api/ai/*` (esas rutas le responden 403).
  */
-import { aiMessages, aiRuns, isoInZone, orgs, startOfDayInZone, todayInZone } from "@easygym/db"
-import type { Subscription } from "@easygym/shared/api-ia-types"
-import { and, count, desc, eq, gt, isNull, lt, or } from "drizzle-orm"
+import { aiMessages, aiRuns, startOfDayInZone, todayInZone } from "@easygym/db"
+import { and, count, desc, eq, gt, lt, or } from "drizzle-orm"
 import { Hono } from "hono"
 import { z } from "zod"
 import type { Deps } from "../deps"
@@ -19,6 +18,7 @@ import {
   coachPlanJob,
   coachState,
   coachThread,
+  ensureTrial,
   missingPlans,
   requireCoach,
   subscriptionOf,
@@ -27,7 +27,6 @@ import { latestParq } from "../services/profile"
 import { requireGenerationQuota } from "./ai"
 
 /** Días de prueba del entrenador IA. */
-export const TRIAL_DAYS = 14
 
 /** Tope diario de mensajes al entrenador (cada uno usa a Jev y a Luna). */
 async function requireChatQuota(deps: Deps, ctx: OrgCtx) {
@@ -48,7 +47,8 @@ async function requireChatQuota(deps: Deps, ctx: OrgCtx) {
  * Prueba vencida sin suscripción (PRODUCTO.md, «Modelo de negocio»): el plan sigue visible y se puede entrenar, pero
  * el entrenador IA queda en pausa (sin chat nuevo, sin plan nuevo, sin ajustes) hasta suscribirse. No se borra nada.
  */
-function requireSubscription(deps: Deps, ctx: OrgCtx) {
+async function requireSubscription(deps: Deps, ctx: OrgCtx) {
+  await ensureTrial(deps, ctx)
   if (subscriptionOf(ctx.org, deps.now()).status === "lapsed")
     throw new HttpError(
       "conflict",
@@ -71,7 +71,7 @@ export function coachRoutes(deps: Deps) {
   r.post("/me/coach/plan", auth, org, async (c) => {
     const ctx = c.get("ctx")
     await requireCoach(deps, ctx)
-    requireSubscription(deps, ctx)
+    await requireSubscription(deps, ctx)
     // §2.4: con algún «sí» en el filtro de salud y sin visto bueno, la IA no arma el plan sola.
     if ((await latestParq(deps.db, ctx.user.id))?.status === "needs_clearance")
       throw new HttpError(
@@ -103,7 +103,7 @@ export function coachRoutes(deps: Deps) {
   r.post("/me/coach/messages", auth, org, async (c) => {
     const ctx = c.get("ctx")
     await requireCoach(deps, ctx)
-    requireSubscription(deps, ctx)
+    await requireSubscription(deps, ctx)
     const input = await body(c, z.object({ body: z.string().trim().min(1).max(2000) }))
     const thread = await coachThread(deps, ctx.org, ctx.user.id)
     if (await activeRun(deps, thread.id))
@@ -188,14 +188,10 @@ export function coachRoutes(deps: Deps) {
   r.post("/me/subscription/trial", auth, org, async (c) => {
     const ctx = c.get("ctx")
     await requireCoach(deps, ctx)
-    const now = deps.now()
-    // Una sola prueba por espacio: pedirla otra vez devuelve la que hay.
-    const [row] = await deps.db
-      .update(orgs)
-      .set({ trialStartedAt: now, trialEndsAt: new Date(now.getTime() + TRIAL_DAYS * 86_400_000) })
-      .where(and(eq(orgs.id, ctx.org.id), eq(orgs.kind, "personal"), isNull(orgs.trialStartedAt)))
-      .returning()
-    return c.json(subscriptionOf(row ?? ctx.org, now))
+    // Una sola prueba por espacio: pedirla otra vez devuelve la que hay. (Hoy la arranca la API sola
+    // al crear el espacio; esto queda para espacios viejos y por compatibilidad.)
+    await ensureTrial(deps, ctx)
+    return c.json(subscriptionOf(ctx.org, deps.now()))
   })
 
   return r

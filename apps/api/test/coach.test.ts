@@ -590,13 +590,15 @@ describe("resolver una molestia", () => {
 })
 
 describe("suscripción (sin montos)", () => {
-  it("none → trial de 14 días → lapsed; pedirla otra vez no la reinicia", async () => {
+  it("la prueba de 14 días la arranca la API al crear su espacio → lapsed; pedirla otra vez no la reinicia", async () => {
     const dani = await direct("coach-dani@test.pe", "Dani Paz")
-    expect((await req("GET", "/api/me/subscription", dani)).data).toEqual({ status: "none", trialEndsAt: null })
+    // Sin que la app haga nada: crear el espacio personal ya la empieza.
+    const sub = await req("GET", "/api/me/subscription", dani)
+    expect(sub.data.status).toBe("trial")
+    expect(sub.data.trialEndsAt).toMatch(/^2026-12-28T10:00:00/)
     const t = await req("POST", "/api/me/subscription/trial", dani)
     expect(t.status).toBe(200)
-    expect(t.data.status).toBe("trial")
-    expect(t.data.trialEndsAt).toMatch(/^2026-12-28T10:00:00/)
+    expect(t.data).toEqual(sub.data)
     env.deps.now = () => new Date(MONDAY.getTime() + 3 * DAY)
     try {
       expect((await req("POST", "/api/me/subscription/trial", dani)).data.trialEndsAt).toBe(t.data.trialEndsAt)
@@ -611,6 +613,27 @@ describe("suscripción (sin montos)", () => {
       env.deps.now = () => MONDAY
     }
     expect(JSON.stringify(t.data)).not.toMatch(/precio|monto|S\//)
+  })
+  it("un espacio de antes, sin prueba, la empieza la primera vez que usa a su entrenador; si ya pagó, no", async () => {
+    const leo = await direct("coach-viejo@test.pe", "Leo Vega")
+    await env.db.update(orgs).set({ trialStartedAt: null, trialEndsAt: null }).where(eq(orgs.id, leo.org))
+    expect((await req("GET", "/api/me/subscription", leo)).data).toEqual({ status: "none", trialEndsAt: null })
+    const sent = await req("POST", "/api/me/coach/messages", leo, { body: "Hola" })
+    expect(sent.status).toBeLessThan(300)
+    await env.deps.aiRuns.idle()
+    const after = await req("GET", "/api/me/subscription", leo)
+    expect(after.data.status).toBe("trial")
+    expect(after.data.trialEndsAt).toMatch(/^2026-12-28T10:00:00/)
+
+    const ana = await direct("coach-pagado@test.pe", "Ana Ruiz")
+    await env.db
+      .update(orgs)
+      .set({ trialStartedAt: null, trialEndsAt: null, paidUntil: new Date(MONDAY.getTime() + 30 * DAY) })
+      .where(eq(orgs.id, ana.org))
+    await req("POST", "/api/me/coach/messages", ana, { body: "Hola" })
+    await env.deps.aiRuns.idle()
+    const [row] = await env.db.select().from(orgs).where(eq(orgs.id, ana.org))
+    expect(row?.trialStartedAt).toBeNull()
   })
   it("prueba vencida: el plan sigue y se entrena; el entrenador IA queda en pausa sin chat, sin plan nuevo y sin ajustes", async () => {
     const vale = await direct("coach-vencida@test.pe", "Vale Ríos")
