@@ -228,10 +228,6 @@ class _StreakBadge extends StatelessWidget {
           color: g.card.withValues(alpha: b.dark ? 0.6 : 0.85),
           borderRadius: BorderRadius.circular(22),
           border: Border.all(color: (b.dark ? Colors.white : Colors.black).withValues(alpha: 0.06)),
-          boxShadow: [
-            if (days > 0)
-              BoxShadow(color: const Color(0xffff7a00).withValues(alpha: 0.18), blurRadius: 18, offset: const Offset(0, 6)),
-          ],
         ),
         child: Row(
           mainAxisSize: MainAxisSize.min,
@@ -294,7 +290,7 @@ class _DayPill extends StatelessWidget {
         gradient: isToday ? b.heroGradient : null,
         color: isToday ? null : g.card.withValues(alpha: b.dark ? 0.35 : 0.55),
         borderRadius: BorderRadius.circular(18),
-        boxShadow: isToday ? [BoxShadow(color: b.glow, blurRadius: 18, offset: const Offset(0, 8))] : null,
+        boxShadow: isToday ? b.lift : null,
       ),
       child: Column(
         children: [
@@ -391,7 +387,7 @@ class _WorkoutHero extends ConsumerWidget {
       key: const Key('workout-card'),
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(32),
-        boxShadow: [BoxShadow(color: b.glow, blurRadius: 40, offset: const Offset(0, 18), spreadRadius: -6)],
+        boxShadow: b.lift,
       ),
       child: Stack(
         children: [
@@ -529,7 +525,7 @@ class _WorkoutHero extends ConsumerWidget {
                           color: fg,
                           borderRadius: BorderRadius.circular(22),
                           boxShadow: [
-                            BoxShadow(color: Colors.black.withValues(alpha: 0.18), blurRadius: 18, offset: const Offset(0, 8)),
+                            BoxShadow(color: Colors.black.withValues(alpha: 0.14), blurRadius: 12, offset: const Offset(0, 2)),
                           ],
                         ),
                         child: Row(
@@ -657,7 +653,7 @@ class _FirstStep extends ConsumerWidget {
         decoration: BoxDecoration(
           gradient: b.heroGradient,
           borderRadius: BorderRadius.circular(28),
-          boxShadow: [BoxShadow(color: b.glow, blurRadius: 26, offset: const Offset(0, 12))],
+          boxShadow: b.lift,
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -936,7 +932,7 @@ class _NutritionCard extends StatelessWidget {
                 decoration: BoxDecoration(
                   gradient: b.heroGradient,
                   borderRadius: BorderRadius.circular(18),
-                  boxShadow: [BoxShadow(color: b.glow, blurRadius: 18, offset: const Offset(0, 8))],
+                  boxShadow: b.lift,
                 ),
                 child: Row(
                   mainAxisAlignment: MainAxisAlignment.center,
@@ -1000,7 +996,7 @@ class _CheckinCard extends StatelessWidget {
               decoration: BoxDecoration(
                 gradient: b.heroGradient,
                 borderRadius: BorderRadius.circular(16),
-                boxShadow: [BoxShadow(color: b.glow, blurRadius: 14, offset: const Offset(0, 6))],
+                boxShadow: b.lift,
               ),
               child: Icon(Icons.insights_rounded, color: b.fillForeground),
             ),

@@ -826,7 +826,7 @@ class _Bubble extends StatelessWidget {
         color: mine ? null : g.card,
         borderRadius: radius,
         border: mine ? null : Border.all(color: g.border.withValues(alpha: 0.6)),
-        boxShadow: mine ? [BoxShadow(color: b.glow.withValues(alpha: 0.35), blurRadius: 14, offset: const Offset(0, 5))] : null,
+        boxShadow: mine ? b.lift : null,
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -1137,9 +1137,9 @@ class _JumpPill extends StatelessWidget {
             borderRadius: BorderRadius.circular(21),
             boxShadow: [
               BoxShadow(
-                color: news ? b.glow : Colors.black.withValues(alpha: b.dark ? 0.4 : 0.12),
-                blurRadius: 16,
-                offset: const Offset(0, 6),
+                color: Colors.black.withValues(alpha: b.dark ? 0.4 : 0.12),
+                blurRadius: 12,
+                offset: const Offset(0, 2),
               ),
             ],
           ),
@@ -1334,7 +1334,7 @@ class _SendButton extends StatelessWidget {
             shape: BoxShape.circle,
             gradient: enabled ? b.heroGradient : null,
             color: enabled ? null : g.secondary,
-            boxShadow: enabled ? [BoxShadow(color: b.glow, blurRadius: 14, offset: const Offset(0, 5))] : null,
+            boxShadow: enabled ? b.lift : null,
           ),
           child: AnimatedRotation(
             duration: const Duration(milliseconds: 420),

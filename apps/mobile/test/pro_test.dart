@@ -649,6 +649,9 @@ void main() {
       await tester.tap(find.byKey(const Key('go-start')));
       await settle(tester);
       expect(find.text('¿Cómo vas a usar Rutina Club?'), findsOneWidget);
+      // Los caminos se desplazan: el del gym va al final.
+      await tester.ensureVisible(find.byKey(Key(path)));
+      await settle(tester, 4);
       await tester.tap(find.byKey(Key(path)));
       await settle(tester);
     }

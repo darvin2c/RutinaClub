@@ -226,7 +226,7 @@ class _AuthFieldState extends State<AuthField> {
               width: focused || error != null ? 2 : 1,
             ),
             boxShadow: focused
-                ? [BoxShadow(color: b.glow.withValues(alpha: 0.35), blurRadius: 16, offset: const Offset(0, 6))]
+                ? b.lift
                 : null,
           ),
           child: Row(

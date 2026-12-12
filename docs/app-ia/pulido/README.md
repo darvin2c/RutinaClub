@@ -5,6 +5,20 @@
 `recorrido-b.mp4`: el pulido B en el emulador: Hoy del directo en naranja plano y «tu entrenador IA»,
 el catálogo con el oficio («Entrenadora · Surco y online») y el perfil con su franja y la nota al frente.
 
+`recorrido-c.mp4`: la entrada nueva en el emulador, con la API local. Va en dos partes:
+- desde el arranque en frío: la bienvenida con la conversación con la IA en vivo, los caminos, crear
+  cuenta (teclado, «siguiente», medidor de la contraseña, el botón a la vista) y la invitación;
+- entrar: «siguiente», mostrar la contraseña y la ficha.
+
+`c/`: el pulido C, la entrada completa:
+- bienvenida, caminos, crear cuenta (directo y profesional), tu espacio, tu gym;
+- entrar (vacío, con errores y con el teclado), olvidé mi contraseña y revisa tu correo;
+- la invitación: código, tarjeta con la marca de quien invita, y unirse.
+
+Va en las tres condiciones. Suma siete pantallas internas a 412 dp para ver las sombras: ahora las
+capturas pintan las sombras reales (`debugDisableShadows = false`; antes flutter_test las dibujaba
+como bloques corridos).
+
 `b/`: el pulido B, antes (base 57ba6e1) a la izquierda y después a la derecha, en las mismas tres
 condiciones: la entrada, el directo, el profesional (hilo, propuesta, clientes, ficha, mensajes,
 biblioteca, perfil público) y el cliente (Hoy, entreno, sesión, comer, foto del plato, progreso, check-in).

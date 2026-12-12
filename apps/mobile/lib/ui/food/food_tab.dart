@@ -352,7 +352,7 @@ class _MealCard extends ConsumerWidget {
             color: current ? b.fill.withValues(alpha: 0.45) : (b.dark ? Colors.white.withValues(alpha: 0.06) : g.border),
           ),
           boxShadow: current
-              ? [BoxShadow(color: b.glow.withValues(alpha: 0.22), blurRadius: 22, offset: const Offset(0, 8))]
+              ? b.lift
               : b.softShadow,
         ),
         child: Column(
@@ -367,7 +367,7 @@ class _MealCard extends ConsumerWidget {
                     shape: BoxShape.circle,
                     gradient: current ? b.heroGradient : null,
                     color: current ? null : b.soft,
-                    boxShadow: current ? [BoxShadow(color: b.glow, blurRadius: 12, offset: const Offset(0, 4))] : null,
+                    boxShadow: current ? b.lift : null,
                   ),
                   child: Icon(mealIcon(name), size: 21, color: current ? b.fillForeground : b.softForeground),
                 ),

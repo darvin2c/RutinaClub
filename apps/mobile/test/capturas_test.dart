@@ -39,7 +39,10 @@ Future<void> _snap(WidgetTester tester, String name) async {
 void _keepGoingOnOverflow() {
   final original = FlutterError.onError;
   FlutterError.onError = (d) {
-    if (d.exceptionAsString().contains('overflowed')) return;
+    if (d.exceptionAsString().contains('overflowed')) {
+      debugPrint('OVERFLOW> ${d.exceptionAsString().split('\n').first}');
+      return;
+    }
     original?.call(d);
   };
   addTearDown(() => FlutterError.onError = original);
@@ -79,17 +82,119 @@ void main() {
     testWidgets('entrada $tag', skip: !_on, (tester) async {
       _keepGoingOnOverflow();
       final sem = tester.ensureSemantics();
+      debugDisableShadows = false; // sombras reales (flutter_test las pinta como bloques)
       systemDark(tester);
+      // La portada en su cuadro final (el borrador aprobado), no a mitad de la animación.
+      tester.platformDispatcher.accessibilityFeaturesTestValue = const FakeAccessibilityFeatures(disableAnimations: true);
+      addTearDown(tester.platformDispatcher.clearAccessibilityFeaturesTestValue);
       await pumpApp(tester, demoApi(), signedIn: false, size: size, textScale: scale);
       await _snap(tester, 'entrada-inicio-$tag');
       await tap(tester, find.byKey(const Key('go-start')));
       await _snap(tester, 'entrada-caminos-$tag');
+      debugDisableShadows = true;
+      sem.dispose();
+    });
+
+    testWidgets('entrada formularios $tag', skip: !_on, (tester) async {
+      _keepGoingOnOverflow();
+      final sem = tester.ensureSemantics();
+      debugDisableShadows = false;
+      systemDark(tester);
+      final api = demoApi()..on('POST', '/api/auth/request-password-reset', (_) => {'status': true});
+      await pumpApp(tester, api, signedIn: false, size: size, textScale: scale);
+      Future<void> type(String key, String text) async {
+        await tester.ensureVisible(find.byKey(Key(key)));
+        await tester.enterText(find.byKey(Key(key)), text);
+        await settle(tester, 4);
+      }
+
+      Future<void> unfocus() async {
+        FocusManager.instance.primaryFocus?.unfocus();
+        await settle(tester, 10);
+      }
+
+      await tap(tester, find.byKey(const Key('go-login')));
+      await unfocus();
+      await _snap(tester, 'entrada-entrar-$tag');
+      await tap(tester, find.byKey(const Key('login-submit')));
+      await unfocus();
+      await _snap(tester, 'entrada-entrar-errores-$tag');
+      // Con el teclado arriba: el botón sigue a la vista.
+      tester.view.viewInsets = FakeViewPadding(bottom: 300 * tester.view.devicePixelRatio);
+      await settle(tester, 10);
+      await _snap(tester, 'entrada-entrar-teclado-$tag');
+      tester.view.resetViewInsets();
+      await settle(tester, 10);
+      await tap(tester, find.byKey(const Key('go-forgot')));
+      await unfocus();
+      await _snap(tester, 'entrada-olvide-$tag');
+      await type('forgot-email', 'andrea@correo.pe');
+      await tap(tester, find.byKey(const Key('forgot-submit')));
+      await _snap(tester, 'entrada-enviado-$tag');
+      await tap(tester, find.byKey(const Key('entry-back')));
+      await tap(tester, find.byKey(const Key('entry-back')));
+      await tap(tester, find.byKey(const Key('go-start')));
+      await tap(tester, find.byKey(const Key('go-signup')));
+      await unfocus();
+      await _snap(tester, 'entrada-crear-$tag');
+      await tap(tester, find.byKey(const Key('entry-back')));
+      await tap(tester, find.byKey(const Key('go-pro')));
+      await type('signup-name', 'Rosa Quispe');
+      await type('signup-email', 'rosa@correo.pe');
+      await type('signup-password', 'clave-segura-1');
+      await unfocus();
+      await _snap(tester, 'entrada-crear-pro-$tag');
+      await tap(tester, find.byKey(const Key('signup-submit')));
+      await unfocus();
+      await _snap(tester, 'entrada-espacio-$tag');
+      await tap(tester, find.byKey(const Key('entry-back')));
+      await tap(tester, find.byKey(const Key('entry-back')));
+      await tap(tester, find.byKey(const Key('go-gym')));
+      await type('signup-name', 'Jorge Salas');
+      await type('signup-email', 'jorge@correo.pe');
+      await type('signup-password', 'clave-segura-1');
+      await tap(tester, find.byKey(const Key('signup-submit')));
+      await unfocus();
+      await _snap(tester, 'entrada-gym-$tag');
+      debugDisableShadows = true;
+      sem.dispose();
+    });
+
+    testWidgets('invitacion $tag', skip: !_on, (tester) async {
+      _keepGoingOnOverflow();
+      final sem = tester.ensureSemantics();
+      debugDisableShadows = false;
+      systemDark(tester);
+      final expires = DateTime.now().add(const Duration(days: 6));
+      final api = demoApi()
+        ..on('GET', '/api/me', (_) => {'user': {'id': 'u-ana', 'name': 'Ana Torres', 'email': 'ana@correo.pe', 'phone': null, 'image': null}, 'memberships': []})
+        ..on('GET', '/api/public/invitations/inv-1', (_) => {
+          'id': 'inv-1',
+          'email': 'ana@correo.pe',
+          'role': 'client',
+          'status': 'pending',
+          'expiresAt': DateTime(expires.year, expires.month, expires.day, 12).toUtc().toIso8601String(),
+          'org': {'name': 'Coach Karla', 'kind': 'trainer', 'brand': {'color': '#db2777', 'appTheme': 'light'}},
+          'invitedBy': {'name': 'Karla Mendoza', 'image': null},
+        });
+      await pumpApp(tester, api, signedIn: false, size: size, textScale: scale);
+      await tap(tester, find.byKey(const Key('go-start')));
+      await tap(tester, find.byKey(const Key('go-invitation')));
+      FocusManager.instance.primaryFocus?.unfocus();
+      await _snap(tester, 'invitacion-codigo-$tag');
+      await go(tester, '/invitacion/inv-1', push: false);
+      await _snap(tester, 'invitacion-tarjeta-$tag');
+      await tap(tester, find.byKey(const Key('invitation-accept')));
+      FocusManager.instance.primaryFocus?.unfocus();
+      await _snap(tester, 'invitacion-unirse-$tag');
+      debugDisableShadows = true;
       sem.dispose();
     });
 
     testWidgets('directo $tag', skip: !_on, (tester) async {
       _keepGoingOnOverflow();
       final sem = tester.ensureSemantics();
+      debugDisableShadows = false; // sombras reales (flutter_test las pinta como bloques)
       systemDark(tester);
       await pumpApp(tester, directApi(dark: dark), withServices: demo4, size: size, textScale: scale);
       await _snap(tester, 'directo-hoy-$tag');
@@ -99,12 +204,14 @@ void main() {
       await _snap(tester, 'directo-perfil-$tag');
       await tap(tester, find.byKey(const Key('profile-hire')));
       await _snap(tester, 'directo-contratar-$tag');
+      debugDisableShadows = true;
       sem.dispose();
     });
 
     testWidgets('profesional $tag', skip: !_on, (tester) async {
       _keepGoingOnOverflow();
       final sem = tester.ensureSemantics();
+      debugDisableShadows = false; // sombras reales (flutter_test las pinta como bloques)
       await pumpApp(tester, proApi(dark: dark), withServices: demo4, size: size, textScale: scale);
       await _snap(tester, 'pro-inicio-$tag');
       await go(tester, '/pro/solicitud/hr-andrea');
@@ -129,12 +236,14 @@ void main() {
       await _snap(tester, 'pro-chat-$tag');
       await go(tester, '/pro/biblioteca', push: false);
       await _snap(tester, 'pro-biblioteca-$tag');
+      debugDisableShadows = true;
       sem.dispose();
     });
 
     testWidgets('cliente $tag', skip: !_on, (tester) async {
       _keepGoingOnOverflow();
       final sem = tester.ensureSemantics();
+      debugDisableShadows = false; // sombras reales (flutter_test las pinta como bloques)
       await pumpApp(tester, clientApi(dark: dark), withServices: demo4, size: size, textScale: scale);
       await _snap(tester, 'cliente-hoy-$tag');
       await go(tester, '/entreno', push: false);
@@ -152,6 +261,7 @@ void main() {
       await _snap(tester, 'cliente-checkin-$tag');
       await go(tester, '/mensajes', push: false);
       await _snap(tester, 'cliente-mensajes-$tag');
+      debugDisableShadows = true;
       sem.dispose();
     });
   }

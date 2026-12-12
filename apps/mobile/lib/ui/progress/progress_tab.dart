@@ -685,7 +685,7 @@ class _RecordsCardState extends State<_RecordsCard> {
                             gradient: k < 3 ? b.heroGradient : null,
                             color: k < 3 ? null : b.soft,
                             boxShadow: k < 3
-                                ? [BoxShadow(color: b.glow.withValues(alpha: 0.25), blurRadius: 10, offset: const Offset(0, 4))]
+                                ? b.lift
                                 : null,
                           ),
                           child: Icon(Icons.emoji_events_rounded, size: 19, color: k < 3 ? b.fillForeground : b.softForeground),

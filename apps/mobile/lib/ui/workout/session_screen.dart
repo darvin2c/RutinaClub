@@ -283,7 +283,7 @@ class _SessionBody extends StatelessWidget {
                       decoration: BoxDecoration(
                         gradient: b.heroGradient,
                         borderRadius: BorderRadius.circular(20),
-                        boxShadow: [BoxShadow(color: b.glow, blurRadius: 20, offset: const Offset(0, 8))],
+                        boxShadow: b.lift,
                       ),
                       child: Row(
                         mainAxisAlignment: MainAxisAlignment.center,
@@ -573,9 +573,6 @@ class _ExerciseBlock extends StatelessWidget {
                     decoration: BoxDecoration(
                       gradient: const LinearGradient(colors: [Color(0xffffe082), Color(0xffffb300)]),
                       borderRadius: BorderRadius.circular(12),
-                      boxShadow: [
-                        BoxShadow(color: const Color(0xffffb300).withValues(alpha: 0.35), blurRadius: 10, offset: const Offset(0, 3)),
-                      ],
                     ),
                     child: Row(
                       mainAxisSize: MainAxisSize.min,
@@ -806,7 +803,7 @@ class _SetCardState extends State<_SetCard> with SingleTickerProviderStateMixin 
                             : (b.dark ? Colors.white.withValues(alpha: 0.06) : g.border),
                       ),
                       boxShadow: widget.current
-                          ? [BoxShadow(color: b.glow, blurRadius: 24, offset: const Offset(0, 10), spreadRadius: -4)]
+                          ? b.lift
                           : s.done
                           ? null
                           : b.softShadow,
@@ -1048,7 +1045,7 @@ class _HoldCheckState extends State<_HoldCheck> with TickerProviderStateMixin {
                         gradient: widget.done ? b.heroGradient : null,
                         color: widget.done ? null : Color.lerp(g.secondary, b.soft, hold),
                         borderRadius: BorderRadius.circular(16),
-                        boxShadow: widget.done ? [BoxShadow(color: b.glow, blurRadius: 12, offset: const Offset(0, 4))] : null,
+                        boxShadow: widget.done ? b.lift : null,
                       ),
                       child: Center(
                         child: TweenAnimationBuilder<double>(
@@ -1648,7 +1645,7 @@ class _NextUp extends StatelessWidget {
             decoration: BoxDecoration(
               gradient: b.heroGradient,
               borderRadius: BorderRadius.circular(20),
-              boxShadow: [BoxShadow(color: b.glow, blurRadius: 18, offset: const Offset(0, 6))],
+              boxShadow: b.lift,
             ),
             child: Icon(Icons.fitness_center_rounded, color: b.fillForeground, size: 30),
           ),
@@ -1759,7 +1756,6 @@ class _RecordBannerState extends State<_RecordBanner> {
           decoration: BoxDecoration(
             gradient: const LinearGradient(colors: [Color(0xffffe082), Color(0xffffb300)]),
             borderRadius: BorderRadius.circular(22),
-            boxShadow: [BoxShadow(color: const Color(0xffffb300).withValues(alpha: 0.5), blurRadius: 24, offset: const Offset(0, 8))],
           ),
           child: Row(
             children: [
@@ -2003,7 +1999,7 @@ class _SummaryViewState extends State<SummaryView> {
                           decoration: BoxDecoration(
                             color: white,
                             borderRadius: BorderRadius.circular(20),
-                            boxShadow: [BoxShadow(color: b.glow, blurRadius: 24, offset: const Offset(0, 8))],
+                            boxShadow: b.lift,
                           ),
                           child: const Text(
                             'Listo',

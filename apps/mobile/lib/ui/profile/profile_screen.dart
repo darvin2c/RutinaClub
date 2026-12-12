@@ -390,7 +390,7 @@ class _Header extends StatelessWidget {
                     decoration: BoxDecoration(
                       shape: BoxShape.circle,
                       gradient: b.heroGradient,
-                      boxShadow: [BoxShadow(color: b.glow, blurRadius: 30, offset: const Offset(0, 12))],
+                      boxShadow: b.lift,
                     ),
                     child: Container(
                       padding: const EdgeInsets.all(3),

@@ -104,12 +104,22 @@ extension BrandFx on BrandColors {
   Color get glow =>
       platform ? Colors.black.withValues(alpha: dark ? 0.4 : 0.16) : fill.withValues(alpha: dark ? 0.45 : 0.32);
 
-  /// Sombra de superficies en claro; en oscuro casi no se ven sombras, se usa borde con luz.
+  /// Lo que se levanta un poco (pastillas, botones redondos, el día de hoy): una sombra neutra y
+  /// pegada, nunca de color ni corrida hacia abajo. En oscuro, nada.
+  List<BoxShadow> get lift => dark
+      ? const []
+      : const [
+          BoxShadow(color: Color(0x14000000), blurRadius: 3, offset: Offset(0, 1)),
+          BoxShadow(color: Color(0x0a000000), blurRadius: 10, offset: Offset(0, 2)),
+        ];
+
+  /// Elevación de superficies en claro: neutra y pegada (nada de una sombra de color corrida
+  /// debajo); en oscuro no hay sombra, va el borde con luz.
   List<BoxShadow> get softShadow => dark
       ? const []
-      : [
-          BoxShadow(color: fill.withValues(alpha: 0.07), blurRadius: 30, offset: const Offset(0, 14)),
-          const BoxShadow(color: Color(0x0a000000), blurRadius: 6, offset: Offset(0, 2)),
+      : const [
+          BoxShadow(color: Color(0x0d000000), blurRadius: 2, offset: Offset(0, 1)),
+          BoxShadow(color: Color(0x0a000000), blurRadius: 14, offset: Offset(0, 3)),
         ];
 }
 

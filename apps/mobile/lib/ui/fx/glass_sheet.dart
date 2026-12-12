@@ -72,7 +72,7 @@ class GlassSheet extends StatelessWidget {
               color: g.card,
               borderRadius: BorderRadius.circular(32),
               border: Border.all(color: (b.dark ? Colors.white : Colors.black).withValues(alpha: 0.06)),
-              boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.25), blurRadius: 40, offset: const Offset(0, 16))],
+              boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.22), blurRadius: 32, offset: const Offset(0, 6))],
             ),
             child: Column(
               mainAxisSize: MainAxisSize.min,
@@ -139,7 +139,6 @@ class _ConfirmSheet extends StatelessWidget {
     final g = b.grays;
     const red = LinearGradient(colors: [Color(0xffef4444), Color(0xffb91c1c)]);
     final accent = danger ? red : b.heroGradient;
-    final glow = danger ? const Color(0x55ef4444) : b.glow;
     return Padding(
       padding: const EdgeInsets.fromLTRB(22, 14, 22, 18),
       child: Column(
@@ -153,7 +152,7 @@ class _ConfirmSheet extends StatelessWidget {
               decoration: BoxDecoration(
                 gradient: accent,
                 shape: BoxShape.circle,
-                boxShadow: [BoxShadow(color: glow, blurRadius: 20, offset: const Offset(0, 8))],
+                boxShadow: b.lift,
               ),
               child: Icon(icon, color: danger ? Colors.white : b.fillForeground, size: 28),
             ),
@@ -202,7 +201,7 @@ class _ConfirmSheet extends StatelessWidget {
                       decoration: BoxDecoration(
                         gradient: accent,
                         borderRadius: BorderRadius.circular(18),
-                        boxShadow: [BoxShadow(color: glow, blurRadius: 16, offset: const Offset(0, 6))],
+                        boxShadow: b.lift,
                       ),
                       child: Text(
                         confirm,
