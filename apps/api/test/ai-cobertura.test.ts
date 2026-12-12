@@ -88,9 +88,23 @@ describe("leer el pedido (POST /api/ai/requests/parse)", () => {
 
 describe("varios clientes (POST /api/ai/threads/batch)", () => {
   it("un hilo por cliente, sin repetir; cada uno con su borrador", async () => {
+    // El mismo pedido para todos nombra a otros clientes: a Jev no le llega ninguno.
+    const real = w.env.deps.decider
+    const seen: unknown[] = []
+    w.env.deps.decider = {
+      provider: real.provider,
+      ask: (req) => {
+        seen.push(req.state)
+        return real.ask(req)
+      },
+    }
     const res = await w.env.request("POST", "/api/ai/threads/batch", {
       ...as(w.trainer),
-      json: { kind: "routine", clientIds: [w.client.id, rosa.id, rosa.id], request: "Fuerza básica" },
+      json: {
+        kind: "routine",
+        clientIds: [w.client.id, rosa.id, rosa.id],
+        request: "Fuerza básica para Rosa Huamán y los demás",
+      },
     })
     expect(res.status).toBe(201)
     expect(res.data.map((t: { client: { id: string } }) => t.client.id).sort()).toEqual([w.client.id, rosa.id].sort())
@@ -99,6 +113,9 @@ describe("varios clientes (POST /api/ai/threads/batch)", () => {
       expect(done.version).not.toBeNull()
       expect(done.status).toBe("open")
     }
+    w.env.deps.decider = real
+    expect(seen.length).toBeGreaterThan(0)
+    expect(JSON.stringify(seen)).not.toMatch(/rosa|huam/i)
     // Con un cliente que no atiende (para él no existe: 404), no se crea ninguno.
     const count = async () =>
       (await w.env.request("GET", `/api/ai/threads?clientId=${rosa.id}`, as(w.trainer))).data.length

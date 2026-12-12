@@ -52,6 +52,10 @@ abstract interface class AiRepository {
   /// Abre el hilo y arranca: la IA dice qué usará de la ficha, pregunta lo que falta o arma.
   Future<AiSnapshot> create(ParsedRequest request);
 
+  /// «Varios clientes»: un hilo por cliente con el mismo pedido (`POST /api/ai/threads/batch`), que se
+  /// arman en cola de a uno y se aprueban aparte.
+  Future<List<AiThreadInfo>> createBatch(DraftKind kind, List<String> clientIds, String request);
+
   /// El hilo como está: para volver a él o ponerse al día.
   Future<AiSnapshot> load(String threadId);
 

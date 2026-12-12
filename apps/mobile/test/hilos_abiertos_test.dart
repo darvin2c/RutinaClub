@@ -176,6 +176,11 @@ void main() {
       expect(list[1].diet, isTrue);
       expect(list[2].adjust && list[2].diet, isTrue);
       expect(list[2].stateLabel, 'Sin terminar');
+      // Un ajuste sin tocar (v1 = el plan tal cual) y uno recién creado sin borrador.
+      final adjust = OpenThread(id: 'x', title: '', clientName: 'Ana', state: OpenThreadState.draftReady, adjust: true, version: 1, lastActivityAt: DateTime(2026));
+      expect(adjust.stateLabel, 'Sin cambios todavía');
+      final fresh = OpenThread(id: 'y', title: '', clientName: 'Ana', state: OpenThreadState.unfinished, lastActivityAt: clock.now());
+      expect(fresh.stateLabel, 'La IA lo está armando');
       expect(api.requests.map((r) => r.query['status']).toSet(), {'open', 'waiting_client'});
     });
   });

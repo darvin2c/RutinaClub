@@ -33,6 +33,7 @@ import {
   loadSubject,
   routineContextOf,
   type Subject,
+  stripNames,
 } from "./ai-context"
 
 export type ThreadRow = typeof aiThreads.$inferSelect
@@ -412,6 +413,20 @@ export async function planWorld(
   actor: Actor = "profesional",
 ): Promise<ThreadWorld> {
   const ctx = { org }
+  // Ningún nombre de cliente del espacio llega al modelo (el pedido puede nombrar a otros: «para Sofía y
+  // Diego», «como la de Rosa»). El del propio cliente ya lo quita su contexto.
+  if (request) {
+    const people = await deps.db
+      .select({ name: user.name })
+      .from(clients)
+      .innerJoin(user, eq(user.id, clients.userId))
+      .where(eq(clients.orgId, org.id))
+    request =
+      stripNames(
+        request,
+        people.map((p) => p.name),
+      ) || null
+  }
   const subject = clientId ? await loadSubject(deps, org, clientId) : null
   const now = deps.now()
   const today = now.toISOString().slice(0, 10)

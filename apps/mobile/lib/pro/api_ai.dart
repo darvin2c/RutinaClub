@@ -77,6 +77,17 @@ class ApiAiRepository implements AiRepository {
   }
 
   @override
+  Future<List<AiThreadInfo>> createBatch(DraftKind kind, List<String> clientIds, String request) async => [
+    for (final j in listOfJson(
+      await api.post(
+        '/api/ai/threads/batch',
+        body: {'kind': kind == DraftKind.diet ? 'diet' : 'routine', 'clientIds': clientIds, if (request.trim().isNotEmpty) 'request': request},
+      ),
+    ))
+      AiThreadInfo.fromJson(j),
+  ];
+
+  @override
   Future<AiSnapshot> load(String threadId) async {
     final j = asJson(await api.get('/api/ai/threads/$threadId'));
     return AiSnapshot(

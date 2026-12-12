@@ -372,6 +372,42 @@ void main() {
       });
     });
 
+    testWidgets('varios $tag', skip: !_on, (tester) async {
+      await withClock(Clock.fixed(DateTime(2026, 12, 10, 10, 24)), () async {
+        _keepGoingOnOverflow();
+        final sem = tester.ensureSemantics();
+        debugDisableShadows = false;
+        systemDark(tester);
+        await pumpApp(tester, proApi(dark: dark), size: size, textScale: scale);
+        await go(tester, '/pro/hilo', extra: 'Rutina de fuerza para principiantes, 3 días');
+        await _snap(tester, 'varios-pregunta-$tag');
+        final many = find.byKey(const Key('answer-Varios clientes'));
+        if (many.evaluate().isNotEmpty) {
+          await tester.tap(many);
+          await settle(tester);
+          for (final id in ['lucia', 'carlos', 'ana']) {
+            await tester.ensureVisible(find.byKey(Key('pick-$id')));
+            await tester.pump();
+            await tester.tap(find.byKey(Key('pick-$id')));
+            await tester.pump();
+          }
+          // De vuelta arriba: la nota y los primeros elegidos.
+          await tester.drag(find.byKey(const Key('pick-ana')), const Offset(0, 900));
+          await settle(tester);
+          await _snap(tester, 'varios-selector-$tag');
+          await tester.tap(find.byKey(const Key('client-picker-done')));
+          await settle(tester);
+        } else {
+          await _snap(tester, 'varios-selector-$tag');
+        }
+        await _snap(tester, 'varios-listo-$tag');
+        debugDisableShadows = true;
+        sem.dispose();
+        await tester.pumpWidget(const SizedBox());
+        await tester.pump(const Duration(seconds: 5));
+      });
+    });
+
     testWidgets('directo $tag', skip: !_on, (tester) async {
       _keepGoingOnOverflow();
       final sem = tester.ensureSemantics();

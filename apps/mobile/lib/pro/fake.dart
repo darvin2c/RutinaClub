@@ -277,6 +277,20 @@ class FakeAiRepository implements AiRepository {
         context: 'De pie todo el día · prefiere máquinas',
       );
     }
+    // Los demás clientes, por su nombre: qué pidió solo si lo dice («rutina», «dieta»).
+    final words = t.split(RegExp('[^a-záéíóúüñ]+')).toSet();
+    for (final e in _names.entries) {
+      if (!words.contains(e.value.split(' ').first.toLowerCase())) continue;
+      final diet = t.contains('dieta') || t.contains('comida');
+      return ParsedRequest(
+        clientId: e.key,
+        clientName: e.value,
+        kind: diet ? DraftKind.diet : DraftKind.routine,
+        kindKnown: diet || t.contains('rutina'),
+        adjust: adjust,
+        text: text,
+      );
+    }
     return null;
   }
 
@@ -384,6 +398,26 @@ class FakeAiRepository implements AiRepository {
       );
     return _snap(t);
   }
+
+  @override
+  Future<List<AiThreadInfo>> createBatch(DraftKind kind, List<String> clientIds, String request) async => [
+    for (final id in clientIds)
+      (await create(
+        ParsedRequest(clientId: id, clientName: _names[id] ?? id, kind: kind, text: request),
+      )).thread,
+  ];
+
+  static const _names = {
+    'lucia': 'Lucía Fernández',
+    'carlos': 'Carlos Huamán',
+    'ana': 'Ana Paredes',
+    'milagros': 'Milagros Chávez',
+    'piero': 'Piero Gutiérrez',
+    'sofia': 'Sofía Rojas',
+    'jorge': 'Jorge Vásquez',
+    'renzo': 'Renzo Castillo',
+    'daniela': 'Daniela Soto',
+  };
 
   @override
   Future<AiSnapshot> load(String threadId) async => _snap(_thread(threadId));

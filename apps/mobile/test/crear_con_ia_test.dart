@@ -6,6 +6,7 @@ import 'package:easygym/pro/ai_thread.dart';
 import 'package:easygym/pro/fake.dart';
 import 'package:easygym/pro/models.dart';
 import 'package:easygym/state/services.dart';
+import 'package:easygym/ui/fx/kit.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
@@ -18,6 +19,13 @@ import 'support/phase4.dart';
 /// Guarda lo que se pidió crear.
 class _Rec extends FakeAiRepository {
   final created = <ParsedRequest>[];
+  final batches = <(DraftKind, List<String>, String)>[];
+  @override
+  Future<List<AiThreadInfo>> createBatch(DraftKind kind, List<String> clientIds, String request) {
+    batches.add((kind, clientIds, request));
+    return super.createBatch(kind, clientIds, request);
+  }
+
   @override
   Future<AiSnapshot> create(ParsedRequest request) {
     created.add(request);
@@ -133,7 +141,119 @@ void main() {
     });
   });
 
+  group('Varios clientes', () {
+    Future<_Rec> open(WidgetTester tester, String text) async {
+      final rec = _Rec();
+      await pumpApp(
+        tester,
+        proApi(),
+        withServices: (b) => Services(
+          api: b.api,
+          secure: b.secure,
+          local: b.local,
+          push: b.push,
+          pro: b.pro,
+          ai: rec,
+          dictation: b.dictation,
+          insights: b.insights,
+          catalog: b.catalog,
+          billing: b.billing,
+          coach: b.coach,
+        ),
+      );
+      router(tester).push('/pro/hilo', extra: text);
+      await settle(tester);
+      return rec;
+    }
+
+    testWidgets('«Varios clientes»: se eligen dos o más y sale un hilo para cada uno, que se abre desde ahí', (tester) async {
+      await withClock(Clock.fixed(DateTime(2026, 12, 10, 10, 24)), () async {
+        final rec = await open(tester, 'Rutina de fuerza para principiantes');
+        await tester.tap(find.byKey(const Key('answer-Varios clientes')));
+        await settle(tester);
+        expect(find.text('¿Para quiénes?'), findsOneWidget);
+        Future<void> pick(String q, String id) async {
+          await tester.enterText(find.byKey(const Key('client-picker-search')), q);
+          await tester.pump();
+          await tester.tap(find.byKey(Key('pick-$id')));
+          await tester.pump();
+        }
+
+        await pick('sofia', 'sofia');
+        // Con uno solo todavía no.
+        expect(tester.widget<BrandButton>(find.byKey(const Key('client-picker-done'))).onTap, isNull);
+        await pick('carlos', 'carlos');
+        expect(find.text('Armar para 2'), findsOneWidget);
+        await tester.tap(find.byKey(const Key('client-picker-done')));
+        await settle(tester);
+        final (kind, ids, request) = rec.batches.single;
+        expect(kind, DraftKind.routine);
+        expect(ids, ['sofia', 'carlos']);
+        expect(request, 'Rutina de fuerza para principiantes');
+        expect(find.text('Sofía y Carlos', skipOffstage: false), findsOneWidget);
+        expect(find.textContaining('Estoy armando 2 rutinas, una para cada uno'), findsOneWidget);
+        // Se puede abrir cada uno (las opciones no se gastan).
+        await tester.tap(find.byKey(const Key('answer-Carlos')));
+        await settle(tester);
+        expect(find.text('Rutina para Carlos'), findsOneWidget);
+        router(tester).pop();
+        await settle(tester);
+        await tester.tap(find.byKey(const Key('answer-Sofía')));
+        await settle(tester);
+        expect(find.text('Rutina para Sofía'), findsOneWidget);
+        await tester.pumpWidget(const SizedBox());
+        await tester.pump(const Duration(seconds: 5));
+      });
+    });
+
+    testWidgets('si no se entiende qué, pregunta «¿Qué les armo?»', (tester) async {
+      await withClock(Clock.fixed(DateTime(2026, 12, 10, 10, 24)), () async {
+        final rec = await open(tester, 'Algo para la semana');
+        await tester.tap(find.byKey(const Key('answer-Varios clientes')));
+        await settle(tester);
+        for (final id in ['jorge', 'daniela']) {
+          await tester.enterText(find.byKey(const Key('client-picker-search')), id);
+          await tester.pump();
+          await tester.tap(find.byKey(Key('pick-$id')));
+          await tester.pump();
+        }
+        await tester.tap(find.byKey(const Key('client-picker-done')));
+        await settle(tester);
+        // «Algo para la semana» no dice si es rutina o dieta.
+        expect(find.text('¿Qué les armo?'), findsOneWidget);
+        expect(rec.batches, isEmpty);
+        await tester.tap(find.byKey(const Key('answer-Una dieta')));
+        await settle(tester);
+        expect(rec.batches.single.$1, DraftKind.diet);
+        expect(rec.batches.single.$2, ['jorge', 'daniela']);
+        expect(find.textContaining('Estoy armando 2 dietas'), findsOneWidget);
+        await tester.pumpWidget(const SizedBox());
+        await tester.pump(const Duration(seconds: 5));
+      });
+    });
+  });
+
   group('Con la API', () {
+    test('varios clientes: POST /api/ai/threads/batch con el pedido', () async {
+      final api = FakeApi()
+        ..on('POST', '/api/ai/threads/batch', (r) => [
+          for (final id in (r.json['clientIds'] as List).cast<String>())
+            {
+              'id': 't-$id',
+              'kind': r.json['kind'],
+              'title': 'Rutina',
+              'status': 'open',
+              'client': {'id': id, 'name': id == 'a' ? 'Ana Ruiz' : 'Beto Díaz'},
+              'draft': null,
+              'lastActivityAt': '2026-12-10T10:00:00Z',
+            },
+        ]);
+      final repo = ApiAiRepository(fakeServices(api).api);
+      final out = await repo.createBatch(DraftKind.diet, ['a', 'b'], 'Bajar grasa');
+      expect([for (final t in out) t.clientName], ['Ana Ruiz', 'Beto Díaz']);
+      expect(api.requests.single.json, {'kind': 'diet', 'clientIds': ['a', 'b'], 'request': 'Bajar grasa'});
+    });
+
     test('desde una plantilla manda fromTemplateId', () async {
       final api = FakeApi()
         ..on('POST', '/api/ai/threads', (r) => {
