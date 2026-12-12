@@ -1,9 +1,11 @@
 // Contratar a un profesional desde el catálogo y el traspaso de datos (docs/API-IA.md §9.3–9.5, D10).
 import {
+  addMonths,
   changeRequests,
   checkins,
   clientActiveMonth,
   clients,
+  clientUseDays,
   diets,
   exercises,
   files,
@@ -33,7 +35,7 @@ import type {
   RoutineDraft,
   SafetyWarning,
 } from "@easygym/shared/api-ia-types"
-import { and, count, desc, eq, gte, inArray, isNull, lte } from "drizzle-orm"
+import { and, count, desc, eq, gte, inArray, isNull, lt, lte } from "drizzle-orm"
 import { uuidv7 } from "uuidv7"
 import type { Deps } from "../deps"
 import type { OrgRow } from "../lib/context"
@@ -47,6 +49,7 @@ import { insertDiet, insertRoutine } from "./plan-insert"
 import { canHireInto, initialsOf, type ProProfileRow, staffDisciplines, staffOrgsOf } from "./pro-profiles"
 import { getProfile, riskOut } from "./profile"
 import { inboxChangedFor, publishInbox } from "./proposals"
+import { forgetUseOf } from "./usage"
 
 type Tx = Parameters<Parameters<Deps["db"]["transaction"]>[0]>[0]
 type HireRow = typeof hireRequests.$inferSelect
@@ -451,6 +454,7 @@ export async function handover(tx: Tx, h: HandoverInput): Promise<{ plans: PlanR
       set: { status: "active", endsAt: null, pausedAt: null, origin: "catalog", ...keepOther },
     })
   for (const d of h.disciplines) await recordAssignment(tx, dest.id, clientId, d, h.proId, now)
+  forgetUseOf(dest.id, clientId)
 
   const out = { plans: [] as PlanRef[], deletedKeys: [] as string[] }
   if (!personal) return out
@@ -467,6 +471,17 @@ export async function handover(tx: Tx, h: HandoverInput): Promise<{ plans: PlanR
         eq(clientActiveMonth.orgId, personal.id),
         eq(clientActiveMonth.clientUserId, clientId),
         eq(clientActiveMonth.month, monthInZone(now, personal.timezone)),
+      ),
+    )
+  const month = monthInZone(now, personal.timezone)
+  await tx
+    .delete(clientUseDays)
+    .where(
+      and(
+        eq(clientUseDays.orgId, personal.id),
+        eq(clientUseDays.clientUserId, clientId),
+        gte(clientUseDays.date, `${month}-01`),
+        lt(clientUseDays.date, `${addMonths(month, 1)}-01`),
       ),
     )
   // Lo que esperaba decisión en el espacio personal ya no tiene quién la tome.
@@ -694,6 +709,7 @@ export async function returnToPersonal(deps: Deps, userId: string, org: OrgRow) 
     for (const key of copied.values()) await deps.storage.delete(key).catch(() => {})
     throw err
   }
+  forgetUseOf(personal.id, userId)
   return { personalOrgId: personal.id, plans: plans.map((p) => ({ kind: p.kind, cutRows: p.cut })) }
 }
 

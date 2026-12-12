@@ -1,0 +1,137 @@
+import { UsersRoundIcon } from "lucide-react"
+import { useState } from "react"
+import { EmptyState, ErrorState, LoadingRows, Panel, Pill } from "@/components/page"
+import { PersonAvatar } from "@/components/person-avatar"
+import { Button } from "@/components/ui/button"
+import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet"
+import { Skeleton } from "@/components/ui/skeleton"
+import type { BillingSummary, BillingUser } from "@/lib/api-types"
+import { useBillingSummary, useBillingUsers } from "@/lib/queries"
+import { longDay, monthLong } from "@/lib/report-format"
+import { cn } from "@/lib/utils"
+
+function Row({ label, value, muted }: { label: string; value: number; muted?: boolean }) {
+  return (
+    <div className="flex items-baseline justify-between gap-3 border-b py-3 last:border-b-0">
+      <dt className="text-sm">{label}</dt>
+      <dd className={cn("font-extrabold text-xl tabular-nums", muted && "text-muted-foreground")}>{value}</dd>
+    </div>
+  )
+}
+
+function plural(n: number, one: string, many: string) {
+  return `${n} ${n === 1 ? one : many}`
+}
+
+/** Cómo se reparten los que usaron la app (sin repetir: `breakdown` suma `billable`). */
+export function breakdownText(b: BillingSummary["breakdown"]): string {
+  return [
+    plural(b.activeAndUsed, "activo y con uso", "activos y con uso"),
+    plural(b.pausedAfterUse, "pausado después de usar", "pausados después de usar"),
+    `${b.catalog} del catálogo`,
+  ].join(" · ")
+}
+
+/**
+ * «Usuarios de tu cuenta» (§10.2): solo conteo, sin montos. Lo ven el dueño y los administradores de un gimnasio o
+ * de un espacio de profesional; quien lo monta ya lo comprobó (`canSeeBilling`).
+ */
+export function AccountUsersCard({ className }: { className?: string }) {
+  const summary = useBillingSummary()
+  const [open, setOpen] = useState(false)
+  return (
+    <Panel title="Usuarios de tu cuenta" className={cn("gap-1", className)}>
+      {summary.isPending ? (
+        <div className="flex flex-col gap-2 pt-2" aria-busy="true">
+          <span className="sr-only">Cargando…</span>
+          <Skeleton className="h-9" />
+          <Skeleton className="h-9" />
+          <Skeleton className="h-9" />
+        </div>
+      ) : summary.isError ? (
+        <ErrorState error={summary.error} onRetry={() => summary.refetch()} />
+      ) : (
+        <>
+          <dl className="flex flex-col">
+            <Row label="Activos hoy" value={summary.data.activeToday} />
+            <Row label={`Usaron la app en ${monthLong(summary.data.month)}`} value={summary.data.billable} />
+            <Row label="Invitados sin entrar" value={summary.data.pendingInvitations} muted />
+          </dl>
+          <p className="text-muted-foreground text-xs">{breakdownText(summary.data.breakdown)}</p>
+          <p className="mt-3 border-primary border-l-[3px] py-0.5 pl-3 text-sm leading-relaxed">
+            Pagas por cada usuario que usó la app en el mes: los de tus profesionales y los que llegan del catálogo, sin
+            comisión.
+          </p>
+          <Button variant="outline" className="mt-4 w-full" onClick={() => setOpen(true)}>
+            Ver usuarios del mes
+          </Button>
+          <MonthUsersSheet open={open} onOpenChange={setOpen} month={summary.data.month} />
+        </>
+      )}
+    </Panel>
+  )
+}
+
+const ORIGIN_LABEL: Record<BillingUser["origin"], string> = { invited: "Invitado", catalog: "Catálogo" }
+
+function MonthUsersSheet({
+  open,
+  onOpenChange,
+  month,
+}: {
+  open: boolean
+  onOpenChange: (open: boolean) => void
+  month: string
+}) {
+  const users = useBillingUsers(open)
+  const items = users.data?.pages.flatMap((p) => p.items) ?? []
+  return (
+    <Sheet open={open} onOpenChange={onOpenChange}>
+      <SheetContent side="right" className="w-full gap-0 sm:max-w-md">
+        <SheetHeader className="border-b">
+          <SheetTitle>Usaron la app en {monthLong(month)}</SheetTitle>
+          <SheetDescription>Por orden de primer uso en el mes.</SheetDescription>
+        </SheetHeader>
+        <div className="flex-1 overflow-y-auto px-4 py-2">
+          {users.isPending ? (
+            <LoadingRows rows={5} className="py-2" />
+          ) : users.isError ? (
+            <div className="py-2">
+              <ErrorState error={users.error} onRetry={() => users.refetch()} />
+            </div>
+          ) : items.length === 0 ? (
+            <EmptyState
+              icon={UsersRoundIcon}
+              title="Nadie usó la app este mes todavía."
+              description="Cuenta quien abre la app al menos un día del mes."
+              className="mt-2 border-0"
+            />
+          ) : (
+            <ul aria-label="Usuarios del mes">
+              {items.map((u) => (
+                <li key={u.client.id} className="flex items-center gap-3 border-b py-3 last:border-b-0">
+                  <PersonAvatar name={u.client.name} image={u.client.image} className="size-9" />
+                  <div className="flex min-w-0 flex-1 flex-col">
+                    <span className="truncate font-bold text-sm">{u.client.name}</span>
+                    <span className="text-muted-foreground text-xs">Primer uso: {longDay(u.firstUseAt)}</span>
+                  </div>
+                  <div className="flex shrink-0 flex-col items-end gap-1">
+                    <Pill tone="neutral">{ORIGIN_LABEL[u.origin]}</Pill>
+                    {u.status === "active" ? <Pill tone="success">Activo</Pill> : <Pill tone="warning">Pausado</Pill>}
+                  </div>
+                </li>
+              ))}
+            </ul>
+          )}
+          {users.hasNextPage ? (
+            <div className="flex justify-center py-3">
+              <Button variant="outline" disabled={users.isFetchingNextPage} onClick={() => users.fetchNextPage()}>
+                {users.isFetchingNextPage ? "Cargando…" : "Cargar más"}
+              </Button>
+            </div>
+          ) : null}
+        </div>
+      </SheetContent>
+    </Sheet>
+  )
+}

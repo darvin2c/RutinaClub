@@ -10,8 +10,7 @@
     "test": "vitest run",
     "typecheck": "tsc --noEmit",
     "db:migrate": "pnpm --filter @easygym/db migrate",
-    "db:seed": "pnpm --filter @easygym/db seed",
-    "job:active-clients": "tsx src/jobs/active-clients-cli.ts"
+    "db:seed": "pnpm --filter @easygym/db seed"
   },
   "dependencies": {
     "@easygym/db": "workspace:*",

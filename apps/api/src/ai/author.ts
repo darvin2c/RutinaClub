@@ -34,6 +34,7 @@ export type AuthorPurpose = Extract<
   | "day_summary"
   | "hire_summary"
   | "coach_chat"
+  | "report_summary"
 >
 
 // ─── Plantillas ─────────────────────────────────────────────────────────────────────────────────
@@ -113,6 +114,7 @@ export const TEMPLATES: Record<AuthorPurpose, (f: Record<string, unknown>) => st
   day_summary: (f) => str(f.text),
   hire_summary: (f) => str(f.text),
   coach_chat: (f) => str(f.text),
+  report_summary: (f) => str(f.text),
   client_note: (f) => {
     if (str(f.text)) return str(f.text)
     const first = str(f.firstName)
@@ -226,6 +228,8 @@ const INSTRUCTIONS: Record<AuthorPurpose, string> = {
     "Eres el entrenador IA de la persona: respóndele tuteando, cálido y breve (2 o 3 oraciones), con los hechos de su plan del texto base. No inventes ejercicios, números ni diagnósticos. Si el texto base dice lo que dejaste hecho, dilo.",
   hire_summary:
     "Resume para el profesional, en 1 o 2 oraciones, quién le pide entrenar: objetivo, lesiones o señales a cuidar y cómo viene entrenando. Sin nombres ni diagnósticos. Parte del texto base.",
+  report_summary:
+    "Resume para el dueño del gimnasio, en 2 o 3 oraciones, cómo fue el período: uso, cumplimiento y cómo responde el equipo a las propuestas. Solo con los hechos y números del texto base; sin montos ni consejos inventados.",
   client_note:
     "Escribe la nota breve que leerá el cliente al recibir su plan: cálida, tuteando, sin tecnicismos, con su nombre de pila.",
 }

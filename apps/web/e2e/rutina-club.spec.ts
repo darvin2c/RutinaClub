@@ -12,15 +12,16 @@ test("la marca visible es Rutina Club en entrar, el título y el menú", async (
 
   await signIn(page)
   await expect(page.locator("[data-sidebar=header]").getByRole("img", { name: "Rutina Club" })).toBeVisible()
-  await page.getByRole("link", { name: "Ejercicios", exact: true }).click()
-  await expect(page.getByText("Biblioteca de Rutina Club", { exact: false })).toBeVisible()
+  await page.getByRole("link", { name: "Equipo", exact: true }).click()
+  await expect(page.getByRole("heading", { level: 1, name: "Equipo" })).toBeVisible()
   await expect(page.getByText(/easygym/i)).toHaveCount(0)
 })
 
 test("Gym Titan, sin color elegido, va en el naranja de fábrica con letra blanca en negrita", async ({ page }) => {
   test.skip(MOCK, "la semilla demo de la API real")
   await signIn(page)
-  const invite = page.getByRole("button", { name: /^Invitar/ }).first()
+  await page.getByRole("link", { name: "Equipo", exact: true }).click()
+  const invite = page.getByRole("button", { name: "Invitar profesional" })
   await expect(invite).toHaveCSS("background-color", ORANGE)
   await expect(invite).toHaveCSS("color", WHITE)
   await expect(invite).toHaveCSS("font-weight", "700")
@@ -34,10 +35,12 @@ test("al cerrar sesión desde un gym rosa, entrar vuelve al naranja de la plataf
   const coach = me.memberships.find((m: { org: { name: string } }) => m.org.name === "Coach Karla").org.id as string
   await page.addInitScript((id) => localStorage.setItem("easygym.org", id), coach)
   await signIn(page, { email: "karla@demo.pe", password: "demo1234" })
-  await expect(page.getByRole("button", { name: /^Invitar/ }).first()).toHaveCSS(
-    "background-color",
-    "rgb(219, 39, 119)",
+  // En su espacio de profesional ve la salida a la app; el panel va con su rosa.
+  await expect(page.getByText("Tu trabajo con clientes está en la app Rutina Club")).toBeVisible()
+  const fill = await page.evaluate(() =>
+    getComputedStyle(document.documentElement).getPropertyValue("--primary-fill").trim().toLowerCase(),
   )
+  expect(fill).toBe("#db2777")
 
   await page.getByRole("button", { name: /^Tu cuenta:/ }).click()
   await page.getByRole("menuitem", { name: "Cerrar sesión" }).click()

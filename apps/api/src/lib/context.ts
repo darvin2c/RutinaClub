@@ -2,6 +2,7 @@ import { type clients, memberships, orgs, type Role, user } from "@easygym/db"
 import { and, eq } from "drizzle-orm"
 import type { MiddlewareHandler } from "hono"
 import type { Deps } from "../deps"
+import { markPersonalUse, markUse } from "../services/usage"
 import { forbidden, HttpError } from "./http"
 
 export type AuthUser = {
@@ -33,6 +34,8 @@ export function requireAuth(deps: Deps): MiddlewareHandler<AppEnv> {
       image: row.image,
       emailVerified: row.emailVerified,
     })
+    // Cobro por uso (§10.1): en su espacio personal cuenta cualquier pedido. Un fallo aquí no corta el pedido.
+    await markPersonalUse(deps, row.id).catch((err: Error) => deps.log(`Uso no marcado: ${err.message}`))
     await next()
   }
 }
@@ -61,6 +64,8 @@ export function requireOrg(deps: Deps, options: { allowQuery?: boolean } = {}): 
           ? "all"
           : "assigned"
     c.set("ctx", { user: authUser, org: row.org, role, clientScope })
+    if (role === "client")
+      await markUse(deps, row.org, authUser.id).catch((err: Error) => deps.log(`Uso no marcado: ${err.message}`))
     await next()
   }
 }

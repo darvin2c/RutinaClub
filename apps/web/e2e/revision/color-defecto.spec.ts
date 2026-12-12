@@ -39,7 +39,7 @@ test("capturas: naranja de fábrica en inicio, marca y clientes", async ({ brows
       for (const [name, path] of [
         ["1-inicio", "/"],
         ["2-marca", "/marca"],
-        ["3-clientes", "/clientes"],
+        ["3-equipo", "/equipo"],
       ] as const) {
         await page.goto(WEB + path)
         await page.waitForLoadState("load")

@@ -20,6 +20,7 @@ import { orgRoutes } from "./routes/orgs"
 import { profileRoutes } from "./routes/profile"
 import { proposalRoutes } from "./routes/proposals"
 import { publicRoutes } from "./routes/public"
+import { reportsRoutes } from "./routes/reports"
 import { routineRoutes } from "./routes/routines"
 import { teamRoutes } from "./routes/team"
 import { trackingRoutes } from "./routes/tracking"
@@ -81,6 +82,7 @@ export function createApp(deps: Deps) {
   api.route("/", fileRoutes(deps))
   api.route("/", aiRoutes(deps))
   api.route("/", coachRoutes(deps))
+  api.route("/", reportsRoutes(deps))
   api.route("/", aiDraftRoutes(deps))
   api.route("/", aiApproveRoutes(deps))
   api.route("/", proposalRoutes(deps))

@@ -114,7 +114,16 @@ export type Invitation = {
 export type InvitationCreate = { email: string; role: Role }
 export type InvitationCreated = { invitation: Invitation; link: string | null }
 export type InvitationAccepted = { org: Org; role: Role }
-export type TeamMember = { person: Person; role: Role; clientsCount: number; disciplines: Discipline[] }
+export type TeamMember = {
+  person: Person
+  role: Role
+  clientsCount: number
+  disciplines: Discipline[]
+  /** Su perfil del catálogo (§9): null si no tiene. */
+  catalog: { visible: boolean; rating: number | null } | null
+  /** Última vez que usó una sesión (app o panel). */
+  lastActiveAt: string | null
+}
 export type TeamPatch = { role?: Role; disciplines?: Discipline[] }
 
 // ── Clientes ────────────────────────────────────────────────────────────────

@@ -1,190 +1,47 @@
 import { brandPalette, contrastRatio, ON_FILL_CONTRAST } from "@easygym/shared"
 import { describe, expect, it } from "vitest"
-import type { Routine } from "./api-types"
 import { brandWarning, DEFAULT_BRAND_COLOR, SUGGESTED_COLORS } from "./brand"
-import {
-  dietDraftSchema,
-  dietExchangesMacros,
-  dietToDraft,
-  draftToDietInput,
-  exchangesMacros,
-  macrosKcal,
-} from "./diet-draft"
-import { foodFormToInput, parsePortions } from "./food-form"
-import { clientState, initials, shortName } from "./format"
-import { canSee, invitableRoles } from "./permissions"
-import {
-  draftToInput,
-  emptyDay,
-  exerciseDraft,
-  move,
-  repsText,
-  restText,
-  routineDraftSchema,
-  routineToDraft,
-} from "./routine-draft"
+import { initials, shortName } from "./format"
+import { canSee, canSeeBilling, invitableRoles } from "./permissions"
 
-const ref = { id: "ex1", name: "Sentadilla", primaryMuscle: "cuadriceps", equipment: "barra" }
-
-describe("rutinas", () => {
-  it("valida nombre, días y ejercicios", () => {
-    const empty = routineToDraft(null)
-    const res = routineDraftSchema.safeParse(empty)
-    expect(res.success).toBe(false)
-    const messages = res.success ? [] : res.error.issues.map((i) => i.message)
-    expect(messages).toContain("Ponle un nombre a la rutina.")
-    expect(messages).toContain("Cada día necesita al menos un ejercicio.")
-  })
-
-  it("exige reps máx. ≥ reps mín.", () => {
-    const d = {
-      name: "R",
-      description: "",
-      days: [{ ...emptyDay(1), exercises: [{ ...exerciseDraft(ref), repsMin: 12, repsMax: 8 }] }],
-    }
-    const res = routineDraftSchema.safeParse(d)
-    expect(res.success).toBe(false)
-    expect(res.success ? "" : res.error.issues[0]?.message).toMatch(/Reps máx/)
-  })
-
-  it("convierte la rutina en borrador y de vuelta al contrato, en orden", () => {
-    const routine = {
-      id: "r1",
-      name: "Fuerza",
-      description: null,
-      isTemplate: true,
-      clientId: null,
-      startDate: null,
-      createdBy: { id: "u", name: "U" },
-      days: [
-        { id: "d2", name: "B", order: 1, exercises: [] },
-        {
-          id: "d1",
-          name: "A",
-          order: 0,
-          exercises: [
-            {
-              id: "e1",
-              order: 0,
-              exercise: {
-                ...ref,
-                orgId: null,
-                secondaryMuscles: [],
-                level: "principiante",
-                instructions: [],
-                tips: [],
-                mediaUrl: null,
-                source: "",
-                license: "",
-                demo3d: null,
-              },
-              sets: 4,
-              repsMin: 5,
-              repsMax: 5,
-              restSeconds: 120,
-              targetWeightKg: 80,
-              notes: "  ",
-            },
-          ],
-        },
-      ],
-    } satisfies Routine
-    const input = draftToInput(routineToDraft(routine), false)
-    expect(input.days.map((d) => d.name)).toEqual(["A", "B"])
-    expect(input.days[0]?.exercises[0]).toEqual({
-      exerciseId: "ex1",
-      sets: 4,
-      repsMin: 5,
-      repsMax: 5,
-      restSeconds: 120,
-      targetWeightKg: 80,
-      notes: null,
-    })
-    expect(input.isTemplate).toBe(false)
-  })
-
-  it("reordena sin salirse", () => {
-    expect(move([1, 2, 3], 0, 2)).toEqual([2, 3, 1])
-    expect(move([1, 2, 3], 0, -1)).toEqual([1, 2, 3])
-  })
-
-  it("textos de reps y descanso", () => {
-    expect(repsText(8, 12)).toBe("8–12")
-    expect(repsText(5, 5)).toBe("5")
-    expect(restText(90)).toBe("1 min 30 s")
-    expect(restText(45)).toBe("45 s")
-  })
-})
-
-describe("dietas", () => {
-  it("suma kcal de los intercambios", () => {
-    expect(exchangesMacros({ cereales: 2, frutas: 1, desconocido: 3 }).kcal).toBe(340)
-    expect(dietExchangesMacros([{ exchanges: { carnes: 2 } }, { exchanges: { grasas: 1 } }]).kcal).toBe(195)
-    expect(macrosKcal(100, 200, 50)).toBe(1650)
-  })
-
-  it("quita intercambios en cero al guardar y valida la hora", () => {
-    const d = dietToDraft(null)
-    d.name = "Plan"
-    const meal = d.meals[0]
-    if (meal) meal.exchanges = { cereales: 2, frutas: 0 }
-    expect(draftToDietInput(d, true).meals[0]?.exchanges).toEqual({ cereales: 2 })
-    if (meal) meal.time = "8:00"
-    const res = dietDraftSchema.safeParse(d)
-    expect(res.success).toBe(false)
-    expect(res.success ? "" : res.error.issues[0]?.message).toBe("Escribe la hora como 08:00.")
-  })
-})
-
-describe("alimentos", () => {
-  it("lee porciones caseras", () => {
-    expect(parsePortions("1 taza = 160\n1 plato = 350 g\n")).toEqual([
-      { label: "1 taza", grams: 160 },
-      { label: "1 plato", grams: 350 },
-    ])
-    expect(parsePortions("una taza")).toBeNull()
-    expect(
-      foodFormToInput({
-        name: " Pan ",
-        group: "cereales",
-        isDish: false,
-        kcal: 250,
-        proteinG: 8,
-        carbsG: 50,
-        fatG: 2,
-        fiberG: null,
-        portions: "1 unidad = 30",
-      }),
-    ).toMatchObject({ name: "Pan", per100g: { kcal: 250 }, portions: [{ label: "1 unidad", grams: 30 }] })
-  })
-})
-
-describe("estado del cliente", () => {
-  const now = new Date(2026, 11, 8).getTime()
-  it("activo, por vencer, sale pronto e inactivo", () => {
-    expect(clientState({ status: "active", endsAt: null, membershipEndsAt: null }, now)).toBe("active")
-    expect(clientState({ status: "active", endsAt: null, membershipEndsAt: "2026-12-12" }, now)).toBe("expiring")
-    expect(clientState({ status: "active", endsAt: null, membershipEndsAt: "2027-01-30" }, now)).toBe("active")
-    expect(clientState({ status: "inactive", endsAt: "2026-12-20", membershipEndsAt: null }, now)).toBe("ending")
-    expect(clientState({ status: "inactive", endsAt: "2026-11-01", membershipEndsAt: null }, now)).toBe("inactive")
-  })
-  it("nombres", () => {
+describe("nombres", () => {
+  it("iniciales y nombre corto", () => {
     expect(initials("Lucía Paredes")).toBe("LP")
+    expect(initials("Ana")).toBe("AN")
     expect(shortName("Luis Torres")).toBe("Luis T.")
   })
 })
 
 describe("permisos", () => {
-  it("menú por rol", () => {
-    expect(canSee("owner", "marca")).toBe(true)
-    expect(canSee("admin", "equipo")).toBe(true)
-    expect(canSee("trainer", "marca")).toBe(false)
-    expect(canSee("nutritionist", "dietas")).toBe(true)
-    expect(canSee("client", "inicio")).toBe(false)
+  it("Reportes y Equipo: dueño o administrador de un gimnasio", () => {
+    expect(canSee("owner", "gym", "reportes")).toBe(true)
+    expect(canSee("admin", "gym", "equipo")).toBe(true)
+    expect(canSee("trainer", "gym", "reportes")).toBe(false)
+    expect(canSee("nutritionist", "gym", "equipo")).toBe(false)
+    expect(canSee("owner", "trainer", "reportes")).toBe(false)
+    expect(canSee("owner", "trainer", "equipo")).toBe(false)
+    expect(canSee("client", "personal", "reportes")).toBe(false)
   })
-  it("a quién invita cada rol", () => {
+
+  it("Marca y Ajustes: quien administra el espacio, gimnasio o profesional", () => {
+    expect(canSee("owner", "gym", "marca")).toBe(true)
+    expect(canSee("owner", "trainer", "ajustes")).toBe(true)
+    expect(canSee("trainer", "gym", "marca")).toBe(false)
+    expect(canSee("client", "personal", "ajustes")).toBe(false)
+  })
+
+  it("usuarios de la cuenta: dueño o administrador, también en un espacio de profesional", () => {
+    expect(canSeeBilling("owner", "gym")).toBe(true)
+    expect(canSeeBilling("owner", "trainer")).toBe(true)
+    expect(canSeeBilling("trainer", "gym")).toBe(false)
+    expect(canSeeBilling("client", "personal")).toBe(false)
+  })
+
+  it("desde el panel solo se invita al equipo", () => {
+    expect(invitableRoles("owner")).toEqual(["trainer", "nutritionist", "admin", "owner"])
     expect(invitableRoles("admin")).not.toContain("owner")
-    expect(invitableRoles("trainer")).toEqual(["client"])
+    for (const r of ["owner", "admin"] as const) expect(invitableRoles(r)).not.toContain("client")
+    expect(invitableRoles("trainer")).toEqual([])
     expect(invitableRoles("client")).toEqual([])
   })
 })

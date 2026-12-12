@@ -68,7 +68,7 @@ function CreateOrgPage() {
       subtitle={
         onlyClient
           ? "Tu cuenta es de cliente: tu rutina y tu dieta están en la app. Si además tienes un gym o entrenas a otros, créalo aquí."
-          : "Aquí guardas tus clientes, rutinas y dietas. Luego puedes invitar a tu equipo."
+          : "Tus clientes, rutinas y dietas se manejan en la app; en este panel ves los reportes e invitas a tu equipo."
       }
       footer={
         hasStaff ? (

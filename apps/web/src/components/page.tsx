@@ -199,14 +199,20 @@ export function DataBar({ value, label }: { value: number | null; label?: string
 }
 
 /** Para quien entra a una sección que su rol no ve. */
-export function Forbidden() {
+export function Forbidden({
+  title = "Esta sección es para el dueño y los administradores.",
+  description = "Si necesitas cambiar algo aquí, pídeselo a alguno de ellos.",
+}: {
+  title?: string
+  description?: string
+}) {
   return (
     <PageShell>
       <PageHeader title="Sin acceso" />
       <EmptyState
         icon={LockIcon}
-        title="Esta sección es para el dueño y los administradores."
-        description="Si necesitas cambiar algo aquí, pídeselo a alguno de ellos."
+        title={title}
+        description={description}
         action={
           <Link to="/" className={buttonVariants({ variant: "outline" })}>
             Ir al inicio
