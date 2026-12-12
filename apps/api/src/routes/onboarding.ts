@@ -9,6 +9,7 @@ import type { Deps } from "../deps"
 import { type AppEnv, requireAuth } from "../lib/context"
 import { body, conflict, invalid } from "../lib/http"
 import { orgOut } from "../lib/serialize"
+import { trialFrom } from "../services/coach"
 import {
   addInjuriesFromAnswers,
   clearanceOf,
@@ -123,7 +124,11 @@ export function onboardingRoutes(deps: Deps) {
       await patchProfile(deps.db, u.id, { injuriesAnswered: true }, { userId: u.id, source: "cliente" })
     const parq = await saveParq(deps.db, u.id, input.parq)
     const created = await deps.db.transaction(async (tx) => {
-      const [o] = await tx.insert(orgs).values({ name: u.name, kind: "personal" }).returning()
+      // Su prueba del entrenador IA empieza aquí (la arranca la API, no la app).
+      const [o] = await tx
+        .insert(orgs)
+        .values({ name: u.name, kind: "personal", ...trialFrom(deps.now()) })
+        .returning()
       const row = o as OrgRow
       await tx.insert(memberships).values({ orgId: row.id, userId: u.id, role: "client" })
       await tx.insert(clients).values({ orgId: row.id, userId: u.id, status: "active", origin: "direct" })

@@ -11,6 +11,7 @@ import {
   clients,
   isoInZone,
   mondayOf,
+  orgs,
   planOverrides,
   proposals,
   riskSignals,
@@ -78,6 +79,31 @@ const norm = (s: string) => s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCa
 // ─── Acceso y el hilo ───────────────────────────────────────────────────────────────────────────
 
 /** Solo la persona en su espacio `personal`, y si no está en pausa por una contratación. */
+/** Días de prueba del entrenador IA para el directo. */
+export const TRIAL_DAYS = 14
+
+/** La prueba que empieza en [now]. */
+export const trialFrom = (now: Date) => ({
+  trialStartedAt: now,
+  trialEndsAt: new Date(now.getTime() + TRIAL_DAYS * 86_400_000),
+})
+
+/**
+ * La prueba la arranca la API, no la app: al crear el espacio personal (onboarding directo) y, para
+ * los espacios de antes que nunca la tuvieron, la primera vez que la persona usa a su entrenador.
+ * Una sola por espacio; si ya pagó, no hace falta.
+ */
+export async function ensureTrial(deps: Deps, ctx: OrgCtx) {
+  const org = ctx.org
+  if (org.kind !== "personal" || org.trialStartedAt || org.paidUntil) return
+  const [row] = await deps.db
+    .update(orgs)
+    .set(trialFrom(deps.now()))
+    .where(and(eq(orgs.id, org.id), isNull(orgs.trialStartedAt)))
+    .returning()
+  if (row) Object.assign(org, row)
+}
+
 /** La suscripción del espacio personal: pagada, en prueba, vencida o sin empezar (sin montos). */
 export function subscriptionOf(org: OrgRow, now: Date): Subscription {
   const trialEndsAt = org.trialEndsAt ? isoInZone(org.trialEndsAt, org.timezone) : null

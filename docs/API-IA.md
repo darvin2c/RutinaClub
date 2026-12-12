@@ -963,7 +963,7 @@ En un espacio `personal` la IA aplica sin aprobación, **dentro de los límites 
 
   Luna redacta la respuesta y dice qué dejó hecho («Te lo dejé listo en Hoy, solo por esta vez»).
 - `GET /api/me/coach/messages?cursor=` → `AiMessage[]`.
-- Suscripción (sin pasarela, §10): `GET /api/me/subscription` → `{ status: "none" | "trial" | "active" | "lapsed", trialEndsAt: string | null }` · `POST /api/me/subscription/trial` → igual. **Sin montos**: «Ver planes» abre la web.
+- Suscripción (sin pasarela, §10): `GET /api/me/subscription` → `{ status: "none" | "trial" | "active" | "lapsed", trialEndsAt: string | null }` · `POST /api/me/subscription/trial` → igual. **La prueba (14 días) la arranca la API**: al crear el espacio personal (`POST /api/onboarding/direct`) y, en espacios de antes que nunca la tuvieron, la primera vez que usan al entrenador (`POST /api/me/coach/plan` o `/messages`); la app no tiene que pedirla (el `POST …/trial` queda por compatibilidad y no la reinicia). Si ya pagó, no se abre prueba. **Sin montos**: «Ver planes» abre la web.
 - **Prueba vencida** (`lapsed`): el plan sigue visible y se entrena (`/me/plan`, entrenamientos, comidas, check-ins). El entrenador IA queda en pausa hasta suscribirse: `POST /api/me/coach/messages` y `POST /api/me/coach/plan` → `409 { reason: "SUBSCRIPTION_LAPSED" }` con un mensaje amable sin montos, y el vigilante no ajusta nada solo (lo de riesgo sí se registra). No se borra nada. La app muestra el botón «Seguir con mi entrenador IA».
 
 ### 8.3 Límites prudentes
