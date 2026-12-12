@@ -23,6 +23,18 @@ como bloques corridos).
 condiciones: la entrada, el directo, el profesional (hilo, propuesta, clientes, ficha, mensajes,
 biblioteca, perfil público) y el cliente (Hoy, entreno, sesión, comer, foto del plato, progreso, check-in).
 
+`biblioteca-catalogo/`: la biblioteca del profesional y el catálogo (ítems 8 y 9 de la cola), en las
+mismas tres condiciones (`-412`, `-360-130`, `-412-oscuro`):
+- antes (base 12615b1) y después: la biblioteca (ahora con Ejercicios, Alimentos y Plantillas y la
+  cabecera fija), el catálogo con los filtros de especialidad y puntuación, y el perfil con sus idiomas
+  y «Reportar» en cada reseña;
+- las pantallas nuevas, con las tres condiciones lado a lado: alimentos de las Tablas Peruanas, un
+  alimento con sus macros por porción, plantillas, una rutina base («Usar como base en Crear con IA»),
+  una dieta base, las hojas de puntuación y especialidad, y reportar una reseña.
+
+Las pruebas: `test/biblioteca_test.dart` y `test/catalogo_filtros_test.dart` (incluyen 360 dp/130 % sin
+desbordes y todo tocable para TalkBack; pasan también con `--dart-define=PULIDO=true`).
+
 `antes-despues/`: cada pantalla con el antes (commit d39b42a) a la izquierda y el después a la derecha,
 en tres condiciones:
 

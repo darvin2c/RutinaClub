@@ -250,6 +250,10 @@ class FakeCatalogRepository implements CatalogRepository {
     if (q.goal != null && !goals.contains(q.goal) && !specs.contains(q.goal)) return false;
     if (q.joint != null && !specs.contains('rodilla_espalda') && !goals.contains('rehabilitacion')) return false;
     if (q.modality != null && !strings(p['modality']).contains(q.modality)) return false;
+    if (q.specialty != null && !specs.contains(q.specialty)) return false;
+    // Como la API: sin reseñas no hay puntuación, y el filtro los deja fuera.
+    final rating = (asJson(p['stats'])['rating'] as num?)?.toDouble();
+    if (q.minRating != null && (rating ?? 0) < q.minRating!) return false;
     if (q.district != null && !strings(p['districts']).contains(q.district) && !strings(p['modality']).contains('online')) return false;
     return p['acceptsClients'] != false;
   }

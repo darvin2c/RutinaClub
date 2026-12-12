@@ -67,6 +67,34 @@ class _CatalogScreenState extends ConsumerState<CatalogScreen> {
     setState(() => _query = picked == _query.goal ? _query.copyWith(clearGoal: true) : _query.copyWith(goal: picked));
   }
 
+  Future<void> _pickSpecialty() async {
+    final picked = await _pick<String>(
+      title: '¿Con qué te ayuda?',
+      options: specialtyLabels.keys.toList(),
+      label: specialtyLabel,
+      selected: _query.specialty,
+    );
+    if (picked == null || !mounted) return;
+    setState(
+      () => _query = picked == _query.specialty ? _query.copyWith(clearSpecialty: true) : _query.copyWith(specialty: picked),
+    );
+  }
+
+  Future<void> _pickRating() async {
+    final picked = await _pick<double>(
+      title: 'Puntuación',
+      note: 'Solo quienes ya tienen reseñas: los nuevos no aparecen con este filtro.',
+      options: ratingOptions,
+      label: ratingLabel,
+      leading: (_, on) => Icon(Icons.star_rounded, size: 18, color: on ? Colors.white : const Color(0xFFF59E0B)),
+      selected: _query.minRating,
+    );
+    if (picked == null || !mounted) return;
+    setState(
+      () => _query = picked == _query.minRating ? _query.copyWith(clearMinRating: true) : _query.copyWith(minRating: picked),
+    );
+  }
+
   Future<void> _pickDistrict() async {
     final picked = await _pick<String>(
       title: '¿Dónde entrenas?',
@@ -93,6 +121,8 @@ class _CatalogScreenState extends ConsumerState<CatalogScreen> {
     required List<T> options,
     required String Function(T) label,
     required T? selected,
+    String? note,
+    Widget Function(T, bool selected)? leading,
   }) => showGlassSheet<T>(
     context,
     builder: (context) => ConstrainedBox(
@@ -104,15 +134,17 @@ class _CatalogScreenState extends ConsumerState<CatalogScreen> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Padding(
-            padding: const EdgeInsets.fromLTRB(4, 4, 4, 14),
+            padding: EdgeInsets.fromLTRB(4, 4, 4, note == null ? 14 : 4),
             child: Text(title, style: RcFont.title(22, color: context.grays.foreground)),
           ),
+          if (note != null) Padding(padding: const EdgeInsets.fromLTRB(4, 0, 4, 14), child: Muted(note, size: 14)),
           Flexible(
             child: SingleChildScrollView(
               child: PillChoice<T>(
                 options: options,
                 selected: selected,
                 label: label,
+                leading: leading,
                 onSelect: (v) => Navigator.of(context).pop(v),
               ),
             ),
@@ -175,6 +207,22 @@ class _CatalogScreenState extends ConsumerState<CatalogScreen> {
                       label: q.goal == null ? 'Objetivo' : goalLabel(q.goal!),
                       on: q.goal != null,
                       onTap: _pickGoal,
+                    ),
+                    const SizedBox(width: 8),
+                    _FilterPill(
+                      key: const Key('filter-specialty'),
+                      icon: Icons.workspace_premium_outlined,
+                      label: q.specialty == null ? 'Especialidad' : specialtyLabel(q.specialty!),
+                      on: q.specialty != null,
+                      onTap: _pickSpecialty,
+                    ),
+                    const SizedBox(width: 8),
+                    _FilterPill(
+                      key: const Key('filter-rating'),
+                      icon: Icons.star_outline_rounded,
+                      label: q.minRating == null ? 'Puntuación' : ratingLabel(q.minRating!),
+                      on: q.minRating != null,
+                      onTap: _pickRating,
                     ),
                     const SizedBox(width: 8),
                     _FilterPill(

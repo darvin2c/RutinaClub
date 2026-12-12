@@ -32,8 +32,10 @@ import 'ui/catalog/review_screen.dart';
 import 'ui/direct/coach_screen.dart';
 import 'ui/pro/home.dart';
 import 'ui/pro/lists.dart';
+import 'ui/pro/library_screen.dart';
 import 'ui/pro/pro_shell.dart';
 import 'pro/models.dart';
+import 'models/diet.dart' show Food;
 import 'ui/pro/proposal_screen.dart';
 import 'ui/pro/thread_screen.dart';
 import 'ui/profile/profile_screen.dart';
@@ -269,6 +271,12 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(path: '/pro/solicitud/:id', builder: (_, s) => ProRequestScreen(id: s.pathParameters['id']!)),
       GoRoute(path: '/pro/perfil-publico', builder: (_, _) => const PublicProfileScreen()),
       GoRoute(path: '/pro/plan', builder: (_, _) => const MyPlanScreen()),
+      GoRoute(
+        path: '/pro/biblioteca/alimento',
+        redirect: (_, s) => s.extra is Food ? null : '/pro/biblioteca',
+        builder: (_, s) => FoodScreen(food: s.extra! as Food),
+      ),
+      GoRoute(path: '/pro/biblioteca/plantilla/:id', builder: (_, s) => TemplateScreen(id: s.pathParameters['id']!)),
       GoRoute(
         path: '/pro/cliente/:id',
         builder: (_, s) => ClientProgressScreen(

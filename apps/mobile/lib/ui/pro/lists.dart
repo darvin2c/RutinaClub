@@ -25,11 +25,6 @@ final proConversationsProvider = FutureProvider<List<Conversation>>((ref) {
   return ref.read(servicesProvider).pro.conversations();
 });
 
-final proLibraryProvider = FutureProvider<List<LibraryItem>>((ref) {
-  ref.watch(activeOrgIdProvider);
-  return ref.read(servicesProvider).pro.library();
-});
-
 /// Una pestaña del profesional: título grande y su lista.
 class _TabPage extends StatelessWidget {
   const _TabPage({required this.listKey, required this.title, this.subtitle, this.action, required this.children});
@@ -447,70 +442,6 @@ class _ProChatScreenState extends ConsumerState<ProChatScreen> {
           ),
         ],
       ),
-    );
-  }
-}
-
-/// Biblioteca: el catálogo de ejercicios con buscador.
-class ProLibraryScreen extends ConsumerStatefulWidget {
-  const ProLibraryScreen({super.key});
-
-  @override
-  ConsumerState<ProLibraryScreen> createState() => _ProLibraryScreenState();
-}
-
-class _ProLibraryScreenState extends ConsumerState<ProLibraryScreen> {
-  String _q = '';
-
-  static String _plain(String s) => s
-      .toLowerCase()
-      .replaceAll(RegExp('[áà]'), 'a')
-      .replaceAll(RegExp('[éè]'), 'e')
-      .replaceAll(RegExp('[íì]'), 'i')
-      .replaceAll(RegExp('[óò]'), 'o')
-      .replaceAll(RegExp('[úù]'), 'u');
-
-  @override
-  Widget build(BuildContext context) {
-    final g = context.grays;
-    final list = ref.watch(proLibraryProvider);
-    return _TabPage(
-      listKey: const Key('pro-library'),
-      title: 'Biblioteca',
-      subtitle: 'Ejercicios con su técnica, para tus rutinas.',
-      children: [
-        const SizedBox(height: 8),
-        TextField(
-          key: const Key('library-search'),
-          onChanged: (v) => setState(() => _q = _plain(v.trim())),
-          decoration: InputDecoration(
-            hintText: 'Buscar ejercicio o músculo',
-            prefixIcon: const Icon(Icons.search_rounded),
-            filled: true,
-            fillColor: g.card,
-            border: OutlineInputBorder(borderRadius: BorderRadius.circular(18), borderSide: BorderSide(color: g.border)),
-          ),
-        ),
-        const SizedBox(height: 14),
-        _async(list, (items) {
-          final shown = items.where((i) => _q.isEmpty || _plain('${i.name} ${i.detail}').contains(_q)).toList();
-          if (shown.isEmpty) return const Padding(padding: EdgeInsets.all(24), child: Muted('Nada con ese nombre.', align: TextAlign.center));
-          return _group(context, [
-            for (final i in shown)
-              ListTile(
-                key: Key('library-${i.name}'),
-                leading: Container(
-                  width: 40,
-                  height: 40,
-                  decoration: BoxDecoration(color: g.secondary, borderRadius: BorderRadius.circular(12)),
-                  child: Icon(Icons.fitness_center_rounded, size: 20, color: g.foreground),
-                ),
-                title: Text(i.name, style: const TextStyle(fontWeight: FontWeight.w700)),
-                subtitle: Text(i.detail),
-              ),
-          ]);
-        }),
-      ],
     );
   }
 }

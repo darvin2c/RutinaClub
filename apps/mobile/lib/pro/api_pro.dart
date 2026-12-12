@@ -2,9 +2,12 @@ import 'package:clock/clock.dart';
 import 'package:intl/intl.dart';
 
 import '../core/api/api_client.dart';
+import '../models/diet.dart';
+import '../models/training.dart';
 import '../models/json.dart';
 import '../models/org.dart';
 import 'ai_thread.dart' show equipmentLabel, listOfJson, muscleLabel;
+import 'library.dart';
 import 'models.dart';
 import 'proposals.dart';
 import 'repository.dart';
@@ -143,6 +146,32 @@ class ApiProRepository implements ProRepository {
             .join(' · '),
       ),
   ];
+
+  @override
+  Future<LibraryPage<Food>> foods(String q, {String? cursor}) async {
+    try {
+      final r = await api.dio.get<dynamic>('/api/foods', queryParameters: {
+        if (q.trim().isNotEmpty) 'q': q.trim(),
+        'limit': 30,
+        'cursor': ?cursor,
+      });
+      return LibraryPage([for (final j in listOfJson(r.data)) Food.fromJson(j)], nextCursor: r.headers.value('x-next-cursor'));
+    } catch (e) {
+      throw ApiException.from(e);
+    }
+  }
+
+  @override
+  Future<List<LibraryTemplate>> templates() async {
+    final [routines, diets] = await Future.wait([api.get('/api/routines'), api.get('/api/diets')]);
+    return [
+      // Sin cliente también hay borradores: solo las marcadas como plantilla.
+      for (final j in listOfJson(routines))
+        if (j['isTemplate'] == true) LibraryTemplate.routine(Routine.fromJson(j)),
+      for (final j in listOfJson(diets))
+        if (j['isTemplate'] == true) LibraryTemplate.diet(Diet.fromJson(j)),
+    ];
+  }
 
   @override
   Future<Proposal> proposal(String proposalId) async => proposalFromJson(asJson(await api.get('/api/ai/proposals/$proposalId')));
