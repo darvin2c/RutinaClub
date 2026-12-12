@@ -1,5 +1,6 @@
 // Entrenador IA del usuario directo (docs/API-IA.md §8): plan inicial, chat por intención, riesgo y límites.
 import {
+  aiRuns,
   clientInjuries,
   clients,
   diets,
@@ -10,6 +11,7 @@ import {
   routines,
   workouts,
 } from "@easygym/db"
+import { type Decider, SimulatedDecider } from "@easygym/shared/ai/decider"
 import type { DietDraft, RoutineDraft } from "@easygym/shared/api-ia-types"
 import { and, eq } from "drizzle-orm"
 import { beforeAll, describe, expect, it } from "vitest"
@@ -139,6 +141,92 @@ describe("plan inicial", () => {
     const again = await req("POST", "/api/me/coach/plan", andrea)
     expect(again.status).toBe(409)
     expect(again.data.error.details.reason).toBe("PLAN_EXISTS")
+  })
+  it("si la dieta falla, la rutina queda, el mensaje dice qué faltó y «Reintentar» arma solo la dieta", async () => {
+    const sim = new SimulatedDecider()
+    const failing = (purposes: string[]): Decider => ({
+      provider: "simulado",
+      ask(r) {
+        if (purposes.includes(r.purpose))
+          throw new Error('TypeSafe respondió 400: {"error_type":"max_tokens_exceeded"}')
+        return sim.ask(r)
+      },
+    })
+    const real = env.deps.decider
+    const lia = await direct("coach-lia@test.pe", "Lía Mamani")
+    const lastRun = async () => {
+      await env.deps.aiRuns.idle()
+      const msgs = (await req("GET", "/api/me/coach/messages", lia)).data
+      const last = msgs.at(-1)
+      const [run] = await env.db.select().from(aiRuns).where(eq(aiRuns.id, last.runId))
+      return { last, run }
+    }
+    try {
+      env.deps.decider = failing(["diet_generate"])
+      expect((await req("POST", "/api/me/coach/plan", lia)).status).toBe(202)
+      let { last, run } = await lastRun()
+      // La corrida termina bien: lo hecho se guardó y el mensaje dice qué faltó, tal cual (sin Luna).
+      expect(run?.status).toBe("done")
+      expect(last.status).toBe("done")
+      expect(last.writtenBy).toBe("plantilla")
+      expect(last.body).toMatch(/^Listo, Lía: ya tienes .+ en Mi plan\. No pude armar tu dieta ahora; reinténtalo/)
+      const steps = part(last, "steps")?.steps as { key: string; detail: string | null; status: string }[]
+      expect(steps.find((x) => x.key === "energy")).toMatchObject({
+        status: "skipped",
+        detail: "No se pudo armar ahora",
+      })
+      expect(last.parts.filter((p: { type: string }) => p.type === "assigned")).toHaveLength(1)
+      expect(part(last, "actions")?.items).toEqual([{ label: "Reintentar la dieta", action: "retry_plan" }])
+      let plan = (await req("GET", "/api/me/plan", lia)).data
+      expect(plan.routine).not.toBeNull()
+      expect(plan.diet).toBeNull()
+
+      // Vuelve a fallar: tampoco es un error genérico, sino el mismo aviso con «Reintentar».
+      expect((await req("POST", "/api/me/coach/plan", lia)).status).toBe(202)
+      ;({ last, run } = await lastRun())
+      expect(run?.status).toBe("done")
+      expect(last.body).toBe("No pude armar tu dieta ahora; reinténtalo en un momento.")
+      expect(part(last, "actions")?.items).toEqual([{ label: "Reintentar la dieta", action: "retry_plan" }])
+      expect(last.parts.some((p: { type: string; key?: string }) => p.type === "steps")).toBe(true)
+
+      // Reintentar con el modelo de vuelta: arma solo la dieta.
+      env.deps.decider = real
+      expect((await req("POST", "/api/me/coach/plan", lia)).status).toBe(202)
+      ;({ last } = await lastRun())
+      plan = (await req("GET", "/api/me/plan", lia)).data
+      expect(plan.diet).not.toBeNull()
+      expect(last.parts.filter((p: { type: string }) => p.type === "assigned")).toHaveLength(1)
+      expect((part(last, "steps")?.steps as { key: string }[]).map((x) => x.key)).not.toContain("split")
+    } finally {
+      env.deps.decider = real
+    }
+  })
+
+  it("si fallan las dos partes, no queda nada a medias y se puede reintentar todo", async () => {
+    const real = env.deps.decider
+    const neo = await direct("coach-neo@test.pe", "Neo Flores")
+    try {
+      env.deps.decider = {
+        provider: "simulado",
+        ask() {
+          throw new Error("TypeSafe no respondió")
+        },
+      }
+      expect((await req("POST", "/api/me/coach/plan", neo)).status).toBe(202)
+      await env.deps.aiRuns.idle()
+      const last = (await req("GET", "/api/me/coach/messages", neo)).data.at(-1)
+      expect(last.status).toBe("done")
+      expect(last.body).toBe("No pude armar tu rutina y tu dieta ahora; reinténtalo en un momento.")
+      expect(part(last, "actions")?.items).toEqual([{ label: "Reintentar lo que falta", action: "retry_plan" }])
+      expect(last.parts.some((p: { type: string }) => p.type === "assigned")).toBe(false)
+      const steps = part(last, "steps")?.steps as { label: string }[]
+      expect(steps.map((x) => x.label)).not.toContain("Cuándo revisar tu avance")
+      const plan = (await req("GET", "/api/me/plan", neo)).data
+      expect(plan.routine).toBeNull()
+      expect(plan.diet).toBeNull()
+    } finally {
+      env.deps.decider = real
+    }
   })
 })
 
@@ -463,6 +551,7 @@ describe("ajustes solos (§8.1, §8.3)", () => {
       rowId: "r1",
       exerciseId: "e1",
       exercise: {
+        key: null,
         name: "Sentadilla",
         primaryMuscle: "cuadriceps",
         equipment: "mancuernas",
@@ -493,6 +582,7 @@ describe("ajustes solos (§8.1, §8.3)", () => {
         "e1",
         {
           id: "e1",
+          key: null,
           name: "Sentadilla",
           primaryMuscle: "cuadriceps",
           equipment: "mancuernas",
@@ -504,6 +594,7 @@ describe("ajustes solos (§8.1, §8.3)", () => {
         "e2",
         {
           id: "e2",
+          key: null,
           name: "Sentadilla búlgara",
           primaryMuscle: "cuadriceps",
           equipment: "mancuernas",

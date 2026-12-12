@@ -2,9 +2,9 @@ import { readFileSync } from "node:fs"
 import { describe, expect, it } from "vitest"
 import type { ExerciseSafety, FoodSafety } from "../api-ia-types"
 import { KCAL_FLOOR } from "./clinical"
-import { SimulatedDecider } from "./decider"
-import { type CatalogFood, type DietContext, generateDiet, recomputeDiet, solveMeal } from "./diet"
-import { type CatalogExercise, excludedBecause, generateRoutine, type RoutineContext } from "./routine"
+import { type Decider, SimulatedDecider } from "./decider"
+import { type CatalogFood, DIET_CHOICE_OPTIONS, type DietContext, generateDiet, recomputeDiet, solveMeal } from "./diet"
+import { type CatalogExercise, EXTRA_EQUIPMENT, excludedBecause, generateRoutine, type RoutineContext } from "./routine"
 import { evaluateDiet, evaluateRoutine, pendingWarnings } from "./safety"
 
 const data = (f: string) => JSON.parse(readFileSync(new URL(`../../../db/seed/data/${f}`, import.meta.url), "utf8"))
@@ -12,6 +12,7 @@ const exSafety = data("exercise-safety.json") as Record<string, ExerciseSafety>
 const foodSafety = data("food-safety.json") as Record<string, FoodSafety>
 const catalog: CatalogExercise[] = (data("exercises.json") as CatalogExercise[] & { key: string }[]).map((e) => ({
   id: (e as unknown as { key: string }).key,
+  key: (e as unknown as { key: string }).key,
   name: e.name,
   primaryMuscle: e.primaryMuscle,
   equipment: e.equipment,
@@ -173,6 +174,34 @@ describe("rutina", () => {
     const direct = evaluateRoutine(draft, { ...sofia, actor: "directo" }, exById)
     expect(pendingWarnings(direct, []).blocks).toHaveLength(2)
   })
+
+  it("en casa no elige lo que pide banco o barra fija, aunque el equipo principal sea mancuernas o banda", async () => {
+    for (const key of Object.keys(EXTRA_EQUIPMENT)) expect(exById.has(key), key).toBe(true)
+    for (const items of [["mancuernas", "banda"], [], ["mancuernas", "barra"]]) {
+      const ctx: RoutineContext = {
+        ...sofia,
+        level: "intermedio",
+        injuredJoints: [],
+        newToTraining: false,
+        likes: [],
+        equipment: { places: ["casa"], items },
+      }
+      const r = await generateRoutine(catalog, ctx, new SimulatedDecider(), makeId)
+      const used = r.draft.days.flatMap((d) => d.rows.map((x) => x.exerciseId))
+      // La «barra» que se marca es la olímpica: dominadas y remo invertido piden barra fija.
+      expect(used, items.join("+")).not.toContain("remo-invertido")
+      expect(used).not.toContain("dominadas-asistidas-con-banda")
+      expect(used).not.toContain("press-de-banca-plano-con-mancuernas")
+      for (const d of r.draft.days) expect(d.rows.length, `${items.join("+")} ${d.name}`).toBeGreaterThanOrEqual(4)
+    }
+    const bench = exById.get("press-de-banca-plano-con-mancuernas") as CatalogExercise
+    const home = { ...sofia, injuredJoints: [], level: "intermedio" as const }
+    expect(excludedBecause(bench, { ...home, equipment: { places: ["casa"], items: ["mancuernas"] } })).toBe("equipo")
+    expect(excludedBecause(bench, { ...home, equipment: { places: ["casa"], items: ["mancuernas", "banco"] } })).toBe(
+      null,
+    )
+    expect(excludedBecause(bench, { ...home, equipment: { places: ["gym"], items: [] } })).toBe(null)
+  })
 })
 
 const andrea: DietContext = {
@@ -273,5 +302,26 @@ describe("dieta", () => {
     const pick = solveMeal([rice, chicken], { kcal: 500, proteinG: 35 })
     const kcal = pick.reduce((a, p, i) => a + ([rice, chicken][i] as CatalogFood).per100.kcal * (p.grams / 100), 0)
     expect(Math.abs(kcal - 500) / 500).toBeLessThan(0.2)
+  })
+
+  it("el pedido a Jev entra en el límite: pocas opciones por hueco, claves cortas, y vuelve a los ids", async () => {
+    const asks: { chars: number; options: number[]; keys: string[] }[] = []
+    const sim = new SimulatedDecider()
+    const spy: Decider = {
+      provider: "simulado",
+      ask(req) {
+        const opts = Object.values(req.questions).map((q) => (q.type === "choice" ? Object.keys(q.options) : []))
+        asks.push({ chars: JSON.stringify(req).length, options: opts.map((o) => o.length), keys: opts.flat() })
+        return sim.ask(req)
+      },
+    }
+    const r = await generateDiet(foods, { ...andrea, avoidAllergens: [], dislikes: [] }, spy, makeId)
+    const choose = asks[1] as (typeof asks)[number]
+    expect(Math.max(...choose.options)).toBeLessThanOrEqual(DIET_CHOICE_OPTIONS)
+    // Con el catálogo completo eran ~1600 opciones y ~100 000 caracteres (Jev: max_tokens_exceeded).
+    expect(choose.chars).toBeLessThan(20_000)
+    expect(choose.keys.every((k) => /^a\d+$/.test(k))).toBe(true)
+    for (const it of r.draft.meals.flatMap((m) => m.items)) expect(foodById.has(it.foodId), it.foodId).toBe(true)
+    expect(r.facts.withinTarget).toBe(true)
   })
 })

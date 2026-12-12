@@ -243,6 +243,7 @@ export async function loadExerciseCatalog(deps: Deps, orgId: string): Promise<Ca
     .orderBy(asc(exercises.name))
   return rows.map((e) => ({
     id: e.id,
+    key: e.key,
     name: e.name,
     primaryMuscle: e.primaryMuscle,
     equipment: e.equipment,

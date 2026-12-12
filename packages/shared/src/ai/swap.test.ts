@@ -14,6 +14,7 @@ const catalog: CatalogExercise[] = (
   data("exercises.json") as { key: string; name: string; primaryMuscle: string; equipment: string; level: string }[]
 ).map((e) => ({
   id: e.key,
+  key: e.key,
   name: e.name,
   primaryMuscle: e.primaryMuscle,
   equipment: e.equipment,

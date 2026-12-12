@@ -14,7 +14,7 @@ import {
   type EnergyPlan,
   energyPlan,
 } from "./clinical"
-import { type ChoiceAnswer, type Decider, MAX_CHOICE_OPTIONS, ranked } from "./decider"
+import { byShortKey, type ChoiceAnswer, type Decider, MAX_CHOICE_OPTIONS, ranked, shortOptions } from "./decider"
 import { MEAL_STRUCTURES, type MealSlot, type MealTemplate, stapleRank } from "./templates"
 
 export type CatalogFood = {
@@ -159,6 +159,14 @@ export function solveMeal(items: CatalogFood[], target: { kcal: number; proteinG
 
 // ─── Generar ────────────────────────────────────────────────────────────────────────────────────
 
+/**
+ * Opciones por hueco al pedirle a Jev que elija los alimentos. Todos los huecos van en un solo pedido
+ * (comparten el `state`): con el catálogo completo eran ~1600 opciones y ~100 000 caracteres, y Jev
+ * respondía `max_tokens_exceeded`. Las candidatas ya vienen con los básicos primero (`stapleRank`),
+ * así que el recorte deja las más probables. Las claves van cortas (`shortOptions`).
+ */
+export const DIET_CHOICE_OPTIONS = 24
+
 export type DietResult = {
   draft: DietDraft
   energy: EnergyPlan
@@ -231,7 +239,7 @@ export async function generateDiet(
   const planned: PlannedSlot[] = []
   structure.meals.forEach((meal, mealIndex) => {
     for (const slot of meal.slots) {
-      const candidates = foodCandidates(slot, meal.type, foods, ctx)
+      const candidates = foodCandidates(slot, meal.type, foods, ctx).slice(0, DIET_CHOICE_OPTIONS)
       if (candidates.length) planned.push({ id: `m${mealIndex}${slot.key}`, meal, mealIndex, slot, candidates })
     }
   })
@@ -245,7 +253,7 @@ export async function generateDiet(
             {
               type: "choice" as const,
               instructions: `Elige ${p.slot.label} para ${p.meal.name.toLowerCase()}`,
-              options: Object.fromEntries(p.candidates.map((c) => [c.id, c.name])),
+              options: shortOptions(p.candidates, (c) => c.name),
             },
           ]),
         ),
@@ -259,7 +267,7 @@ export async function generateDiet(
   const family = (f: CatalogFood) => norm(f.name).split(/[ ,]/)[0] as string
   const proteinFamilies = new Set<string>()
   for (const p of planned) {
-    const answer = (chosen.answers as Record<string, ChoiceAnswer>)[p.id]
+    const answer = byShortKey((chosen.answers as Record<string, ChoiceAnswer>)[p.id], p.candidates)
     const order = (answer ? ranked(answer) : p.candidates.map((c) => c.id)).filter((x) => !usedInDay.has(x))
     const isProtein = p.slot.key === "proteina"
     const id =
