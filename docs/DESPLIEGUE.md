@@ -102,7 +102,7 @@ openship deploy --project <id> --branch main --env production --watch
 Comprobar:
 
 - `migrate` termina con código 0 y su registro dice `Ejercicios: 194 … Alimentos: 1631 …`.
-- La API escribe `API de Rutina Club en http://localhost:8787 (base de datos: postgres)`.
+- La API escribe `API de Rutina Club escuchando en el puerto 8787 · https://api.rutinaclub.com (base de datos: postgres)`.
   - Con `DATABASE_URL` vacía no arranca: `Falta DATABASE_URL`. Nunca cae a PGlite.
 - Con FCM: `Push: FCM del proyecto <id>.`.
 - El túnel aparece **Healthy** y `curl https://api.rutinaclub.com/api/health` responde `{"ok":true}`.
@@ -171,7 +171,7 @@ docker compose --env-file infra/prod/.env -f compose.prod.yaml up -d --build
 
 ## Probarlo en local (podman)
 
-Así se probó este stack el 2026-12-09, con podman 6.1 y `docker-compose` 2.40 como proveedor (`PODMAN_COMPOSE_PROVIDER`).
+El ensayo completo (alta de un gym, profesional, primer plan con IA, correo) está en [ENSAYO-PRODUCCION.md](ENSAYO-PRODUCCION.md). Así se probó este stack el 2026-12-09, con podman 6.1 y `docker-compose` 2.40 como proveedor (`PODMAN_COMPOSE_PROVIDER`).
 
 ```bash
 cp infra/prod/.env.example infra/prod/.env
@@ -198,7 +198,7 @@ Qué se comprobó:
 ## Operación
 
 - **Actualizar:** unir a `main`. El CI prueba, despliega la API y después publica el panel y la web.
-- **Registros:** en OpenShip, o `docker compose -f compose.prod.yaml logs -f api`.
+- **Registros:** en OpenShip, o `docker compose --env-file infra/prod/.env -f compose.prod.yaml logs -f api`. A mano, cada comando de Compose lleva `--env-file`: sin él falla al interpolar `DATABASE_URL` (visto en el [ensayo](ENSAYO-PRODUCCION.md)).
 - **Vuelta atrás de la API:** volver a desplegar el commit anterior (`openship deploy --commit <sha>`). Las migraciones solo agregan, así que la API anterior funciona con la base nueva.
 - **Vuelta atrás de Pages:** en el proyecto, Deployments › el anterior › Rollback.
 - **Sin el túnel**, como emergencia: exponer `api.rutinaclub.com` en OpenShip hacia el servicio `api` (8787) y poner `CLIENT_IP_HEADER=x-real-ip`. Luego volver al túnel.
