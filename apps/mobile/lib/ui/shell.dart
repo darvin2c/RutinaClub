@@ -133,9 +133,9 @@ class GlassNavBar extends StatelessWidget {
             borderRadius: BorderRadius.circular(30),
             boxShadow: [
               BoxShadow(
-                color: Colors.black.withValues(alpha: b.dark ? 0.5 : 0.10),
-                blurRadius: 30,
-                offset: const Offset(0, 12),
+                color: Colors.black.withValues(alpha: b.dark ? 0.5 : 0.08),
+                blurRadius: 24,
+                offset: const Offset(0, 4),
               ),
             ],
           ),
@@ -492,7 +492,7 @@ class _OrgOption extends StatelessWidget {
                 decoration: BoxDecoration(
                   gradient: own.heroGradient,
                   borderRadius: BorderRadius.circular(20),
-                  boxShadow: [BoxShadow(color: own.glow, blurRadius: 14, offset: const Offset(0, 6))],
+                  boxShadow: own.lift,
                 ),
                 child: Center(child: OrgAvatar(org: m.org, size: 44)),
               ),

@@ -598,7 +598,7 @@ void main() {
       expect(find.byKey(const Key('invitation-inviter')), findsNothing, reason: 'vencida no muestra quién invitó');
     });
 
-    testWidgets('al cerrar el teclado la cabecera no se ve doble ni asoma la malla bajo la hoja', (tester) async {
+    testWidgets('con el teclado el botón queda a la vista; al cerrarlo el título no se ve doble', (tester) async {
       final api = newcomerApi();
       await pumpApp(tester, api, signedIn: false);
       await tester.binding.setSurfaceSize(const Size(412, 915));
@@ -607,6 +607,9 @@ void main() {
       tester.view.viewInsets = FakeViewPadding(bottom: 330 * tester.view.devicePixelRatio);
       addTearDown(tester.view.resetViewInsets);
       await settle(tester);
+      // El botón principal queda fijo sobre el teclado, a la vista.
+      expect(tester.getRect(find.byKey(const Key('login-submit'))).bottom, lessThanOrEqualTo(915 - 330));
+      expect(find.byKey(const Key('login-submit')).hitTestable(), findsOneWidget);
 
       // Opacidad efectiva de cada título "Hola de nuevo." (las de la cabecera que se va y la que llega).
       List<double> visibles() => [

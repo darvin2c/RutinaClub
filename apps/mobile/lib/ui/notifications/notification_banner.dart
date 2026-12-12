@@ -142,7 +142,7 @@ class _BannerState extends State<_Banner> with SingleTickerProviderStateMixin {
                       color: b.dark ? const Color(0xFF1E2026) : Colors.white,
                       borderRadius: BorderRadius.circular(24),
                       border: Border.all(color: b.fill.withValues(alpha: 0.25)),
-                      boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.14), blurRadius: 26, offset: const Offset(0, 10))],
+                      boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.12), blurRadius: 20, offset: const Offset(0, 4))],
                     ),
                     child: Row(
                       children: [

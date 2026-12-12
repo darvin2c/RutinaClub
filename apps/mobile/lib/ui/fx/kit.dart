@@ -76,11 +76,7 @@ class BrandButton extends StatelessWidget {
             color: secondary ? g.card : (enabled || busy ? null : g.secondary),
             borderRadius: BorderRadius.circular(height * 0.34),
             border: secondary ? Border.all(color: b.dark ? Colors.white.withValues(alpha: 0.08) : g.border) : null,
-            boxShadow: secondary
-                ? b.softShadow
-                : enabled || busy
-                ? [BoxShadow(color: b.glow, blurRadius: 18, offset: const Offset(0, 8))]
-                : null,
+            // Plano: sin sombra corrida debajo (se veía barata); el secundario, con su borde fino.
           ),
           child: content,
         ),
@@ -233,7 +229,7 @@ class Pill extends StatelessWidget {
                     ? Colors.white.withValues(alpha: 0.14)
                     : (b.dark ? Colors.white.withValues(alpha: 0.07) : g.border),
               ),
-              boxShadow: selected ? [BoxShadow(color: b.glow, blurRadius: 14, offset: const Offset(0, 5))] : null,
+              boxShadow: selected ? b.lift : null,
             ),
             child: Row(
               mainAxisSize: MainAxisSize.min,
@@ -301,7 +297,7 @@ class RoundIconButton extends StatelessWidget {
                   shape: BoxShape.circle,
                   gradient: filled ? b.heroGradient : null,
                   color: filled ? null : b.soft,
-                  boxShadow: filled ? [BoxShadow(color: b.glow, blurRadius: 12, offset: const Offset(0, 4))] : null,
+                  boxShadow: filled ? b.lift : null,
                 ),
                 child: Icon(icon, size: size * 0.5, color: filled ? b.fillForeground : b.softForeground),
               ),
@@ -528,7 +524,7 @@ class _ToastState extends State<_Toast> with SingleTickerProviderStateMixin {
                         borderRadius: BorderRadius.circular(22),
                         border: Border.all(color: (b.dark ? Colors.white : Colors.black).withValues(alpha: 0.07)),
                         boxShadow: [
-                          BoxShadow(color: Colors.black.withValues(alpha: 0.12), blurRadius: 24, offset: const Offset(0, 10)),
+                          BoxShadow(color: Colors.black.withValues(alpha: 0.12), blurRadius: 18, offset: const Offset(0, 4)),
                         ],
                       ),
                       child: Row(

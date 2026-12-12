@@ -1190,7 +1190,7 @@ class _SwipeToConfirmState extends State<SwipeToConfirm> {
             decoration: BoxDecoration(
               gradient: b.heroGradient,
               borderRadius: BorderRadius.circular(h / 2),
-              boxShadow: [BoxShadow(color: b.glow, blurRadius: 18, offset: const Offset(0, 8))],
+              boxShadow: b.lift,
             ),
             child: Stack(
               children: [

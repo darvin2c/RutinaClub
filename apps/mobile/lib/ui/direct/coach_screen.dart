@@ -477,7 +477,7 @@ class RiskCard extends StatelessWidget {
         color: g.card,
         borderRadius: BorderRadius.circular(26),
         border: Border(top: BorderSide(color: context.brand.danger, width: 5)),
-        boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.06), blurRadius: 18, offset: const Offset(0, 6))],
+        boxShadow: context.brand.softShadow,
       ),
       padding: const EdgeInsets.fromLTRB(20, 18, 20, 18),
       child: Column(

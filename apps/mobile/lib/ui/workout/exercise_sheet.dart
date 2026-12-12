@@ -395,7 +395,7 @@ class _Step extends StatelessWidget {
                     decoration: BoxDecoration(
                       gradient: b.heroGradient,
                       shape: BoxShape.circle,
-                      boxShadow: [BoxShadow(color: b.glow, blurRadius: 10, offset: const Offset(0, 3))],
+                      boxShadow: b.lift,
                     ),
                     child: Text('$number', style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w900, color: b.fillForeground)),
                   ),

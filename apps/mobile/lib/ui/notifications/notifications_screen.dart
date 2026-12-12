@@ -78,7 +78,7 @@ class NotificationFace extends StatelessWidget {
           gradient: active ? b.heroGradient : null,
           color: active ? null : g.secondary,
           borderRadius: BorderRadius.circular(size * 0.34),
-          boxShadow: active ? [BoxShadow(color: b.glow, blurRadius: 12, offset: const Offset(0, 4))] : null,
+          boxShadow: active ? b.lift : null,
         ),
         child: Icon(icon, size: size * 0.48, color: active ? b.fillForeground : g.mutedForeground),
       );
@@ -566,7 +566,7 @@ class PushCard extends ConsumerWidget {
       decoration: BoxDecoration(
         gradient: b.heroGradient,
         borderRadius: BorderRadius.circular(26),
-        boxShadow: [BoxShadow(color: b.glow, blurRadius: 22, offset: const Offset(0, 10))],
+        boxShadow: b.lift,
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -640,7 +640,7 @@ class _Empty extends StatelessWidget {
             decoration: BoxDecoration(
               gradient: b.heroGradient,
               shape: BoxShape.circle,
-              boxShadow: [BoxShadow(color: b.glow, blurRadius: 30, offset: const Offset(0, 12))],
+              boxShadow: b.lift,
             ),
             child: Icon(Icons.notifications_none_rounded, size: 44, color: b.fillForeground),
           )

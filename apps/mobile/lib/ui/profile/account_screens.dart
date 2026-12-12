@@ -372,7 +372,7 @@ class _SessionCard extends StatelessWidget {
               gradient: current ? b.heroGradient : null,
               color: current ? null : b.soft,
               borderRadius: BorderRadius.circular(16),
-              boxShadow: current ? [BoxShadow(color: b.glow, blurRadius: 14, offset: const Offset(0, 6))] : null,
+              boxShadow: current ? b.lift : null,
             ),
             child: Icon(icon, color: current ? b.fillForeground : b.softForeground),
           ),
