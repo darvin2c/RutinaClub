@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:io';
 import 'dart:ui' as ui;
 
@@ -47,6 +48,32 @@ void _keepGoingOnOverflow() {
   };
   addTearDown(() => FlutterError.onError = original);
 }
+
+/// El SSE del entrenador IA (`/api/me/coach/stream`), con un `retry` largo para no repetirlo.
+FakeRaw _coachStream(List<(String, Map<String, Object?>)> events) => FakeRaw([
+  'retry: 600000\nevent: ready\ndata: ${jsonEncode({'threadId': 'coach', 'activeRunId': null})}\n\n',
+  for (final (event, data) in events) 'event: $event\ndata: ${jsonEncode(data)}\n\n',
+].join());
+
+Map<String, Object?> _coachMsg(String id, String body, List<Map<String, Object?>> parts) =>
+    {'id': id, 'author': {'kind': 'ai'}, 'body': body, 'parts': parts, 'status': 'done', 'runId': 'r1'};
+
+const _planSteps = [
+  {'key': 'split', 'label': 'Rutina de 3 días en casa', 'detail': 'Unos 40 minutos por sesión', 'status': 'done'},
+  {'key': 'validate', 'label': 'Revisé que cada ejercicio te sirva', 'detail': null, 'status': 'done'},
+];
+
+/// Andrea con su entrenador IA: [messages] ya conversados, [events] en vivo y su prueba.
+FakeApi _coachApi({
+  bool dark = false,
+  String subscription = 'trial',
+  List<Object> messages = const [],
+  List<(String, Map<String, Object?>)> events = const [],
+}) => directApi(dark: dark)
+  ..on('GET', '/api/me/coach', (_) => {'adjustments': <Object>[], 'declined': <Object>[]})
+  ..on('GET', '/api/me/coach/messages', (_) => messages)
+  ..on('GET', '/api/me/coach/stream', (_) => _coachStream(events))
+  ..on('GET', '/api/me/subscription', (_) => {'status': subscription, 'trialEndsAt': '2026-12-06T23:59:00-05:00'});
 
 void main() {
   setUpAll(() async {
@@ -221,6 +248,72 @@ void main() {
       debugDisableShadows = true;
       sem.dispose();
     });
+
+    for (final (state, api) in [
+      (
+        'armando',
+        () => _coachApi(dark: dark, events: [
+          ('run', {'runId': 'r1', 'status': 'running', 'purpose': 'generate'}),
+          ('step', {'runId': 'r1', ..._planSteps.first}),
+        ]),
+      ),
+      (
+        'listo',
+        () => _coachApi(dark: dark, messages: [
+          _coachMsg('m1', 'Listo, Andrea: ya tienes Cuerpo completo 3 días y Plan para bajar · 1548 kcal en Mi plan.', [
+            {
+              'type': 'steps',
+              'steps': [
+                ..._planSteps,
+                {'key': 'energy', 'label': 'Dieta de unas 1550 kcal', 'detail': '5 comidas al día', 'status': 'done'},
+              ],
+            },
+            {'type': 'assigned', 'plan': {'kind': 'routine', 'id': 'p1', 'name': 'Cuerpo completo 3 días'}, 'startDate': '2026-12-12'},
+            {'type': 'assigned', 'plan': {'kind': 'diet', 'id': 'p2', 'name': 'Plan para bajar · 1548 kcal'}, 'startDate': '2026-12-12'},
+          ]),
+        ]),
+      ),
+      (
+        'a-medias',
+        () => _coachApi(dark: dark, messages: [
+          _coachMsg('m1', 'Listo, Andrea: ya tienes Cuerpo completo 3 días en Mi plan. No pude armar tu dieta ahora; reinténtalo en un momento.', [
+            {
+              'type': 'steps',
+              'steps': [
+                ..._planSteps,
+                {'key': 'energy', 'label': 'Dieta', 'detail': 'No se pudo armar ahora', 'status': 'skipped'},
+              ],
+            },
+            {'type': 'assigned', 'plan': {'kind': 'routine', 'id': 'p1', 'name': 'Cuerpo completo 3 días'}, 'startDate': '2026-12-12'},
+            {
+              'type': 'actions',
+              'items': [
+                {'label': 'Reintentar la dieta', 'action': 'retry_plan'},
+              ],
+            },
+          ]),
+        ]),
+      ),
+      (
+        'en-pausa',
+        () => _coachApi(dark: dark, subscription: 'lapsed', messages: [
+          {'id': 'u1', 'author': {'kind': 'person'}, 'body': 'Hoy solo tengo 20 minutos', 'parts': <Object>[], 'status': 'done'},
+          _coachMsg('m1', 'Te dejé listo en Hoy, solo por esta vez, un circuito con lo más importante de tu Día A.', []),
+        ]),
+      ),
+    ]) {
+      testWidgets('entrenador $state $tag', skip: !_on, (tester) async {
+        _keepGoingOnOverflow();
+        final sem = tester.ensureSemantics();
+        debugDisableShadows = false; // sombras reales (flutter_test las pinta como bloques)
+        systemDark(tester);
+        await pumpApp(tester, api(), size: size, textScale: scale);
+        await tap(tester, find.byKey(const Key('tab-/entrenador')));
+        await _snap(tester, 'entrenador-$state-$tag');
+        debugDisableShadows = true;
+        sem.dispose();
+      });
+    }
 
     testWidgets('profesional $tag', skip: !_on, (tester) async {
       _keepGoingOnOverflow();

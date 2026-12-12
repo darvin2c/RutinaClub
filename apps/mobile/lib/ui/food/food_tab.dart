@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:animations/animations.dart';
 import 'package:clock/clock.dart' as time;
 import 'package:flutter/services.dart';
@@ -11,8 +13,11 @@ import '../../core/format.dart';
 import '../../core/theme/app_theme.dart';
 import '../../models/diet.dart';
 import '../../state/data.dart';
+import '../../state/mode.dart';
+import '../../state/session.dart' show modeProvider;
 import '../../state/services.dart';
 import '../common.dart';
+import '../direct/coach_screen.dart' show requestCoachPlan;
 import '../fx/brand_fx.dart';
 import '../fx/glass_sheet.dart';
 import '../fx/kit.dart';
@@ -128,6 +133,11 @@ class _FoodTabState extends ConsumerState<FoodTab> {
                             subtitle: diet == null ? null : dietSubtitle(diet),
                           ),
                         ),
+                        // El directo sin dieta (p. ej. su entrenador IA armó la rutina y la dieta quedó pendiente).
+                        if (plan.hasValue && diet == null && ref.watch(modeProvider) == AppMode.direct) ...[
+                          const SizedBox(height: 18),
+                          Entrance(index: i++, child: const _DirectNoDiet()),
+                        ],
                         const SizedBox(height: 18),
                         Entrance(
                           index: i++,
@@ -1110,4 +1120,46 @@ class _MacroPreview extends StatelessWidget {
       ),
     );
   }
+}
+
+/// "Tu entrenador IA arma tu dieta con tu ficha": pide solo lo que falta (la dieta).
+class _DirectNoDiet extends ConsumerStatefulWidget {
+  const _DirectNoDiet();
+
+  @override
+  ConsumerState<_DirectNoDiet> createState() => _DirectNoDietState();
+}
+
+class _DirectNoDietState extends ConsumerState<_DirectNoDiet> {
+  var _asking = false;
+
+  @override
+  Widget build(BuildContext context) => Surface(
+    key: const Key('direct-no-diet'),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        const Text(
+          'Tu entrenador IA arma tu dieta con tu ficha.',
+          style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800, height: 1.3),
+        ),
+        const SizedBox(height: 12),
+        BrandButton(
+          key: const Key('direct-make-diet'),
+          label: 'Armar mi dieta',
+          icon: Icons.auto_awesome_rounded,
+          busy: _asking,
+          onTap: _asking
+              ? null
+              : () async {
+                  setState(() => _asking = true);
+                  final r = await requestCoachPlan(context, ref);
+                  if (!mounted) return;
+                  setState(() => _asking = false);
+                  if (r.open && context.mounted) unawaited(context.push('/entrenador'));
+                },
+        ),
+      ],
+    ),
+  );
 }

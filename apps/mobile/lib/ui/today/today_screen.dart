@@ -865,10 +865,10 @@ class _NoRoutineState extends ConsumerState<_NoRoutine> {
                   : () async {
                       setState(() => _asking = true);
                       // Lo que la API no deja (filtro de salud, prueba vencida…) se explica aquí o en el chat.
-                      final open = await requestCoachPlan(context, ref);
+                      final r = await requestCoachPlan(context, ref);
                       if (!mounted) return;
                       setState(() => _asking = false);
-                      if (open && context.mounted) unawaited(context.push('/entrenador'));
+                      if (r.open && context.mounted) unawaited(context.push('/entrenador'));
                     },
             ),
           ],
