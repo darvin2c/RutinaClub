@@ -141,6 +141,15 @@ Widget _group(BuildContext context, List<Widget> tiles) {
 class ProClientsScreen extends ConsumerWidget {
   const ProClientsScreen({super.key});
 
+  /// «12 activos», «12 activos · 2 en pausa»: los pausados no cuentan como activos.
+  static String? _count(List<ClientRow> l) {
+    if (l.isEmpty) return null;
+    final paused = l.where((c) => c.paused).length;
+    final active = l.length - paused;
+    final head = active == 1 ? '1 activo' : '$active activos';
+    return paused == 0 ? head : '$head · $paused en pausa';
+  }
+
   static const _groups = {
     ClientState.proposal: 'Por aprobar',
     ClientState.attention: 'Necesitan atención',
@@ -154,7 +163,7 @@ class ProClientsScreen extends ConsumerWidget {
     return _TabPage(
       listKey: const Key('pro-clients'),
       title: 'Clientes',
-      subtitle: list.whenOrNull(data: (l) => l.isEmpty ? null : '${l.length} activos'),
+      subtitle: list.whenOrNull(data: _count),
       action: FilledButton.icon(
         key: const Key('invite-client'),
         onPressed: () => showInviteClient(context),
@@ -182,23 +191,28 @@ class ProClientsScreen extends ConsumerWidget {
               ),
             );
           }
+          Widget tile(ClientRow c, {String? detail}) => _PersonTile(
+            key: Key('client-${c.id}'),
+            name: c.name,
+            detail: detail ?? c.detail,
+            // Siempre la ficha: ahí está armar lo que falta, su plan y sus check-ins (y pausarlo o reactivarlo).
+            onTap: () => context.push('/pro/cliente/${c.id}?nombre=${Uri.encodeComponent(c.name)}'),
+          );
+          final active = clients.where((c) => !c.paused).toList();
+          final paused = clients.where((c) => c.paused).toList();
           return Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               for (final e in _groups.entries)
-                if (clients.any((c) => c.state == e.key)) ...[
-                  SectionLabel(e.value, trailing: '${clients.where((c) => c.state == e.key).length}'),
-                  _group(context, [
-                    for (final c in clients.where((c) => c.state == e.key))
-                      _PersonTile(
-                        key: Key('client-${c.id}'),
-                        name: c.name,
-                        detail: c.detail,
-                        // Siempre la ficha: ahí está armar lo que falta, su plan y sus check-ins.
-                        onTap: () => context.push('/pro/cliente/${c.id}?nombre=${Uri.encodeComponent(c.name)}'),
-                      ),
-                  ]),
+                if (active.any((c) => c.state == e.key)) ...[
+                  SectionLabel(e.value, trailing: '${active.where((c) => c.state == e.key).length}'),
+                  _group(context, [for (final c in active.where((c) => c.state == e.key)) tile(c)]),
                 ],
+              // Al final y aparte: no entrenan aquí ahora, pero su historial sigue.
+              if (paused.isNotEmpty) ...[
+                SectionLabel('En pausa', trailing: '${paused.length}', key: const Key('clients-paused')),
+                _group(context, [for (final c in paused) tile(c, detail: 'Ve su historial, no registra')]),
+              ],
             ],
           );
         }),

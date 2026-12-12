@@ -177,7 +177,7 @@ class _Body extends ConsumerWidget {
                   const SizedBox(height: 10),
                   BrandButton(
                     key: const Key('plan-manage'),
-                    label: 'Pausar o quitar usuarios',
+                    label: 'Pausar o reactivar usuarios',
                     secondary: true,
                     onTap: () => context.go('/pro/clientes'),
                   ),

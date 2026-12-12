@@ -1,6 +1,8 @@
+import 'package:clock/clock.dart' as clk;
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/api/api_client.dart';
@@ -10,10 +12,12 @@ import '../../models/tracking.dart';
 import '../../models/org.dart';
 import '../../pro/insights.dart';
 import '../../pro/models.dart';
+import '../../state/catalog.dart' show billingSummaryProvider;
 import '../../state/services.dart';
 import '../../state/session.dart';
 import '../common.dart';
 import '../fx/brand_fx.dart';
+import '../fx/glass_sheet.dart' show showConfirmSheet;
 import '../fx/kit.dart';
 import '../fx/trend_chart.dart';
 import '../hilo/hilo.dart';
@@ -97,13 +101,21 @@ class ClientProgressScreen extends ConsumerWidget {
                     children: [
                       Text(name, style: RcFont.title(28, color: g.foreground)),
                       const SizedBox(height: 4),
-                      if (sheet?.state case final st?) _StatePill(state: st) else const Muted('Cliente', size: 15),
+                      if (sheet?.paused == true)
+                        const _PausedPill()
+                      else if (sheet?.state case final st?)
+                        _StatePill(state: st)
+                      else
+                        const Muted('Cliente', size: 15),
                     ],
                   ),
                 ),
               ],
             ),
-            if (sheet?.stateDetail case final d? when d.isNotEmpty) ...[
+            if (sheet?.paused == true) ...[
+              const SizedBox(height: 12),
+              const Muted('Ve su historial, pero no registra entrenos ni comidas.', size: 15),
+            ] else if (sheet?.stateDetail case final d? when d.isNotEmpty) ...[
               const SizedBox(height: 12),
               Muted(d, size: 15),
             ],
@@ -141,6 +153,8 @@ class ClientProgressScreen extends ConsumerWidget {
                       ],
                     ),
             ),
+            // Pausar o reactivar: solo el dueño o un admin (la API lo exige igual).
+            if (sheet != null && _isManager(ref)) _Access(clientId: clientId, name: name, paused: sheet.paused),
           ],
         ),
       ),
@@ -617,6 +631,125 @@ class _ReviewSheetState extends State<_ReviewSheet> {
             ),
           ],
         ),
+      ),
+    );
+  }
+}
+
+bool _isManager(WidgetRef ref) {
+  final role = ref.watch(activeMembershipProvider)?.role;
+  return role == Role.owner || role == Role.admin;
+}
+
+/// Pausar a un cliente (o reactivarlo): deja de registrar, su plan y su historial se guardan. Se pregunta antes,
+/// con lo que pasa con el cobro en palabras (sin montos, D3).
+class _Access extends ConsumerStatefulWidget {
+  const _Access({required this.clientId, required this.name, required this.paused});
+  final String clientId;
+  final String name;
+  final bool paused;
+
+  @override
+  ConsumerState<_Access> createState() => _AccessState();
+}
+
+class _AccessState extends ConsumerState<_Access> {
+  bool _busy = false;
+
+  String get _first => widget.name.split(' ').first;
+
+  Future<void> _toggle() async {
+    final pause = !widget.paused;
+    final now = clk.clock.now();
+    final next = DateTime(now.year, now.month + 1);
+    final month = DateFormat('MMMM', 'es_PE').format(next);
+    final ok = await showConfirmSheet(
+      context,
+      title: pause ? '¿Pausar a $_first?' : '¿Reactivar a $_first?',
+      message: pause
+          ? 'Ya no podrá registrar entrenos ni comidas aquí. Su plan, su historial y sus mensajes se guardan, y se reactiva '
+                'cuando vuelva. Si la pausa es antes del 1 de $month, no se cobra en $month.'
+          : 'Vuelve a entrenar con su plan de siempre. Se cobra este mes cuando vuelva a usar la app.',
+      confirm: pause ? 'Pausar' : 'Reactivar',
+      cancel: 'Cancelar',
+      icon: pause ? Icons.pause_circle_outline_rounded : Icons.play_circle_outline_rounded,
+    );
+    if (!ok || !mounted) return;
+    setState(() => _busy = true);
+    try {
+      await ref
+          .read(servicesProvider)
+          .api
+          .patch('/api/clients/${Uri.encodeComponent(widget.clientId)}', body: {'status': pause ? 'inactive' : 'active'});
+      if (!mounted) return;
+      HapticFeedback.mediumImpact();
+      ref
+        ..invalidate(clientSheetProvider(widget.clientId))
+        ..invalidate(proClientsProvider)
+        ..invalidate(proHomeProvider)
+        ..invalidate(billingSummaryProvider);
+      showToast(context, pause ? 'Listo: $_first quedó en pausa.' : 'Listo: $_first puede volver a registrar.');
+    } catch (e) {
+      if (mounted) showToast(context, ApiException.from(e).message, error: true);
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      key: const Key('client-access'),
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        const SectionLabel('Acceso'),
+        Surface(
+          padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Muted(
+                widget.paused
+                    ? 'En pausa: ve su historial, pero no registra. Si se reactiva, sigue con su plan de siempre.'
+                    : 'Si deja de venir, pausa su acceso: su plan y su historial se guardan.',
+                size: 15,
+              ),
+              const SizedBox(height: 12),
+              BrandButton(
+                key: Key(widget.paused ? 'client-resume' : 'client-pause'),
+                label: widget.paused ? 'Reactivar a $_first' : 'Pausar a $_first',
+                icon: widget.paused ? Icons.play_arrow_rounded : Icons.pause_rounded,
+                secondary: !widget.paused,
+                height: 48,
+                onTap: _busy ? null : _toggle,
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _PausedPill extends StatelessWidget {
+  const _PausedPill();
+
+  @override
+  Widget build(BuildContext context) {
+    final g = context.grays;
+    return Container(
+      key: const Key('client-paused'),
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+      decoration: BoxDecoration(color: g.muted, borderRadius: BorderRadius.circular(20)),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(Icons.pause_rounded, size: 15, color: g.mutedForeground),
+          const SizedBox(width: 4),
+          Flexible(
+            child: Text('En pausa', style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w800, color: g.mutedForeground)),
+          ),
+        ],
       ),
     );
   }

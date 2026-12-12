@@ -16,6 +16,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'support/fake_api.dart';
 import 'support/ficha_api.dart';
+import 'support/pausa.dart';
 import 'support/harness.dart';
 import 'support/phase4.dart';
 import 'support/pro_api.dart';
@@ -1016,6 +1017,45 @@ void main() {
         await _snap(tester, 'fc-06-objetivo-$tag');
         Navigator.of(tester.element(find.byKey(const Key('ficha-sheet-save')))).pop();
         await settle(tester);
+        await tester.pump(const Duration(seconds: 5));
+        debugDisableShadows = true;
+        sem.dispose();
+      });
+    });
+
+    // Pausar y reactivar a un cliente (docs/app-ia/capturas/pausar-cliente/).
+    testWidgets('pausar cliente $tag', skip: !_on, (tester) async {
+      await withClock(Clock.fixed(DateTime(2026, 12, 12, 10, 24)), () async {
+        _keepGoingOnOverflow();
+        final sem = tester.ensureSemantics();
+        debugDisableShadows = false;
+        systemDark(tester);
+        final api = proApi(dark: dark);
+        withPausa(api);
+        withFicha(api, base: '/api/clients/$pausaLucia', injuriesBase: '/api/clients/$pausaLucia/injuries');
+        await pumpApp(tester, api, withServices: withPausaServices, size: size, textScale: scale);
+        await go(tester, '/pro/cliente/$pausaLucia?nombre=Lucía Fernández');
+        await reveal(tester, find.byKey(const Key('client-pause')));
+        await Scrollable.ensureVisible(tester.element(find.byKey(const Key('client-pause'))), alignment: 0.8);
+        await settle(tester);
+        await _snap(tester, 'pc-01-acceso-$tag');
+        await tap(tester, find.byKey(const Key('client-pause')));
+        await _snap(tester, 'pc-02-confirmar-$tag');
+        await tap(tester, find.text('Pausar').last);
+        await tester.pump(const Duration(seconds: 5));
+        await settle(tester);
+        await reveal(tester, find.byKey(const Key('client-paused')));
+        await Scrollable.ensureVisible(tester.element(find.byKey(const Key('client-paused'))), alignment: 0);
+        await settle(tester);
+        await _snap(tester, 'pc-03-en-pausa-$tag');
+        await reveal(tester, find.byKey(const Key('client-resume')));
+        await Scrollable.ensureVisible(tester.element(find.byKey(const Key('client-resume'))), alignment: 0.8);
+        await settle(tester);
+        await _snap(tester, 'pc-04-reactivar-$tag');
+        await go(tester, '/pro/clientes');
+        await reveal(tester, find.byKey(const Key('clients-paused')));
+        await settle(tester);
+        await _snap(tester, 'pc-05-lista-$tag');
         await tester.pump(const Duration(seconds: 5));
         debugDisableShadows = true;
         sem.dispose();
