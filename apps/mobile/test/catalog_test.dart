@@ -65,6 +65,12 @@ void main() {
       expect(p.toJson().keys, isNot(contains('price')));
     });
 
+    test('el distrito llega por su clave (como lo guarda la API) y se lee por su nombre', () {
+      final p = ProProfile.fromJson({...demoPros.first, 'districts': ['santiago_de_surco', 'jesus_maria', 'Miraflores']});
+      expect(p.card.districts, ['Surco', 'Jesús María', 'Miraflores']);
+      expect(modalityText(p.card.modality, p.card.districts), 'Surco y online');
+    });
+
     test('solicitud: aiSummary, señal de riesgo, lo que buscó y el mensaje propio', () {
       final r = HireRequest.fromJson({
         'id': 'hr1',

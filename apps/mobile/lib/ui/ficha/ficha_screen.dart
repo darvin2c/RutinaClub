@@ -38,6 +38,7 @@ class _FichaScreenState extends ConsumerState<FichaScreen> {
   final Map<String, Object?> _answers = {};
   final Set<String> _missing = {};
   final Map<String, TextEditingController> _text = {};
+  final _dateFocus = FocusNode(debugLabel: 'fecha');
   bool _busy = false;
   String? _error;
   List<String> _flags = const [];
@@ -53,6 +54,7 @@ class _FichaScreenState extends ConsumerState<FichaScreen> {
     for (final c in _text.values) {
       c.dispose();
     }
+    _dateFocus.dispose();
     super.dispose();
   }
 
@@ -453,46 +455,52 @@ class _FichaScreenState extends ConsumerState<FichaScreen> {
   Widget _date(ProfileField f) {
     final g = context.brand.grays;
     final value = _answers[f.key] as String?;
-    return Pressable(
-      onTap: () async {
-        final now = DateTime.now();
-        final picked = await showDatePicker(
-          context: context,
-          initialDate: DateTime.tryParse(value ?? '') ?? DateTime(now.year - 30),
-          firstDate: DateTime(now.year - 100),
-          lastDate: DateTime(now.year - 13, now.month, now.day),
-          initialEntryMode: DatePickerEntryMode.input,
-          helpText: f.label,
-        );
-        if (picked == null || !mounted) return;
-        setState(() {
-          _answers[f.key] =
-              '${picked.year}-${picked.month.toString().padLeft(2, '0')}-${picked.day.toString().padLeft(2, '0')}';
-        });
-      },
-      child: Container(
-        key: Key('input-${f.key}'),
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
-        decoration: BoxDecoration(
-          color: g.card,
-          borderRadius: BorderRadius.circular(16),
-          border: Border.all(color: g.border),
-        ),
-        child: Row(
-          children: [
-            Icon(Icons.cake_outlined, color: g.mutedForeground),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Text(
-                value == null ? 'Elegir fecha' : _longDate(value),
-                style: TextStyle(
-                  fontSize: 16,
-                  fontWeight: value == null ? FontWeight.w500 : FontWeight.w700,
-                  color: value == null ? g.mutedForeground : g.foreground,
+    return Focus(
+      focusNode: _dateFocus,
+      child: Pressable(
+        onTap: () async {
+          // El foco pasa a la fecha: al cerrarse el calendario vuelve aquí y no al campo de antes (el
+          // peso), que abriría otra vez el teclado encima de lo que sigue.
+          _dateFocus.requestFocus();
+          final now = DateTime.now();
+          final picked = await showDatePicker(
+            context: context,
+            initialDate: DateTime.tryParse(value ?? '') ?? DateTime(now.year - 30),
+            firstDate: DateTime(now.year - 100),
+            lastDate: DateTime(now.year - 13, now.month, now.day),
+            initialEntryMode: DatePickerEntryMode.input,
+            helpText: f.label,
+          );
+          if (picked == null || !mounted) return;
+          setState(() {
+            _answers[f.key] =
+                '${picked.year}-${picked.month.toString().padLeft(2, '0')}-${picked.day.toString().padLeft(2, '0')}';
+          });
+        },
+        child: Container(
+          key: Key('input-${f.key}'),
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
+          decoration: BoxDecoration(
+            color: g.card,
+            borderRadius: BorderRadius.circular(16),
+            border: Border.all(color: g.border),
+          ),
+          child: Row(
+            children: [
+              Icon(Icons.cake_outlined, color: g.mutedForeground),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Text(
+                  value == null ? 'Elegir fecha' : _longDate(value),
+                  style: TextStyle(
+                    fontSize: 16,
+                    fontWeight: value == null ? FontWeight.w500 : FontWeight.w700,
+                    color: value == null ? g.mutedForeground : g.foreground,
+                  ),
                 ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );

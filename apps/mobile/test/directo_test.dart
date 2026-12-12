@@ -134,5 +134,29 @@ void main() {
       await _go(tester, '/progreso/checkin');
       expect(find.text('Cómo vas esta semana. Lo verás en tu progreso.'), findsOneWidget);
     });
+
+    testWidgets('ficha: elegir la fecha después de escribir el peso no vuelve a abrir el teclado', (tester) async {
+      final api = _api()
+        ..on('GET', '/api/me/profile/questions', (_) => [
+          {
+            'key': 'cuerpo', 'index': 1, 'total': 1, 'title': 'Tus datos', 'hint': null,
+            'fields': [
+              {'key': 'weightKg', 'kind': 'number', 'label': 'Peso (kg)', 'optional': false},
+              {'key': 'birthDate', 'kind': 'text', 'label': 'Fecha de nacimiento', 'optional': false},
+            ],
+          },
+        ]);
+      await pumpApp(tester, api);
+      await _go(tester, '/ficha');
+      await tester.tap(find.byKey(const Key('input-weightKg')));
+      await tester.enterText(find.byKey(const Key('input-weightKg')), '64');
+      await tester.pump();
+      await tapIn(tester, find.byKey(const Key('input-birthDate')));
+      await settle(tester, 4);
+      await tester.tap(find.descendant(of: find.byType(DatePickerDialog), matching: find.byType(TextButton)).last);
+      await settle(tester, 4);
+      final weight = tester.widget<EditableText>(find.descendant(of: find.byKey(const Key('input-weightKg')), matching: find.byType(EditableText)));
+      expect(weight.focusNode.hasFocus, isFalse, reason: 'el foco no vuelve al peso: el teclado taparía lo que sigue');
+    });
   });
 }
