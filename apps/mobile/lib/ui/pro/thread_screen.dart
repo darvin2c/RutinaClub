@@ -850,6 +850,24 @@ class ThreadController extends ChangeNotifier {
     editing = null;
     _upsert(message);
     _notify();
+    unawaited(_reloadApproved());
+  }
+
+  /// Al asignar, la API corre los días a la fecha de inicio en la MISMA versión (Día A el sábado si empieza hoy
+  /// sábado): se vuelve a leer y esa versión reemplaza a la que ya estaba con su número.
+  Future<void> _reloadApproved() async {
+    final id = thread?.id;
+    if (id == null) return;
+    try {
+      final s = await ai.load(id);
+      final v = s.version;
+      final i = v == null ? -1 : _versions.indexWhere((x) => x.number == v.number);
+      if (i >= 0) _versions[i] = v!;
+      _ingest(s);
+      _notify();
+    } catch (_) {
+      // Sin conexión: al volver a abrir el hilo se ve igual.
+    }
   }
 
   /// Una plantilla se aprueba aquí mismo: no hay a quién asignarla ni nota que escribir.

@@ -50,7 +50,7 @@ import {
 import { afterPlanChanged } from "../services/change-requests"
 import { adjustNoteBase } from "../services/change-words"
 import { applyInPlace, planOut, supersedePending } from "../services/plan-draft"
-import { insertDiet, insertRoutine } from "../services/plan-insert"
+import { insertDiet, insertRoutine, startingOn } from "../services/plan-insert"
 import { afterDecision, writeOverride } from "../services/proposals"
 
 /** Una clave sin resultado más vieja que esto viene de una caída: se libera (o se rearma su resultado). */
@@ -218,10 +218,17 @@ export function aiApproveRoutes(deps: Deps) {
               keepProposalId: thread.proposalId,
             })
           : 1
+      // Un plan nuevo empieza en la fecha elegida: sus días se rotulan desde ahí, y la versión aprobada lo dice igual.
+      let routine = current.content as RoutineDraft
+      if (!base && kind === "routine" && thread.clientId) {
+        routine = startingOn(routine, input.startDate)
+        if (routine !== current.content)
+          await tx.update(aiDraftVersions).set({ content: routine }).where(eq(aiDraftVersions.id, current.id))
+      }
       const planId = base
         ? base.id
         : kind === "routine"
-          ? await insertRoutine(tx, current.content as RoutineDraft, meta)
+          ? await insertRoutine(tx, routine, meta)
           : await insertDiet(tx, current.content as DietDraft, meta)
       // Un plan nuevo reemplaza al anterior: lo pendiente sobre el viejo queda superado.
       if (!base && thread.clientId) await supersedePending(tx, { orgId: ctx.org.id, clientId: thread.clientId, kind })

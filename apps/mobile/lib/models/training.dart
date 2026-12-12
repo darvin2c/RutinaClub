@@ -187,7 +187,14 @@ class RoutineExercise {
 }
 
 class RoutineDay {
-  const RoutineDay({required this.id, required this.name, required this.order, required this.exercises, this.paused = const []});
+  const RoutineDay({
+    required this.id,
+    required this.name,
+    required this.order,
+    required this.exercises,
+    this.paused = const [],
+    this.estMinutes,
+  });
 
   factory RoutineDay.fromJson(Json j) {
     final all = listOf(j['exercises'], RoutineExercise.fromJson)..sort((a, b) => a.order.compareTo(b.order));
@@ -197,6 +204,7 @@ class RoutineDay {
       order: toInt(j['order']) ?? 0,
       exercises: [for (final e in all) if (!e.paused) e],
       paused: [for (final e in all) if (e.paused) e],
+      estMinutes: toInt(j['estMinutes']),
     );
   }
 
@@ -210,13 +218,19 @@ class RoutineDay {
   /// Lo pausado por una señal de riesgo: se muestra, no se entrena.
   final List<RoutineExercise> paused;
 
-  /// Duración estimada: 40 s por serie más el descanso.
+  /// Los minutos que calculó la API (`estimateDayMinutes`, el mismo número que ve el profesional).
+  final int? estMinutes;
+
+  /// Duración estimada: la de la API; sin ella, la misma cuenta que `estimateDayMinutes` (@easygym/shared): 3 s por
+  /// repetición (o lo que dura la serie), más el descanso, más 5 min de entrada y transiciones.
   int get estimatedMinutes {
+    if (estMinutes case final m? when m > 0) return m;
+    if (exercises.isEmpty) return 0;
     var seconds = 0;
     for (final e in exercises) {
-      seconds += e.sets * (40 + e.restSeconds);
+      seconds += e.sets * ((e.durationS ?? e.repsMax * 3) + e.restSeconds);
     }
-    return (seconds / 60).round();
+    return (seconds / 60 + 5).round();
   }
 
   Json toJson() => {
@@ -224,6 +238,7 @@ class RoutineDay {
     'name': name,
     'order': order,
     'exercises': [...exercises, ...paused].map((e) => e.toJson()).toList(),
+    'estMinutes': ?estMinutes,
   };
 }
 

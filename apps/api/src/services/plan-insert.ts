@@ -17,6 +17,19 @@ export type PlanMeta = {
   source?: "ia" | "manual" | "legado"
 }
 
+/**
+ * La rutina empezando en `startDate`: si el primer día no cae en ese día de la semana, se corren todos con el mismo
+ * espaciado (lun/mié/vie que empieza un sábado queda sáb/lun/mié). Así nunca dice «Día A · lunes» si empieza hoy.
+ */
+export function startingOn(d: RoutineDraft, startDate: string): RoutineDraft {
+  const first = d.days[0]?.weekday
+  if (!first) return d
+  const start = ((new Date(`${startDate}T12:00:00Z`).getUTCDay() + 6) % 7) + 1
+  const shift = (start - first + 7) % 7
+  if (!shift) return d
+  return { ...d, days: d.days.map((x) => (x.weekday ? { ...x, weekday: ((x.weekday - 1 + shift) % 7) + 1 } : x)) }
+}
+
 /** Una copia nueva que reemplaza a la rutina activa (como `assign`); sin cliente, una plantilla. */
 export async function insertRoutine(tx: Tx, d: RoutineDraft, m: PlanMeta): Promise<string> {
   if (m.clientId)
