@@ -27,7 +27,7 @@ Future<List<AiThreadEvent>> _sse(String name) async {
 /// Un repositorio que reproduce lo grabado.
 class _Recorded implements AiRepository {
   _Recorded(this.snapshot, this.events);
-  final AiSnapshot snapshot;
+  AiSnapshot snapshot;
   final List<AiThreadEvent> events;
   int loads = 0;
 
@@ -158,6 +158,27 @@ void main() {
       await c.openThread('t');
       await _settle();
       expect(repo.loads, 2, reason: 'al abrir y al recibir ready');
+      c.dispose();
+    });
+
+    test('al asignar, la versión aprobada (días desde la fecha de inicio) reemplaza a la del borrador', () async {
+      final info = AiThreadInfo.fromJson(_json('thread.json'));
+      final draft = _json('patch.json');
+      final repo = _Recorded(AiSnapshot(thread: info, version: versionFromJson(draft)), const []);
+      final c = ThreadController(repo);
+      await c.openThread('t');
+      await _settle();
+      expect(c.version!.sections.first.title, endsWith('· lunes'));
+      // La API corrió los días al sábado sin cambiar el número de versión.
+      final days = [
+        for (final (i, d) in (draft['content']['days'] as List).indexed) {...asJson(d), 'weekday': [6, 1, 3][i % 3]},
+      ];
+      final approved = {...draft, 'content': {...asJson(draft['content']), 'days': days}};
+      repo.snapshot = AiSnapshot(thread: info, version: versionFromJson(approved));
+      c.markAssigned(const AiMsg(id: 'm-asignado', author: AiAuthor.system, body: 'Asignado'));
+      await _settle();
+      expect(c.version!.number, 3);
+      expect(c.version!.sections.first.title, endsWith('· sábado'));
       c.dispose();
     });
 

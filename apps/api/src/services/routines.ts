@@ -1,5 +1,6 @@
 import { exercises, routineDays, routineExercises, type routines, user } from "@easygym/db"
 import { demo3dPath } from "@easygym/db/seed"
+import { estimateDayMinutes } from "@easygym/shared/ai/clinical"
 import type { MovementPattern } from "@easygym/shared/api-ia-types"
 import type { Demo3d, Exercise, PlanAuthor, Routine, RoutineInput } from "@easygym/shared/api-types"
 import { and, asc, eq, inArray, isNull, notInArray, or } from "drizzle-orm"
@@ -138,16 +139,28 @@ export async function routinesOut(deps: Deps, rows: RoutineRow[]): Promise<Routi
     approvedAt: r.approvedAt ? r.approvedAt.toISOString() : null,
     days: days
       .filter((d) => d.routineId === r.id)
-      .map((d) => ({
-        id: d.id,
-        name: d.name,
-        order: d.order,
-        weekday: d.weekday,
-        estMinutes: d.estMinutes,
-        focus: d.focus,
-        exercises: items
-          .filter((i) => i.item.dayId === d.id)
-          .map((i) => ({
+      .map((d) => {
+        const own = items.filter((i) => i.item.dayId === d.id)
+        // Un solo cálculo de minutos para el cliente y el profesional: el de la IA, sobre lo que hoy se entrena.
+        const live = own.filter((i) => !i.item.pausedAt)
+        const estMinutes = live.length
+          ? estimateDayMinutes(
+              live.map((i) => ({
+                sets: liveSets(i.item, deps.now()),
+                repsMax: i.item.repsMax,
+                durationS: i.item.durationS,
+                restS: i.item.restSeconds,
+              })),
+            )
+          : 0
+        return {
+          id: d.id,
+          name: d.name,
+          order: d.order,
+          weekday: d.weekday,
+          estMinutes,
+          focus: d.focus,
+          exercises: own.map((i) => ({
             id: i.item.id,
             order: i.item.order,
             exercise: exerciseOut(i.exercise, deps.config),
@@ -163,7 +176,8 @@ export async function routinesOut(deps: Deps, rows: RoutineRow[]): Promise<Routi
             resumedAt:
               i.item.resumedAt && liveSets(i.item, deps.now()) !== i.item.sets ? i.item.resumedAt.toISOString() : null,
           })),
-      })),
+        }
+      }),
   }))
 }
 
