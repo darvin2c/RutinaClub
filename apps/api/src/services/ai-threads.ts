@@ -48,15 +48,33 @@ export const draftKindOf = (k: ThreadRow["kind"]): AiKind => (k === "diet" || k 
 
 // ─── Acceso (§15) ───────────────────────────────────────────────────────────────────────────────
 
-/** `requireOrg` + equipo: el 403 del cliente llega antes de validar el cuerpo. */
-export function requireAiOrg(deps: Deps, options: { allowQuery?: boolean } = {}): MiddlewareHandler<AppEnv> {
+/**
+ * `requireOrg` + equipo: el 403 del cliente llega antes de validar el cuerpo. Con `self`, también pasa el usuario
+ * directo (para editar a mano su propio plan); `loadThread` comprueba después que el hilo sea suyo.
+ */
+export function requireAiOrg(
+  deps: Deps,
+  options: { allowQuery?: boolean; self?: boolean } = {},
+): MiddlewareHandler<AppEnv> {
   const org = requireOrg(deps, options)
   return (c, next) =>
     org(c, async () => {
-      requireAiStaff(c.get("ctx"))
+      const ctx = c.get("ctx")
+      if (!(options.self && selfEditor(ctx))) requireAiStaff(ctx)
       await next()
     })
 }
+
+/** El usuario directo en su espacio personal (es su propio cliente: nadie más aprueba su plan). */
+export const selfEditor = (ctx: OrgCtx) => ctx.org.kind === "personal" && ctx.role === "client"
+
+/** Un hilo de edición a mano del directo: un ajuste de su propio plan, abierto por él, sin propuesta detrás. */
+export const isSelfEdit = (ctx: OrgCtx, t: ThreadRow) =>
+  selfEditor(ctx) &&
+  (t.kind === "adjust_routine" || t.kind === "adjust_diet") &&
+  t.clientId === ctx.user.id &&
+  t.createdBy === ctx.user.id &&
+  !t.proposalId
 
 /** `/api/ai/*` es del equipo de un gym o de un profesional. El cliente y el usuario directo: 403. */
 export function requireAiStaff(ctx: OrgCtx) {
@@ -82,12 +100,19 @@ export async function requireKindAccess(deps: Deps, ctx: OrgCtx, kind: AiKind, c
 }
 
 export async function loadThread(deps: Deps, ctx: OrgCtx, id: string, mode: "read" | "write" = "write") {
-  requireAiStaff(ctx)
+  const self = selfEditor(ctx)
+  if (!self) requireAiStaff(ctx)
   const [thread] = await deps.db
     .select()
     .from(aiThreads)
     .where(and(eq(aiThreads.id, id), eq(aiThreads.orgId, ctx.org.id)))
   if (!thread) throw notFound("No encontramos ese hilo.")
+  if (self) {
+    // El directo solo ve sus ediciones a mano; el hilo del entrenador IA y lo demás no existen para esta puerta.
+    if (!isSelfEdit(ctx, thread)) throw notFound("No encontramos ese hilo.")
+    const [draft] = await deps.db.select().from(aiDrafts).where(eq(aiDrafts.threadId, thread.id))
+    return { thread, draft: draft ?? null }
+  }
   if (thread.clientId) await getAccessibleClient(deps, ctx, thread.clientId)
   if (mode === "write") await requireKindAccess(deps, ctx, draftKindOf(thread.kind), thread.clientId)
   const [draft] = await deps.db.select().from(aiDrafts).where(eq(aiDrafts.threadId, thread.id))
@@ -95,7 +120,7 @@ export async function loadThread(deps: Deps, ctx: OrgCtx, id: string, mode: "rea
 }
 
 export async function loadDraft(deps: Deps, ctx: OrgCtx, draftId: string) {
-  requireAiStaff(ctx)
+  if (!selfEditor(ctx)) requireAiStaff(ctx)
   const [draft] = await deps.db.select().from(aiDrafts).where(eq(aiDrafts.id, draftId))
   if (!draft) throw notFound("No encontramos ese borrador.")
   const { thread } = await loadThread(deps, ctx, draft.threadId)
@@ -549,7 +574,16 @@ export async function threadWorld(
 ): Promise<ThreadWorld> {
   const kind = draftKindOf(thread.kind)
   const kcal = !thread.clientId && kind === "diet" ? await templateKcal(deps, thread.id, request) : null
-  return planWorld(deps, ctx.org, kind, thread.clientId, request, "profesional", kcal)
+  // El directo edita su plan sin nadie que lo revise: la seguridad es la del directo (más estricta).
+  return planWorld(
+    deps,
+    ctx.org,
+    kind,
+    thread.clientId,
+    request,
+    isSelfEdit(ctx, thread) ? "directo" : "profesional",
+    kcal,
+  )
 }
 
 /**

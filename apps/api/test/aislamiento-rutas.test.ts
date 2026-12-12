@@ -53,6 +53,8 @@ function idsFor(path: string): Record<string, string> | null {
     else if (name === "mealRowId") set(name, B.row)
     else if (name === "number") p[name] = "1"
     else if (name === "runId") set(name, B.run)
+    // La edición a mano del directo: un hilo de IA de otro espacio.
+    else if (name === "threadId") set(name, B.thread)
     else if (name === "userId" && before.endsWith("/team/")) set(name, v.trainer.id)
     else if (name === "userId" || name === "clientId") set(name, v.client.id)
     else if (name === "key") set(name, B.file)

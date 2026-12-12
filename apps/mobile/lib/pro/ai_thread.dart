@@ -488,6 +488,21 @@ String _dayTitle(Json d) {
 }
 
 /// Una versión del borrador desde `DraftVersion` de la API.
+/// Los minutos del día; si la API no los trae (un plan guardado sin ellos), se estiman con la fórmula de la API
+/// (`estimateDayMinutes`): series × (trabajo + descanso) + 5 min.
+int _dayMinutes(Json d) {
+  final m = (d['estMinutes'] as num?)?.round() ?? 0;
+  if (m > 0) return m;
+  final rows = listOfJson(d['rows']);
+  if (rows.isEmpty) return 0;
+  var seconds = 0.0;
+  for (final r in rows) {
+    final work = (r['durationS'] as num?) ?? ((r['repsMax'] as num?) ?? 10) * 3;
+    seconds += ((r['sets'] as num?) ?? 0) * (work + ((r['restS'] as num?) ?? 0));
+  }
+  return (seconds / 60 + 5).round();
+}
+
 DraftVersion versionFromJson(Json j) {
   final diet = str(j['kind']) == 'diet';
   final content = j['content'] is Map ? asJson(j['content']) : const <String, dynamic>{};
@@ -511,7 +526,7 @@ DraftVersion versionFromJson(Json j) {
               name: str(d['name']),
               weekday: (d['weekday'] as num?)?.toInt(),
               title: _dayTitle(d),
-              trailing: (d['estMinutes'] as num? ?? 0) <= 0 ? null : '${(d['estMinutes'] as num).round()} min',
+              trailing: switch (_dayMinutes(d)) { final m when m > 0 => '$m min', _ => null },
               rows: [for (final r in listOfJson(d['rows'])) routineRowFromJson(r)],
             ),
         ];

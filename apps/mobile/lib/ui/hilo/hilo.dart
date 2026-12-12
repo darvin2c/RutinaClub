@@ -561,8 +561,12 @@ class DraftCard extends StatelessWidget {
     this.actions,
     this.editMode = false,
     this.onToggleEdit,
+    this.mine = false,
   });
   final Draft draft;
+
+  /// Su propio plan (el usuario directo lo edita a mano): nadie más lo ve ni lo aprueba; cambia al guardar.
+  final bool mine;
 
   /// Editar a mano (quitar, agregar, mover, días o comidas). null: se ve y no se toca.
   final DraftActions? actions;
@@ -627,7 +631,9 @@ class DraftCard extends StatelessWidget {
                     children: [
                       Expanded(
                         child: Eyebrow(
-                          template
+                          mine
+                              ? 'Tus cambios'
+                              : template
                               ? (assigned ? 'Plantilla' : 'Borrador de plantilla')
                               : assigned
                               ? (adjust ? 'Aprobado' : diet ? 'Asignada' : 'Asignado')
@@ -647,7 +653,9 @@ class DraftCard extends StatelessWidget {
                     key: Key(assigned ? 'seen' : 'not-seen'),
                     children: [
                       Icon(
-                        template
+                        mine
+                            ? Icons.edit_note_rounded
+                            : template
                             ? (assigned ? Icons.bookmark_rounded : Icons.bookmark_border_rounded)
                             : assigned
                             ? Icons.visibility_outlined
@@ -658,7 +666,9 @@ class DraftCard extends StatelessWidget {
                       const SizedBox(width: 7),
                       Flexible(
                         child: Text(
-                          template
+                          mine
+                              ? 'Tu plan no cambia hasta que guardes'
+                              : template
                               ? (assigned ? 'En tu biblioteca' : 'Sin cliente · se guarda en tu biblioteca')
                               : adjust && !assigned
                               ? '$first no ve los cambios hasta que apruebes'
@@ -692,7 +702,9 @@ class DraftCard extends StatelessWidget {
                         const SizedBox(width: 6),
                         Expanded(
                           child: Muted(
-                            'Arrastra para ordenar, toca para cambiar, desliza a la izquierda para quitar. Se guarda solo.',
+                            mine
+                                ? 'Arrastra para ordenar, toca para cambiar, desliza a la izquierda para quitar.'
+                                : 'Arrastra para ordenar, toca para cambiar, desliza a la izquierda para quitar. Se guarda solo.',
                             size: 14,
                           ),
                         ),

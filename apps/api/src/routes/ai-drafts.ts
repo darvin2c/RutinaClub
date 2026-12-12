@@ -257,6 +257,8 @@ export function aiDraftRoutes(deps: Deps) {
   const r = new Hono<AppEnv>()
   const auth = requireAuth(deps)
   const org = requireAiOrg(deps)
+  // Editar a mano también lo hace el directo con su propio plan (sin la IA, sin aceptar advertencias, sin plantillas).
+  const own = requireAiOrg(deps, { self: true })
 
   /** Carga, comprueba versión y corrida, aplica `mutate` y guarda la versión nueva (`cause: "row"`). */
   async function edit(
@@ -307,7 +309,7 @@ export function aiDraftRoutes(deps: Deps) {
   }
 
   // ─── Filas ────────────────────────────────────────────────────────────────────────────────────
-  r.patch("/ai/drafts/:draftId/rows/:rowId", auth, org, async (c) => {
+  r.patch("/ai/drafts/:draftId/rows/:rowId", auth, own, async (c) => {
     const ctx = c.get("ctx")
     const rowId = c.req.param("rowId")
     const raw = await c.req.json().catch(() => null)
@@ -363,7 +365,7 @@ export function aiDraftRoutes(deps: Deps) {
     return c.json(out)
   })
 
-  r.post("/ai/drafts/:draftId/rows", auth, org, async (c) => {
+  r.post("/ai/drafts/:draftId/rows", auth, own, async (c) => {
     const ctx = c.get("ctx")
     const raw = await c.req.json().catch(() => null)
     const out = await edit(ctx, c.req.param("draftId"), c.req.header("if-match"), (content, world, thread) => {
@@ -414,7 +416,7 @@ export function aiDraftRoutes(deps: Deps) {
     return c.json(out, 201)
   })
 
-  r.delete("/ai/drafts/:draftId/rows/:rowId", auth, org, async (c) => {
+  r.delete("/ai/drafts/:draftId/rows/:rowId", auth, own, async (c) => {
     const ctx = c.get("ctx")
     const rowId = c.req.param("rowId")
     const out = await edit(ctx, c.req.param("draftId"), c.req.header("if-match"), (content, world, thread) => {
@@ -436,7 +438,7 @@ export function aiDraftRoutes(deps: Deps) {
   })
 
   /** Cambia una fila de lugar: dentro de su día (o comida) o a otro. `index` es su lugar final (desde 0). */
-  r.post("/ai/drafts/:draftId/rows/:rowId/move", auth, org, async (c) => {
+  r.post("/ai/drafts/:draftId/rows/:rowId/move", auth, own, async (c) => {
     const ctx = c.get("ctx")
     const rowId = c.req.param("rowId")
     const raw = await c.req.json().catch(() => null)
@@ -483,7 +485,7 @@ export function aiDraftRoutes(deps: Deps) {
     if (draftKindOf(thread.kind) !== "diet") throw invalid("Una rutina tiene días, no comidas.")
   }
 
-  r.post("/ai/drafts/:draftId/days", auth, org, async (c) => {
+  r.post("/ai/drafts/:draftId/days", auth, own, async (c) => {
     const ctx = c.get("ctx")
     const raw = await c.req.json().catch(() => ({}))
     const out = await edit(ctx, c.req.param("draftId"), c.req.header("if-match"), (content, _world, thread) => {
@@ -510,7 +512,7 @@ export function aiDraftRoutes(deps: Deps) {
   })
 
   /** Renombrar o pasar a otro día de la semana. Si ese día ya lo tiene otro, se intercambian (como en el chat). */
-  r.patch("/ai/drafts/:draftId/days/:dayKey", auth, org, async (c) => {
+  r.patch("/ai/drafts/:draftId/days/:dayKey", auth, own, async (c) => {
     const ctx = c.get("ctx")
     const key = c.req.param("dayKey")
     const raw = await c.req.json().catch(() => null)
@@ -533,7 +535,7 @@ export function aiDraftRoutes(deps: Deps) {
     return c.json(out)
   })
 
-  r.delete("/ai/drafts/:draftId/days/:dayKey", auth, org, async (c) => {
+  r.delete("/ai/drafts/:draftId/days/:dayKey", auth, own, async (c) => {
     const ctx = c.get("ctx")
     const key = c.req.param("dayKey")
     const out = await edit(ctx, c.req.param("draftId"), c.req.header("if-match"), (content, _world, thread) => {
@@ -551,7 +553,7 @@ export function aiDraftRoutes(deps: Deps) {
   // ─── Comidas de la dieta ──────────────────────────────────────────────────────────────────────
   const byTime = (a: { time: string }, b: { time: string }) => a.time.localeCompare(b.time)
 
-  r.post("/ai/drafts/:draftId/meals", auth, org, async (c) => {
+  r.post("/ai/drafts/:draftId/meals", auth, own, async (c) => {
     const ctx = c.get("ctx")
     const raw = await c.req.json().catch(() => null)
     const out = await edit(ctx, c.req.param("draftId"), c.req.header("if-match"), (content, world, thread) => {
@@ -572,7 +574,7 @@ export function aiDraftRoutes(deps: Deps) {
     return c.json(out, 201)
   })
 
-  r.patch("/ai/drafts/:draftId/meals/:mealRowId", auth, org, async (c) => {
+  r.patch("/ai/drafts/:draftId/meals/:mealRowId", auth, own, async (c) => {
     const ctx = c.get("ctx")
     const id = c.req.param("mealRowId")
     const raw = await c.req.json().catch(() => null)
@@ -590,7 +592,7 @@ export function aiDraftRoutes(deps: Deps) {
     return c.json(out)
   })
 
-  r.delete("/ai/drafts/:draftId/meals/:mealRowId", auth, org, async (c) => {
+  r.delete("/ai/drafts/:draftId/meals/:mealRowId", auth, own, async (c) => {
     const ctx = c.get("ctx")
     const id = c.req.param("mealRowId")
     const out = await edit(ctx, c.req.param("draftId"), c.req.header("if-match"), (content, world, thread) => {
@@ -609,7 +611,7 @@ export function aiDraftRoutes(deps: Deps) {
    * El catálogo entero de este espacio (no solo los parecidos), con el texto que se escribe. Lo que no le conviene a
    * este cliente no se esconde: va con `caution` («Carga la rodilla») y al final; agregarlo deja la advertencia.
    */
-  r.get("/ai/drafts/:draftId/catalog", auth, org, async (c) => {
+  r.get("/ai/drafts/:draftId/catalog", auth, own, async (c) => {
     const ctx = c.get("ctx")
     const { q, limit } = query(c, z.object({ q: z.string().trim().max(60).default(""), limit: zLimit(30, 60) }))
     const { thread } = await loadDraft(deps, ctx, c.req.param("draftId"))
@@ -666,7 +668,7 @@ export function aiDraftRoutes(deps: Deps) {
   })
 
   // ─── Alternativas (reglas, sin IA) ────────────────────────────────────────────────────────────
-  r.get("/ai/drafts/:draftId/rows/:rowId/alternatives", auth, org, async (c) => {
+  r.get("/ai/drafts/:draftId/rows/:rowId/alternatives", auth, own, async (c) => {
     const ctx = c.get("ctx")
     const { limit } = query(c, z.object({ limit: zLimit(6, 20) }))
     const rowId = c.req.param("rowId")
@@ -771,7 +773,7 @@ export function aiDraftRoutes(deps: Deps) {
     return saveVersion(ctx, thread, draft, old, old.content as DraftContent, world, cause, [])
   }
 
-  r.post("/ai/drafts/:draftId/undo", auth, org, async (c) => {
+  r.post("/ai/drafts/:draftId/undo", auth, own, async (c) => {
     const ctx = c.get("ctx")
     return c.json(await backTo(ctx, c.req.param("draftId"), (n) => n - 1, "undo"))
   })
