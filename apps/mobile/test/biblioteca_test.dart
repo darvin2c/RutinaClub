@@ -6,6 +6,7 @@ import 'package:easygym/ui/pro/thread_screen.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
+import 'package:easygym/ui/fx/kit.dart' show Pill;
 import 'package:material_ui/material_ui.dart';
 
 import 'support/fake_api.dart';
@@ -90,6 +91,40 @@ void main() {
       await tap(tester, find.text('Alimentos'));
       await tap(tester, find.text('Ejercicios'));
       expect(find.text('Hip thrust en máquina'), findsOneWidget);
+    });
+
+    testWidgets('un ejercicio abre su ficha: músculos, pasos y consejos, sin series ni marca del plan', (tester) async {
+      await openLibrary(tester);
+      await tap(tester, find.text('Peso muerto rumano con mancuernas'));
+      expect(find.byKey(const Key('exercise-detail')), findsOneWidget);
+      expect(find.byKey(const Key('muscle-primary')), findsOneWidget);
+      expect(find.byKey(const Key('exercise-plan')), findsNothing);
+      await scrollTo(tester, find.text('Cómo se hace'), const Key('exercise-detail'));
+      expect(find.text('De pie, con una mancuerna en cada mano.'), findsOneWidget);
+      await scrollTo(tester, find.byKey(const Key('exercise-mistakes')), const Key('exercise-detail'));
+      expect(find.text('Nunca redondees la espalda.'), findsOneWidget);
+    });
+
+    testWidgets('con la API: la ficha usa los pasos y consejos que trae /api/exercises', (tester) async {
+      final api = proApi();
+      api.on('GET', '/api/exercises', (_) => FakeResponse(200, [
+        {
+          'id': 'e1',
+          'name': 'Remo con mancuerna a una mano',
+          'primaryMuscle': 'espalda',
+          'secondaryMuscles': ['biceps'],
+          'equipment': 'mancuernas',
+          'level': 'principiante',
+          'instructions': ['Apoya una mano y una rodilla en una silla.', 'Lleva la mancuerna hacia la cadera.'],
+          'tips': ['Mantén la espalda plana.'],
+        },
+      ]));
+      await pumpApp(tester, api, withServices: withApiPro);
+      router(tester).go('/pro/biblioteca');
+      await settle(tester);
+      await tap(tester, find.text('Remo con mancuerna a una mano'));
+      await scrollTo(tester, find.text('Cómo se hace'), const Key('exercise-detail'));
+      expect(find.text('Apoya una mano y una rodilla en una silla.'), findsOneWidget);
     });
 
     testWidgets('al volver a Alimentos, la lista es la de su buscador (vacío), no la de la búsqueda anterior', (tester) async {
@@ -235,6 +270,22 @@ void main() {
       final sem = tester.ensureSemantics();
       await openLibrary(tester, size: size, scale: scale);
       expectButtonsActionable(tester, 'ejercicios');
+      // Las tres pestañas enteras dentro de la pantalla (antes, a 360/130 se cortaba «Ejercicios»).
+      for (final label in ['Ejercicios', 'Alimentos', 'Plantillas']) {
+        final pill = tester.getRect(find.ancestor(of: find.text(label), matching: find.byType(Pill)));
+        final text = tester.getRect(find.text(label));
+        expect(pill.left, greaterThanOrEqualTo(0), reason: label);
+        expect(pill.right, lessThanOrEqualTo(size.width), reason: label);
+        expect(text.left, greaterThanOrEqualTo(pill.left), reason: label);
+        expect(text.right, lessThanOrEqualTo(pill.right), reason: label);
+      }
+      // Se achican parejas: las tres con la misma altura de letra.
+      final heights = {for (final l in ['Ejercicios', 'Alimentos', 'Plantillas']) tester.getRect(find.text(l)).height.toStringAsFixed(1)};
+      expect(heights, hasLength(1));
+      await tap(tester, find.text('Prensa de piernas'));
+      expectButtonsActionable(tester, 'ficha del ejercicio');
+      await tester.tapAt(const Offset(20, 20));
+      await settle(tester);
       await tap(tester, find.text('Alimentos'));
       expectButtonsActionable(tester, 'alimentos');
       await tap(tester, find.byKey(const Key('food-f-arroz-pollo')));

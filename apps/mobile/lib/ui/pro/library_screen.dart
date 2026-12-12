@@ -16,6 +16,7 @@ import '../../state/session.dart';
 import '../common.dart';
 import '../fx/brand_fx.dart';
 import '../fx/kit.dart';
+import '../workout/exercise_sheet.dart' show showLibraryExerciseSheet;
 import 'pro_common.dart';
 
 final proLibraryProvider = FutureProvider<List<LibraryItem>>((ref) {
@@ -168,17 +169,18 @@ class _ProLibraryScreenState extends ConsumerState<ProLibraryScreen> {
                     child: Semantics(header: true, child: Text('Biblioteca', style: RcFont.title(32, color: g.foreground))),
                   ),
                   const SizedBox(height: 6),
-                  // En una fila que se desliza (como los filtros del catálogo): a 360 dp con la letra
-                  // grande no ocupa dos renglones de la cabecera fija.
-                  SingleChildScrollView(
-                    scrollDirection: Axis.horizontal,
-                    clipBehavior: Clip.none,
+                  // Las tres siempre enteras: si no entran (360 dp con letra grande), la fila se achica
+                  // pareja, sin cortar «Ejercicios» ni dejar una pestaña más chica que otra.
+                  FittedBox(
+                    fit: BoxFit.scaleDown,
+                    alignment: Alignment.centerLeft,
                     child: Row(
                       key: const Key('library-sections'),
+                      mainAxisSize: MainAxisSize.min,
                       children: [
-                        for (final sec in LibrarySection.values)
+                        for (final (i, sec) in LibrarySection.values.indexed)
                           Padding(
-                            padding: const EdgeInsets.only(right: 8),
+                            padding: EdgeInsets.only(left: i == 0 ? 0 : 8),
                             child: Pill(label: _sectionLabels[sec]!, selected: sec == _section, onTap: () => _select(sec)),
                           ),
                       ],
@@ -247,6 +249,8 @@ class _ProLibraryScreenState extends ConsumerState<ProLibraryScreen> {
             leading: _IconBox(icon: Icons.fitness_center_rounded, color: g.secondary, fg: g.foreground),
             title: Text(i.name, style: const TextStyle(fontWeight: FontWeight.w700)),
             subtitle: Text(i.detail),
+            trailing: i.exercise == null ? null : Icon(Icons.chevron_right_rounded, color: g.mutedForeground),
+            onTap: i.exercise == null ? null : () => showLibraryExerciseSheet(context, i.exercise!),
           ),
       ]);
     });

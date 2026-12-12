@@ -1,3 +1,5 @@
+import '../models/training.dart' show Exercise;
+
 // Lo que ve el profesional: su inicio, sus clientes y los hilos con la IA.
 // Estos tipos son los de la UI; `ai_api.dart` los llena desde la API (docs/API-IA.md §4) y
 // `fake.dart` desde datos de muestra.
@@ -581,7 +583,10 @@ class ReplySuggestion {
 }
 
 class LibraryItem {
-  const LibraryItem({required this.name, required this.detail});
+  const LibraryItem({required this.name, required this.detail, this.exercise});
   final String name;
   final String detail;
+
+  /// El ejercicio completo (pasos y consejos) para abrir su ficha; null en los datos de muestra viejos.
+  final Exercise? exercise;
 }
