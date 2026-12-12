@@ -1,13 +1,11 @@
 ---
-import { Picture } from "astro:assets"
 import Bloque from "../../components/Bloque.astro"
+import Browser from "../../components/Browser.astro"
 import Closing from "../../components/Closing.astro"
 import Faq from "../../components/Faq.astro"
 import Nav from "../../components/Nav.astro"
 import PageHero from "../../components/PageHero.astro"
-import Phone from "../../components/Phone.astro"
 import Base from "../../layouts/Base.astro"
-import { foto } from "../../lib/img"
 import { faq } from "../../lib/schema"
 import { DEMO, preguntas } from "../../lib/site"
 
@@ -24,7 +22,7 @@ const lasPreguntas = preguntas(
 
 <Base
   title="Panel web para gimnasios: reportes y equipo | Rutina Club"
-  description="El panel web de Rutina Club es solo para organizaciones: clientes activos, cumplimiento, retención y rendimiento de cada entrenador, y el manejo de tu equipo."
+  description="El panel web de Rutina Club es solo para organizaciones: usuarios activos, cumplimiento, el trabajo de cada profesional y el manejo de tu equipo y tu marca."
   path="/funciones/panel"
   migas={migas}
   schema={[faq(lasPreguntas)]}
@@ -38,16 +36,13 @@ const lasPreguntas = preguntas(
       accion="Pide una demo"
       href={DEMO}
     >
-      <div class="hero__foto">
-        <Picture
-          src={foto("estudio-funcional")}
-          alt="Un estudio de entrenamiento funcional"
-          formats={["avif", "webp"]}
-          widths={[640, 960, 1280]}
-          sizes="(min-width: 1024px) 740px, 100vw"
-          loading="eager"
-          fetchpriority="high"
-          data-source="stand-in"
+      <div class="hero__panel">
+        <Browser
+          shot="reportes"
+          path="/"
+          alt="Reportes de Gym Titan en diciembre: usuarios activos, cumplimiento, propuestas de la IA revisadas, tiempo hasta aprobar, el cumplimiento por semana, el resumen del mes y la tabla por profesional"
+          eager
+          sizes="(min-width: 1024px) 1120px, 640px"
         />
       </div>
     </PageHero>
@@ -55,28 +50,71 @@ const lasPreguntas = preguntas(
     <Bloque
       id="reportes"
       titulo="Reportes que responden lo que preguntas como dueño"
-      respuesta="¿Cuántos clientes activos tengo? ¿Cuántos cumplen sus rutinas y sus dietas? ¿Quién se está yendo? ¿Cuánta carga lleva cada entrenador y cómo les va a sus clientes?"
+      respuesta="¿Cuánta gente usa la app? ¿Cumplen lo que les toca? ¿Cuánto tarda mi equipo en revisar lo que propone la IA? ¿Cómo le va a cada profesional? Cada cifra se compara con el mismo tramo del período anterior."
     >
-      <ul slot="visual" class="lista-grande">
-        <li><b>Clientes activos</b> del gym, mes a mes.</li>
-        <li><b>Cumplimiento</b> de rutinas y de dietas.</li>
-        <li><b>Retención:</b> quién dejó de entrenar.</li>
-        <li><b>Por entrenador:</b> su carga y el rendimiento de sus clientes.</li>
+      <ul class="lista-grande">
+        <li><b>Usuarios activos:</b> quiénes usaron la app en la semana, el mes o el trimestre.</li>
+        <li><b>Cumplimiento:</b> sesiones hechas sobre las planeadas, semana a semana.</li>
+        <li><b>Propuestas de la IA:</b> cuántas revisó tu equipo y cuánto tardó en aprobarlas.</li>
+        <li><b>Por profesional:</b> sus clientes, su cumplimiento y quiénes llevan una semana sin entrenar.</li>
       </ul>
+      <Browser
+        slot="visual"
+        shot="reportes-resumen"
+        path="/"
+        alt="El cumplimiento por semana con el promedio, y el resumen del mes con lo que hay que revisar: quién tarda en aprobar y qué cliente lleva 7 días sin entrenar, con su profesional"
+        sizes="(min-width: 1024px) 620px, 100vw"
+      />
     </Bloque>
 
     <Bloque
       id="equipo"
       titulo="Tu equipo, ordenado"
-      respuesta="Invitas a entrenadores y nutricionistas, les cambias el rol, los quitas y les asignas clientes. Cada uno ve solo a los suyos; tú ves a todos."
+      respuesta="Invitas a entrenadores y nutricionistas por correo o con un enlace para WhatsApp, les cambias el rol y los quitas. Ves cuántos clientes lleva cada uno, si está en el catálogo y cuándo usó la app por última vez."
       fondo="surface"
       invertir
     >
-      <p class="muted">Ahí también ajustas la marca y las reglas del gym, como permitir que los reemplazos simples de equipo se aprueben solos (viene apagado).</p>
-      <div slot="visual" class="phones">
-        <Phone shot="gym" alt="Crear el gym: tu equipo arma los planes en la app y tú ves reportes, equipo e invitaciones en el panel web" sizes="(min-width: 1024px) 270px, 45vw" />
-        <Phone shot="por-aprobar" alt="La app de una entrenadora del gym, con lo que tiene por aprobar" sizes="(min-width: 1024px) 270px, 45vw" />
-      </div>
+      <p class="muted">
+        Ahí también ves cuántas personas usaron la app en el mes, que es lo que cuenta para tu cuenta, y en Ajustes
+        decides si todo el equipo ve a todos los clientes o cada uno solo a los suyos.
+      </p>
+      <Browser
+        slot="visual"
+        shot="equipo"
+        path="/equipo"
+        alt="Equipo de Gym Titan: el dueño, dos entrenadores y una nutricionista con sus clientes, su estado en el catálogo y su último uso; al lado, los usuarios que usaron la app en diciembre"
+        sizes="(min-width: 1024px) 620px, 100vw"
+      />
+    </Bloque>
+
+    <Bloque
+      id="alta"
+      titulo="Tu gym listo en tres pasos"
+      respuesta="Creas la cuenta del gym, le pones tu logo y tu color, e invitas a tu equipo. Mientras llegan los primeros datos, Reportes te muestra qué falta para empezar."
+    >
+      <Browser
+        slot="visual"
+        shot="primeros-pasos"
+        path="/"
+        alt="Reportes de un gym recién creado: los primeros pasos con la marca lista, tres profesionales invitados y uno que ya se unió"
+        sizes="(min-width: 1024px) 620px, 100vw"
+      />
+    </Bloque>
+
+    <Bloque
+      id="marca"
+      titulo="Tu marca, en la app de tus clientes"
+      respuesta="Eliges el logo, el color y si la app de tus clientes va en claro u oscuro, y lo ves al instante en una vista previa de la app."
+      fondo="surface"
+      invertir
+    >
+      <Browser
+        slot="visual"
+        shot="marca"
+        path="/marca"
+        alt="La página Marca del panel: logo, color y fondo, con la vista previa de la pantalla Hoy de la app del cliente"
+        sizes="(min-width: 1024px) 620px, 100vw"
+      />
     </Bloque>
 
     <Faq preguntas={lasPreguntas} titulo="Preguntas sobre el panel" fondo="base" />
