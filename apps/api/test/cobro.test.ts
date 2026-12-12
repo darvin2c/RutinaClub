@@ -6,6 +6,7 @@ import {
   clientUseDays,
   diffDays,
   monthInZone,
+  proProfiles,
   proposals,
   reportSummaries,
   routineDays,
@@ -325,10 +326,20 @@ describe("Reportes (§12.1)", () => {
     const [saved] = await env.db.select().from(reportSummaries).where(eq(reportSummaries.orgId, org.id))
     expect(saved?.from).toBe(range.from)
 
+    // El oficio del perfil público, si lo escribió, reemplaza al rol en Reportes y Equipo.
+    await env.db.insert(proProfiles).values({
+      userId: trainer.id,
+      displayName: "Rep T",
+      color: "#2563eb",
+      disciplines: ["training"],
+      title: "Entrenadora",
+      hireOrgId: org.id,
+    })
     const pros = await env.request("GET", `/api/reports/professionals?period=month&from=${prevMonth}-15`, O)
     const t = pros.data.find((p: { person: { id: string } }) => p.person.id === trainer.id)
     expect(t).toMatchObject({
       role: "trainer",
+      title: "Entrenadora",
       clients: 2,
       compliance: pct,
       proposals: { approved: 2, edited: 1, discarded: 1 },
@@ -337,9 +348,13 @@ describe("Reportes (§12.1)", () => {
     })
     expect(pros.data.find((p: { person: { id: string } }) => p.person.id === owner.id)).toMatchObject({
       role: "owner",
+      title: null,
       clients: 0,
       compliance: null,
     })
+    const team = await env.request("GET", "/api/team", O)
+    expect(team.data.find((m: { person: { id: string } }) => m.person.id === trainer.id).title).toBe("Entrenadora")
+    expect(team.data.find((m: { person: { id: string } }) => m.person.id === owner.id).title).toBeNull()
 
     expect((await env.request("GET", "/api/reports/overview", { token: trainer.token, org: org.id })).status).toBe(403)
     const solo = await env.signUp("rep-solo@test.pe", "Pro Solo")

@@ -194,7 +194,7 @@ function Members({ query }: { query: ReturnType<typeof useTeam> }) {
                   {isMe ? <span className="font-normal text-muted-foreground"> (tú)</span> : null}
                 </span>
                 <span className="truncate text-muted-foreground text-sm">
-                  {ROLE_LABEL[m.role]}
+                  {m.title ?? ROLE_LABEL[m.role]}
                   {works || m.clientsCount > 0
                     ? ` · ${m.clientsCount} ${m.clientsCount === 1 ? "cliente" : "clientes"}`
                     : ""}
@@ -248,7 +248,7 @@ function Members({ query }: { query: ReturnType<typeof useTeam> }) {
                       </span>
                     </span>
                   </td>
-                  <td className="px-3 text-[15px]">{ROLE_LABEL[m.role]}</td>
+                  <td className="px-3 text-[15px]">{m.title ?? ROLE_LABEL[m.role]}</td>
                   <td className="px-3 text-right text-[15px] tabular-nums">
                     {works || m.clientsCount > 0 ? m.clientsCount : <span className="text-muted-foreground">—</span>}
                   </td>

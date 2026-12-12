@@ -27,7 +27,7 @@ export type InvitationRow = {
 }
 export type NotificationRow = Omit<AppNotification, "person"> & { userId: string }
 /** Lo que el equipo muestra de cada persona además de su membresía (§12.2). */
-export type StaffExtra = { catalog: TeamMember["catalog"]; lastActiveAt: string | null }
+export type StaffExtra = { title?: string | null; catalog: TeamMember["catalog"]; lastActiveAt: string | null }
 /** Quien usó la app en el mes (§10.2), en orden de primer uso. */
 export type UsageRow = {
   orgId: string
@@ -246,7 +246,7 @@ export function createDb(): Db {
     ],
     staff: {
       u_owner: { catalog: null, lastActiveAt: at(0, 9, 10) },
-      u_karla: { catalog: { visible: true, rating: 4.9 }, lastActiveAt: at(0, 10, 22) },
+      u_karla: { title: "Entrenadora", catalog: { visible: true, rating: 4.9 }, lastActiveAt: at(0, 10, 22) },
       u_diego: { catalog: { visible: true, rating: 4.6 }, lastActiveAt: at(-1, 19, 40) },
       u_luis: { catalog: { visible: false, rating: null }, lastActiveAt: at(-6, 8, 5) },
     },

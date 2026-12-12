@@ -524,6 +524,7 @@ export function createHandlers(db: Db, session: MockSession, base = "http://loca
             (x) => x.orgId === c.org.id && (x.trainerId === m.userId || x.nutritionistId === m.userId),
           ).length,
           disciplines: m.role === "nutritionist" ? ["nutrition"] : ["training"],
+          title: db.staff[m.userId]?.title ?? null,
           catalog: db.staff[m.userId]?.catalog ?? null,
           lastActiveAt: db.staff[m.userId]?.lastActiveAt ?? null,
         }))
@@ -618,6 +619,7 @@ export function createHandlers(db: Db, session: MockSession, base = "http://loca
           return {
             person: { id: x.id, name: x.name, image: x.image, email: x.email },
             role: m.role,
+            title: db.staff[m.userId]?.title ?? null,
             clients: clientsOf(c.org.id, m.userId),
             compliance: s.compliance,
             proposals: {

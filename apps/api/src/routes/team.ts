@@ -456,7 +456,12 @@ export function teamRoutes(deps: Deps) {
     const ids = rows.map((m) => m.user.id)
     const profiles = ids.length
       ? await deps.db
-          .select({ userId: proProfiles.userId, visible: proProfiles.visible, rating: proStats.rating })
+          .select({
+            userId: proProfiles.userId,
+            visible: proProfiles.visible,
+            title: proProfiles.title,
+            rating: proStats.rating,
+          })
           .from(proProfiles)
           .leftJoin(proStats, eq(proStats.userId, proProfiles.userId))
           .where(inArray(proProfiles.userId, ids))
@@ -475,6 +480,7 @@ export function teamRoutes(deps: Deps) {
       role: m.role,
       clientsCount: byStaff.get(m.user.id) ?? 0,
       disciplines: m.disciplines,
+      title: profiles.find((p) => p.userId === m.user.id)?.title ?? null,
       catalog: byPro.get(m.user.id) ?? null,
       lastActiveAt: iso(lastSeen.get(m.user.id), ctx.org.timezone),
     }))

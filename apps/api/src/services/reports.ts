@@ -12,6 +12,7 @@ import {
   isoInZone,
   memberships,
   mondayOf,
+  proProfiles,
   proposals,
   reportSummaries,
   routineDays,
@@ -327,6 +328,17 @@ export async function reportsProfessionals(
     .where(and(eq(workouts.orgId, org.id), gte(workouts.startedAt, since)))
   const trained = new Set(recent.map((r) => r.clientId))
   const props = await decided(deps, org, range)
+  const titles = staff.length
+    ? await deps.db
+        .select({ userId: proProfiles.userId, title: proProfiles.title })
+        .from(proProfiles)
+        .where(
+          inArray(
+            proProfiles.userId,
+            staff.map((s) => s.u.id),
+          ),
+        )
+    : []
 
   return staff.map(({ u, role }) => {
     const mine = assigned.filter((a) => a.trainerId === u.id || a.nutritionistId === u.id).map((a) => a.userId)
@@ -334,6 +346,7 @@ export async function reportsProfessionals(
     return {
       person: { id: u.id, name: u.name, image: u.image, email: u.email },
       role: role as Role,
+      title: titles.find((t) => t.userId === u.id)?.title ?? null,
       clients: mine.length,
       compliance: avg(mine.flatMap((id) => (comp.has(id) ? [comp.get(id) as number] : []))),
       proposals: {
