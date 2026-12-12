@@ -1,5 +1,7 @@
 # Pulido UX de la app
 
+`recorrido-a.mp4`: el recorrido del directo en el emulador (Hoy, catálogo, perfil, contratar), con la API local.
+
 `antes-despues/`: cada pantalla con el antes (commit d39b42a) a la izquierda y el después a la derecha,
 en tres condiciones:
 
