@@ -16,7 +16,7 @@ void main() {
   });
 
   testWidgets('a 412 dp entran tres profesionales por pantalla', (tester) async {
-    await pumpApp(tester, directApi(), withServices: demo4, size: const Size(412, 915));
+    await pumpApp(tester, directApi(), withServices: demo4, size: const Size(412, 915), textScale: 1);
     ProviderScope.containerOf(tester.element(find.byType(EasyGymApp))).read(routerProvider).go('/profesionales');
     await settle(tester);
     final screen = tester.getRect(find.byType(EasyGymApp));

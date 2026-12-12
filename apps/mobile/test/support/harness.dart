@@ -116,16 +116,74 @@ Future<void> settle(WidgetTester tester, [int frames = 20]) async {
 
 /// Desplaza la lista [list] hasta que aparezca [finder] (las listas se construyen a medida).
 Future<void> scrollTo(WidgetTester tester, Finder finder, Key list) async {
-  await tester.scrollUntilVisible(
-    finder,
-    150,
-    scrollable: find.descendant(of: find.byKey(list), matching: find.byType(Scrollable)).first,
-  );
+  final scrollable = find.descendant(of: find.byKey(list), matching: find.byType(Scrollable)).first;
+  await _seek(tester, finder, scrollable);
+  await tester.scrollUntilVisible(finder, 150, scrollable: scrollable);
   await settle(tester, 4);
+}
+
+/// Busca [finder] en [scrollable] hacia abajo y, si no aparece, hacia arriba: lo que se busca pudo
+/// quedar arriba (un toque anterior bajó la lista).
+Future<void> _seek(WidgetTester tester, Finder finder, Finder scrollable) async {
+  if (finder.evaluate().isNotEmpty) return;
+  final position = tester.state<ScrollableState>(scrollable).position;
+  for (final down in [true, false]) {
+    for (var i = 0; i < 40 && finder.evaluate().isEmpty; i++) {
+      final next = (position.pixels + (down ? 200 : -200)).clamp(position.minScrollExtent, position.maxScrollExtent);
+      if (next == position.pixels) break;
+      position.jumpTo(next);
+      await tester.pump();
+    }
+    if (finder.evaluate().isNotEmpty) return;
+  }
+}
+
+/// Lleva [finder] a la vista si no se puede tocar: a 360 dp con la letra al 130 % (el barrido)
+/// lo que a 400 dp entraba queda más abajo, o una lista a medida aún no lo construyó. Si ya se
+/// puede tocar no mueve nada, así la prueba corre igual a cualquier tamaño.
+Future<void> reveal(WidgetTester tester, Finder finder) async {
+  if (finder.hitTestable().evaluate().isNotEmpty) return;
+  if (finder.evaluate().isEmpty) {
+    // Que termine lo que está llegando (un hilo que se escribe vuelve solo al final).
+    await settle(tester, 40);
+  }
+  if (finder.evaluate().isEmpty) {
+    final lists = find.byWidgetPredicate((w) => w is Scrollable && axisDirectionToAxis(w.axisDirection) == Axis.vertical);
+    // La más grande de las que se ven (no el campo de texto de abajo, que también se desplaza);
+    // si algo tapa su centro, la más grande que haya.
+    final top = lists.hitTestable();
+    final pool = (top.evaluate().isNotEmpty ? top : lists).evaluate().toList();
+    double area(Element e) {
+      final box = e.renderObject;
+      return box is RenderBox && box.hasSize ? box.size.width * box.size.height : 0;
+    }
+    pool.sort((a, b) => area(b).compareTo(area(a)));
+    final list = find.byElementPredicate((e) => identical(e, pool.first));
+    await _seek(tester, finder, list);
+  }
+  if (finder.evaluate().isEmpty) {
+    final all = find.byType(Scrollable).evaluate().map((e) {
+      final st = (e as StatefulElement).state as ScrollableState;
+      final w = st.widget;
+      return '${w.axisDirection.name}:${e.findAncestorWidgetOfExactType<KeyedSubtree>()?.key ?? ''}:${st.position.pixels.round()}/${st.position.maxScrollExtent.round()}:${(e.renderObject as RenderBox?)?.size}';
+    }).join(' | ');
+    final texts = find.byType(Text).evaluate().map((e) => (e.widget as Text).data ?? '').where((t) => t.isNotEmpty).take(60).join(' ¦ ');
+    throw StateError('reveal: no aparece $finder. Listas: $all. Textos: $texts');
+  }
+  final ctx = finder.evaluate().first;
+  await Scrollable.ensureVisible(ctx, alignment: 0.5);
+  await settle(tester, 4);
+}
+
+/// Toca [finder] después de llevarlo a la vista ([reveal]).
+Future<void> tapIn(WidgetTester tester, Finder finder) async {
+  await reveal(tester, finder);
+  await tester.tap(finder);
 }
 
 /// Mantiene presionado [finder] (el ✓ de una serie se completa así).
 Future<void> hold(WidgetTester tester, Finder finder, {Duration duration = const Duration(milliseconds: 700)}) async {
+  await reveal(tester, finder);
   final g = await tester.startGesture(tester.getCenter(finder));
   for (var t = Duration.zero; t < duration; t += const Duration(milliseconds: 50)) {
     await tester.pump(const Duration(milliseconds: 50));

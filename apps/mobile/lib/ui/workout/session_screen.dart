@@ -290,9 +290,14 @@ class _SessionBody extends StatelessWidget {
                         children: [
                           Icon(Icons.flag_rounded, color: b.fillForeground),
                           const SizedBox(width: 10),
-                          Text(
-                            'Terminar sesión',
-                            style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800, color: b.fillForeground),
+                          Flexible(
+                            child: FittedBox(
+                              fit: BoxFit.scaleDown,
+                              child: Text(
+                                'Terminar sesión',
+                                style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800, color: b.fillForeground),
+                              ),
+                            ),
                           ),
                         ],
                       ),
@@ -579,17 +584,23 @@ class _ExerciseBlock extends StatelessWidget {
                       children: [
                         const Icon(Icons.emoji_events_rounded, size: 14, color: Color(0xff5d3a00)),
                         const SizedBox(width: 4),
-                        AnimatedSwitcher(
-                          duration: const Duration(milliseconds: 520),
-                          switchInCurve: Motion.bouncyCurve,
-                          transitionBuilder: (child, a) => ScaleTransition(
-                            scale: a,
-                            child: FadeTransition(opacity: a, child: child),
-                          ),
-                          child: Text(
-                            beaten ? 'Nuevo récord ${decimal(sessionBest)} kg' : 'Récord ${decimal(record)} kg',
-                            key: ValueKey(beaten),
-                            style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: Color(0xff5d3a00)),
+                        // Con la letra grande la etiqueta se achica antes de salirse.
+                        Flexible(
+                          child: FittedBox(
+                            fit: BoxFit.scaleDown,
+                            child: AnimatedSwitcher(
+                              duration: const Duration(milliseconds: 520),
+                              switchInCurve: Motion.bouncyCurve,
+                              transitionBuilder: (child, a) => ScaleTransition(
+                                scale: a,
+                                child: FadeTransition(opacity: a, child: child),
+                              ),
+                              child: Text(
+                                beaten ? 'Nuevo récord ${decimal(sessionBest)} kg' : 'Récord ${decimal(record)} kg',
+                                key: ValueKey(beaten),
+                                style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: Color(0xff5d3a00)),
+                              ),
+                            ),
                           ),
                         ),
                       ],
@@ -1495,7 +1506,8 @@ class _RestOverlayState extends State<_RestOverlay> with SingleTickerProviderSta
             child: LayoutBuilder(
               builder: (context, box) {
                 final ring = (box.maxHeight * 0.34).clamp(170.0, 250.0);
-                final roomy = box.maxHeight >= 680;
+                // Con la letra grande hace falta más alto para el resumen de la sesión.
+                final roomy = box.maxHeight >= 680 * MediaQuery.textScalerOf(context).scale(1);
                 return Column(
                   children: [
                     const Spacer(flex: 2),

@@ -26,13 +26,16 @@ GoRouter _router(WidgetTester tester) => ProviderScope.containerOf(tester.elemen
 String _path(WidgetTester tester) => _router(tester).routerDelegate.currentConfiguration.uri.path;
 
 Future<void> _tap(WidgetTester tester, Finder f) async {
+  await reveal(tester, f);
   await tester.ensureVisible(f);
   await settle(tester, 4);
-  // Que no quede bajo la barra flotante de abajo.
+  // Que no quede bajo la barra flotante de abajo (el alto real: 860, o 740 en el barrido).
+  final h = tester.view.physicalSize.height / tester.view.devicePixelRatio;
+  final screen = tester.binding.renderViews.first.size.height.isFinite ? tester.binding.renderViews.first.size.height : h;
   final bottom = tester.getRect(f).bottom;
   final list = find.ancestor(of: f, matching: find.byType(Scrollable));
-  if (bottom > 860 - 150 && list.evaluate().isNotEmpty) {
-    await tester.drag(list.first, Offset(0, -(bottom - (860 - 260))));
+  if (bottom > screen - 150 && list.evaluate().isNotEmpty) {
+    await tester.drag(list.first, Offset(0, -(bottom - (screen - 260))));
     await settle(tester, 6);
   }
   await tester.tap(f);
@@ -321,6 +324,7 @@ void main() {
       expect(find.text('¿Desde cuándo te duele?'), findsOneWidget);
 
       await _tap(tester, find.byKey(const Key('request-accept')));
+      await reveal(tester, find.byKey(const Key('request-accepted')));
       expect(find.byKey(const Key('request-accepted')), findsOneWidget);
       expect(find.text('Tu cliente desde hoy'), findsOneWidget);
       await _tap(tester, find.byKey(const Key('request-build-routine')));
@@ -349,8 +353,10 @@ void main() {
       await pumpApp(tester, proApi(role: 'trainer'), withServices: demo4);
       _router(tester).push('/perfil');
       await settle(tester);
+      await reveal(tester, find.byKey(const Key('go-public-profile')));
       expect(find.byKey(const Key('go-public-profile')), findsOneWidget);
       expect(find.byKey(const Key('go-my-plan')), findsNothing);
+      await _toastsGone(tester); // lo que aparece al bajar (a 360/130) deja su temporizador
     });
 
     testWidgets('Mi plan del dueño', (tester) async {
@@ -370,12 +376,15 @@ void main() {
       await pumpApp(tester, proApi(), withServices: demo4);
       _router(tester).push('/pro/perfil-publico');
       await settle(tester);
+      await reveal(tester, find.byKey(const Key('pp-headline')));
       await tester.enterText(find.byKey(const Key('pp-headline')), 'Fuerza sin dolor');
       await scrollTo(tester, find.byKey(const Key('pp-save')), const Key('public-profile'));
       await _tap(tester, find.byKey(const Key('pp-save')));
       expect(find.text('Listo: así te ven en el catálogo.'), findsOneWidget);
+      await _toastsGone(tester); // a 360/130 el aviso tapa la reseña
       await scrollTo(tester, find.byKey(const Key('reply-rv1')), const Key('public-profile'));
       await _tap(tester, find.byKey(const Key('reply-rv1')));
+      await reveal(tester, find.byKey(const Key('reply-text')));
       await tester.enterText(find.byKey(const Key('reply-text')), '¡Gracias, Lucía!');
       await _tap(tester, find.byKey(const Key('reply-send')));
       expect(find.text('Respuesta publicada.'), findsOneWidget);
@@ -386,7 +395,9 @@ void main() {
       await pumpApp(tester, proApi(), withServices: demo4);
       _router(tester).push('/pro/cliente/lucia?nombre=Lucía Fernández');
       await settle(tester);
+      await reveal(tester, find.byKey(const Key('progress-summary')));
       expect(find.byKey(const Key('progress-summary')), findsOneWidget);
+      await reveal(tester, find.text('78 %'));
       expect(find.text('78 %'), findsOneWidget);
       expect(find.text('−1.7 kg'), findsOneWidget);
       await scrollTo(tester, find.text('Se cae'), const Key('client-progress'));
