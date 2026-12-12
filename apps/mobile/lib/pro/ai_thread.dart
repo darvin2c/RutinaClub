@@ -218,13 +218,20 @@ class ActionsPart extends AiPart {
 }
 
 class AiStep {
-  const AiStep({required this.label, this.detail, this.running = false});
+  const AiStep({required this.label, this.detail, this.running = false, this.skipped = false});
   final String label;
   final String? detail;
   final bool running;
 
-  factory AiStep.fromJson(Json j) =>
-      AiStep(label: str(j['label']) ?? '', detail: str(j['detail']), running: str(j['status']) == 'running');
+  /// No se hizo (p. ej. la dieta que no se pudo armar ahora, o que necesita un profesional).
+  final bool skipped;
+
+  factory AiStep.fromJson(Json j) => AiStep(
+    label: str(j['label']) ?? '',
+    detail: str(j['detail']),
+    running: str(j['status']) == 'running',
+    skipped: str(j['status']) == 'skipped',
+  );
 }
 
 class AiMsg {

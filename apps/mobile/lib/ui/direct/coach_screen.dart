@@ -300,6 +300,9 @@ class _CoachScreenState extends ConsumerState<CoachScreen> {
         context.go(Uri(path: '/profesionales', queryParameters: q.isEmpty ? null : q).toString());
       case 'send':
         unawaited(_send(a.request ?? a.label));
+      case 'retry_plan':
+        // Arma solo lo que faltó (la dieta, la rutina o ambas).
+        unawaited(_retryPlan());
       default:
         break; // keep_going: sigue con lo que hay.
     }
@@ -557,6 +560,7 @@ class PlanProgressCard extends StatelessWidget {
     final b = context.brand;
     final g = b.grays;
     final done = steps.where((s) => !s.running).toList();
+    final made = done.where((s) => !s.skipped).isNotEmpty;
     return Semantics(
       container: true,
       liveRegion: true,
@@ -579,7 +583,7 @@ class PlanProgressCard extends StatelessWidget {
               WorkingStatus(done.isEmpty ? 'Leyendo tu ficha para elegir tus ejercicios…' : 'Sigo con lo que falta…')
             else if (failed) ...[
               Text(
-                done.isEmpty
+                !made
                     ? 'Se cortó mientras lo armaba. Tu ficha está intacta; vuelve a intentarlo.'
                     : 'Lo que quedó listo ya está en tu plan. Lo que falta lo vuelvo a intentar.',
                 style: TextStyle(fontSize: 15.5, height: 1.4, color: g.foreground),
@@ -622,14 +626,24 @@ class PlanSteps extends StatelessWidget {
               children: [
                 Padding(
                   padding: const EdgeInsets.only(top: 1),
-                  child: Icon(Icons.check_circle_rounded, size: 20, color: b.success),
+                  child: s.skipped
+                      ? Icon(Icons.remove_circle_outline_rounded, size: 20, color: g.mutedForeground)
+                      : Icon(Icons.check_circle_rounded, size: 20, color: b.success),
                 ),
                 const SizedBox(width: 10),
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(s.label, style: TextStyle(fontSize: 15.5, height: 1.3, fontWeight: FontWeight.w700, color: g.foreground)),
+                      Text(
+                        s.label,
+                        style: TextStyle(
+                          fontSize: 15.5,
+                          height: 1.3,
+                          fontWeight: FontWeight.w700,
+                          color: s.skipped ? g.mutedForeground : g.foreground,
+                        ),
+                      ),
                       if (s.detail != null && s.detail!.trim().isNotEmpty)
                         Padding(padding: const EdgeInsets.only(top: 2), child: Muted(s.detail!, size: 14)),
                     ],

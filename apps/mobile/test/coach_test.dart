@@ -144,6 +144,50 @@ void main() {
       expect(_path(tester), '/entreno');
     });
 
+    testWidgets('a medias (#67): la rutina lista, la dieta en gris y «Reintentar la dieta» arma solo lo que falta', (tester) async {
+      final api = _coachApi(
+        stream: _stream([
+          ('run', {'runId': 'r1', 'status': 'running', 'purpose': 'generate'}),
+          (
+            'message',
+            _aiMsg(
+              'm1',
+              'Listo, Andrea: ya tienes tu rutina en Mi plan. No pude armar tu dieta ahora; reinténtalo en un momento.',
+              runId: 'r1',
+              parts: [
+                {
+                  'type': 'steps',
+                  'steps': [
+                    {'key': 'split', 'label': 'Rutina de 3 días en casa', 'detail': 'Unos 40 minutos por sesión', 'status': 'done'},
+                    {'key': 'energy', 'label': 'Dieta', 'detail': 'No se pudo armar ahora', 'status': 'skipped'},
+                  ],
+                },
+                {'type': 'assigned', 'plan': {'kind': 'routine', 'id': 'p1', 'name': 'Rutina en casa · 3 días'}, 'startDate': '2026-12-12'},
+                {
+                  'type': 'actions',
+                  'items': [
+                    {'label': 'Reintentar la dieta', 'action': 'retry_plan'},
+                  ],
+                },
+              ],
+            ),
+          ),
+          ('run', {'runId': 'r1', 'status': 'done', 'purpose': 'generate'}),
+        ]),
+      )..on('POST', '/api/me/coach/plan', (_) => const FakeResponse(202, {'threadId': 'coach', 'runId': 'r2'}));
+      await pumpApp(tester, api);
+      await _openCoach(tester);
+      expect(find.text('No se pudo armar ahora'), findsOneWidget);
+      expect(find.byIcon(Icons.remove_circle_outline_rounded), findsOneWidget, reason: 'lo que no se hizo, sin check');
+      expect(find.byKey(const Key('coach-plan-open-routine')), findsOneWidget);
+      expect(find.byKey(const Key('coach-plan-open-diet')), findsNothing);
+      await tester.ensureVisible(find.byKey(const Key('coach-action-retry_plan')));
+      await tester.tap(find.byKey(const Key('coach-action-retry_plan')));
+      await settle(tester, 6);
+      expect(api.calls('POST', '/api/me/coach/plan'), hasLength(1));
+      expect(api.calls('POST', '/api/me/coach/messages'), isEmpty, reason: 'no lo manda como mensaje');
+    });
+
     testWidgets('«Armar mi plan» con el filtro de salud pendiente: lo explica con calma y no abre el chat', (tester) async {
       final api = _coachApi()
         ..on('GET', '/api/me/plan', (_) => {'routine': null, 'diet': null, 'streakDays': 0, 'week': <Object>[]})
