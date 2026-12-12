@@ -6,12 +6,15 @@ import {
   invitations,
   memberships,
   orgs,
+  proProfiles,
+  proStats,
   type Role,
+  session,
   todayInZone,
   user,
 } from "@easygym/db"
 import type { Invitation, PublicInvitation, TeamMember } from "@easygym/shared/api-types"
-import { and, eq, gt, inArray, ne, or, sql } from "drizzle-orm"
+import { and, eq, gt, inArray, max, ne, or, sql } from "drizzle-orm"
 import { Hono } from "hono"
 import { z } from "zod"
 import type { Deps } from "../deps"
@@ -22,8 +25,8 @@ import { body, conflict, forbidden, HttpError, notFound, parseWith } from "../li
 import { brandOf, iso, orgOut, personOut } from "../lib/serialize"
 import { orgMailBrand } from "../mail/brand"
 import { invitationMail } from "../mail/templates"
-import { markActiveMonth } from "../services/active-clients"
 import { closeStaffAssignments, recordAssignment } from "../services/assignments"
+import { forgetUseOf } from "../services/usage"
 
 const INVITE_DAYS = 7
 const ROLE_NAMES: Record<Role, string> = {
@@ -190,7 +193,8 @@ export function teamRoutes(deps: Deps) {
         .returning({ id: invitations.id })
       if (!taken) throw conflict("Esta invitación ya no está disponible.")
     })
-    if (inv.role === "client") await markActiveMonth(deps.db, o.id, u.id, o.timezone)
+    // Aceptar no es usar (§10.1): cuenta desde su primer pedido en ese espacio.
+    if (inv.role === "client") forgetUseOf(o.id, u.id)
     return { org: orgOut(o, deps.config), role: inv.role }
   }
 
@@ -448,11 +452,30 @@ export function teamRoutes(deps: Deps) {
       )
       .groupBy(sql`s.staff_id`)
     const byStaff = new Map(counts.map((x) => [x.staffId, x.n]))
+    const ids = rows.map((m) => m.user.id)
+    const profiles = ids.length
+      ? await deps.db
+          .select({ userId: proProfiles.userId, visible: proProfiles.visible, rating: proStats.rating })
+          .from(proProfiles)
+          .leftJoin(proStats, eq(proStats.userId, proProfiles.userId))
+          .where(inArray(proProfiles.userId, ids))
+      : []
+    const byPro = new Map(profiles.map((p) => [p.userId, { visible: p.visible, rating: p.rating ?? null }]))
+    const seen = ids.length
+      ? await deps.db
+          .select({ userId: session.userId, at: max(session.updatedAt) })
+          .from(session)
+          .where(inArray(session.userId, ids))
+          .groupBy(session.userId)
+      : []
+    const lastSeen = new Map(seen.map((s) => [s.userId, s.at]))
     const out: TeamMember[] = rows.map((m) => ({
       person: personOut(m.user),
       role: m.role,
       clientsCount: byStaff.get(m.user.id) ?? 0,
       disciplines: m.disciplines,
+      catalog: byPro.get(m.user.id) ?? null,
+      lastActiveAt: iso(lastSeen.get(m.user.id), ctx.org.timezone),
     }))
     return c.json(out)
   })

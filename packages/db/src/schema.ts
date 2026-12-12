@@ -121,6 +121,8 @@ export const orgs = pgTable("orgs", {
   trialEndsAt: timestamp("trial_ends_at", { withTimezone: true }),
   /** Espacio `personal`: pagado hasta (lo pone la web al cobrar; la API no tiene pasarela ni montos, §8.2). */
   paidUntil: timestamp("paid_until", { withTimezone: true }),
+  /** Desde cuándo se cobra por uso (§10.1). Los meses anteriores quedan con la definición por estado. */
+  usageSince: timestamp("usage_since", { withTimezone: true }).notNull().defaultNow(),
   createdAt: createdAt(),
 })
 
@@ -223,9 +225,47 @@ export const clientActiveMonth = pgTable(
       .notNull()
       .references(() => user.id, { onDelete: "cascade" }),
     month: text("month").notNull(),
+    /** Primera señal de uso del mes (§10.1). null: fila del conteo viejo por estado (`definition: "estado"`). */
+    firstUseAt: timestamp("first_use_at", { withTimezone: true }),
+    /** Cómo llegó el cliente a ese espacio cuando usó la app ese mes. */
+    origin: text("origin", { enum: ["invited", "catalog", "direct"] }),
     createdAt: createdAt(),
   },
   (t) => [primaryKey({ columns: [t.orgId, t.clientUserId, t.month] })],
+)
+
+/** Resumen de Luna de un período de Reportes (§12.1): se guarda para no redactarlo en cada visita. */
+export const reportSummaries = pgTable(
+  "report_summaries",
+  {
+    orgId: text("org_id")
+      .notNull()
+      .references(() => orgs.id, { onDelete: "cascade" }),
+    period: text("period", { enum: ["week", "month", "quarter"] }).notNull(),
+    from: date("from").notNull(),
+    /** Huella de los hechos: si cambian, se vuelve a redactar. */
+    factsKey: text("facts_key").notNull(),
+    text: text("text").notNull(),
+    writtenBy: text("written_by", { enum: ["luna", "plantilla"] }).notNull(),
+    bullets: jsonb("bullets").$type<string[]>().notNull().default([]),
+    createdAt: createdAt(),
+  },
+  (t) => [primaryKey({ columns: [t.orgId, t.period, t.from] })],
+)
+
+/** Días con uso de la app por cliente y espacio (§10.1): los reportes cuentan semanas y trimestres con esto. */
+export const clientUseDays = pgTable(
+  "client_use_days",
+  {
+    orgId: text("org_id")
+      .notNull()
+      .references(() => orgs.id, { onDelete: "cascade" }),
+    clientUserId: text("client_user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    date: date("date").notNull(),
+  },
+  (t) => [primaryKey({ columns: [t.orgId, t.clientUserId, t.date] })],
 )
 
 // ── Archivos ───────────────────────────────────────────────────────────────

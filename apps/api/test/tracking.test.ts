@@ -1,7 +1,6 @@
 import { addMonths, clientActiveMonth, monthInZone } from "@easygym/db"
 import { and, eq } from "drizzle-orm"
 import { beforeAll, describe, expect, it } from "vitest"
-import { runActiveClientsJob } from "../src/services/active-clients"
 import { createTestEnv, type TestEnv, testImage } from "./helpers"
 
 let env: TestEnv
@@ -155,56 +154,5 @@ describe("mensajes", () => {
     )
     expect(after.data.map((m: { id: string }) => m.id)).toEqual([m2.data.id])
     expect((await env.request("GET", `/api/threads/${client.id}/messages?after=ayer`, C)).status).toBe(400)
-  })
-})
-
-describe("clientes activos por mes (cobro)", () => {
-  it("cuenta al activar, con el proceso diario y por mes", async () => {
-    const { owner, org, trainer, client } = await setup("bi")
-    const O = { token: owner.token, org: org.id }
-    const month = monthInZone(new Date(), "America/Lima")
-    const usage = await env.request("GET", "/api/billing/usage?months=3", O)
-    expect(usage.status).toBe(200)
-    expect(usage.data).toEqual([
-      { month: addMonths(month, -2), activeClients: 0 },
-      { month: addMonths(month, -1), activeClients: 0 },
-      { month, activeClients: 1 },
-    ])
-    expect((await env.request("GET", "/api/billing/usage", { token: trainer.token, org: org.id })).status).toBe(403)
-
-    // Un segundo cliente que se da de baja con plazo sigue activo hasta esa fecha.
-    const c2 = await env.join(owner.token, org.id, "bi-c2@test.pe", "client")
-    await env.db.delete(clientActiveMonth).where(eq(clientActiveMonth.orgId, org.id))
-    await env.request("PATCH", `/api/clients/${c2.id}`, { ...O, json: { status: "inactive", endsAt: "2099-01-01" } })
-    const c2Row = await env.request("GET", `/api/clients/${c2.id}`, O)
-    expect(c2Row.data).toMatchObject({ status: "active", endsAt: "2099-01-01" })
-    await env.request("PATCH", `/api/clients/${client.id}`, { ...O, json: { status: "inactive" } })
-    expect(
-      (await env.request("GET", "/api/clients?status=inactive", O)).data.map(
-        (c: { person: { id: string } }) => c.person.id,
-      ),
-    ).toEqual([client.id])
-    expect((await env.request("GET", "/api/clients?status=expiring", O)).data).toEqual([])
-
-    const r = await runActiveClientsJob(env.db)
-    expect(r.marked).toBeGreaterThanOrEqual(1)
-    const rows = await env.db
-      .select()
-      .from(clientActiveMonth)
-      .where(and(eq(clientActiveMonth.orgId, org.id), eq(clientActiveMonth.month, month)))
-    expect(rows.map((x) => x.clientUserId)).toEqual([c2.id])
-    // Idempotente
-    await runActiveClientsJob(env.db)
-    expect((await env.request("GET", "/api/billing/usage?months=1", O)).data).toEqual([{ month, activeClients: 1 }])
-    const dash = await env.request("GET", "/api/dashboard", O)
-    expect(dash.data.activeClientsThisMonth).toBe(1)
-    expect(dash.data.team).toMatchObject({ trainers: 2, nutritionists: 0 })
-
-    // Reactivar lo vuelve a contar.
-    await env.request("PATCH", `/api/clients/${client.id}`, {
-      ...O,
-      json: { status: "active", membershipEndsAt: "2026-12-10" },
-    })
-    expect((await env.request("GET", "/api/billing/usage?months=1", O)).data[0].activeClients).toBe(2)
   })
 })

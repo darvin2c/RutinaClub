@@ -20,7 +20,6 @@ import { getAccessibleClient, isClientActive, visibleClientsWhere } from "../lib
 import { type AppEnv, isManager, requireAuth, requireOrg, requireRole } from "../lib/context"
 import { body, forbidden, invalid, query, zDay } from "../lib/http"
 import { decodeCursor, encodeCursor, likeEscape, offsetCursor, setNextCursor, zLimit } from "../lib/page"
-import { markActiveMonth } from "../services/active-clients"
 import { recordAssignment } from "../services/assignments"
 import {
   buildClientDetail,
@@ -31,6 +30,7 @@ import {
 } from "../services/clients"
 import { returnToPersonal } from "../services/hire"
 import { patchProfile } from "../services/profile"
+import { forgetUseOf } from "../services/usage"
 import { CAN_NUTRI, CAN_TRAIN } from "./team"
 
 export function clientRoutes(deps: Deps) {
@@ -179,12 +179,14 @@ export function clientRoutes(deps: Deps) {
       await returnToPersonal(deps, row.userId, ctx.org).catch((err: Error) =>
         deps.log(`No se pudo devolver a ${row.userId} a su espacio personal: ${err.message}`),
       )
-    if (isClientActive(next, todayInZone(ctx.org.timezone)))
-      await markActiveMonth(deps.db, ctx.org.id, next.userId, ctx.org.timezone)
+    // El cobro cuenta por uso (§10.1): reactivarlo no lo cuenta; su próximo pedido de hoy sí.
+    forgetUseOf(ctx.org.id, next.userId)
     return c.json(await buildClientDetail(deps, ctx.org, next))
   })
 
   r.get("/dashboard", auth, org, async (c) => {
+    // Se retira (§13): lo reemplazan /api/reports/overview (panel) y /api/ai/inbox (app).
+    c.header("Deprecation", "true")
     const ctx = c.get("ctx")
     if (ctx.role === "client") throw forbidden()
     const today = todayInZone(ctx.org.timezone)
@@ -345,6 +347,8 @@ export function clientRoutes(deps: Deps) {
   })
 
   r.get("/billing/usage", auth, org, async (c) => {
+    // Se retira (§13): lo reemplaza /api/billing/summary.
+    c.header("Deprecation", "true")
     const ctx = c.get("ctx")
     requireRole(ctx, ["owner", "admin"], "Solo el dueño o un administrador ve el uso.")
     const { months } = query(c, z.object({ months: z.coerce.number().int().min(1).max(36).optional().default(6) }))

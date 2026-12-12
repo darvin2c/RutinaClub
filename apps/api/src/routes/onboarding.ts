@@ -8,7 +8,6 @@ import type { Deps } from "../deps"
 import { type AppEnv, requireAuth } from "../lib/context"
 import { body, conflict, invalid } from "../lib/http"
 import { orgOut } from "../lib/serialize"
-import { markActiveMonth } from "../services/active-clients"
 import {
   addInjuriesFromAnswers,
   clearanceOf,
@@ -19,6 +18,7 @@ import {
   profilePatchSchema,
   saveParq,
 } from "../services/profile"
+import { forgetUseOf, markUse } from "../services/usage"
 
 type OrgRow = typeof orgs.$inferSelect
 
@@ -113,7 +113,9 @@ export function onboardingRoutes(deps: Deps) {
       await tx.insert(clients).values({ orgId: row.id, userId: u.id, status: "active", origin: "direct" })
       return row
     })
-    await markActiveMonth(deps.db, created.id, u.id, created.timezone)
+    // Crear su espacio ya es usar la app (§10.1).
+    forgetUseOf(created.id, u.id)
+    await markUse(deps, created, u.id)
     const out: OnboardingDirectResult = {
       org: orgOut(created, deps.config),
       profile: await getProfile(deps.db, u.id, created.timezone),

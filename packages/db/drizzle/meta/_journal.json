@@ -64,6 +64,13 @@
       "when": 1797025824705,
       "tag": "0008_entrenador_ia",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1797040705269,
+      "tag": "0009_cobro_por_uso",
+      "breakpoints": true
     }
   ]
 }

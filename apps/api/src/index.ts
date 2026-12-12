@@ -3,7 +3,7 @@ import { fileURLToPath } from "node:url"
 import { createDbFromEnv, loadRootEnv } from "@easygym/db"
 import { serve } from "@hono/node-server"
 import { createApp } from "./app"
-import { scheduleActiveClientsJob } from "./jobs/active-clients"
+import { scheduleDailyJobs } from "./jobs/daily"
 import { scheduleReminders } from "./jobs/reminders"
 import { scheduleWatcher } from "./jobs/watcher"
 import { depsFromEnv } from "./main"
@@ -18,7 +18,7 @@ const bundled = fileURLToPath(new URL("./drizzle", import.meta.url))
 await handle.migrate(existsSync(bundled) ? bundled : undefined)
 const deps = depsFromEnv(handle)
 const app = createApp(deps)
-const stopJob = scheduleActiveClientsJob(deps)
+const stopJob = scheduleDailyJobs(deps)
 const stopReminders = scheduleReminders(deps)
 const stopWatcher = scheduleWatcher(deps)
 // Corridas de IA que quedaron a medias por un reinicio: `failed` (§4.6). Eventos de más de 24 h: fuera.
