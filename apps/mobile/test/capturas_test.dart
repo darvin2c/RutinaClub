@@ -16,6 +16,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'support/fake_api.dart';
 import 'support/harness.dart';
 import 'support/phase4.dart';
+import 'support/pro_api.dart';
 
 /// Capturas del pulido (docs/app-ia/pulido/): la app con sus fuentes reales a 412 dp, a 360 dp con
 /// la letra al 130 % y en oscuro. Solo corre con `--dart-define=CAPTURAS=true` y escribe en
@@ -411,6 +412,27 @@ void main() {
         await _snap(tester, 'sin-cliente-guardada-$tag');
         await tap(tester, find.byKey(const Key('answer-Ver en Biblioteca')));
         await _snap(tester, 'sin-cliente-biblioteca-$tag');
+        debugDisableShadows = true;
+        sem.dispose();
+        await tester.pumpWidget(const SizedBox());
+        await tester.pump(const Duration(seconds: 5));
+      });
+    });
+
+    testWidgets('inicio sin clientes $tag', skip: !_on || dark, (tester) async {
+      await withClock(Clock.fixed(DateTime(2026, 12, 10, 10, 24)), () async {
+        _keepGoingOnOverflow();
+        final sem = tester.ensureSemantics();
+        debugDisableShadows = false;
+        // Un entrenador recién unido a su gym: las respuestas reales de la API, sin clientes.
+        final api = realProApi()
+          ..on('GET', '/api/ai/inbox', (_) => proFixture('inbox-nuevo'))
+          ..on('GET', '/api/clients', (_) => proFixture('clients-nuevo'))
+          ..on('GET', '/api/threads', (_) => proFixture('threads-nuevo'))
+          ..on('GET', '/api/ai/threads', (_) => const []);
+        await pumpApp(tester, api, size: size, textScale: scale, withServices: withRealPro);
+        await settle(tester, 30);
+        await _snap(tester, 'inicio-sin-clientes-$tag');
         debugDisableShadows = true;
         sem.dispose();
         await tester.pumpWidget(const SizedBox());
