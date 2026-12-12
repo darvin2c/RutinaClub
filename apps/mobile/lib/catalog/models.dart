@@ -5,6 +5,7 @@ import '../models/json.dart';
 import '../pro/ai_thread.dart' show listOfJson;
 import '../pro/proposals.dart' show proposalFromJson;
 import '../pro/models.dart' show Proposal;
+import 'districts.dart';
 
 /// Lo que dice el catálogo de cada especialidad ("rodilla_espalda" → "Rodilla y espalda").
 const specialtyLabels = {
@@ -223,7 +224,8 @@ class ProCard {
     headline: str(j['headline']) ?? '',
     specialties: strings(j['specialties']),
     modality: strings(j['modality']),
-    districts: strings(j['districts']),
+    // La API manda la clave (`santiago_de_surco`); se muestra y se vuelve a mandar por su nombre.
+    districts: strings(j['districts']).map(districtName).toList(),
     stats: ProStats.fromJson(asJson(j['stats'])),
     distanceKm: toDouble(j['distanceKm']),
     disciplines: strings(j['disciplines']),
