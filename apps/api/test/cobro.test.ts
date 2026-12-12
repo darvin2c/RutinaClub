@@ -223,7 +223,7 @@ describe("Reportes (§12.1)", () => {
     // Rutina de 3 días para Rep; 6 entrenamientos terminados el mes pasado.
     const [rt] = await env.db
       .insert(routines)
-      .values({ orgId: org.id, name: "Base", clientId: client.id, createdBy: owner.id })
+      .values({ orgId: org.id, name: "Base", clientId: client.id, createdBy: owner.id, startDate: range.from })
       .returning()
     const dayRows = await env.db
       .insert(routineDays)
@@ -293,7 +293,8 @@ describe("Reportes (§12.1)", () => {
       range,
       previous,
       activeUsers: { value: 2, delta: 1 },
-      compliance: { value: pct },
+      // El período anterior no tenía rutina: no hay contra qué comparar (antes salía «+N puntos»).
+      compliance: { value: pct, deltaPoints: null },
       proposals: { reviewed: 4, approved: 2, edited: 1, discarded: 1, autoApplied: 0 },
       // Mediana de 6 h, 10 h y 2 h (solo aprobadas, con o sin cambios).
       timeToApprove: { medianMinutes: 360 },

@@ -7,6 +7,7 @@ import {
   addMonths,
   clients,
   clientUseDays,
+  dayInZone,
   diffDays,
   memberships,
   mondayOf,
@@ -67,9 +68,13 @@ async function complianceByClient(deps: Deps, org: OrgRow, r: Range, ids?: strin
   const today = todayInZone(org.timezone, deps.now())
   if (r.from > today) return new Map<string, number>()
   const end = r.to < today ? r.to : today
-  const elapsed = diffDays(r.from, end) + 1
   const plans = await deps.db
-    .select({ clientId: routines.clientId, days: count(routineDays.id) })
+    .select({
+      clientId: routines.clientId,
+      days: count(routineDays.id),
+      startDate: routines.startDate,
+      createdAt: routines.createdAt,
+    })
     .from(routines)
     .innerJoin(routineDays, eq(routineDays.routineId, routines.id))
     .innerJoin(clients, and(eq(clients.orgId, routines.orgId), eq(clients.userId, routines.clientId)))
@@ -82,11 +87,11 @@ async function complianceByClient(deps: Deps, org: OrgRow, r: Range, ids?: strin
         ...(ids ? [inArray(routines.clientId, ids.length ? ids : [""])] : []),
       ),
     )
-    .groupBy(routines.clientId)
+    .groupBy(routines.clientId, routines.startDate, routines.createdAt)
   if (!plans.length) return new Map<string, number>()
   const b = bounds({ from: r.from, to: end }, org.timezone)
   const done = await deps.db
-    .select({ clientId: workouts.clientId, n: count() })
+    .select({ clientId: workouts.clientId, startedAt: workouts.startedAt })
     .from(workouts)
     .where(
       and(
@@ -100,16 +105,17 @@ async function complianceByClient(deps: Deps, org: OrgRow, r: Range, ids?: strin
         ),
       ),
     )
-    .groupBy(workouts.clientId)
-  const byClient = new Map(done.map((d) => [d.clientId, d.n]))
   const out = new Map<string, number>()
   for (const p of plans) {
-    const planned = (p.days * elapsed) / 7
+    // Solo cuenta desde que tiene esta rutina: antes no había nada planeado.
+    const since = p.startDate ?? dayInZone(p.createdAt, org.timezone)
+    const start = since > r.from ? since : r.from
+    if (start > end) continue
+    const planned = (p.days * (diffDays(start, end) + 1)) / 7
     if (planned <= 0) continue
-    out.set(
-      p.clientId as string,
-      Math.min(100, Math.round(((byClient.get(p.clientId as string) ?? 0) / planned) * 100)),
-    )
+    const from = startOfDayInZone(start, org.timezone)
+    const n = done.filter((d) => d.clientId === p.clientId && d.startedAt >= from).length
+    out.set(p.clientId as string, Math.min(100, Math.round((n / planned) * 100)))
   }
   return out
 }
