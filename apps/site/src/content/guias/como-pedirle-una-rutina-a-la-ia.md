@@ -47,7 +47,7 @@ En esos casos una IA prudente no ajusta sola y recomienda ver a un profesional. 
 
 ## Cómo lo hace Rutina Club
 
-En Rutina Club le pides el plan a la IA desde la app, escrito o dictado. La IA suma la ficha del cliente, elige solo del catálogo real (194 ejercicios con su técnica y 1631 alimentos de las Tablas Peruanas del INS/CENAN) y arma un borrador con su explicación. Lo ajustas conversando o tocando cada fila y lo apruebas; antes de eso, el cliente no lo ve. Si un ejercicio no corresponde al nivel del cliente, la app te lo advierte y te pide el motivo para seguir. Más detalle en [cómo funciona la IA](/como-funciona-la-ia).
+En Rutina Club le pides el plan a la IA desde la app, escrito o dictado. La IA suma la ficha del cliente, elige solo del catálogo real ({{ejercicios}} ejercicios con su técnica y {{alimentos}} alimentos de las Tablas Peruanas del INS/CENAN) y arma un borrador con su explicación. Lo ajustas conversando o tocando cada fila y lo apruebas; antes de eso, el cliente no lo ve. Si un ejercicio no corresponde al nivel del cliente, la app te lo advierte y te pide el motivo para seguir. Más detalle en [cómo funciona la IA](/como-funciona-la-ia).
 
 ## Preguntas frecuentes
 

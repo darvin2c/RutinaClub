@@ -7,7 +7,7 @@ import PageHero from "../components/PageHero.astro"
 import Phone from "../components/Phone.astro"
 import Base from "../layouts/Base.astro"
 import { faq } from "../lib/schema"
-import { preguntas } from "../lib/site"
+import { CATALOGO, preguntas } from "../lib/site"
 
 const migas = [{ nombre: "Entrenadores y nutricionistas", href: "/entrenadores" }]
 const lasPreguntas = preguntas(
@@ -95,7 +95,7 @@ const lasPreguntas = preguntas(
     <Bloque
       id="nutricionistas"
       titulo="Para nutricionistas: dietas con comida peruana"
-      respuesta="Le pides la dieta con las calorías, las restricciones y los gustos del cliente. La IA elige de los 1631 alimentos de las Tablas Peruanas del INS/CENAN, y tú la ajustas: «baja a 1800 kcal», «sin lácteos»."
+      respuesta={`Le pides la dieta con las calorías, las restricciones y los gustos del cliente. La IA elige de los ${CATALOGO.alimentos} alimentos de las Tablas Peruanas del INS/CENAN, y tú la ajustas: «baja a 1800 kcal», «sin lácteos».`}
       enlace={{ href: "/funciones/nutricion", texto: "Ver dietas y foto del plato" }}
     >
       <p class="muted">Tu cliente registra lo que come con una foto del plato y tú ves si cumple, sin pedirle capturas.</p>

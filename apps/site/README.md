@@ -29,6 +29,7 @@ En CI, Lighthouse móvil (`lighthouserc.json`) corre 3 veces cada página y toma
 
 ## Pendiente
 
+- Las cifras del catálogo (ejercicios y alimentos) no se escriben a mano: se cuentan del seed de `@easygym/db` (`packages/db/seed/data`) en cada build. En las páginas usa `CATALOGO` (`src/lib/site.ts`); en las guías, `{{ejercicios}}` y `{{alimentos}}` (`scripts/catalogo.mjs`). `check.mjs` falla si alguna página dice otra cifra.
 - La app no está en Google Play todavía: las acciones llevan a `/contacto` para pedir el enlace. Cuando esté, pon el enlace en `PLAY` (`src/lib/site.ts`) y todas las acciones pasan a «Descarga la app».
 - El catálogo de profesionales dice «abre pronto»: cámbialo cuando esté en la app.
 - Textos legales: revisión de un abogado y datos de la empresa (por eso `terminos` y `privacidad` llevan `noindex`).

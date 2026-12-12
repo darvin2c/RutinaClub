@@ -3,7 +3,7 @@
 import { getCollection } from "astro:content"
 import type { APIRoute } from "astro"
 import { aplicacion } from "../lib/schema"
-import { CORREO, PREGUNTAS, SITIO } from "../lib/site"
+import { CORREO, conCifras, PREGUNTAS, SITIO } from "../lib/site"
 
 export const GET: APIRoute = async () => {
   const guias = await getCollection("guias")
@@ -31,7 +31,9 @@ URL: ${new URL(`/guias/${g.id}`, SITIO.url).href}
 
 ${g.data.resumen}
 
-${(g.body ?? "").replace(/^## /gm, "### ").trim()}`,
+${conCifras(g.body ?? "")
+  .replace(/^## /gm, "### ")
+  .trim()}`,
   )
   .join("\n\n")}
 `

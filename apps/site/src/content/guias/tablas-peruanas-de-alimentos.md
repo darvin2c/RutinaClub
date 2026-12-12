@@ -67,7 +67,7 @@ El cálculo solo es tan bueno como la información sobre qué comió el cliente 
 
 Por eso una estimación de calorías a partir de una foto es aproximada. Tómala como punto de partida que el cliente revisa: confirma el plato, ajusta la porción y agrega lo que falte.
 
-En Rutina Club la tabla de alimentos viene de las tablas del INS/CENAN, con porciones caseras y platos preparados. El cliente puede fotografiar su plato; la app sugiere el plato y la porción, el cliente confirma o corrige, y las calorías y macros salen de la tabla, nunca de la inteligencia artificial. Cuando le pides una dieta a la IA, elige solo de los 1631 alimentos de la tabla, con comidas, porciones, calorías y macros, y tú la apruebas antes de que llegue al cliente; puedes verlo en las [funciones de nutrición](/funciones/nutricion).
+En Rutina Club la tabla de alimentos viene de las tablas del INS/CENAN, con porciones caseras y platos preparados. El cliente puede fotografiar su plato; la app sugiere el plato y la porción, el cliente confirma o corrige, y las calorías y macros salen de la tabla, nunca de la inteligencia artificial. Cuando le pides una dieta a la IA, elige solo de los {{alimentos}} alimentos de la tabla, con comidas, porciones, calorías y macros, y tú la apruebas antes de que llegue al cliente; puedes verlo en las [funciones de nutrición](/funciones/nutricion).
 
 ## Preguntas frecuentes
 

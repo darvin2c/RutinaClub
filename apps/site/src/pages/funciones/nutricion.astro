@@ -9,7 +9,7 @@ import Phone from "../../components/Phone.astro"
 import Base from "../../layouts/Base.astro"
 import { foto } from "../../lib/img"
 import { faq } from "../../lib/schema"
-import { preguntas } from "../../lib/site"
+import { CATALOGO, preguntas } from "../../lib/site"
 
 const migas = [
   { nombre: "Funciones", href: "/funciones" },
@@ -24,7 +24,7 @@ const lasPreguntas = preguntas(
 
 <Base
   title="Dietas con IA y foto del plato con las Tablas Peruanas | Rutina Club"
-  description="La IA arma dietas con los 1631 alimentos de las Tablas Peruanas del INS/CENAN y tu cliente registra su comida con una foto del plato. Calorías de tabla, no inventadas."
+  description={`La IA arma dietas con los ${CATALOGO.alimentos} alimentos de las Tablas Peruanas del INS/CENAN y tu cliente registra su comida con una foto del plato. Calorías de tabla, no inventadas.`}
   path="/funciones/nutricion"
   migas={migas}
   schema={[faq(lasPreguntas)]}

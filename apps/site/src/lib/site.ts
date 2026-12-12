@@ -1,5 +1,9 @@
 // Datos del sitio que se repiten: enlaces, acciones, funciones y preguntas. Cámbialos aquí y cambian en todas las páginas.
 
+import ejerciciosSeed from "../../../../packages/db/seed/data/exercises.json"
+// El catálogo real, el mismo que carga el seed de @easygym/db: las cifras se cuentan en cada build.
+import alimentosSeed from "../../../../packages/db/seed/data/foods.json"
+
 /** El panel web: solo para organizaciones (reportes y equipo). */
 export const PANEL = "https://app.rutinaclub.com"
 export const CORREO = "hola@rutinaclub.com"
@@ -60,16 +64,19 @@ export const audiencias = [
   { href: "/profesionales", nombre: "Catálogo de profesionales" },
 ] as const
 
-/** Números del catálogo real que usa la IA. */
-export const CATALOGO = { ejercicios: 194, alimentos: 1631 } as const
+/** Números del catálogo real que usa la IA, contados del seed (nunca a mano). */
+export const CATALOGO = { ejercicios: ejerciciosSeed.length, alimentos: alimentosSeed.length } as const
+
+/** Cambia {{ejercicios}} y {{alimentos}} por las cifras del catálogo (texto de las guías en llms-full.txt). */
+export const conCifras = (texto: string) =>
+  texto.replace(/\{\{(ejercicios|alimentos)\}\}/g, (_, k: keyof typeof CATALOGO) => String(CATALOGO[k]))
 
 /** La entidad, igual en todo el sitio: JSON-LD, llms.txt, pie y metadatos. */
 export const SITIO = {
   nombre: "Rutina Club",
   url: "https://rutinaclub.com",
   lema: "Tu asistente con IA. Tú apruebas.",
-  descripcion:
-    "Rutina Club es una app Android con IA para entrenadores, nutricionistas y gimnasios: le pides la rutina o la dieta con contexto, la IA arma el borrador con 194 ejercicios y las Tablas Peruanas de Alimentos, y tú la apruebas antes de que llegue a tu cliente.",
+  descripcion: `Rutina Club es una app Android con IA para entrenadores, nutricionistas y gimnasios: le pides la rutina o la dieta con contexto, la IA arma el borrador con ${CATALOGO.ejercicios} ejercicios y las Tablas Peruanas de Alimentos, y tú la apruebas antes de que llegue a tu cliente.`,
   categoria: "App con IA para entrenadores personales, nutricionistas y gimnasios",
   plataformas:
     "Android (la app, para profesionales y clientes) y navegador web (panel de reportes y equipo para organizaciones)",
@@ -118,7 +125,7 @@ export const PREGUNTAS: Grupo[] = [
       },
       {
         q: "¿De dónde saca los ejercicios y los alimentos?",
-        a: "Del catálogo real de la app: 194 ejercicios con su técnica y 1631 alimentos de las Tablas Peruanas de Composición de Alimentos del INS/CENAN. La IA elige de ahí; no inventa ejercicios ni alimentos, y las calorías salen de la tabla.",
+        a: `Del catálogo real de la app: ${CATALOGO.ejercicios} ejercicios con su técnica y ${CATALOGO.alimentos} alimentos de las Tablas Peruanas de Composición de Alimentos del INS/CENAN. La IA elige de ahí; no inventa ejercicios ni alimentos, y las calorías salen de la tabla.`,
       },
       {
         q: "¿Qué le tengo que decir a la IA?",

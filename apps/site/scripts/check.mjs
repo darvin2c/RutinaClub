@@ -1,9 +1,11 @@
 // Revisa el sitio armado (dist): enlaces internos y anclas que existan, imágenes con alt, una sola H1, lang,
 // título y descripción únicos, canonical, imagen para compartir que exista y JSON-LD que se pueda leer.
+// Las cifras del catálogo («201 ejercicios», «1631 alimentos») deben ser las del seed de @easygym/db.
 // Sin dependencias. Uso: pnpm build && node scripts/check.mjs
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs"
 import { dirname, join, relative } from "node:path"
 import { fileURLToPath } from "node:url"
+import { catalogo } from "./catalogo.mjs"
 
 const dist = join(dirname(fileURLToPath(import.meta.url)), "..", "dist")
 if (!existsSync(dist)) {
@@ -90,6 +92,16 @@ for (const [r, h] of paginas) {
 
 for (const f of ["robots.txt", "llms.txt", "llms-full.txt", "sitemap-index.xml", "404.html"]) {
   if (!existsSync(join(dist, f))) errores.push(`falta dist/${f}`)
+}
+
+// Cifras del catálogo: ni marcadores sin cambiar ni números escritos a mano que ya no coincidan con el seed.
+const textos = [...paginas, ...["llms.txt", "llms-full.txt"].map((f) => [`/${f}`, readFileSync(join(dist, f), "utf8")])]
+for (const [r, h] of textos) {
+  if (/\{\{(ejercicios|alimentos)\}\}/.test(h)) fallo(r, "quedó un marcador {{ejercicios}} o {{alimentos}} sin cambiar")
+  for (const [, n, que] of h.matchAll(/(\d[\d.,\u00a0 ]{2,})\s+(ejercicios|alimentos)/g)) {
+    const cifra = Number(n.replace(/\D/g, ""))
+    if (cifra >= 100 && cifra !== catalogo[que]) fallo(r, `dice ${cifra} ${que}; el catálogo tiene ${catalogo[que]}`)
+  }
 }
 
 if (errores.length) {
