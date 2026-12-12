@@ -159,10 +159,6 @@ class _ComposerState extends ConsumerState<_Composer> {
             header: true,
             child: Text('¿Qué armamos hoy,\n${widget.name}?', style: RcFont.title(31, color: g.foreground, height: 1.08)),
           ),
-          if (widget.summary case final s? when s.trim().isNotEmpty) ...[
-            const SizedBox(height: 10),
-            Muted(s.trim(), key: const Key('pro-day-summary'), size: 15.5),
-          ],
           const SizedBox(height: 18),
           Container(
             padding: const EdgeInsets.fromLTRB(18, 6, 8, 8),
@@ -215,6 +211,12 @@ class _ComposerState extends ConsumerState<_Composer> {
               ],
             ),
           ),
+          // El día en una línea, bajo el pedido: con letra grande el campo no baja de la pantalla.
+          if (widget.summary case final s? when s.trim().isNotEmpty)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(4, 14, 4, 4),
+              child: Muted(s.trim(), key: const Key('pro-day-summary'), size: 15),
+            ),
           const SizedBox(height: 6),
           for (var i = 0; i < widget.ideas.length; i++) ...[
             if (i > 0) Divider(height: 1, color: g.border.withValues(alpha: 0.7)),

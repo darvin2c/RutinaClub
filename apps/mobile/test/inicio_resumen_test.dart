@@ -42,7 +42,7 @@ Future<void> _open(WidgetTester tester, {Size? size, double scale = 1}) => pumpA
 );
 
 void main() {
-  testWidgets('el resumen del día va bajo el saludo y cuenta personas, como «Necesitan atención»', (tester) async {
+  testWidgets('el resumen del día va bajo el pedido y cuenta personas, como «Necesitan atención»', (tester) async {
     await withClock(Clock.fixed(DateTime(2026, 12, 11, 13, 50)), () async {
       await _open(tester);
       final summary = find.byKey(const Key('pro-day-summary'));
@@ -52,10 +52,10 @@ void main() {
         findsOneWidget,
       );
       expect(find.textContaining(RegExp('atención · 4', caseSensitive: false)), findsOneWidget);
-      // Va entre el saludo y el pedido.
-      final greeting = tester.getBottomLeft(find.textContaining('¿Qué armamos hoy,')).dy;
-      final request = tester.getTopLeft(find.byKey(const Key('pro-request'))).dy;
-      expect(tester.getTopLeft(summary).dy, inInclusiveRange(greeting, request));
+      // Va entre el pedido y las ideas: el pedido queda donde estaba.
+      final request = tester.getBottomLeft(find.byKey(const Key('pro-request'))).dy;
+      final idea = tester.getTopLeft(find.text('Lucía envió su check-in')).dy;
+      expect(tester.getTopLeft(summary).dy, inInclusiveRange(request, idea));
     });
   });
 
@@ -71,9 +71,10 @@ void main() {
     });
   });
 
-  testWidgets('a 360 con letra al 130 % el resumen entra entero y sin desbordes', (tester) async {
+  testWidgets('a 360 con letra al 130 % el resumen entra entero y el micrófono sigue a mano', (tester) async {
     await withClock(Clock.fixed(DateTime(2026, 12, 11, 13, 50)), () async {
       await _open(tester, size: const Size(360, 780), scale: 1.3);
+      expect(find.byKey(const Key('pro-request-action')).hitTestable(), findsOneWidget);
       final text = tester.widget<Text>(
         find.descendant(of: find.byKey(const Key('pro-day-summary')), matching: find.byType(Text)),
       );

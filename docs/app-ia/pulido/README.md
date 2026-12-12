@@ -83,6 +83,6 @@ letra al 130 %.
 
 ## inicio/
 
-`pro-inicio`: el resumen del día bajo el saludo («Hoy entrenan 3 de tus 9 clientes…»). Cuenta personas, no
+`pro-inicio`: el resumen del día bajo el pedido (el campo no baja con letra grande) («Hoy entrenan 3 de tus 9 clientes…»). Cuenta personas, no
 cosas, como «Necesitan atención». «Revisar» un check-in abre la ficha del cliente. Prueba:
 `test/inicio_resumen_test.dart`.
