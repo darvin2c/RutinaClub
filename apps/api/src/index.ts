@@ -27,7 +27,10 @@ const purgeTimer = setInterval(() => void deps.aiRuns.purgeOldEvents(deps.now())
 purgeTimer.unref()
 
 const server = serve({ fetch: app.fetch, port: deps.config.port }, (info) => {
-  console.log(`API de Rutina Club en http://localhost:${info.port} (base de datos: ${handle.driver})`)
+  // En el contenedor «localhost:8787» confunde: se dice el puerto y la dirección pública.
+  console.log(
+    `API de Rutina Club escuchando en el puerto ${info.port} · ${deps.config.publicUrl} (base de datos: ${handle.driver})`,
+  )
 })
 
 const shutdown = async () => {
