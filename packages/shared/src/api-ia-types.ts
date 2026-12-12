@@ -594,6 +594,8 @@ export type ProProfile = {
   displayName: string
   initials: string
   color: string
+  /** Foto del perfil público (la de su cuenta); null: se muestran las iniciales sobre `color`. */
+  image: string | null
   disciplines: Discipline[]
   headline: string
   bio: string
@@ -607,10 +609,19 @@ export type ProProfile = {
   orgs: { id: string; name: string; kind: OrgKind }[]
   stats: ProStats
 }
-export type ProProfileInput = Omit<ProProfile, "userId" | "initials" | "orgs" | "stats">
+export type ProProfileInput = Omit<ProProfile, "userId" | "initials" | "image" | "orgs" | "stats">
 export type ProCard = Pick<
   ProProfile,
-  "userId" | "displayName" | "initials" | "color" | "headline" | "specialties" | "modality" | "districts"
+  | "userId"
+  | "displayName"
+  | "initials"
+  | "color"
+  | "image"
+  | "disciplines"
+  | "headline"
+  | "specialties"
+  | "modality"
+  | "districts"
 > & {
   stats: ProStats
   distanceKm: number | null

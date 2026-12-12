@@ -198,6 +198,15 @@ describe("perfil público", () => {
     expect(all.data[0].distanceKm).toBeGreaterThan(2)
     expect(all.data[0].distanceKm).toBeLessThan(3.5)
     expect(JSON.stringify(all.data)).not.toMatch(/price|precio/i)
+    // La tarjeta trae disciplinas y foto: sin foto, null (la app pinta las iniciales sobre `color`).
+    const karlaCard = all.data[0]
+    expect(karlaCard).toMatchObject({ disciplines: ["training"], image: null, initials: "KM" })
+    await env.db.update(user).set({ image: "/api/files/avatars/karla.webp" }).where(eq(user.id, karlaCard.userId))
+    const withPhoto = await env.request("GET", "/api/catalog/professionals?near=San%20Isidro", { token: andrea.token })
+    expect(withPhoto.data[0].image).toBe("/api/files/avatars/karla.webp")
+    const detail = await env.request("GET", `/api/catalog/professionals/${karlaCard.userId}`, { token: andrea.token })
+    expect(detail.data).toMatchObject({ image: "/api/files/avatars/karla.webp", disciplines: ["training"] })
+    await env.db.update(user).set({ image: null }).where(eq(user.id, karlaCard.userId))
     const knee = await env.request("GET", "/api/catalog/professionals?joint=rodilla", { token: andrea.token })
     expect(knee.data.map((p: { userId: string }) => p.userId)).toEqual([karla.id])
     const page = await env.request("GET", "/api/catalog/professionals?limit=1", { token: andrea.token })
