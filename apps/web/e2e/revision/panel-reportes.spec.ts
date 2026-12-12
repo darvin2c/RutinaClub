@@ -26,6 +26,18 @@ async function signIn(email: string) {
   return { ctx, me, storage: await ctx.storageState() }
 }
 
+/** Espera fuentes y animaciones de entrada: la primera página de un contexto nuevo salía a medio aparecer. */
+async function settle(page: Page) {
+  await page.evaluate(() => document.fonts.ready)
+  await page.waitForFunction(
+    () =>
+      document.getAnimations().every((a) => a.playState !== "running" || a.effect?.getTiming().iterations === Infinity),
+    null,
+    { timeout: 10_000 },
+  )
+  await page.waitForTimeout(400)
+}
+
 async function shoot(browser: Browser, storage: Storage, orgId: string | null, screens: Screen[]) {
   mkdirSync(OUT, { recursive: true })
   for (const [w, viewport] of Object.entries(WIDTHS)) {
@@ -49,10 +61,11 @@ async function shoot(browser: Browser, storage: Storage, orgId: string | null, s
       for (const s of screens) {
         await page.goto(WEB + s.path)
         await page.waitForLoadState("networkidle")
-        await page.waitForTimeout(900)
+        await settle(page)
         if (s.open) {
           await s.open(page, mobile)
           await page.waitForTimeout(700)
+          await settle(page)
         }
         // El menú lateral es fijo a la altura de la ventana: para una página larga, la ventana se agranda a la altura
         // del documento y así la captura completa se ve como en pantalla (sin el menú cortado a media página).
