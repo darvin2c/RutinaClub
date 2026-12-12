@@ -67,7 +67,7 @@ void main() {
         expect(find.byKey(const Key('request-accept')), findsOneWidget);
         expectButtonsActionable(tester, 'solicitud');
         await go(tester, '/pro/perfil-publico');
-        expect(find.byKey(const Key('pp-headline')), findsOneWidget);
+        expect(find.byKey(const Key('pp-title')), findsOneWidget);
         await go(tester, '/pro/plan');
         expect(find.byKey(const Key('my-plan')), findsOneWidget);
         expectButtonsActionable(tester, 'Mi plan');

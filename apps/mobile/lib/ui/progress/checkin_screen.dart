@@ -234,11 +234,17 @@ class _CheckinScreenState extends ConsumerState<CheckinScreen> {
                                       color: g.mutedForeground,
                                     ),
                                   ),
+                                  const SizedBox(width: 8),
                                   const Spacer(),
                                   if (_suggested != null)
-                                    Muted(
-                                      typed == null ? 'El último: ${decimal(_suggested)} kg' : 'Antes: ${decimal(_suggested)} kg',
-                                      size: 12,
+                                    Flexible(
+                                      flex: 8,
+                                      child: Muted(
+                                        typed == null ? 'El último: ${decimal(_suggested)} kg' : 'Antes: ${decimal(_suggested)} kg',
+                                        size: 12,
+                                        maxLines: 1,
+                                        align: TextAlign.end,
+                                      ),
                                     ),
                                 ],
                               ),
@@ -288,14 +294,18 @@ class _CheckinScreenState extends ConsumerState<CheckinScreen> {
                               const SizedBox(height: 2),
                               const Muted('Opcional. Lo de la vez anterior va en gris.', size: 12.5),
                               const SizedBox(height: 12),
-                              GridView.count(
-                                crossAxisCount: 2,
+                              // Alto que crece con la letra del sistema (con una proporción fija, a 130 %
+                              // el número no entraba).
+                              GridView(
+                                gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                                  crossAxisCount: 2,
+                                  mainAxisSpacing: 10,
+                                  crossAxisSpacing: 10,
+                                  mainAxisExtent: 20 + 46 * MediaQuery.textScalerOf(context).scale(1),
+                                ),
                                 shrinkWrap: true,
                                 padding: EdgeInsets.zero,
                                 physics: const NeverScrollableScrollPhysics(),
-                                mainAxisSpacing: 10,
-                                crossAxisSpacing: 10,
-                                childAspectRatio: 2.35,
                                 children: [
                                   _MeasureField(controller: _fat, label: '% grasa', unit: '%', key: const Key('checkin-fat')),
                                   for (final e in measurementNames.entries)
@@ -634,7 +644,10 @@ class _WeightInput extends StatelessWidget {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Row(
+              // La cifra grande se achica antes que salirse (pantalla angosta, letra grande).
+              FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Row(
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.baseline,
                 textBaseline: TextBaseline.alphabetic,
@@ -649,6 +662,7 @@ class _WeightInput extends StatelessWidget {
                     style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800, color: g.mutedForeground),
                   ),
                 ],
+                ),
               ),
               AnimatedContainer(
                 duration: const Duration(milliseconds: 220),

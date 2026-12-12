@@ -26,6 +26,7 @@ Json _stats(double? rating, int reviews, int active, int? response, int? complia
 final List<Json> demoPros = [
   {
     'userId': 'karla',
+    'title': 'Entrenadora',
     'displayName': 'Karla Mendoza',
     'initials': 'KM',
     'color': '#D81B60',
@@ -49,6 +50,7 @@ final List<Json> demoPros = [
   },
   {
     'userId': 'valeria',
+    'title': 'Nutricionista',
     'displayName': 'Valeria Torres',
     'initials': 'VT',
     'color': '#2E7D32',
@@ -69,6 +71,7 @@ final List<Json> demoPros = [
   },
   {
     'userId': 'diego',
+    'title': 'Entrenador',
     'displayName': 'Diego Ramos',
     'initials': 'DR',
     'color': '#1E5BD8',
@@ -89,10 +92,11 @@ final List<Json> demoPros = [
   },
   {
     'userId': 'rocio',
+    'title': 'Entrenadora y fisioterapeuta',
     'displayName': 'Rocío Paredes',
     'initials': 'RP',
     'color': '#7B3FC4',
-    'headline': 'Entrenadora · Independiente',
+    'headline': 'Vuelve al ejercicio después de una lesión',
     'specialties': ['rodilla_espalda', 'adultos_mayores'],
     'modality': ['presencial', 'online'],
     'districts': ['San Borja'],
@@ -112,7 +116,7 @@ final List<Json> demoPros = [
     'displayName': 'Martín Salas',
     'initials': 'MS',
     'color': '#C2410C',
-    'headline': 'Entrenador · Independiente',
+    'headline': 'Tu primer mes de gym, sin perderte',
     'specialties': ['principiantes', 'bajar_grasa'],
     'modality': ['online'],
     'districts': <String>[],
@@ -234,6 +238,7 @@ class FakeCatalogRepository implements CatalogRepository {
     final words = q.q.toLowerCase().split(RegExp(r'[\s,]+')).where((w) => w.length > 2);
     final text = [
       p['displayName'],
+      p['title'],
       p['headline'],
       p['bio'],
       ...strings(p['specialties']).map(specialtyLabel),

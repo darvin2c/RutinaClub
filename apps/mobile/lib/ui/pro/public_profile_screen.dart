@@ -53,6 +53,7 @@ class _EditorState extends ConsumerState<_Editor> {
   late final ProProfile? p = widget.initial;
   late final _name = TextEditingController(text: p?.card.displayName ?? ref.read(meProvider)?.name ?? '');
   late final _headline = TextEditingController(text: p?.card.headline ?? '');
+  late final _title = TextEditingController(text: p?.card.title ?? '');
   late final _bio = TextEditingController(text: p?.bio ?? '');
   late var _visible = p?.visible ?? true;
   late var _accepts = p?.acceptsClients ?? true;
@@ -76,6 +77,7 @@ class _EditorState extends ConsumerState<_Editor> {
   void dispose() {
     _name.dispose();
     _headline.dispose();
+    _title.dispose();
     _bio.dispose();
     super.dispose();
   }
@@ -104,6 +106,7 @@ class _EditorState extends ConsumerState<_Editor> {
         initials: base?.initials ?? '',
         color: base?.color ?? '#FF5A1F',
         headline: _headline.text.trim(),
+        title: _title.text.trim().isEmpty ? null : _title.text.trim(),
         specialties: _specialties.toList(),
         modality: _modality.toList(),
         districts: _districts,
@@ -166,6 +169,26 @@ class _EditorState extends ConsumerState<_Editor> {
         ),
         const SectionLabel('Quién eres'),
         _Field(key: const Key('pp-name'), label: 'Nombre', controller: _name, max: 60),
+        const SizedBox(height: 12),
+        // Su oficio, como quiere que lo lean: va junto a su nombre en el catálogo.
+        _Field(key: const Key('pp-title'), label: 'Tu oficio', hint: 'Entrenadora, nutricionista…', controller: _title, max: 40),
+        const SizedBox(height: 8),
+        ListenableBuilder(
+          listenable: _title,
+          builder: (context, _) => Wrap(
+            spacing: 6,
+            runSpacing: 6,
+            children: [
+              for (final t in titleSuggestions)
+                if (_title.text.trim() != t)
+                  ActionChip(
+                    key: Key('pp-title-$t'),
+                    label: Text(t),
+                    onPressed: () => _title.value = TextEditingValue(text: t, selection: TextSelection.collapsed(offset: t.length)),
+                  ),
+            ],
+          ),
+        ),
         const SizedBox(height: 12),
         _Field(
           key: const Key('pp-headline'),

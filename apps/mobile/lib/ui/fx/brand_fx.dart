@@ -51,19 +51,21 @@ extension BrandFx on BrandColors {
   // más claro que el naranja. Los suyos van hacia el rojo y más profundo (sin el amarillo, que bajaría
   // del 3:1). Un gym con letra grafito (un color claro) no oscurece: su tono profundo es el mismo color.
 
+  // Los tonos de un gym o un profesional se quedan en su mismo color: solo más claro o más profundo
+  // (girar el tono llevaba el naranja a mostaza y marrón, y el rosa a frambuesa).
+
   /// Tono vecino más claro (arriba a la izquierda de los degradados).
-  Color get lightTone => platform ? fill : _underInk(_shift(-16, light: 0.10, sat: 0.05));
+  Color get lightTone => platform ? fill : _underInk(_shift(-3, light: 0.07));
 
   /// Tono vecino más profundo (abajo a la derecha).
   Color get deepTone => platform
       ? const Color(0xffe8430f)
       : darkInk
       ? fill
-      // Más oscuro, pero el giro hacia el amarillo puede aclararlo: también pasa por el límite de la letra.
-      : _underInk(_shift(24, light: -0.16, sat: 0.02));
+      : _underInk(_shift(3, light: -0.09));
 
   /// Un acento complementario sutil para la malla (en Rutina Club, un naranja rojizo).
-  Color get accentTone => platform ? const Color(0xffe0360b) : _underInk(_shift(48, light: 0.04, sat: 0.08));
+  Color get accentTone => platform ? const Color(0xffe0360b) : _underInk(_shift(-6, light: -0.04, sat: 0.04));
 
   /// La letra de la malla tiene margen sobre el color (4,5:1): admite transparencias, el brillo blanco
   /// y chips aclarados. El naranja de Rutina Club y el de fábrica dan 3,1:1 con blanco: sin margen.
@@ -91,13 +93,12 @@ extension BrandFx on BrandColors {
       : LinearGradient(
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
-          colors: [lightTone, fill, deepTone],
-          stops: const [0, 0.55, 1],
+          colors: [fill, lightTone],
         );
 
   /// Colores del anillo: de claro a la marca y un poco más allá.
   List<Color> get ringColors =>
-      platform ? [RcColor.amarillo, fill, fill] : [_shift(-28, light: 0.12), fill, _shift(18, light: -0.04)];
+      platform ? [RcColor.amarillo, fill, fill] : [_shift(-4, light: 0.12), fill, _shift(4, light: -0.06)];
 
   /// Sombra de color: la marca, no gris (en Rutina Club, una sombra neutra: sin brillo).
   Color get glow =>
@@ -156,7 +157,8 @@ class _HaloPainter extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
-    final a = dark ? 0.34 : 0.20;
+    // En oscuro, un naranja con poca opacidad sobre negro se ve marrón: el halo es apenas un reflejo.
+    final a = dark ? 0.12 : 0.20;
     void blob(Offset c, double r, Color col, double alpha) {
       canvas.drawCircle(
         c,

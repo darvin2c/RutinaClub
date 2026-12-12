@@ -208,7 +208,7 @@ class _AuthFieldState extends State<AuthField> {
     final g = b.grays;
     final focused = _focus.hasFocus;
     final error = widget.error;
-    final danger = b.dark ? const Color(0xffff7a7a) : StatusColors.danger;
+    final danger = b.dark ? const Color(0xffff7a7a) : context.brand.danger;
     final accent = error != null ? danger : (focused ? b.fill : g.mutedForeground);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -391,7 +391,7 @@ class FormError extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final b = context.brand;
-    final danger = b.dark ? const Color(0xffff7a7a) : StatusColors.danger;
+    final danger = b.dark ? const Color(0xffff7a7a) : context.brand.danger;
     return Container(
       key: const Key('auth-error'),
       margin: const EdgeInsets.only(top: 14),
@@ -447,7 +447,7 @@ class PasswordStrength extends StatelessWidget {
     final g = b.grays;
     final score = passwordScore(password);
     final colors = [
-      b.dark ? const Color(0xffff7a7a) : StatusColors.danger,
+      b.dark ? const Color(0xffff7a7a) : context.brand.danger,
       const Color(0xfff59e0b),
       b.fill,
       const Color(0xff10b981),
@@ -485,12 +485,16 @@ class PasswordStrength extends StatelessWidget {
             if (i < 3) const SizedBox(width: 5),
           ],
           const SizedBox(width: 12),
-          AnimatedSwitcher(
-            duration: const Duration(milliseconds: 200),
-            child: Text(
-              label,
-              key: ValueKey(label),
-              style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: c),
+          Flexible(
+            child: AnimatedSwitcher(
+              duration: const Duration(milliseconds: 200),
+              child: Text(
+                label,
+                key: ValueKey(label),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: c),
+              ),
             ),
           ),
         ],

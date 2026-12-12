@@ -45,7 +45,12 @@ void main() {
       final gym = BrandColors.of(const Brand(color: '#2563eb', appTheme: 'light'));
       expect(gym.platform, isFalse);
       expect(gym.onMesh, Colors.white);
-      expect(gym.heroGradient.colors.toSet(), hasLength(3));
+      // Un degradado sutil de su mismo color (nada de girar hacia mostaza, marrón o frambuesa).
+      expect(gym.heroGradient.colors.toSet(), hasLength(2));
+      for (final tone in [gym.lightTone, gym.deepTone, gym.accentTone, ...gym.ringColors]) {
+        final d = (HSLColor.fromColor(tone).hue - HSLColor.fromColor(gym.fill).hue).abs();
+        expect(d > 180 ? 360 - d : d, lessThanOrEqualTo(7), reason: 'mismo tono: ${_hex(tone)}');
+      }
       expect(buildTheme(const Brand(color: '#2563eb', appTheme: 'light')).textTheme.bodyMedium!.fontFamily, 'Manrope');
       expect(buildTheme(Brand.rutinaClub).textTheme.bodyMedium!.fontFamily, RcFont.text);
     });

@@ -347,7 +347,7 @@ class _ProChatScreenState extends ConsumerState<ProChatScreen> {
                         Icon(
                           Icons.warning_amber_rounded,
                           size: 17,
-                          color: sug.risk == 'alarm' ? StatusColors.danger : StatusColors.warning,
+                          color: sug.risk == 'alarm' ? context.brand.danger : context.brand.warning,
                         ),
                         const SizedBox(width: 6),
                         Expanded(

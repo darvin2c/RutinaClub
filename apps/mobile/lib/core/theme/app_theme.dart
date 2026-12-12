@@ -124,6 +124,17 @@ class StatusColors {
   static const data = Color(0xff0891b2);
 }
 
+/// Los colores de estado para el modo activo: en oscuro, superficies oscuras con su tinte y letra
+/// clara (la crema y el verde/rojo profundos de [StatusColors] son para fondo claro).
+extension StatusTones on BrandColors {
+  Color get success => dark ? const Color(0xff7fdca6) : StatusColors.success;
+  Color get successSoft => dark ? const Color(0xff12301f) : StatusColors.successSoft;
+  Color get warning => dark ? const Color(0xffffcf73) : StatusColors.warning;
+  Color get warningSoft => dark ? const Color(0xff33290f) : StatusColors.warningSoft;
+  Color get danger => dark ? const Color(0xffff9e9e) : StatusColors.danger;
+  Color get dangerSoft => dark ? const Color(0xff3a1717) : StatusColors.dangerSoft;
+}
+
 /// Los colores de la organización activa, ya calculados para su modo (claro u oscuro).
 @immutable
 class BrandColors extends ThemeExtension<BrandColors> {

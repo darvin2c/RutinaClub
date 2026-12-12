@@ -95,8 +95,18 @@ class ProStats {
   );
 }
 
-/// Lo que hace un profesional, en sustantivo (no "entrenadora": no sabemos su género).
-const disciplineNouns = {'training': 'Entrenamiento', 'nutrition': 'Nutrición'};
+/// Lo que hace, si no escribió su oficio ([ProCard.title]): sin adivinar su género.
+const disciplineNouns = {'training': 'Entrenamiento personal', 'nutrition': 'Nutrición'};
+
+/// Sugerencias para su oficio en el perfil público (lo escribe a su manera; máx. 40).
+const titleSuggestions = [
+  'Entrenadora',
+  'Entrenador',
+  'Nutricionista',
+  'Entrenadora y nutricionista',
+  'Entrenador y nutricionista',
+  'Fisioterapeuta',
+];
 
 /// Una fila del catálogo.
 class ProCard {
@@ -113,6 +123,7 @@ class ProCard {
     this.distanceKm,
     this.disciplines = const [],
     this.image,
+    this.title,
   });
   final String userId;
   final String displayName;
@@ -135,11 +146,21 @@ class ProCard {
   /// Su foto, si la API la manda; si no, sus iniciales.
   final String? image;
 
-  /// "Entrenamiento · Surco y online": qué hace y dónde atiende, sin adivinar su género.
-  String get roleLine {
+  /// Su oficio como lo escribe: "Entrenadora", "Nutricionista" (null si no lo puso).
+  final String? title;
+
+  /// Su oficio o, sin él, lo que hace ("Entrenamiento personal", "Nutrición").
+  String get role {
+    final t = title?.trim() ?? '';
+    if (t.isNotEmpty) return t;
     final what = [for (final d in disciplines) ?disciplineNouns[d]];
+    return what.join(' y ');
+  }
+
+  /// "Entrenadora · Surco y online": su oficio y dónde atiende.
+  String get roleLine {
     final where = modalityText(modality, districts);
-    return [if (what.isNotEmpty) what.join(' y '), if (where.isNotEmpty) where].join(' · ');
+    return [if (role.isNotEmpty) role, if (where.isNotEmpty) where].join(' · ');
   }
 
   String get firstName => displayName.split(' ').first;
@@ -157,6 +178,7 @@ class ProCard {
     distanceKm: toDouble(j['distanceKm']),
     disciplines: strings(j['disciplines']),
     image: str(j['image']),
+    title: str(j['title']),
   );
 }
 
@@ -272,6 +294,7 @@ class ProProfile {
   Json toJson() => {
     'visible': visible,
     'displayName': card.displayName,
+    'title': card.title?.trim().isEmpty ?? true ? null : card.title!.trim(),
     'headline': card.headline,
     'bio': bio,
     'disciplines': disciplines,

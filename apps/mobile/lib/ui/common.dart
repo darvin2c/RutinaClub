@@ -187,9 +187,9 @@ class Notice extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final (bg, fg) = switch (kind) {
-      NoticeKind.warning => (StatusColors.warningSoft, StatusColors.warning),
-      NoticeKind.success => (StatusColors.successSoft, StatusColors.success),
-      NoticeKind.danger => (StatusColors.dangerSoft, StatusColors.danger),
+      NoticeKind.warning => (context.brand.warningSoft, context.brand.warning),
+      NoticeKind.success => (context.brand.successSoft, context.brand.success),
+      NoticeKind.danger => (context.brand.dangerSoft, context.brand.danger),
       NoticeKind.brand => (context.brand.soft, context.brand.softForeground),
     };
     return Container(

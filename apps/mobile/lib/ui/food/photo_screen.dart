@@ -742,6 +742,7 @@ class _Shutter extends StatelessWidget {
     return Semantics(
       button: true,
       label: 'Tomar foto',
+      onTap: onTap, // excludeSemantics se lleva el del Pressable
       excludeSemantics: true,
       child: Pressable(
         scale: 0.9,
@@ -775,6 +776,7 @@ class _GlassAction extends StatelessWidget {
   Widget build(BuildContext context) => Semantics(
     button: true,
     label: label,
+    onTap: onTap, // excludeSemantics se lleva el del Pressable
     excludeSemantics: true,
     child: Pressable(
       onTap: onTap,

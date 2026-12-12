@@ -715,6 +715,7 @@ class PathCard extends StatelessWidget {
       child: Semantics(
         button: true,
         label: '$title. $text',
+        onTap: onTap, // excludeSemantics se lleva el del Pressable
         excludeSemantics: true,
         child: Pressable(
           onTap: onTap,
@@ -771,6 +772,7 @@ class _TonalButton extends StatelessWidget {
     return Semantics(
       button: true,
       label: label,
+      onTap: onTap, // excludeSemantics se lleva el del Pressable
       excludeSemantics: true,
       child: Pressable(
         onTap: onTap,
@@ -786,9 +788,15 @@ class _TonalButton extends StatelessWidget {
             mainAxisSize: MainAxisSize.min,
             children: [
               if (icon != null) ...[Icon(icon, color: fg, size: 21), const SizedBox(width: 9)],
-              Text(
-                label,
-                style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: fg, letterSpacing: -0.1),
+              Flexible(
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Text(
+                    label,
+                    maxLines: 1,
+                    style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: fg, letterSpacing: -0.1),
+                  ),
+                ),
               ),
             ],
           ),
@@ -2409,6 +2417,7 @@ class _PasteButton extends StatelessWidget {
     return Semantics(
       button: true,
       label: 'Pegar enlace copiado',
+      onTap: onTap, // excludeSemantics se lleva el del Pressable
       excludeSemantics: true,
       child: Pressable(
         onTap: onTap,

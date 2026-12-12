@@ -23,6 +23,12 @@ const pulido = bool.fromEnvironment('PULIDO');
 /// InkWell/Pressable se lleva su acción, y el lector anuncia "botón" pero no lo puede abrir.
 /// Requiere `tester.ensureSemantics()` en la prueba.
 void expectButtonsActionable(WidgetTester tester, String where) {
+  final dead = deadButtons(tester);
+  expect(dead.join(' | '), isEmpty, reason: '$where: botones que TalkBack no puede tocar');
+}
+
+/// Los botones (habilitados) sin acción de toque en pantalla, por su etiqueta.
+List<String> deadButtons(WidgetTester tester) {
   final root = tester.binding.renderViews.first.owner!.semanticsOwner!.rootSemanticsNode!;
   final dead = <String>[];
   void visit(SemanticsNode n) {
@@ -37,7 +43,7 @@ void expectButtonsActionable(WidgetTester tester, String where) {
   }
 
   visit(root);
-  expect(dead.map((l) => l.replaceAll('\n', ' ')).join(' | '), isEmpty, reason: '$where: botones que TalkBack no puede tocar');
+  return [for (final l in dead) l.replaceAll('\n', ' ')];
 }
 
 /// Carga las fuentes de la app (y los íconos) en lugar de Ahem: para medir como en el teléfono

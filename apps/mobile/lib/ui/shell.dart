@@ -164,12 +164,9 @@ class GlassNavBar extends StatelessWidget {
                           width: w - 8,
                           top: 8,
                           bottom: 8,
+                          // Plana y sin sombra: contenida en la barra, no flota por encima.
                           child: DecoratedBox(
-                            decoration: BoxDecoration(
-                              gradient: b.heroGradient,
-                              borderRadius: BorderRadius.circular(23),
-                              boxShadow: [BoxShadow(color: b.glow, blurRadius: 16, offset: const Offset(0, 6))],
-                            ),
+                            decoration: BoxDecoration(color: b.fill, borderRadius: BorderRadius.circular(22)),
                           ),
                         ),
                         Row(
@@ -229,8 +226,9 @@ class _NavItem extends StatelessWidget {
             // de cortarse; a tamaño normal entra entera.
             MediaQuery.withClampedTextScaling(
               maxScaleFactor: 1.15,
+              // 10 a cada lado: la etiqueta queda dentro de la pastilla (que tiene 4 de margen).
               child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 4),
+                padding: const EdgeInsets.symmetric(horizontal: 10),
                 child: FittedBox(
                   fit: BoxFit.scaleDown,
                   child: Text(
@@ -568,9 +566,13 @@ class _Tag extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         children: [
           if (icon != null) ...[Icon(icon, size: 12, color: fg), const SizedBox(width: 4)],
-          Text(
-            text,
-            style: TextStyle(fontSize: 11, fontWeight: color == null ? FontWeight.w700 : FontWeight.w800, color: fg),
+          Flexible(
+            child: Text(
+              text,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(fontSize: 11, fontWeight: color == null ? FontWeight.w700 : FontWeight.w800, color: fg),
+            ),
           ),
         ],
       ),

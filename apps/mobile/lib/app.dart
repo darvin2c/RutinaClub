@@ -345,10 +345,15 @@ final routerProvider = Provider<GoRouter>((ref) {
 });
 
 /// La marca de la organización activa. Mientras se ve una invitación, la de quien invita; sin
-/// gym (carga, entrada, cuenta sin organización), la de Rutina Club.
-final brandProvider = Provider<Brand>(
-  (ref) => ref.watch(invitationBrandProvider) ?? ref.watch(activeMembershipProvider)?.org.brand ?? Brand.rutinaClub,
-);
+/// gym (carga, entrada, cuenta sin organización) o en su espacio personal (entrena por su cuenta:
+/// es Rutina Club, no una marca propia), la de Rutina Club.
+final brandProvider = Provider<Brand>((ref) {
+  final invitation = ref.watch(invitationBrandProvider);
+  if (invitation != null) return invitation;
+  final org = ref.watch(activeMembershipProvider)?.org;
+  if (org == null || org.kind == 'personal') return Brand.rutinaClub;
+  return org.brand;
+});
 
 class EasyGymApp extends ConsumerWidget {
   const EasyGymApp({super.key});

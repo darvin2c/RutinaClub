@@ -120,7 +120,7 @@ class _BodyState extends ConsumerState<_Body> {
         'Solicitud enviada',
         response == null ? '$name te responde pronto.' : '$name suele responder en ${_long(response)}.',
       ),
-      'accepted' => (Icons.celebration_rounded, StatusColors.success, '$name te aceptó', 'Desde ahora entrenas con $name.'),
+      'accepted' => (Icons.celebration_rounded, context.brand.success, '$name te aceptó', 'Desde ahora entrenas con $name.'),
       'rejected' => (
         Icons.close_rounded,
         g.mutedForeground,
