@@ -228,6 +228,8 @@ describe("riesgo (§8.4)", () => {
     const before = (await req("GET", "/api/me/plan", andrea)).data.routine
     // Un circuito de hoy guardado antes del dolor.
     await ask(andrea, "Hoy solo tengo 20 minutos, algo rápido")
+    const circuit = (await req("GET", "/api/me/plan", andrea)).data.today.override as { rows: { exerciseId: string }[] }
+    expect(circuit.rows.length).toBeGreaterThan(0)
     const m = await ask(andrea, "Me duele la rodilla cuando bajo escaleras")
     const risk = part(m, "risk") as {
       title: string
@@ -267,7 +269,11 @@ describe("riesgo (§8.4)", () => {
         .filter((x: { id: string }) => risk.paused.some((p) => p.rowId === x.id))
         .map((x: { exercise: { id: string } }) => x.exercise.id),
     )
-    for (const r of plan.today.override?.rows ?? []) expect(pausedEx.has(r.exerciseId)).toBe(false)
+    expect(pausedEx.size).toBeGreaterThan(0)
+    const kept = circuit.rows.filter((r) => !pausedEx.has(r.exerciseId))
+    if (kept.length) expect(plan.today.override.rows).toEqual(kept)
+    // Sin nada que quede, el día vuelve a su plan: un override vacío sería descanso.
+    else expect(plan.today.override).toBeNull()
     await ask(andrea, "Mejor hago el plan completo hoy")
     const w = await req("POST", "/api/workouts", andrea, { routineDayId: day.id })
     expect(w.status).toBe(201)

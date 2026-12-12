@@ -772,9 +772,12 @@ export async function pauseForJoint(deps: Deps, org: OrgRow, userId: string, joi
       ),
     )
   for (const o of ahead) {
-    const rows = (o.rows as RoutineRow[]).filter((r) => !loads(r.exerciseId))
-    if (rows.length !== o.rows.length)
-      await deps.db.update(planOverrides).set({ rows }).where(eq(planOverrides.id, o.id))
+    const all = o.rows as RoutineRow[]
+    const rows = all.filter((r) => !loads(r.exerciseId))
+    if (rows.length === all.length) continue
+    // Si no queda nada, el día vuelve a su plan (ya sin lo pausado); un override vacío se leería como descanso.
+    if (rows.length) await deps.db.update(planOverrides).set({ rows }).where(eq(planOverrides.id, o.id))
+    else await deps.db.delete(planOverrides).where(eq(planOverrides.id, o.id))
   }
   return out
 }
@@ -1120,10 +1123,28 @@ export async function riskOpen(deps: Deps, org: OrgRow, userId: string) {
   return !!row
 }
 
+/** La señal abierta es de una articulación (se cierra al marcar resuelta la molestia) y no de las que vencen solas. */
+async function riskJoint(deps: Deps, org: OrgRow, userId: string) {
+  const rows = await deps.db
+    .select({ target: proposals.target })
+    .from(proposals)
+    .where(
+      and(
+        eq(proposals.orgId, org.id),
+        eq(proposals.clientId, userId),
+        eq(proposals.status, "blocked_risk"),
+        gt(proposals.expiresAt, deps.now()),
+      ),
+    )
+  return rows.some((r) => String(r.target ?? "").startsWith("joint:"))
+}
+
 async function planChange(deps: Deps, org: OrgRow, userId: string): Promise<Reply> {
   if (await riskOpen(deps, org, userId))
     return {
-      base: "Mientras tengas una molestia o una señal abierta no cambio tu plan sola. Cuando la marques resuelta en tu ficha, vuelvo a ajustarlo; si quieres, busca un profesional.",
+      base: (await riskJoint(deps, org, userId))
+        ? "Mientras tengas una molestia abierta no cambio tu plan sola. Cuando la marques resuelta en tu ficha, vuelvo a ajustarlo; si quieres, busca un profesional."
+        : "Por lo que me contaste hace poco, por unos días no cambio tu plan sola. Pasado ese tiempo vuelvo a ajustarlo; si quieres, busca un profesional.",
       fixed: true,
       parts: [{ type: "actions", items: [{ label: "Buscar un profesional", action: "open_catalog", query: {} }] }],
     }
