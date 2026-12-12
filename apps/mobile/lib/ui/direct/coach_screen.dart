@@ -830,13 +830,25 @@ class TodayOverrideCard extends StatelessWidget {
           for (final r in part.rows)
             Padding(
               padding: const EdgeInsets.fromLTRB(18, 8, 18, 8),
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Expanded(child: Text(r.name, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700, height: 1.3))),
-                  const SizedBox(width: 12),
-                  Text(_amount(r), textAlign: TextAlign.end, style: const TextStyle(fontSize: 15.5, fontWeight: FontWeight.w800)),
-                ],
+              // La cantidad a su ancho (hasta casi la mitad) y el nombre con el resto.
+              child: LayoutBuilder(
+                builder: (context, box) => Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Expanded(
+                      child: Text(r.name, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700, height: 1.3)),
+                    ),
+                    const SizedBox(width: 12),
+                    ConstrainedBox(
+                      constraints: BoxConstraints(maxWidth: box.maxWidth * 0.45),
+                      child: Text(
+                        _amount(r),
+                        textAlign: TextAlign.end,
+                        style: const TextStyle(fontSize: 15.5, height: 1.3, fontWeight: FontWeight.w800),
+                      ),
+                    ),
+                  ],
+                ),
               ),
             ),
           const SizedBox(height: 8),
