@@ -519,6 +519,40 @@ void main() {
       });
     });
 
+    testWidgets('comer corregir $tag', skip: !_on, (tester) => withClock(Clock.fixed(DateTime(2026, 12, 8, 8)), () async {
+      _keepGoingOnOverflow();
+      final sem = tester.ensureSemantics();
+      debugDisableShadows = false;
+      final api = demoApi();
+      if (dark) {
+        final me = api.routes['GET /api/me']!;
+        api.on('GET', '/api/me', (r) async {
+          final j = jsonDecode(jsonEncode(await me(r))) as Map<String, dynamic>;
+          for (final m in j['memberships'] as List) {
+            final org = m['org'] as Map<String, dynamic>;
+            org['brand'] = {...?org['brand'] as Map<String, dynamic>?, 'appTheme': 'dark'};
+          }
+          return j;
+        });
+      }
+      api.on('GET', '/api/foods/01a256da-fec2-7ed5-99ed-da12b39acc87', (_) => {
+            'id': '01a256da-fec2-7ed5-99ed-da12b39acc87',
+            'name': 'Pan francés fortificado con hierro',
+            'group': 'cereales',
+            'isDish': false,
+            'per100g': {'kcal': 277, 'proteinG': 8.4, 'carbsG': 60.5, 'fatG': 0.3},
+            'portions': [{'label': '1 unidad', 'grams': 44}],
+          });
+      await pumpApp(tester, api, size: size, textScale: scale);
+      await tap(tester, find.text('Comer').last);
+      await tap(tester, find.byKey(const Key('food-entry-01a256db-00db-70e9-b657-c81cb9d374dd')));
+      await _snap(tester, 'comer-corregir-$tag');
+      await tap(tester, find.byTooltip('Más'));
+      await _snap(tester, 'comer-corregir-mas-$tag');
+      debugDisableShadows = true;
+      sem.dispose();
+    }));
+
     testWidgets('directo $tag', skip: !_on, (tester) async {
       _keepGoingOnOverflow();
       final sem = tester.ensureSemantics();

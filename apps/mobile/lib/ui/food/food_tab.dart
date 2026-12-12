@@ -495,7 +495,7 @@ class _MealCard extends ConsumerWidget {
   }
 }
 
-/// Lo registrado: se borra deslizando a la izquierda.
+/// Lo registrado: se toca para corregir la cantidad o la comida y se borra deslizando a la izquierda.
 class _EntryRow extends ConsumerWidget {
   const _EntryRow({super.key, required this.entry});
   final FoodLog entry;
@@ -538,40 +538,47 @@ class _EntryRow extends ConsumerWidget {
             return false;
           }
         },
-        child: Container(
-          padding: const EdgeInsets.symmetric(vertical: 8),
+        child: Material(
           color: g.card,
-          child: Row(
-            children: [
-              SizedBox(
-                width: 44,
-                height: 44,
-                child: photo && (e.photoUrl ?? '').isNotEmpty
-                    ? ClipRRect(borderRadius: BorderRadius.circular(14), child: ApiImage(e.photoUrl!))
-                    : MacroDonut(macros: e.macros),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      e.foodName,
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700),
+          child: InkWell(
+            key: Key('food-entry-${e.id}'),
+            borderRadius: BorderRadius.circular(16),
+            onTap: () => showEditFood(context, ref, e),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(vertical: 8),
+              child: Row(
+                children: [
+                  SizedBox(
+                    width: 44,
+                    height: 44,
+                    child: photo && (e.photoUrl ?? '').isNotEmpty
+                        ? ClipRRect(borderRadius: BorderRadius.circular(14), child: ApiImage(e.photoUrl!))
+                        : MacroDonut(macros: e.macros),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          e.foodName,
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700),
+                        ),
+                        const SizedBox(height: 2),
+                        Text(
+                          '${decimal(e.grams)} g · P ${decimal(e.macros.proteinG)} · C ${decimal(e.macros.carbsG)} · G ${decimal(e.macros.fatG)}',
+                          style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: g.mutedForeground),
+                        ),
+                      ],
                     ),
-                    const SizedBox(height: 2),
-                    Text(
-                      '${decimal(e.grams)} g · P ${decimal(e.macros.proteinG)} · C ${decimal(e.macros.carbsG)} · G ${decimal(e.macros.fatG)}',
-                      style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: g.mutedForeground),
-                    ),
-                  ],
-                ),
+                  ),
+                  const SizedBox(width: 8),
+                  Text('${number(e.macros.kcal)} kcal', style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w800)),
+                ],
               ),
-              const SizedBox(width: 8),
-              Text('${number(e.macros.kcal)} kcal', style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w800)),
-            ],
+            ),
           ),
         ),
       ),
@@ -596,6 +603,19 @@ Future<void> showAddFood(BuildContext context, WidgetRef ref, {required String m
     return SizedBox(
       height: (mq.size.height * 0.82).clamp(260.0, room),
       child: AddFoodSheet(meal: meal),
+    );
+  },
+);
+
+/// Corregir lo registrado: la misma hoja, con el alimento ya puesto; también se puede borrar.
+Future<void> showEditFood(BuildContext context, WidgetRef ref, FoodLog entry) => showGlassSheet<void>(
+  context,
+  builder: (context) {
+    final mq = MediaQuery.of(context);
+    final room = mq.size.height - mq.viewInsets.bottom - mq.padding.top - 40;
+    return SizedBox(
+      height: (mq.size.height * 0.82).clamp(260.0, room),
+      child: AddFoodSheet(meal: entry.mealName, entry: entry),
     );
   },
 );
@@ -865,8 +885,11 @@ class _SearchHint extends StatelessWidget {
 }
 
 class AddFoodSheet extends ConsumerStatefulWidget {
-  const AddFoodSheet({super.key, required this.meal});
+  const AddFoodSheet({super.key, required this.meal, this.entry});
   final String meal;
+
+  /// Lo registrado que se corrige: el alimento queda fijo y se cambian la cantidad y la comida.
+  final FoodLog? entry;
 
   @override
   ConsumerState<AddFoodSheet> createState() => _AddFoodSheetState();
@@ -879,6 +902,67 @@ class _AddFoodSheetState extends ConsumerState<AddFoodSheet> {
   double _count = 1;
   final _grams = TextEditingController(text: '100');
   bool _busy = false;
+  bool _deleting = false;
+
+  /// Ya tocó la cantidad: el alimento que llega de la tabla no se la cambia.
+  bool _touched = false;
+
+  @override
+  void initState() {
+    super.initState();
+    final e = widget.entry;
+    if (e == null) return;
+    // Mientras llega el alimento de la tabla, sus macros por 100 g salen de lo registrado.
+    final k = e.grams > 0 ? 100 / e.grams : 0.0;
+    _food = Food(
+      id: e.foodId,
+      name: e.foodName,
+      group: '',
+      per100g: Macros(kcal: e.macros.kcal * k, proteinG: e.macros.proteinG * k, carbsG: e.macros.carbsG * k, fatG: e.macros.fatG * k),
+    );
+    _grams.text = decimal(e.grams);
+    unawaited(_loadFood(e));
+  }
+
+  Future<void> _loadFood(FoodLog e) async {
+    try {
+      final f = await ref.read(servicesProvider).food.food(e.foodId);
+      if (!mounted || _touched) return;
+      setState(() {
+        _food = f;
+        // Si lo registrado es un número de porciones (de a media), se muestra así; si no, en gramos.
+        for (final p in f.portions) {
+          final n = p.grams > 0 ? e.grams / p.grams : 0;
+          if (n >= 0.5 && ((n * 2) - (n * 2).round()).abs() < 0.01) {
+            _portion = p;
+            _count = (n * 2).round() / 2;
+            return;
+          }
+        }
+      });
+    } catch (_) {
+      // Sin la tabla se corrige en gramos, con los macros de lo registrado.
+    }
+  }
+
+  Future<void> _delete() async {
+    final e = widget.entry!;
+    setState(() => _deleting = true);
+    try {
+      await ref.read(servicesProvider).food.deleteLog(e.id);
+      ref.invalidate(foodDayProvider(e.date));
+      HapticFeedback.mediumImpact();
+      if (mounted) {
+        Navigator.pop(context);
+        context.toast('Borrado de ${e.mealName}');
+      }
+    } catch (err) {
+      if (mounted) {
+        setState(() => _deleting = false);
+        context.toast(ApiException.from(err).message, error: true);
+      }
+    }
+  }
 
   @override
   void dispose() {
@@ -893,13 +977,22 @@ class _AddFoodSheetState extends ConsumerState<AddFoodSheet> {
     if (_totalGrams <= 0) return;
     setState(() => _busy = true);
     try {
-      final date = ref.read(todayProvider);
-      await ref.read(servicesProvider).food.log(date: date, mealName: _meal, foodId: food.id, grams: _totalGrams);
+      final e = widget.entry;
+      final String date = e?.date ?? ref.read(todayProvider);
+      if (e != null) {
+        await ref.read(servicesProvider).food.updateLog(
+              e.id,
+              grams: _totalGrams == e.grams ? null : _totalGrams,
+              mealName: _meal == e.mealName ? null : _meal,
+            );
+      } else {
+        await ref.read(servicesProvider).food.log(date: date, mealName: _meal, foodId: food.id, grams: _totalGrams);
+      }
       ref.invalidate(foodDayProvider(date));
       HapticFeedback.mediumImpact();
       if (mounted) {
         Navigator.pop(context);
-        context.toast('Registrado en $_meal');
+        context.toast(e != null ? 'Corregido en $_meal' : 'Registrado en $_meal');
       }
       // Con éxito se queda "enviando" mientras la hoja baja (si no, el botón parpadea).
     } catch (e) {
@@ -915,6 +1008,16 @@ class _AddFoodSheetState extends ConsumerState<AddFoodSheet> {
     final diet = ref.watch(planProvider).value?.diet;
     final food = _food;
     final g = context.grays;
+    final mealPicker = <Widget>[
+      Text('COMIDA', style: _label(g)),
+      const SizedBox(height: 8),
+      ChoiceRow<String>(
+        options: {...mealNames(diet), _meal}.toList(),
+        selected: _meal,
+        label: (m) => m,
+        onSelect: (m) => setState(() => _meal = m),
+      ),
+    ];
     return Padding(
       padding: const EdgeInsets.fromLTRB(20, 14, 20, 18),
       child: Column(
@@ -922,7 +1025,7 @@ class _AddFoodSheetState extends ConsumerState<AddFoodSheet> {
         children: [
           Row(
             children: [
-              if (food != null)
+              if (food != null && widget.entry == null)
                 Padding(
                   padding: const EdgeInsets.only(right: 4),
                   child: RoundIconButton(
@@ -981,22 +1084,18 @@ class _AddFoodSheetState extends ConsumerState<AddFoodSheet> {
                   : ListView(
                       key: ValueKey('amount-${food.id}'),
                       children: [
-                        Text('COMIDA', style: _label(g)),
-                        const SizedBox(height: 8),
-                        ChoiceRow<String>(
-                          options: {...mealNames(diet), _meal}.toList(),
-                          selected: _meal,
-                          label: (m) => m,
-                          onSelect: (m) => setState(() => _meal = m),
-                        ),
-                        const SizedBox(height: 18),
+                        // Al corregir, lo primero es la cantidad; la comida rara vez cambia.
+                        if (widget.entry == null) ...[...mealPicker, const SizedBox(height: 18)],
                         Text('¿CUÁNTO?', style: _label(g)),
                         const SizedBox(height: 8),
                         ChoiceRow<Portion?>(
                           options: [...food.portions, null],
                           selected: _portion,
                           label: (p) => p == null ? 'En gramos' : portionLabel(p),
-                          onSelect: (p) => setState(() => _portion = p),
+                          onSelect: (p) => setState(() {
+                            _touched = true;
+                            _portion = p;
+                          }),
                         ),
                         const SizedBox(height: 14),
                         if (_portion != null)
@@ -1005,7 +1104,12 @@ class _AddFoodSheetState extends ConsumerState<AddFoodSheet> {
                               RoundIconButton(
                                 icon: Icons.remove_rounded,
                                 tooltip: 'Menos',
-                                onTap: _count > 0.5 ? () => setState(() => _count -= 0.5) : null,
+                                onTap: _count > 0.5
+                                    ? () => setState(() {
+                                          _touched = true;
+                                          _count -= 0.5;
+                                        })
+                                    : null,
                               ),
                               Expanded(
                                 child: Column(
@@ -1019,7 +1123,14 @@ class _AddFoodSheetState extends ConsumerState<AddFoodSheet> {
                                   ],
                                 ),
                               ),
-                              RoundIconButton(icon: Icons.add_rounded, tooltip: 'Más', onTap: () => setState(() => _count += 0.5)),
+                              RoundIconButton(
+                                icon: Icons.add_rounded,
+                                tooltip: 'Más',
+                                onTap: () => setState(() {
+                                  _touched = true;
+                                  _count += 0.5;
+                                }),
+                              ),
                             ],
                           )
                         else
@@ -1036,10 +1147,11 @@ class _AddFoodSheetState extends ConsumerState<AddFoodSheet> {
                               fillColor: g.secondary,
                               border: OutlineInputBorder(borderRadius: BorderRadius.circular(18), borderSide: BorderSide.none),
                             ),
-                            onChanged: (_) => setState(() {}),
+                            onChanged: (_) => setState(() => _touched = true),
                           ),
                         const SizedBox(height: 18),
                         _MacroPreview(macros: food.forGrams(_totalGrams)),
+                        if (widget.entry != null) ...[const SizedBox(height: 18), ...mealPicker],
                       ],
                     ),
             ),
@@ -1049,10 +1161,21 @@ class _AddFoodSheetState extends ConsumerState<AddFoodSheet> {
             BrandButton(
               key: const Key('food-save'),
               icon: Icons.check_rounded,
-              label: 'Registrar en $_meal',
+              label: widget.entry == null ? 'Registrar en $_meal' : 'Guardar cambios',
               busy: _busy,
-              onTap: _totalGrams <= 0 ? null : _save,
+              onTap: _totalGrams <= 0 || _deleting ? null : _save,
             ),
+            if (widget.entry != null) ...[
+              const SizedBox(height: 8),
+              BrandButton(
+                key: const Key('food-delete'),
+                icon: Icons.delete_outline_rounded,
+                label: 'Borrar este registro',
+                secondary: true,
+                busy: _deleting,
+                onTap: _busy ? null : _delete,
+              ),
+            ],
           ],
         ],
       ),
@@ -1074,16 +1197,20 @@ class _MacroPreview extends StatelessWidget {
     Widget cell(String v, String unit, String l) => Expanded(
       child: Column(
         children: [
-          Row(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.end,
-            children: [
-              RollingNumber(v, fromZero: false, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
-              Text(
-                unit,
-                style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: g.mutedForeground),
-              ),
-            ],
+          // «53.2 g» con la letra grande no cabe en un tercio de 360 dp: se achica antes que desbordarse.
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.end,
+              children: [
+                RollingNumber(v, fromZero: false, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
+                Text(
+                  unit,
+                  style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: g.mutedForeground),
+                ),
+              ],
+            ),
           ),
           const SizedBox(height: 2),
           Muted(l, size: 11),
