@@ -418,6 +418,48 @@ void main() {
       });
     });
 
+    testWidgets('plantilla de dieta $tag', skip: !_on, (tester) async {
+      await withClock(Clock.fixed(DateTime(2026, 12, 10, 10, 24)), () async {
+        _keepGoingOnOverflow();
+        final sem = tester.ensureSemantics();
+        debugDisableShadows = false;
+        systemDark(tester);
+        await pumpApp(
+          tester,
+          proApi(dark: dark),
+          size: size,
+          textScale: scale,
+          withServices: (b) => Services(
+            api: b.api,
+            secure: b.secure,
+            local: b.local,
+            push: b.push,
+            pro: _EmptyShelf(),
+            ai: b.ai,
+            dictation: b.dictation,
+            insights: b.insights,
+            catalog: b.catalog,
+            billing: b.billing,
+            coach: b.coach,
+          ),
+        );
+        await go(tester, '/pro/hilo?nueva=plantilla');
+        await _snap(tester, 'plantilla-dieta-tipo-$tag');
+        await go(tester, '/pro/hilo', extra: 'Plantilla de dieta para bajar, vegetariana');
+        await _snap(tester, 'plantilla-dieta-kcal-$tag');
+        await tap(tester, find.byKey(const Key('answer-1800 kcal')));
+        await _snap(tester, 'plantilla-dieta-borrador-$tag');
+        await tap(tester, find.byKey(const Key('to-assign')));
+        await tap(tester, find.byKey(const Key('answer-Ver en Biblioteca')));
+        await tap(tester, find.text('Plantilla · 1800 kcal'));
+        await _snap(tester, 'plantilla-dieta-detalle-$tag');
+        debugDisableShadows = true;
+        sem.dispose();
+        await tester.pumpWidget(const SizedBox());
+        await tester.pump(const Duration(seconds: 5));
+      });
+    });
+
     testWidgets('varios $tag', skip: !_on, (tester) async {
       await withClock(Clock.fixed(DateTime(2026, 12, 10, 10, 24)), () async {
         _keepGoingOnOverflow();

@@ -76,6 +76,7 @@ class Meal {
     required this.order,
     this.exchanges = const {},
     this.exampleMenu,
+    this.items = const [],
   });
 
   factory Meal.fromJson(Json j) => Meal(
@@ -85,7 +86,12 @@ class Meal {
         order: toInt(j['order']) ?? 0,
         exchanges: asJson(j['exchanges']).map((k, v) => MapEntry(k, toDoubleOr(v))),
         exampleMenu: str(j['exampleMenu']),
+        items: listOf(j['items'], (i) => i),
       );
+
+  /// Los alimentos de la comida, tal como los manda la API (dietas por alimentos, como las de la IA):
+  /// `{ id, foodId, food: { name, group }, portion: { label, grams, count }, macros }`. Vacío en las de intercambios.
+  final List<Json> items;
 
   final String id;
   final String name;
@@ -95,7 +101,7 @@ class Meal {
   final String? exampleMenu;
 
   Json toJson() =>
-      {'id': id, 'name': name, 'time': time, 'order': order, 'exchanges': exchanges, 'exampleMenu': exampleMenu};
+      {'id': id, 'name': name, 'time': time, 'order': order, 'exchanges': exchanges, 'exampleMenu': exampleMenu, 'items': items};
 }
 
 class Diet {
@@ -132,6 +138,9 @@ class Diet {
   final double fatG;
   final String? notes;
   final List<Meal> meals;
+
+  /// Por alimentos de la tabla (no solo un menú de ejemplo): la IA puede llevarla a la meta de un cliente.
+  bool get byFood => meals.any((m) => m.items.isNotEmpty);
 
   Macros get targets => Macros(kcal: kcalTarget, proteinG: proteinG, carbsG: carbsG, fatG: fatG);
 

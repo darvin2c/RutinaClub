@@ -1,5 +1,6 @@
 import 'package:clock/clock.dart';
 import 'package:easygym/app.dart';
+import 'package:easygym/models/diet.dart';
 import 'package:easygym/pro/ai_thread.dart';
 import 'package:easygym/pro/api_ai.dart';
 import 'package:easygym/pro/fake.dart';
@@ -45,11 +46,19 @@ void main() {
 
   GoRouter router(WidgetTester tester) => ProviderScope.containerOf(tester.element(find.byType(EasyGymApp))).read(routerProvider);
 
-  Future<_Rec> open(WidgetTester tester, {String? text, String path = '/pro/hilo', bool emptyShelf = false, Size? size, double? scale}) async {
+  Future<_Rec> open(
+    WidgetTester tester, {
+    String? text,
+    String path = '/pro/hilo',
+    bool emptyShelf = false,
+    Size? size,
+    double? scale,
+    String role = 'owner',
+  }) async {
     final rec = _Rec();
     await pumpApp(
       tester,
-      proApi(),
+      proApi(role: role),
       size: size,
       textScale: scale,
       withServices: (b) {
@@ -147,37 +156,79 @@ void main() {
     });
   });
 
-  testWidgets('una dieta sin cliente no se arma: lo dice y ofrece una plantilla de rutina', (tester) async {
+  testWidgets('una dieta sin cliente es una plantilla: pregunta las kcal, la arma y queda en Biblioteca con sus alimentos', (tester) async {
     await withClock(Clock.fixed(DateTime(2026, 12, 10, 10, 24)), () async {
-      final rec = _Rec();
-      await pumpApp(
-        tester,
-        proApi(),
-        withServices: (b) => Services(
-          api: b.api,
-          secure: b.secure,
-          local: b.local,
-          push: b.push,
-          pro: b.pro,
-          ai: rec,
-          dictation: b.dictation,
-          insights: b.insights,
-          catalog: b.catalog,
-          billing: b.billing,
-          coach: b.coach,
-        ),
-      );
+      final rec = await open(tester);
       // Como la API: 0 clientes, pero se entendió que es una dieta.
-      rec.parseAs = (t) => ParsedRequest(clientId: '', clientName: '', kind: DraftKind.diet, text: t);
-      router(tester).push('/pro/hilo', extra: 'Dieta de 1800 kcal');
+      rec.parseAs = (t) => ParsedRequest(clientId: '', clientName: '', kind: DraftKind.diet, kindKnown: true, text: t);
+      router(tester).push('/pro/hilo', extra: 'Dieta para bajar, vegetariana');
       await settle(tester);
       await tapIn(tester, find.byKey(noClient));
       await settle(tester);
-      expect(find.textContaining('Una dieta necesita a alguien'), findsOneWidget);
-      expect(rec.created, isEmpty);
-      await tapIn(tester, find.byKey(const Key('answer-Una plantilla de rutina')));
+      expect((rec.created.single.template, rec.created.single.kind), (true, DraftKind.diet));
+      expect(find.text('Plantilla de dieta'), findsOneWidget);
+      // Sin meta en el pedido: pregunta para unas cuántas kcal, sin «Le pregunto a…» (no hay a quién).
+      expect(find.textContaining('¿Para unas cuántas kcal armo la plantilla?'), findsOneWidget);
+      expect(find.byKey(const Key('answer-1800 kcal')), findsOneWidget);
+      expect(find.textContaining('Le pregunto a'), findsNothing);
+      expect(find.textContaining('Una dieta necesita a alguien'), findsNothing);
+
+      // Fuera de rango: lo dice y se puede volver a responder.
+      await tester.enterText(find.byKey(const Key('composer')), '900');
+      await tester.pump();
+      await tapIn(tester, find.byKey(const Key('composer-action')));
       await settle(tester);
-      expect((rec.created.single.template, rec.created.single.kind), (true, DraftKind.routine));
+      expect(find.text('Elige una meta entre 1200 y 4000 kcal.'), findsOneWidget);
+      await tapIn(tester, find.byKey(const Key('answer-1800 kcal')));
+      await settle(tester);
+      expect(find.text('Plantilla · 1800 kcal'), findsWidgets);
+      expect(find.textContaining('Plantilla de referencia: 1800 kcal'), findsOneWidget);
+      expect(find.text('Guardar como plantilla'), findsOneWidget);
+
+      await tapIn(tester, find.byKey(const Key('to-assign')));
+      await settle(tester);
+      expect(find.byKey(const Key('template-saved')), findsOneWidget);
+      await tapIn(tester, find.byKey(const Key('answer-Ver en Biblioteca')));
+      await settle(tester);
+      await tapIn(tester, find.text('Plantilla · 1800 kcal'));
+      await settle(tester);
+      // Con sus alimentos: se puede usar como base y llevarla a la meta de alguien.
+      await scrollTo(tester, find.textContaining('Avena, hojuela cruda · 1/2\u00a0taza'), const Key('template-detail'));
+      expect(find.textContaining('Avena, hojuela cruda · 1/2\u00a0taza'), findsOneWidget);
+      await tapIn(tester, find.byKey(const Key('template-use')));
+      await settle(tester);
+      final opened = tester.widgetList<ThreadScreen>(find.byType(ThreadScreen, skipOffstage: false)).last;
+      expect(opened.templateId, startsWith('tpl-ia-'));
+      expect(opened.templateKind, DraftKind.diet);
+      expect(find.text('Arma una dieta a partir de mi plantilla «Plantilla · 1800 kcal».', skipOffstage: false), findsWidgets);
+      await done(tester);
+    });
+  });
+
+  testWidgets('desde una plantilla de dieta: para quién, y se arma de su tipo y desde ella', (tester) async {
+    await withClock(Clock.fixed(DateTime(2026, 12, 10, 10, 24)), () async {
+      final rec = await open(tester);
+      router(tester).push('/pro/hilo?plantilla=tpl-ia-x&tipo=dieta', extra: 'Arma una dieta a partir de mi plantilla «Plantilla · 1800 kcal».');
+      await settle(tester);
+      expect(find.textContaining('¿Para quién es? Parto de tu plantilla'), findsOneWidget);
+      await tester.enterText(find.byKey(const Key('composer')), 'Milagros');
+      await tester.pump();
+      await tapIn(tester, find.byKey(const Key('composer-action')));
+      await settle(tester);
+      final req = rec.created.single;
+      expect((req.kind, req.templateId, req.template, req.clientId), (DraftKind.diet, 'tpl-ia-x', false, 'milagros'));
+      expect(find.textContaining('Partí de la plantilla'), findsOneWidget);
+      expect(find.text('Listo para asignar'), findsOneWidget);
+      await done(tester);
+    });
+  });
+
+  testWidgets('el pedido con las kcal la arma sin preguntar', (tester) async {
+    await withClock(Clock.fixed(DateTime(2026, 12, 10, 10, 24)), () async {
+      final rec = await open(tester, text: 'Plantilla de dieta de 2000 kcal');
+      expect(rec.created.single.kind, DraftKind.diet);
+      expect(find.textContaining('¿Para unas cuántas kcal'), findsNothing);
+      expect(find.text('Plantilla · 2000 kcal'), findsWidgets);
       await done(tester);
     });
   });
@@ -191,7 +242,11 @@ void main() {
       await tapIn(tester, find.byKey(const Key('template-new')));
       await settle(tester);
       expect(find.text('Plantilla nueva'), findsOneWidget);
-      expect(find.textContaining('Te armo una plantilla de rutina, sin cliente'), findsOneWidget);
+      // Puede armar de los dos tipos: primero cuál.
+      expect(find.textContaining('¿De rutina o de dieta?'), findsOneWidget);
+      await tapIn(tester, find.byKey(const Key('answer-De rutina')));
+      await settle(tester);
+      expect(find.textContaining('Una plantilla de rutina: queda en tu biblioteca'), findsOneWidget);
       await tester.enterText(find.byKey(const Key('composer')), '3 días, principiantes, en gym');
       await tester.pump();
       await tapIn(tester, find.byKey(const Key('composer-action')));
@@ -204,6 +259,24 @@ void main() {
       // Ya no está vacío: se volvió a leer.
       expect(find.textContaining('Aún no tienes plantillas'), findsNothing);
       expect(find.text('Cuerpo completo 3 días'), findsOneWidget);
+      await done(tester);
+    });
+  });
+
+  testWidgets('el nutricionista, desde el vacío de Plantillas, va directo a una de dieta', (tester) async {
+    await withClock(Clock.fixed(DateTime(2026, 12, 10, 10, 24)), () async {
+      final rec = await open(tester, emptyShelf: true, role: 'nutritionist');
+      router(tester).push('/pro/hilo?nueva=plantilla');
+      await settle(tester);
+      expect(find.textContaining('¿De rutina o de dieta?'), findsNothing);
+      expect(find.textContaining('Te armo una plantilla de dieta, sin cliente'), findsOneWidget);
+      await tester.enterText(find.byKey(const Key('composer')), 'Para 1800 kcal, mantener');
+      await tester.pump();
+      await tapIn(tester, find.byKey(const Key('composer-action')));
+      await settle(tester);
+      // Aunque el pedido no diga «dieta».
+      expect((rec.created.single.template, rec.created.single.kind), (true, DraftKind.diet));
+      expect(find.text('Plantilla · 1800 kcal'), findsWidgets);
       await done(tester);
     });
   });
@@ -280,8 +353,50 @@ void main() {
         ],
       });
       expect(msg.part<AssignedPart>()?.planId, 'r9');
+      // Una dieta desde una plantilla manda su tipo y la plantilla.
+      await repo.create(
+        const ParsedRequest(clientId: 'u1', clientName: 'Ana', kind: DraftKind.diet, text: 'x', templateId: 'd9'),
+      );
+      final fromTpl = api.requests.where((r) => r.method == 'POST').last.json;
+      expect((fromTpl['kind'], fromTpl['clientId'], fromTpl['fromTemplateId']), ('diet', 'u1', 'd9'));
       // Un hilo con cliente o un ajuste no son plantilla.
       expect(AiThreadInfo.fromJson({...thread, 'client': {'id': 'u1', 'name': 'Ana'}}).template, isFalse);
     });
+  });
+
+  test('una dieta de la API trae sus alimentos por comida: con ellos se usa como base, y se guardan igual', () {
+    final j = {
+      'id': 'd1',
+      'name': 'Plantilla · 1800 kcal',
+      'kcalTarget': 1800,
+      'proteinG': 113,
+      'carbsG': 225,
+      'fatG': 60,
+      'energy': {'method': 'referencia', 'bmr': null, 'tdee': null, 'adjustmentPct': 0, 'label': 'Referencia'},
+      'meals': [
+        {
+          'id': 'm1',
+          'name': 'Desayuno',
+          'time': '07:30',
+          'order': 1,
+          'items': [
+            {
+              'id': 'i1',
+              'foodId': 'f1',
+              'food': {'name': 'Pan francés', 'group': 'cereales'},
+              'portion': {'label': '1 unidad', 'grams': 30, 'count': 2},
+              'macros': {'kcal': 160, 'proteinG': 5, 'carbsG': 32, 'fatG': 1},
+            },
+          ],
+        },
+      ],
+    };
+    final d = Diet.fromJson(j);
+    expect(d.byFood, isTrue);
+    final row = dietItemFromJson(d.meals.single.items.single);
+    expect((row.name, row.amount), ('Pan francés', '2 × 1 unidad'));
+    expect(Diet.fromJson(d.toJson()).byFood, isTrue);
+    // Una de intercambios (o solo con menú de ejemplo) no.
+    expect(Diet.fromJson({...j, 'meals': [{'id': 'm1', 'name': 'Desayuno', 'exampleMenu': 'Avena'}]}).byFood, isFalse);
   });
 }

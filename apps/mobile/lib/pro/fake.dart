@@ -245,6 +245,22 @@ class _FakeThread {
 
   /// La corrida que arranca al crear (plantilla): empieza cuando alguien escucha, para no perder eventos.
   String? startOnWatch;
+
+  /// Las kcal de referencia de una plantilla de dieta (del pedido, o de la respuesta a la pregunta).
+  int? templateKcal;
+}
+
+/// Una meta de kcal para una plantilla de dieta, como `kcalIn` de la API: un número de 1200 a 4000, escrito
+/// con su unidad («1 800 kcal», «unas 2.000 calorías») o solo, de 3 o 4 cifras.
+int? templateKcalIn(Object? v) {
+  int? inRange(num? n) => n != null && n.isFinite && n >= 1200 && n <= 4000 ? n.round() : null;
+  if (v is num) return inRange(v);
+  if (v is! String) return null;
+  final t = v.toLowerCase();
+  final unit = RegExp(r'(\d{1,2}[ .]\d{3}|\d{3,4})\s*(kcal|cal|calor)').firstMatch(t);
+  if (unit != null) return inRange(int.tryParse(unit.group(1)!.replaceAll(RegExp(r'[ .]'), '')));
+  final bare = RegExp(r'^\s*(\d{1,2}[ .]\d{3}|\d{3,4})\s*$').firstMatch(t);
+  return bare == null ? null : inRange(int.tryParse(bare.group(1)!.replaceAll(RegExp(r'[ .]'), '')));
 }
 
 /// La IA de muestra: cuenta la historia del prototipo con los mismos eventos que la API real.
@@ -359,11 +375,43 @@ class FakeAiRepository implements AiRepository {
     }
     final id = _id('hilo');
     if (request.template) {
-      if (diet) {
-        throw const ApiException('invalid', 'Las plantillas de dieta necesitan un cliente: sin su peso y talla no se calcula la energía.', status: 400);
+      final t = _FakeThread(
+        AiThreadInfo(id: id, kind: request.kind, title: diet ? 'Plantilla de dieta' : 'Plantilla de rutina', clientName: '', draftId: 'borrador-$id'),
+        request,
+      );
+      _threads[id] = t;
+      t.messages.add(AiMsg(id: _id('m'), author: AiAuthor.person, body: request.text));
+      t.templateKcal = diet ? templateKcalIn(request.text) : null;
+      if (diet && t.templateKcal == null) {
+        // Como la API: sin meta en el pedido, se pregunta para unas cuántas kcal. No hay a quién preguntarle.
+        t.messages.add(
+          AiMsg(
+            id: _id('m'),
+            author: AiAuthor.ai,
+            body: '¿Para unas cuántas kcal armo la plantilla? Con eso resuelvo las porciones; al usarla con alguien, la llevo a su meta.',
+            parts: [
+              QuestionPart(
+                field: 'templateKcal',
+                prompt: 'Una meta de referencia, entre 1200 y 4000 kcal.',
+                chips: [for (final k in const [1500, 1800, 2000, 2200, 2500]) (label: '$k kcal', value: k)],
+              ),
+            ],
+          ),
+        );
+        return _snap(t);
       }
       // Sin ficha que leer ni a quién preguntarle: la API arma enseguida.
-      final t = _FakeThread(AiThreadInfo(id: id, kind: DraftKind.routine, title: 'Plantilla de rutina', clientName: '', draftId: 'borrador-$id'), request);
+      final run = _id('corrida');
+      t.activeRun = run;
+      t.startOnWatch = run;
+      return _snap(t);
+    }
+    // Desde una plantilla de dieta, con la ficha completa: la API la lleva a su meta enseguida.
+    if (diet && request.templateId != null) {
+      final t = _FakeThread(
+        AiThreadInfo(id: id, kind: DraftKind.diet, title: 'Dieta para $first', clientId: request.clientId, clientName: request.clientName, draftId: 'borrador-$id'),
+        request,
+      );
       _threads[id] = t;
       t.messages.add(AiMsg(id: _id('m'), author: AiAuthor.person, body: request.text));
       final run = _id('corrida');
@@ -471,6 +519,12 @@ class FakeAiRepository implements AiRepository {
     if (t.activeRun != null) {
       throw const ApiException('conflict', 'Espera a que la IA termine o cancela lo que está haciendo.', status: 409, reason: 'RUN_IN_PROGRESS');
     }
+    if (t.info.template && t.versions.isEmpty) {
+      // Sin ficha: lo único que se responde es la meta de la plantilla de dieta.
+      final kcal = field == 'templateKcal' ? (templateKcalIn(value) ?? templateKcalIn('$value kcal')) : null;
+      if (kcal == null) throw const ApiException('invalid', 'Elige una meta entre 1200 y 4000 kcal.', status: 400);
+      t.templateKcal = kcal;
+    }
     final mine = AiMsg(id: _id('m'), author: AiAuthor.person, body: body);
     _emit(t, AiMessageEvent(mine));
     final run = _id('corrida');
@@ -485,7 +539,7 @@ class FakeAiRepository implements AiRepository {
 
   Future<void> _generate(_FakeThread t, String run) async {
     final diet = t.info.kind == DraftKind.diet;
-    final full = diet ? milagrosDiet : sofiaRoutine;
+    final full = diet ? _dietFor(t) : sofiaRoutine;
     _emit(t, AiRun(run, running: true, purpose: 'generate'));
     _emit(
       t,
@@ -504,7 +558,7 @@ class FakeAiRepository implements AiRepository {
       t,
       AiVersionEvent(
         // Una plantilla no habla de nadie: su por qué es del plan.
-        t.info.template
+        t.info.template && !diet
             ? DraftVersion(
                 title: v1.title,
                 why: 'Para quien empieza: 3 días de cuerpo completo con máquinas y mancuernas, sesiones de 45 min y técnica antes que peso.',
@@ -705,6 +759,83 @@ class FakeAiRepository implements AiRepository {
               'sin apuro. Casi todo es sentada o apoyada, para que no te canses de pie. Cualquier molestia, escríbeme.';
   }
 
+  /// La dieta que arma: la de Milagros; de una plantilla, con sus kcal de referencia; desde una plantilla, la de
+  /// Milagros contada como la API («Partí de la plantilla…»).
+  DraftVersion _dietFor(_FakeThread t) {
+    final kcal = t.templateKcal;
+    if (t.info.template && kcal != null) {
+      // Las mismas comidas y alimentos, con las kcal llevadas a la meta (como reescala la API las porciones).
+      final f = kcal / (milagrosDiet.totals?.kcal ?? kcal);
+      final kcals = [for (final r in milagrosDiet.rows) ((r.kcal ?? 0) * f).round()];
+      // Lo que se pierde al redondear va al último alimento: el total es la meta.
+      kcals[kcals.length - 1] += kcal - kcals.fold(0, (a, b) => a + b);
+      var i = 0;
+      final sections = [
+        for (final s in milagrosDiet.sections)
+          () {
+            final rows = [for (final r in s.rows) DraftRow(id: r.id, name: r.name, amount: r.amount, kcal: kcals[i++], refId: r.refId)];
+            return DraftSection(title: s.title, trailing: '${rows.fold(0, (a, r) => a + (r.kcal ?? 0))} kcal', rows: rows);
+          }(),
+      ];
+      final total = kcal;
+      final protein = (kcal * 0.3 / 4).round(), fat = (kcal * 0.3 / 9).round();
+      return DraftVersion(
+        title: 'Plantilla · $kcal kcal',
+        why:
+            'Plantilla de referencia: $kcal kcal, con $protein g de proteína, para bajar. Al usarla con alguien, la llevo a su meta '
+            'con sus datos y cambio lo que no le sirva; las ${sections.length} comidas y sus alimentos se quedan.',
+        totals: DietTotals(kcal: total, protein: protein, carbs: ((kcal - protein * 4 - fat * 9) / 4).round(), fat: fat),
+        sections: sections,
+      );
+    }
+    final from = t.request.templateId;
+    if (from != null) {
+      final tpl = [...saved, ...sampleTemplates].where((x) => x.id == from).firstOrNull;
+      return DraftVersion(
+        title: milagrosDiet.title,
+        why:
+            'Partí de la plantilla «${tpl?.name ?? 'tu plantilla'}» (${tpl?.diet?.kcalTarget.round() ?? 1800} kcal) y la llevé a su meta: '
+            '${milagrosDiet.totals?.kcal} kcal para bajar grasa, con su peso, talla y actividad. Mismas ${milagrosDiet.sections.length} '
+            'comidas y alimentos, con otras porciones. Por su ficha cambié: hígado → pechuga de pollo (no le gusta).',
+        totals: milagrosDiet.totals,
+        sections: milagrosDiet.sections,
+      );
+    }
+    return milagrosDiet;
+  }
+
+  /// La plantilla de dieta que queda en la biblioteca: sus comidas con los alimentos, como `GET /api/diets`.
+  static Diet _templateDiet(String id, DraftVersion v) {
+    final t = v.totals;
+    return Diet(
+      id: id,
+      name: v.title,
+      kcalTarget: (t?.kcal ?? 0).toDouble(),
+      proteinG: (t?.protein ?? 0).toDouble(),
+      carbsG: (t?.carbs ?? 0).toDouble(),
+      fatG: (t?.fat ?? 0).toDouble(),
+      meals: [
+        for (final (i, s) in v.sections.indexed)
+          Meal(
+            id: 'm${i + 1}',
+            name: s.title.split(' · ').first,
+            time: s.title.contains(' · ') ? s.title.split(' · ').last : '',
+            order: i + 1,
+            items: [
+              for (final r in s.rows)
+                {
+                  'id': r.id,
+                  'foodId': r.refId ?? r.id,
+                  'food': {'name': r.name, 'group': ''},
+                  'portion': {'label': r.amount, 'grams': 0, 'count': 1},
+                  'macros': {'kcal': r.kcal ?? 0},
+                },
+            ],
+          ),
+      ],
+    );
+  }
+
   final _approved = <String, AiMsg>{};
 
   @override
@@ -717,12 +848,17 @@ class FakeAiRepository implements AiRepository {
     if (t.info.template) {
       final v = t.versions.last;
       final planId = 'tpl-ia-${t.info.id}';
-      saved.add(LibraryTemplate.routine(Routine(id: planId, name: v.title, createdByName: 'Karla Mendoza', byAi: true, days: _days(v))));
+      final diet = t.info.kind == DraftKind.diet;
+      saved.add(
+        diet
+            ? LibraryTemplate.diet(_templateDiet(planId, v))
+            : LibraryTemplate.routine(Routine(id: planId, name: v.title, createdByName: 'Karla Mendoza', byAi: true, days: _days(v))),
+      );
       final msg = AiMsg(
         id: _id('m'),
         author: AiAuthor.system,
         body: 'Guardado como plantilla.',
-        parts: [AssignedPart(start, kind: 'routine', name: v.title, planId: planId)],
+        parts: [AssignedPart(start, kind: diet ? 'diet' : 'routine', name: v.title, planId: planId)],
       );
       _approved[key] = msg;
       _emit(t, AiMessageEvent(msg));

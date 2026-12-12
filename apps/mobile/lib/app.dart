@@ -254,6 +254,7 @@ final routerProvider = Provider<GoRouter>((ref) {
           request: s.extra is String ? s.extra! as String : '',
           threadId: s.uri.queryParameters['id'],
           templateId: s.uri.queryParameters['plantilla'],
+          templateKind: s.uri.queryParameters['tipo'] == 'dieta' ? DraftKind.diet : DraftKind.routine,
           newTemplate: s.uri.queryParameters['nueva'] == 'plantilla',
         ),
       ),
