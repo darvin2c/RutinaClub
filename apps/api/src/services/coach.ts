@@ -32,19 +32,19 @@ import type {
   RoutineRow,
   RunStep,
 } from "@easygym/shared/api-ia-types"
-import { and, desc, eq, gte, inArray, isNotNull, isNull } from "drizzle-orm"
+import { and, desc, eq, gt, gte, inArray, isNotNull, isNull } from "drizzle-orm"
 import { trackDecider, type UsageMeta } from "../ai/decider"
 import type { Deps } from "../deps"
 import type { OrgCtx, OrgRow } from "../lib/context"
 import { forbidden, HttpError } from "../lib/http"
 import { aiContext, loadSubject } from "./ai-context"
 import { authorText, newRowId, usageRecorder } from "./ai-generate"
-import { ALARM_OPEN, PAIN_OPEN, type PainResult, screenText } from "./ai-pain"
+import { ALARM_OPEN, PAIN_MENTION, PAIN_OPEN, type PainResult, screenText } from "./ai-pain"
 import type { RunHandle } from "./ai-runs"
 import { addMessage, evaluate, messagesOut, planWorld, type ThreadRow } from "./ai-threads"
 import { buildAlternative, dayForDate, minutesFromText, overrideFor } from "./change-requests"
 import { COACH_MAX_PER_WEEK, withinDirectLimits } from "./coach-limits"
-import { cutBlocked } from "./hire"
+import { cutBlocked, personalOrgOf } from "./hire"
 import { activePlanId, type PlanDraft, planDraftOf, supersedePending } from "./plan-draft"
 import { insertDiet, insertRoutine } from "./plan-insert"
 import { approveProposal, createProposal, type ProposalRow, proposalsOut } from "./proposals"
@@ -64,6 +64,10 @@ const JOINT_NAME: Record<Joint, string> = {
 }
 const LOWER: Joint[] = ["rodilla", "cadera", "tobillo"]
 const WEEKDAYS = ["lunes", "martes", "miércoles", "jueves", "viernes", "sábado", "domingo"] as const
+/** Días que una señal sin articulación frena los ajustes solos (con articulación: hasta resolverla). */
+const RISK_DAYS: Record<string, number> = { alarm: 7, pain: 7, pregnancy: 270, weight_fast: 14 }
+const NO_EXPIRY_DAYS = 3650
+
 export const ALARM_TEXT = "Si el dolor es fuerte, se hincha, no puedes apoyar o te despierta de noche, ve a un médico."
 
 const listEs = (xs: string[]) => (xs.length <= 1 ? (xs[0] ?? "") : `${xs.slice(0, -1).join(", ")} y ${xs.at(-1)}`)
@@ -182,7 +186,7 @@ export async function missingPlans(deps: Deps, orgId: string, userId: string) {
   return out
 }
 
-export function coachPlanJob(deps: Deps, ctx: OrgCtx, threadId: string, kinds: ("routine" | "diet")[]) {
+export function coachPlanJob(deps: Deps, ctx: OrgCtx, threadId: string, wanted: ("routine" | "diet")[]) {
   return async (run: RunHandle) => {
     const org = ctx.org
     const userId = ctx.user.id
@@ -194,6 +198,14 @@ export function coachPlanJob(deps: Deps, ctx: OrgCtx, threadId: string, kinds: (
     const step = async (s: RunStep) => {
       steps.push(s)
       await run.emit("step", { runId: run.runId, ...s })
+    }
+    let kinds = wanted
+    // Dos pedidos a la vez: el segundo no duplica lo que el primero ya dejó.
+    const still = await missingPlans(deps, org.id, userId)
+    kinds = kinds.filter((k) => still.includes(k))
+    if (!kinds.length) {
+      await reply(deps, run, org, threadId, meta, { base: "Ya tienes tu plan en Mi plan.", fixed: true })
+      return
     }
     const subject = await loadSubject(deps, org, userId)
     const missing = kinds.flatMap((k) => aiContext(subject, k, today).missing.filter((m) => m.required))
@@ -668,8 +680,12 @@ export function weekdayDates(text: string, today: string) {
     at: m.index ?? 0,
   }))
   const toDate = (w: string) => (w === "hoy" ? today : w === "manana" ? addDays(today, 1) : dateOf(idx(w)))
+  const DAYS_RE = "(lunes|martes|miercoles|jueves|viernes|sabado|domingo|manana)"
+  // «al domingo» / «para el domingo» manda sobre un «el sábado» suelto («quiero correr el sábado, ¿la paso al domingo?»).
   const target =
-    t.match(/\b(?:al|para el|para|el)\s+(lunes|martes|miercoles|jueves|viernes|sabado|domingo|manana)\b/)?.[1] ?? null
+    t.match(new RegExp(`\\b(?:al|para el|para)\\s+${DAYS_RE}\\b`))?.[1] ??
+    t.match(new RegExp(`\\bel\\s+${DAYS_RE}\\b`))?.[1] ??
+    null
   const source = t.match(/\bdel\s+(lunes|martes|miercoles|jueves|viernes|sabado|domingo)\b/)?.[1] ?? null
   const to = target ?? named.at(-1)?.word ?? null
   const from = source ?? named.find((n) => n.word !== to)?.word ?? "hoy"
@@ -742,6 +758,24 @@ export async function pauseForJoint(deps: Deps, org: OrgRow, userId: string, joi
       .where(eq(routineExercises.id, row.id))
     out.push({ exerciseName: ex?.name ?? "", rowId: row.id })
   }
+  // Un cambio de un día ya guardado (circuito, sesión movida) tampoco puede traer lo que carga esa zona.
+  const loads = (exerciseId: string) =>
+    (world.exercises.get(exerciseId)?.safety?.jointLoad[joint] ?? 0) >= INJURY_LOAD_MIN
+  const ahead = await deps.db
+    .select()
+    .from(planOverrides)
+    .where(
+      and(
+        eq(planOverrides.orgId, org.id),
+        eq(planOverrides.clientId, userId),
+        gte(planOverrides.date, todayInZone(org.timezone, now)),
+      ),
+    )
+  for (const o of ahead) {
+    const rows = (o.rows as RoutineRow[]).filter((r) => !loads(r.exerciseId))
+    if (rows.length !== o.rows.length)
+      await deps.db.update(planOverrides).set({ rows }).where(eq(planOverrides.id, o.id))
+  }
   return out
 }
 
@@ -759,7 +793,8 @@ async function riskPath(
 ): Promise<Reply> {
   const alarm = !!pain && pain.alarm >= ALARM_OPEN
   const pregnant = !!pain && pain.pregnancy >= PAIN_OPEN
-  const joint = pain?.joint ?? null
+  // La articulación solo cuenta si el texto habla de dolor (una alarma sin dolor no pausa nada).
+  const joint = pain && pain.pain >= PAIN_MENTION ? pain.joint : null
   // Jev vio dolor pero el detector no llegó a abrir la señal: se abre igual (es lo prudente).
   if (!alarm && !pregnant && (!pain || pain.pain < PAIN_OPEN)) {
     await deps.db.insert(riskSignals).values({
@@ -772,10 +807,12 @@ async function riskPath(
       sourceRefId,
       quote: text.slice(0, 280),
     })
-    if (joint) await ensureInjury(deps, userId, joint, text, todayInZone(org.timezone, deps.now()))
   }
+  // Con alarma o embarazo la detección no anota la lesión; sin ella, lo pausado no tendría cómo volver.
+  if (joint) await ensureInjury(deps, userId, joint, text, todayInZone(org.timezone, deps.now()))
   const paused = joint ? await pauseForJoint(deps, org, userId, joint) : []
   await blockRisk(deps, org, userId, {
+    ...(joint ? { days: NO_EXPIRY_DAYS } : {}),
     rule: alarm ? "alarm" : pregnant ? "pregnancy" : "pain_reported",
     target: joint ? `joint:${joint}` : alarm ? "alarm" : pregnant ? "pregnancy" : "pain",
     title: joint ? `Molestia en ${JOINT_NAME[joint]}` : alarm ? "Señal de alarma" : "Una señal a cuidar",
@@ -839,7 +876,7 @@ async function blockRisk(
   deps: Deps,
   org: OrgRow,
   userId: string,
-  o: { rule: string; target: string; title: string; reason: string },
+  o: { rule: string; target: string; title: string; reason: string; days?: number },
 ) {
   const [open] = await deps.db
     .select({ id: proposals.id })
@@ -878,8 +915,9 @@ async function blockRisk(
     before: any.draft,
     after: any.draft,
     changes: [],
-    // No vence: sigue hasta que la persona marca resuelta la molestia.
-    expiresAt: new Date(now.getTime() + 3650 * 86_400_000),
+    // Con articulación no vence: sigue hasta que la persona marca resuelta la molestia. Sin ella (alarma, embarazo,
+    // pérdida rápida) vence sola: `expireDue` la pasa a `expired` y el entrenador vuelve a ajustar.
+    expiresAt: new Date(now.getTime() + (o.days ?? RISK_DAYS[o.target] ?? 7) * 86_400_000),
   })
 }
 
@@ -888,6 +926,9 @@ async function blockRisk(
  * propuesta bloqueada queda superada y lo pausado vuelve con una serie menos la primera semana.
  */
 export async function resolveJoint(deps: Deps, userId: string, joint: Joint) {
+  // Solo lo del entrenador IA, en su espacio personal: las señales de un espacio con profesional las cierra él.
+  const personal = await personalOrgOf(deps.db, userId)
+  if (!personal) return 0
   const now = deps.now()
   const [still] = await deps.db
     .select({ id: clientInjuries.id })
@@ -900,6 +941,7 @@ export async function resolveJoint(deps: Deps, userId: string, joint: Joint) {
     .where(
       and(
         eq(riskSignals.userId, userId),
+        eq(riskSignals.orgId, personal.id),
         eq(riskSignals.kind, "dolor"),
         eq(riskSignals.joint, joint),
         isNull(riskSignals.closedAt),
@@ -910,6 +952,7 @@ export async function resolveJoint(deps: Deps, userId: string, joint: Joint) {
     .set({ status: "superseded", decidedAt: now })
     .where(
       and(
+        eq(proposals.orgId, personal.id),
         eq(proposals.clientId, userId),
         eq(proposals.source, "coach"),
         eq(proposals.status, "blocked_risk"),
@@ -929,7 +972,7 @@ export async function resolveJoint(deps: Deps, userId: string, joint: Joint) {
             .select({ id: routineDays.id })
             .from(routineDays)
             .innerJoin(routines, eq(routines.id, routineDays.routineId))
-            .where(and(eq(routines.clientId, userId), eq(routines.active, true))),
+            .where(and(eq(routines.orgId, personal.id), eq(routines.clientId, userId), eq(routines.active, true))),
         ),
       ),
     )
@@ -986,19 +1029,24 @@ type WatchDraft = Draft
 export async function coachApply(deps: Deps, org: OrgRow, userId: string, drafts: WatchDraft[]) {
   const applied: ProposalRow[] = []
   const today = todayInZone(org.timezone, deps.now())
+  const isRisk = (d: WatchDraft) => d.rule === "pain_reported" || d.rule === "weight_fast" || d.priority === "risk"
+  // §8.4: con una señal de riesgo abierta, pausar es lo único automático; nada más se aplica.
+  const blocked = (await riskOpen(deps, org, userId)) || drafts.some(isRisk)
   for (const d of drafts) {
-    if (d.rule === "pain_reported" || d.rule === "weight_fast" || d.priority === "risk") {
+    if (isRisk(d)) {
       const joint = d.target.startsWith("joint:") ? (d.target.slice(6) as Joint) : null
       const painJoint = d.rule === "pain_reported" ? (joint ?? jointOfEvidence(d)) : null
       if (painJoint) await pauseForJoint(deps, org, userId, painJoint)
       await blockRisk(deps, org, userId, {
         rule: d.rule,
         target: painJoint ? `joint:${painJoint}` : d.rule,
+        ...(painJoint ? { days: NO_EXPIRY_DAYS } : {}),
         title: d.title,
         reason: d.reason,
       })
       continue
     }
+    if (blocked) continue
     const kind = d.base.kind
     const world = await planWorld(deps, org, kind, userId, null, "directo")
     const subject = world.subject
@@ -1034,8 +1082,13 @@ export async function coachApply(deps: Deps, org: OrgRow, userId: string, drafts
     })
     if (!row) continue
     const done = await approveProposal(deps, org, row, { id: userId, name: COACH_NAME }, { auto: true }).catch(
-      (err: Error) => {
+      async (err: Error) => {
         deps.log(`El entrenador IA no pudo aplicar ${row.id}: ${err.message}`)
+        // Aquí nadie aprueba: no puede quedar pendiente.
+        await deps.db
+          .update(proposals)
+          .set({ status: "superseded" })
+          .where(and(eq(proposals.id, row.id), eq(proposals.status, "pending")))
         return null
       },
     )
@@ -1050,7 +1103,30 @@ function jointOfEvidence(d: WatchDraft): Joint | null {
 }
 
 /** `plan_change`: corre el vigilante ahora, con los límites; dice qué aplicó o por qué no. */
+/** Hay una `blocked_risk` vigente: el entrenador no ajusta nada solo (§8.4). */
+export async function riskOpen(deps: Deps, org: OrgRow, userId: string) {
+  const [row] = await deps.db
+    .select({ id: proposals.id })
+    .from(proposals)
+    .where(
+      and(
+        eq(proposals.orgId, org.id),
+        eq(proposals.clientId, userId),
+        eq(proposals.status, "blocked_risk"),
+        gt(proposals.expiresAt, deps.now()),
+      ),
+    )
+    .limit(1)
+  return !!row
+}
+
 async function planChange(deps: Deps, org: OrgRow, userId: string): Promise<Reply> {
+  if (await riskOpen(deps, org, userId))
+    return {
+      base: "Mientras tengas una molestia o una señal abierta no cambio tu plan sola. Cuando la marques resuelta en tu ficha, vuelvo a ajustarlo; si quieres, busca un profesional.",
+      fixed: true,
+      parts: [{ type: "actions", items: [{ label: "Buscar un profesional", action: "open_catalog", query: {} }] }],
+    }
   const { watchClient } = await import("./watcher")
   const applied = (await watchClient(deps, org, userId)) as ProposalRow[]
   const done = applied.filter((p) => p.status === "auto_applied")

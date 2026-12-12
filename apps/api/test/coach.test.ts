@@ -1,5 +1,5 @@
 // Entrenador IA del usuario directo (docs/API-IA.md §8): plan inicial, chat por intención, riesgo y límites.
-import { clients, orgs, planOverrides, proposals, routines } from "@easygym/db"
+import { clientInjuries, clients, orgs, planOverrides, proposals, riskSignals, routines, workouts } from "@easygym/db"
 import type { DietDraft, RoutineDraft } from "@easygym/shared/api-ia-types"
 import { and, eq } from "drizzle-orm"
 import { beforeAll, describe, expect, it } from "vitest"
@@ -161,6 +161,8 @@ describe("chat", () => {
     const w = await req("POST", "/api/workouts", andrea, { routineDayId: today.routineDayId })
     expect(w.status).toBe(201)
     expect(w.data.sets.length).toBe(o.rows.length * 3)
+    // Que no quede abierto (si no, el próximo entrenamiento de ese día lo retomaría).
+    await env.db.delete(workouts).where(eq(workouts.id, w.data.id))
 
     const st = (await req("GET", "/api/me/coach", andrea)).data
     expect(st.adjustments[0]).toMatchObject({ status: "auto_applied", source: "coach", title: "Hoy · circuito" })
@@ -172,14 +174,28 @@ describe("chat", () => {
 
   it("sin el equipo: cambia el día de hoy con lo que tiene", async () => {
     const m = await ask(andrea, "Estoy de viaje en un hotel, no tengo mancuernas ni banda")
-    const o = part(m, "today_override") as { label: string; rows: { exercise: { equipment: string } }[] } | undefined
-    if (o) {
-      expect(o.label).toMatch(/^Sin equipo · /)
-      expect(o.rows.every((r) => r.exercise.equipment === "peso_corporal")).toBe(true)
-    } else expect(m.body).toMatch(/tal como está/)
+    const o = part(m, "today_override") as { label: string; rows: { exercise: { equipment: string } }[] }
+    expect(o.label).toBe("Sin equipo · Día A")
+    expect(o.rows.length).toBeGreaterThan(0)
+    expect(o.rows.every((r) => r.exercise.equipment === "peso_corporal")).toBe(true)
+    expect(m.body).toContain("Te lo dejé listo en Hoy")
+    expect((await req("GET", "/api/me/plan", andrea)).data.today.override.label).toBe("Sin equipo · Día A")
+    await ask(andrea, "Mejor hago el plan completo hoy")
   })
 
   it("mover la sesión: el día pasa al domingo y el lunes queda de descanso; a un día ocupado, no", async () => {
+    // «al domingo» manda sobre «el sábado»: el sábado no tiene sesión, así que no hay nada que mover.
+    const sat = await ask(andrea, "Quiero correr el sábado, ¿puedo mover mi sesión al domingo?")
+    expect(sat.body).toMatch(/^El sábado no tienes sesión/)
+    const fri = await ask(andrea, "Quiero correr el viernes, ¿puedo mover mi sesión al domingo?")
+    expect((part(fri, "today_override") as { date: string }).date).toBe("2026-12-20")
+    const [friday] = await env.db
+      .select()
+      .from(planOverrides)
+      .where(and(eq(planOverrides.clientId, andrea.id), eq(planOverrides.date, "2026-12-18")))
+    expect(friday?.rows).toEqual([])
+    await env.db.delete(planOverrides).where(eq(planOverrides.clientId, andrea.id))
+
     const busy = await ask(andrea, "¿Puedo mover mi sesión del lunes al miércoles?")
     expect(busy.body).toMatch(/^El miércoles ya tienes tu Día/)
     expect(part(busy, "today_override")).toBeUndefined()
@@ -210,6 +226,8 @@ describe("chat", () => {
 describe("riesgo (§8.4)", () => {
   it("dolor: pausa lo que carga esa zona, bloquea y recomienda un profesional; al resolverla vuelve con una serie menos", async () => {
     const before = (await req("GET", "/api/me/plan", andrea)).data.routine
+    // Un circuito de hoy guardado antes del dolor.
+    await ask(andrea, "Hoy solo tengo 20 minutos, algo rápido")
     const m = await ask(andrea, "Me duele la rodilla cuando bajo escaleras")
     const risk = part(m, "risk") as {
       title: string
@@ -242,7 +260,17 @@ describe("riesgo (§8.4)", () => {
     const day = plan.routine.days.find((d: { exercises: { pausedAt: string | null }[] }) =>
       d.exercises.some((x) => x.pausedAt),
     )
+    // Ni el circuito de hoy trae lo que carga la rodilla.
+    const pausedEx = new Set(
+      plan.routine.days
+        .flatMap((d: { exercises: { id: string; exercise: { id: string } }[] }) => d.exercises)
+        .filter((x: { id: string }) => risk.paused.some((p) => p.rowId === x.id))
+        .map((x: { exercise: { id: string } }) => x.exercise.id),
+    )
+    for (const r of plan.today.override?.rows ?? []) expect(pausedEx.has(r.exerciseId)).toBe(false)
+    await ask(andrea, "Mejor hago el plan completo hoy")
     const w = await req("POST", "/api/workouts", andrea, { routineDayId: day.id })
+    expect(w.status).toBe(201)
     const ids = new Set(w.data.sets.map((s: { routineExerciseId: string }) => s.routineExerciseId))
     for (const p of risk.paused) expect(ids.has(p.rowId)).toBe(false)
 
@@ -290,8 +318,8 @@ describe("riesgo (§8.4)", () => {
 
   it("señal de alarma: «ve a un médico», sin «seguir por ahora»", async () => {
     const m = await ask(andrea, "Ayer casi me desmayé, tuve mareos y palpitaciones al entrenar")
-    const risk = part(m, "risk") as { title: string; alarm: string | null }
-    expect(risk.title).toBe("Esto necesita un médico")
+    const risk = part(m, "risk") as { title: string; alarm: string | null; joint: string | null; paused: unknown[] }
+    expect(risk).toMatchObject({ title: "Esto necesita un médico", joint: null, paused: [] })
     expect(m.body).toMatch(/ve a un médico/)
     expect((part(m, "actions")?.items as { action: string }[]).map((a) => a.action)).toEqual(["open_catalog"])
   })
@@ -344,6 +372,18 @@ describe("ajustes solos (§8.1, §8.3)", () => {
     expect(await coachApply(env.deps, org, cata.id, [second])).toHaveLength(0)
     const st = (await req("GET", "/api/me/coach", cata)).data
     expect(st.adjustments).toHaveLength(1)
+
+    // La semana siguiente, con una molestia abierta, no se aplica nada solo (§8.4).
+    env.deps.now = () => new Date(MONDAY.getTime() + 7 * DAY)
+    try {
+      await ask(cata, "Me duele el hombro al levantar los brazos")
+      const third = { ...draft(2.5), base: fresh, after: structuredClone(fresh.draft) }
+      expect(await coachApply(env.deps, org, cata.id, [third])).toHaveLength(0)
+      const change = await ask(cata, "Quiero subir de peso de ahora en adelante, más difícil")
+      expect(change.body).toMatch(/^Mientras tengas una molestia/)
+    } finally {
+      env.deps.now = () => MONDAY
+    }
     const rows = await env.db.select().from(proposals).where(eq(proposals.clientId, cata.id))
     expect(rows.filter((p) => p.status === "auto_applied")).toHaveLength(1)
   })
@@ -454,6 +494,28 @@ describe("ajustes solos (§8.1, §8.3)", () => {
         kcalFloor: 1200,
       }).ok,
     ).toBe(false)
+  })
+})
+
+describe("resolver una molestia", () => {
+  it("fuera del espacio personal no toca las señales de un profesional", async () => {
+    const owner = await env.signUp("coach-owner2@test.pe", "Lía Dueña")
+    const gym = (await env.createOrg(owner.token, "Gym Lía")).id
+    const cli = await env.join(owner.token, gym, "coach-cli2@test.pe", "client")
+    const [inj] = await env.db
+      .insert(clientInjuries)
+      .values({ userId: cli.id, joint: "hombro", side: null, description: "Me duele el hombro", source: "cliente" })
+      .returning()
+    await env.db
+      .insert(riskSignals)
+      .values({ userId: cli.id, orgId: gym, kind: "dolor", joint: "hombro", detail: "Dolor", sourceType: "message" })
+    const ok = await env.request("PATCH", `/api/me/injuries/${inj?.id}`, {
+      token: cli.token,
+      json: { status: "resuelta" },
+    })
+    expect(ok.status).toBe(200)
+    const [sig] = await env.db.select().from(riskSignals).where(eq(riskSignals.userId, cli.id))
+    expect(sig?.closedAt).toBeNull()
   })
 })
 
