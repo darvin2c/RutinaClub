@@ -1,6 +1,8 @@
 import 'package:easygym/app.dart';
 import 'package:easygym/catalog/fake.dart';
 import 'package:easygym/catalog/models.dart';
+import 'package:easygym/models/json.dart' show dayKey;
+import 'package:easygym/models/training.dart';
 import 'package:easygym/pro/ai_thread.dart';
 import 'package:easygym/pro/insights.dart';
 import 'package:easygym/state/mode.dart';
@@ -219,6 +221,68 @@ void main() {
   });
 
   group('Usuario directo', () {
+    test('plan: lo pausado no se entrena; un cambio sin filas es descanso; circuito con minutos', () {
+      final day = RoutineDay.fromJson({
+        'id': 'd1',
+        'name': 'Día A',
+        'order': 1,
+        'exercises': [
+          {'id': 'a1', 'order': 1, 'exercise': {'id': 'x1', 'name': 'Sentadilla goblet'}, 'pausedAt': '2026-12-10T10:00:00Z', 'pausedReason': 'dolor:rodilla'},
+          {'id': 'a2', 'order': 2, 'exercise': {'id': 'x2', 'name': 'Remo con mancuerna'}},
+        ],
+      });
+      expect(day.exercises.map((e) => e.id), ['a2']);
+      expect(day.paused.single.pausedJoint, 'rodilla');
+      expect(RoutineDay.fromJson(day.toJson()).paused, hasLength(1), reason: 'el caché guarda lo pausado');
+
+      final rest = TodayPlan.fromJson({'date': '2026-12-11', 'override': {'label': 'Descanso · tu Día A pasó al domingo', 'minutes': null, 'rows': <Object>[]}});
+      expect((rest.rest, rest.minutes), (true, null));
+      final circuit = TodayPlan.fromJson({
+        'date': '2026-12-11',
+        'override': {'label': 'Hoy · circuito', 'minutes': 20, 'rounds': 3, 'restBetweenRoundsS': 45, 'rows': <Object>[]},
+      });
+      expect((circuit.minutes, circuit.rounds, circuit.restBetweenRoundsS), (20, 3, 45));
+    });
+
+    testWidgets('Hoy: lo pausado se ve aparte y no cuenta; un día movido es descanso', (tester) async {
+      final plan = fixture('plan') as Map<String, dynamic>;
+      final routine = plan['routine'] as Map<String, dynamic>;
+      final next = (routine['days'] as List).cast<Map<String, dynamic>>().firstWhere((d) => d['id'] == plan['nextDayId']);
+      final exercises = (next['exercises'] as List).cast<Map<String, dynamic>>();
+      final total = exercises.length;
+      exercises.first['pausedAt'] = '2026-12-10T10:00:00Z';
+      exercises.first['pausedReason'] = 'dolor:rodilla';
+      final api = directApi()..on('GET', '/api/me/plan', (_) => plan);
+      await pumpApp(tester, api);
+      expect(find.byKey(const Key('today-paused')), findsOneWidget);
+      expect(find.textContaining('En pausa por tu rodilla: ${(exercises.first['exercise'] as Map)['name']}'), findsOneWidget);
+      expect(find.textContaining('${total - 1} ejercicios'), findsOneWidget);
+    });
+
+    testWidgets('Hoy de descanso: lo dice y el directo puede pedir entrenar igual', (tester) async {
+      final plan = fixture('plan') as Map<String, dynamic>;
+      plan['today'] = {
+        'date': dayKey(DateTime.now()),
+        'routineDayId': plan['nextDayId'],
+        'override': {'label': 'Descanso · tu Día A pasó al domingo', 'minutes': null, 'rows': <Object>[]},
+      };
+      await pumpApp(tester, directApi()..on('GET', '/api/me/plan', (_) => plan), withServices: demo4);
+      expect(find.byKey(const Key('today-rest')), findsOneWidget);
+      expect(find.text('Descanso · tu Día A pasó al domingo'), findsOneWidget);
+      expect(find.byKey(const Key('start-workout')), findsNothing);
+      await _tap(tester, find.byKey(const Key('rest-train-anyway')));
+      expect(tester.widget<TextField>(find.byKey(const Key('composer'))).controller!.text, 'Mejor hago el plan completo hoy');
+    });
+
+    testWidgets('con su espacio en pausa por una contratación, el chat lo explica', (tester) async {
+      final api = directApi()
+        ..on('GET', '/api/me/coach/messages', (_) => const FakeResponse(409, {'error': {'code': 'CONFLICT', 'message': 'En pausa', 'reason': 'PAUSED'}}));
+      await pumpApp(tester, api);
+      await _tap(tester, find.text('Entrenador'));
+      expect(find.byKey(const Key('coach-paused')), findsOneWidget);
+      expect(find.byKey(const Key('composer')), findsNothing);
+    });
+
     testWidgets('sin el entrenador en la API: nada inventado en Hoy y el chat dice que llega pronto', (tester) async {
       await pumpApp(tester, directApi());
       expect(_path(tester), '/hoy');

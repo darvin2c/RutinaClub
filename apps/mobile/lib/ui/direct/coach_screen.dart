@@ -49,6 +49,9 @@ class _CoachScreenState extends ConsumerState<CoachScreen> {
   StreamSubscription<AiThreadEvent>? _sub;
   var _loading = true;
   var _unavailable = false;
+
+  /// Su espacio personal está en pausa mientras entrena con un profesional (409 PAUSED).
+  var _paused = false;
   Object? _error;
   String? _activeRun;
 
@@ -91,7 +94,8 @@ class _CoachScreenState extends ConsumerState<CoachScreen> {
       setState(() {
         _loading = false;
         _unavailable = e.status == 404;
-        _error = _unavailable ? null : e;
+        _paused = e.status == 409 && [e.code, e.reason, e.details?['reason']].contains('PAUSED');
+        _error = _unavailable || _paused ? null : e;
       });
     } catch (e) {
       if (mounted) {
@@ -195,7 +199,7 @@ class _CoachScreenState extends ConsumerState<CoachScreen> {
       body: Column(
         children: [
           Expanded(child: _body(context)),
-          if (!_unavailable && !_loading && _error == null)
+          if (!_unavailable && !_paused && !_loading && _error == null)
             DecoratedBox(
               decoration: BoxDecoration(color: g.card, border: Border(top: BorderSide(color: g.border.withValues(alpha: 0.6)))),
               child: SafeArea(
@@ -237,6 +241,19 @@ class _CoachScreenState extends ConsumerState<CoachScreen> {
 
   Widget _body(BuildContext context) {
     if (_loading) return const Padding(padding: EdgeInsets.all(20), child: SkeletonRows(rows: 3));
+    if (_paused) {
+      return const Center(
+        key: Key('coach-paused'),
+        child: Padding(
+          padding: EdgeInsets.all(28),
+          child: Muted(
+            'Mientras entrenas con tu profesional, tu entrenador IA está en pausa. Si dejas de entrenar con él, vuelve con todo lo tuyo.',
+            size: 16,
+            align: TextAlign.center,
+          ),
+        ),
+      );
+    }
     if (_unavailable) {
       return const Center(
         child: Padding(
@@ -409,6 +426,12 @@ class TodayOverrideCard extends StatelessWidget {
             padding: const EdgeInsets.fromLTRB(18, 16, 18, 6),
             child: Eyebrow(part.label, trailing: part.minutes == null ? null : '${part.minutes} min'),
           ),
+          if (part.rows.isEmpty)
+            const Padding(
+              key: Key('coach-today-rest'),
+              padding: EdgeInsets.fromLTRB(18, 4, 18, 10),
+              child: Muted('Descanso: no hay sesión ese día.', size: 15),
+            ),
           for (final r in part.rows)
             Padding(
               padding: const EdgeInsets.fromLTRB(18, 8, 18, 8),
