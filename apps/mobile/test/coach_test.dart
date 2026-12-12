@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'package:easygym/app.dart';
+import 'package:easygym/models/json.dart' show dayKey;
 import 'package:easygym/ui/direct/coach_screen.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -186,6 +187,28 @@ void main() {
       await settle(tester, 6);
       expect(api.calls('POST', '/api/me/coach/plan'), hasLength(1));
       expect(api.calls('POST', '/api/me/coach/messages'), isEmpty, reason: 'no lo manda como mensaje');
+    });
+
+    testWidgets('el circuito de solo hoy dice sus minutos en Entreno, no la suma de sus filas', (tester) async {
+      final plan = fixture('plan') as Map<String, dynamic>;
+      plan['today'] = {
+        'date': dayKey(DateTime.now()),
+        'routineDayId': plan['nextDayId'],
+        'override': {
+          'label': 'Hoy · circuito',
+          'minutes': 20,
+          'rounds': 3,
+          'restBetweenRoundsS': 45,
+          'rows': [
+            {'id': 'c1', 'exerciseName': 'Sentadilla goblet', 'sets': 3, 'repsMin': 12, 'repsMax': 12},
+            {'id': 'c2', 'exerciseName': 'Plancha', 'sets': 3, 'durationS': 30},
+          ],
+        },
+      };
+      await pumpApp(tester, _coachApi()..on('GET', '/api/me/plan', (_) => plan));
+      await tester.tap(find.byKey(const Key('tab-/entreno')));
+      await settle(tester, 8);
+      expect(find.text('2 ejercicios · 20 min'), findsOneWidget);
     });
 
     testWidgets('«Armar mi plan» con el filtro de salud pendiente: lo explica con calma y no abre el chat', (tester) async {

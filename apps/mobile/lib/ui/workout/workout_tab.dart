@@ -89,7 +89,13 @@ class WorkoutTab extends ConsumerWidget {
                     for (final day in [for (final d in routine.days) p.dayFor(d.id) ?? d])
                       Padding(
                         padding: const EdgeInsets.only(bottom: 10),
-                        child: _DayCard(day: day, next: day.id == (p.nextDay?.id), inProgress: saved?.routineDayId == day.id && saved?.finishedAt == null),
+                        child: _DayCard(
+                          day: day,
+                          next: day.id == (p.nextDay?.id),
+                          inProgress: saved?.routineDayId == day.id && saved?.finishedAt == null,
+                          // El cambio de hoy trae sus minutos (un circuito de 20 min no es la suma de sus filas).
+                          minutes: day.id == p.overrideDay?.id ? p.override?.minutes : null,
+                        ),
                       ),
                   ],
                 );
@@ -103,8 +109,9 @@ class WorkoutTab extends ConsumerWidget {
 }
 
 class _DayCard extends ConsumerWidget {
-  const _DayCard({required this.day, required this.next, required this.inProgress});
+  const _DayCard({required this.day, required this.next, required this.inProgress, this.minutes});
   final RoutineDay day;
+  final int? minutes;
   final bool next;
   final bool inProgress;
 
@@ -131,7 +138,7 @@ class _DayCard extends ConsumerWidget {
                 ),
             ],
           ),
-          Muted('${day.exercises.length} ejercicios · ${day.estimatedMinutes} min', size: 12),
+          Muted('${day.exercises.length} ejercicios · ${minutes ?? day.estimatedMinutes} min', size: 12),
           const SizedBox(height: 8),
           for (final re in day.exercises)
             InkWell(
