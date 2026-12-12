@@ -182,11 +182,103 @@ void main() {
       expect(find.byIcon(Icons.remove_circle_outline_rounded), findsOneWidget, reason: 'lo que no se hizo, sin check');
       expect(find.byKey(const Key('coach-plan-open-routine')), findsOneWidget);
       expect(find.byKey(const Key('coach-plan-open-diet')), findsNothing);
+      expect(find.text('Tu rutina está lista'), findsOneWidget, reason: 'no promete el plan entero');
       await tester.ensureVisible(find.byKey(const Key('coach-action-retry_plan')));
       await tester.tap(find.byKey(const Key('coach-action-retry_plan')));
       await settle(tester, 6);
       expect(api.calls('POST', '/api/me/coach/plan'), hasLength(1));
       expect(api.calls('POST', '/api/me/coach/messages'), isEmpty, reason: 'no lo manda como mensaje');
+    });
+
+    testWidgets('mientras lo arma: «Armando tu plan» con los pasos que ya terminó', (tester) async {
+      final api = _coachApi(
+        stream: _stream([
+          ('run', {'runId': 'r1', 'status': 'running', 'purpose': 'generate'}),
+          ('step', {'runId': 'r1', 'key': 'split', 'label': 'Rutina de 3 días en casa', 'detail': 'Unos 40 minutos por sesión', 'status': 'done'}),
+          ('step', {'runId': 'otra', 'key': 'x', 'label': 'Paso de otra corrida', 'status': 'done'}),
+        ]),
+      );
+      await pumpApp(tester, api);
+      await _openCoach(tester);
+      expect(find.byKey(const Key('coach-plan-progress')), findsOneWidget);
+      expect(find.text('ARMANDO TU PLAN'), findsOneWidget);
+      expect(find.text('Rutina de 3 días en casa'), findsOneWidget);
+      expect(find.text('Paso de otra corrida'), findsNothing);
+      expect(find.text('Sigo con lo que falta…'), findsOneWidget);
+    });
+
+    testWidgets('un plan que terminó antes de abrir el chat recarga el plan (Hoy deja de ofrecer armarlo)', (tester) async {
+      final api = _coachApi()
+        ..on('GET', '/api/me/coach/messages', (_) => [
+          _aiMsg('m1', 'Listo, Andrea: ya tienes tu rutina en Mi plan.', runId: 'r1', parts: [
+            {'type': 'assigned', 'plan': {'kind': 'routine', 'id': 'p1', 'name': 'Rutina en casa · 3 días'}, 'startDate': '2026-12-12'},
+          ]),
+        ]);
+      await pumpApp(tester, api);
+      final before = api.calls('GET', '/api/me/plan').length;
+      await _openCoach(tester);
+      expect(find.byKey(const Key('coach-plan-ready')), findsOneWidget);
+      expect(api.calls('GET', '/api/me/plan').length, greaterThan(before));
+    });
+
+    testWidgets('un plan que termina entre cargar los mensajes y conectarse igual aparece', (tester) async {
+      var loads = 0;
+      final api = _coachApi()
+        ..on('GET', '/api/me/coach/messages', (_) => loads++ == 0
+            ? <Object>[]
+            : [
+                _aiMsg('m1', 'Listo, Andrea: ya tienes tu rutina en Mi plan.', runId: 'r1', parts: [
+                  {'type': 'assigned', 'plan': {'kind': 'routine', 'id': 'p1', 'name': 'Rutina en casa · 3 días'}, 'startDate': '2026-12-12'},
+                ]),
+              ]);
+      await pumpApp(tester, api);
+      await _openCoach(tester);
+      expect(find.byKey(const Key('coach-plan-ready')), findsOneWidget);
+      expect(find.text('Tu rutina está lista'), findsOneWidget);
+    });
+
+    testWidgets('si «Reintentar la dieta» no arranca, el botón vuelve', (tester) async {
+      final api = _coachApi()
+        ..on('GET', '/api/me/coach/messages', (_) => [
+          _aiMsg('m1', 'No pude armar tu dieta ahora; reinténtalo en un momento.', parts: [
+            {
+              'type': 'actions',
+              'items': [
+                {'label': 'Reintentar la dieta', 'action': 'retry_plan'},
+              ],
+            },
+          ]),
+        ])
+        ..on(
+          'POST',
+          '/api/me/coach/plan',
+          (_) => const FakeResponse(409, {
+            'error': {'code': 'conflict', 'message': 'Por hoy ya armé bastante. Mañana seguimos.'},
+          }),
+        );
+      await pumpApp(tester, api);
+      await _openCoach(tester);
+      await tester.tap(find.byKey(const Key('coach-action-retry_plan')));
+      await settle(tester, 8);
+      expect(api.calls('POST', '/api/me/coach/plan'), hasLength(1));
+      expect(find.byKey(const Key('coach-action-retry_plan')), findsOneWidget, reason: 'se puede volver a intentar');
+      await tester.pump(const Duration(seconds: 6)); // Que el aviso termine.
+    });
+
+    testWidgets('Comer: el directo sin dieta puede pedirla a su entrenador IA', (tester) async {
+      final plan = fixture('plan') as Map<String, dynamic>..['diet'] = null;
+      final api = _coachApi()
+        ..on('GET', '/api/me/plan', (_) => plan)
+        ..on('POST', '/api/me/coach/plan', (_) => const FakeResponse(202, {'threadId': 'coach', 'runId': 'r9'}));
+      await pumpApp(tester, api);
+      await tester.tap(find.byKey(const Key('tab-/comer')));
+      await settle(tester, 8);
+      expect(find.byKey(const Key('direct-no-diet')), findsOneWidget);
+      await tester.ensureVisible(find.byKey(const Key('direct-make-diet')));
+      await tester.tap(find.byKey(const Key('direct-make-diet')));
+      await settle(tester, 8);
+      expect(api.calls('POST', '/api/me/coach/plan'), hasLength(1));
+      expect(find.byType(CoachScreen), findsOneWidget);
     });
 
     testWidgets('el circuito de solo hoy dice sus minutos en Entreno, no la suma de sus filas', (tester) async {

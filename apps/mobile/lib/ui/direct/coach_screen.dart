@@ -45,21 +45,22 @@ final coachSubscriptionProvider = FutureProvider.autoDispose<Subscription?>((ref
 const lapsedText =
     'Tu prueba terminó. Tu plan sigue aquí y puedes seguir entrenándolo; para que vuelva a conversar contigo y a ajustarlo, sigue con tu entrenador IA.';
 
-/// Pide a su entrenador IA que arme su rutina y su dieta (desde Hoy o al reintentar en el chat).
-/// True si hay algo que ver en el chat: el plan armándose o la pausa por la prueba vencida.
-Future<bool> requestCoachPlan(BuildContext context, WidgetRef ref) async {
+/// Pide a su entrenador IA que arme lo que falta de su plan (desde Hoy, Comer o al reintentar).
+/// [open]: hay algo que ver en el chat (el plan armándose o la pausa por la prueba vencida).
+/// [runId]: la corrida que arrancó, si arrancó.
+Future<({bool open, String? runId})> requestCoachPlan(BuildContext context, WidgetRef ref) async {
   try {
-    await ref.read(servicesProvider).coach.generatePlan();
-    return true;
+    final r = await ref.read(servicesProvider).coach.generatePlan();
+    return (open: true, runId: r.runId.isEmpty ? null : r.runId);
   } catch (err) {
     final e = ApiException.from(err);
-    if (!context.mounted) return false;
+    if (!context.mounted) return (open: false, runId: null);
     switch (e.reason) {
       case 'RUN_ACTIVE':
-        return true; // Ya lo está armando: el chat muestra cómo va.
+        return (open: true, runId: null); // Ya lo está armando: el chat muestra cómo va.
       case 'SUBSCRIPTION_LAPSED':
         ref.invalidate(coachSubscriptionProvider);
-        return true;
+        return (open: true, runId: null);
       case 'NEEDS_CLEARANCE':
         final go = await showConfirmSheet(
           context,
@@ -70,14 +71,14 @@ Future<bool> requestCoachPlan(BuildContext context, WidgetRef ref) async {
           icon: Icons.health_and_safety_rounded,
         );
         if (go && context.mounted) context.go('/profesionales');
-        return false;
+        return (open: false, runId: null);
       case 'PLAN_EXISTS':
         ref.invalidate(planProvider);
         showToast(context, e.message);
-        return false;
+        return (open: false, runId: null);
       default:
         showToast(context, e.message, error: true);
-        return false;
+        return (open: false, runId: null);
     }
   }
 }
@@ -119,6 +120,9 @@ class _CoachScreenState extends ConsumerState<CoachScreen> {
   var _planFailed = false;
   var _retrying = false;
 
+  /// Corridas que ya terminaron: un 202 que llega tarde no vuelve a abrir el progreso.
+  final _doneRuns = <String>{};
+
   /// Su prueba terminó: se ve todo, pero no se conversa ni se ajusta (409 SUBSCRIPTION_LAPSED).
   String? _lapsed;
 
@@ -142,16 +146,18 @@ class _CoachScreenState extends ConsumerState<CoachScreen> {
       _error = null;
     });
     try {
+      final sub = ref.read(coachSubscriptionProvider.future);
       final list = await coach.messages();
+      final paused = (await sub)?.status == 'lapsed';
       if (!mounted) return;
       _messages
         ..clear()
         ..addAll(list);
       // Las acciones de lo viejo ya no se ofrecen: solo las de la última respuesta.
       if (list.length > 1) _settled.addAll([for (final m in list.take(list.length - 1)) m.id]);
-      final sub = await ref.read(coachSubscriptionProvider.future);
-      if (!mounted) return;
-      if (sub?.status == 'lapsed') _pause(lapsedText);
+      // Un plan que terminó antes de abrir el chat: Hoy y Comer ya no deben ofrecer armarlo.
+      if (list.any((m) => m.part<AssignedPart>() != null)) ref.invalidate(planProvider);
+      if (paused) _pause(lapsedText);
       unawaited(_sub?.cancel());
       _sub = coach.watch().listen(_onEvent, onError: (_) {});
       setState(() => _loading = false);
@@ -180,11 +186,14 @@ class _CoachScreenState extends ConsumerState<CoachScreen> {
       switch (e) {
         case AiReady(:final activeRunId):
           if (activeRunId != null) _activeRun = activeRunId;
+          // Lo que terminó entre cargar los mensajes y conectarse (un plan de 3 s) no llega en vivo.
+          unawaited(_catchUp());
         case AiRun(:final runId, :final running, :final failed, :final purpose):
           if (running) {
             _activeRun = runId;
-            if (purpose == 'generate') _startPlan(runId);
+            if (purpose == 'generate' && _planRun != runId) _startPlan(runId);
           } else {
+            _doneRuns.add(runId);
             if (_activeRun == runId) _activeRun = null;
             if (_planRun == runId) {
               // Lo que alcanzó a quedar (la rutina, aunque falle la dieta) ya se ve en Hoy.
@@ -199,9 +208,8 @@ class _CoachScreenState extends ConsumerState<CoachScreen> {
             }
           }
         case AiStepEvent(:final runId, :final step):
-          // Solo la corrida que arma el plan cuenta sus pasos.
-          if (_planRun != runId) _startPlan(runId);
-          _planSteps.add(step);
+          // Solo la corrida que arma el plan cuenta sus pasos (su `run` llega antes, también al reconectar).
+          if (_planRun == runId) _planSteps.add(step);
         case AiTextEvent(:final messageId, :final delta):
           _texts[messageId] = (_texts[messageId] ?? '') + delta;
         case AiMessageEvent(:final message):
@@ -213,6 +221,10 @@ class _CoachScreenState extends ConsumerState<CoachScreen> {
             _messages[i] = message;
           }
           if (message.part<AssignedPart>() != null) ref.invalidate(planProvider);
+          if (message.author == AiAuthor.ai && message.runId != null && message.runId == _planRun) {
+            _planRun = null;
+            _planSteps.clear();
+          }
           if (message.author == AiAuthor.ai) {
             HapticFeedback.lightImpact();
             // Lo que dejó hecho se ve en Hoy y en el plan.
@@ -231,6 +243,28 @@ class _CoachScreenState extends ConsumerState<CoachScreen> {
     _toEnd();
   }
 
+  /// Suma los mensajes que llegaron a la base mientras el SSE no estaba conectado.
+  Future<void> _catchUp() async {
+    try {
+      final list = await ref.read(servicesProvider).coach.messages();
+      if (!mounted) return;
+      final fresh = [for (final m in list) if (!_messages.any((x) => x.id == m.id)) m];
+      if (fresh.isEmpty) return;
+      setState(() {
+        _settled.addAll(_messages.map((m) => m.id));
+        _messages.addAll(fresh);
+        if (fresh.any((m) => m.runId != null && m.runId == _planRun)) {
+          _planRun = null;
+          _planSteps.clear();
+        }
+      });
+      if (fresh.any((m) => m.part<AssignedPart>() != null)) ref.invalidate(planProvider);
+      _toEnd();
+    } catch (_) {
+      // Sin red: lo que falte llega al volver a abrir el chat.
+    }
+  }
+
   void _startPlan(String runId) {
     _planRun = runId;
     _planFailed = false;
@@ -244,18 +278,23 @@ class _CoachScreenState extends ConsumerState<CoachScreen> {
     _settled.addAll(_messages.map((m) => m.id));
   }
 
-  /// Vuelve a pedir su plan: solo arma lo que falta. Sigue "reintentando" hasta que llega la corrida nueva.
-  Future<void> _retryPlan() async {
+  /// Vuelve a pedir su plan: solo arma lo que falta. Si no arranca, [from] vuelve a ofrecer su botón.
+  Future<void> _retryPlan({String? from}) async {
     setState(() => _retrying = true);
-    final ok = await requestCoachPlan(context, ref);
-    final sub = ok ? await ref.read(coachSubscriptionProvider.future) : null;
+    final r = await requestCoachPlan(context, ref);
+    final sub = r.open ? await ref.read(coachSubscriptionProvider.future) : null;
     if (!mounted) return;
     setState(() {
+      _retrying = false;
       if (sub?.status == 'lapsed') {
         _planFailed = false;
         _pause(lapsedText);
+      } else if (r.runId != null && _planRun != r.runId && !_doneRuns.contains(r.runId)) {
+        _startPlan(r.runId!);
+        _activeRun = r.runId;
+      } else if (!r.open && from != null) {
+        _settled.remove(from);
       }
-      if (!ok || _lapsed != null) _retrying = false;
     });
   }
 
@@ -302,7 +341,7 @@ class _CoachScreenState extends ConsumerState<CoachScreen> {
         unawaited(_send(a.request ?? a.label));
       case 'retry_plan':
         // Arma solo lo que faltó (la dieta, la rutina o ambas).
-        unawaited(_retryPlan());
+        unawaited(_retryPlan(from: m.id));
       default:
         break; // keep_going: sigue con lo que hay.
     }
@@ -662,6 +701,14 @@ class PlanReadyCard extends StatelessWidget {
   const PlanReadyCard({super.key, required this.plans});
   final List<AssignedPart> plans;
 
+  /// Lo que quedó: si falta la dieta (o la rutina), el título no promete "tu plan".
+  String get _title {
+    final kinds = {for (final p in plans) p.kind};
+    if (kinds.length == 1 && kinds.single == 'routine') return 'Tu rutina está lista';
+    if (kinds.length == 1 && kinds.single == 'diet') return 'Tu dieta está lista';
+    return 'Tu plan está listo';
+  }
+
   @override
   Widget build(BuildContext context) {
     final b = context.brand;
@@ -677,7 +724,7 @@ class PlanReadyCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Text('Tu plan está listo', style: RcFont.title(22, color: g.foreground)),
+          Text(_title, style: RcFont.title(22, color: g.foreground)),
           const SizedBox(height: 4),
           Muted('Empieza hoy. En una semana reviso cómo te fue.', size: 14.5),
           for (final p in plans) ...[
@@ -711,6 +758,7 @@ class _PlanLink extends StatelessWidget {
       button: true,
       label: '$title. $action',
       excludeSemantics: true,
+      onTap: onTap,
       child: Material(
         color: g.card,
         borderRadius: BorderRadius.circular(18),
