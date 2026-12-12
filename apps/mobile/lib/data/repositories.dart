@@ -146,12 +146,12 @@ class AccountRepository {
         ),
       );
 
-  /// «Tengo un gym». [teamSize]: `1-3`, `4-10` o `10+`.
-  Future<Org> onboardGym({required String name, required String district, required String teamSize}) async =>
+  /// «Tengo un gym»: su nombre y distrito.
+  Future<Org> onboardGym({required String name, required String district}) async =>
       Org.fromJson(
         asJson(
           asJson(
-            await api.post('/api/onboarding/gym', body: {'name': name, 'district': district, 'teamSize': teamSize}),
+            await api.post('/api/onboarding/gym', body: {'name': name, 'district': district}),
           )['org'],
         ),
       );

@@ -883,8 +883,6 @@ class _EntryScreenState extends ConsumerState<EntryScreen> {
 
   /// El nombre del espacio que propuso la app ("Coach Rosa"); si no lo cambió, sigue a lo que arma.
   String _autoSpace = '';
-  String? _teamSize;
-  String? _teamError;
   bool _busy = false;
   String? _nameError;
   String? _emailError;
@@ -934,7 +932,7 @@ class _EntryScreenState extends ConsumerState<EntryScreen> {
       _mode = mode;
       _error = null;
       _taken = false;
-      _nameError = _emailError = _passwordError = _spaceError = _districtError = _teamError = null;
+      _nameError = _emailError = _passwordError = _spaceError = _districtError = null;
     });
   }
 
@@ -1040,10 +1038,9 @@ class _EntryScreenState extends ConsumerState<EntryScreen> {
       _taken = false;
       _spaceError = _space.text.trim().isEmpty ? 'Escribe el nombre de tu gym.' : null;
       _districtError = _district.text.trim().isEmpty ? 'Escribe el distrito.' : null;
-      _teamError = _teamSize == null ? 'Elige cuántos son.' : null;
     });
-    if ([_spaceError, _districtError, _teamError].any((e) => e != null)) return _fail();
-    final start = StartGym(name: _space.text.trim(), district: _district.text.trim(), teamSize: _teamSize!);
+    if ([_spaceError, _districtError].any((e) => e != null)) return _fail();
+    final start = StartGym(name: _space.text.trim(), district: _district.text.trim());
     await _run(
       () => ref.read(sessionProvider.notifier).signUp(_name.text.trim(), _email.text.trim(), _newPassword.text, start: start),
     );
@@ -1461,24 +1458,6 @@ class _EntryScreenState extends ConsumerState<EntryScreen> {
               ),
             ],
           ),
-        ),
-        const SizedBox(height: 16),
-        _PickLabel('¿Cuántos entrenadores y nutricionistas?', error: _teamError),
-        Wrap(
-          spacing: 8,
-          runSpacing: 8,
-          children: [
-            for (final (v, label) in const [('1-3', '1 a 3'), ('4-10', '4 a 10'), ('10+', 'Más de 10')])
-              Pill(
-                key: Key('team-$v'),
-                label: label,
-                selected: _teamSize == v,
-                onTap: () => setState(() {
-                  _teamSize = v;
-                  _teamError = null;
-                }),
-              ),
-          ],
         ),
         const SizedBox(height: 18),
         IntrinsicHeight(
@@ -2540,23 +2519,12 @@ class _Swatch extends StatelessWidget {
 }
 
 class _PickLabel extends StatelessWidget {
-  const _PickLabel(this.text, {this.error});
+  const _PickLabel(this.text);
   final String text;
-  final String? error;
 
   @override
   Widget build(BuildContext context) => Padding(
     padding: const EdgeInsets.only(left: 4, bottom: 10),
-    child: Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(text, style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: context.brand.grays.foreground)),
-        if (error != null)
-          Padding(
-            padding: const EdgeInsets.only(top: 4),
-            child: Text(error!, style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700, color: Color(0xFFB42318))),
-          ),
-      ],
-    ),
+    child: Text(text, style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: context.brand.grays.foreground)),
   );
 }

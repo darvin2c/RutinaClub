@@ -730,7 +730,7 @@ void main() {
       expect(api.calls('POST', '/api/onboarding/professional').single.json['spaceName'], 'Karla Fit');
     });
 
-    testWidgets('tengo un gym: nombre, distrito y tamaño del equipo', (tester) async {
+    testWidgets('tengo un gym: nombre y distrito (sin preguntar el tamaño del equipo)', (tester) async {
       final api = newApi();
       await pumpApp(tester, api, signedIn: false);
       await choose(tester, 'go-gym');
@@ -745,17 +745,15 @@ void main() {
       await createGym();
       expect(find.text('Escribe el nombre de tu gym.'), findsOneWidget);
       expect(find.text('Escribe el distrito.'), findsOneWidget);
-      expect(find.text('Elige cuántos son.'), findsOneWidget);
+      expect(find.text('¿Cuántos entrenadores y nutricionistas?'), findsNothing);
       expect(api.calls('POST', '/api/onboarding/gym'), isEmpty);
 
       await tester.enterText(find.byKey(const Key('signup-space')), 'Gym Titan');
       await tester.enterText(find.byKey(const Key('signup-district')), 'Miraflores');
-      await tapKey(tester, 'team-4-10');
       await createGym();
       expect(api.calls('POST', '/api/onboarding/gym').single.json, {
         'name': 'Gym Titan',
         'district': 'Miraflores',
-        'teamSize': '4-10',
       });
       expect(find.byKey(const Key('pro-home')), findsOneWidget);
     });

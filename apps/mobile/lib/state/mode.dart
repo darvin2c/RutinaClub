@@ -87,12 +87,11 @@ class StartProfessional extends Start {
   StartPath get path => StartPath.professional;
 }
 
-/// La organización. [teamSize]: `1-3`, `4-10` o `10+`.
+/// La organización: nombre y distrito.
 class StartGym extends Start {
-  const StartGym({required this.name, required this.district, required this.teamSize});
+  const StartGym({required this.name, required this.district});
   final String name;
   final String district;
-  final String teamSize;
   @override
   StartPath get path => StartPath.gym;
 }
