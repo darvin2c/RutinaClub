@@ -3,7 +3,7 @@ titulo: "Cómo armar una rutina de entrenamiento para un cliente"
 descripcion: "Guía práctica para entrenadores y dueños de gimnasio: objetivo, días por semana, ejercicios, series, repeticiones, descanso y progresión semana a semana."
 resumen: "Para armar una rutina define primero el objetivo del cliente y los días que puede entrenar, luego elige ejercicios por patrón de movimiento y asigna series, un rango de repeticiones, descanso y una nota por ejercicio. Haz que progrese de forma gradual cada semana y, si tienes muchos clientes, parte de una plantilla y ajusta una copia para cada persona."
 fecha: 2026-12-10
-actualizado: 2026-12-10
+actualizado: 2026-12-11
 lectura: 5
 ---
 
@@ -65,7 +65,7 @@ El flujo es simple:
 
 Como trabajas sobre la copia, la plantilla queda intacta para los siguientes clientes.
 
-En Rutina Club armas la rutina en el panel web con días, series, rango de repeticiones, descanso en segundos, peso objetivo opcional y una nota por ejercicio; la guardas como plantilla y asignas una copia a cada cliente. El cliente la sigue en la app Android con una sesión guiada que le muestra el peso que usó la vez anterior y marca sus récords personales. Puedes ver el detalle en la página de [rutinas y plantillas](/funciones/rutinas).
+En Rutina Club este trabajo lo hace la IA contigo, en la app: le pides la rutina con el contexto del cliente («3 días, empieza de cero, le molesta la rodilla») y arma el borrador con días, series, rango de repeticiones y descanso, eligiendo de 194 ejercicios con su técnica. Tú lo ajustas conversando o tocando cada fila, y nada le llega al cliente hasta que lo apruebas. El cliente la sigue con una sesión guiada que le muestra el peso que usó la vez anterior. Puedes ver el detalle en [crear con IA](/funciones/crear-con-ia).
 
 ## Preguntas frecuentes
 

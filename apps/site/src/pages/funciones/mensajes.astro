@@ -1,6 +1,5 @@
 ---
 import Bloque from "../../components/Bloque.astro"
-import Browser from "../../components/Browser.astro"
 import Closing from "../../components/Closing.astro"
 import Faq from "../../components/Faq.astro"
 import Nav from "../../components/Nav.astro"
@@ -8,28 +7,21 @@ import PageHero from "../../components/PageHero.astro"
 import Phone from "../../components/Phone.astro"
 import Base from "../../layouts/Base.astro"
 import { faq } from "../../lib/schema"
-import { type Pregunta, preguntas } from "../../lib/site"
+import { preguntas } from "../../lib/site"
 
 const migas = [
   { nombre: "Funciones", href: "/funciones" },
   { nombre: "Mensajes", href: "/funciones/mensajes" },
 ]
-const lasPreguntas: Pregunta[] = [
-  {
-    q: "¿Con quién chatea mi cliente?",
-    a: "Con su equipo asignado: su entrenador y su nutricionista. Hay una conversación por cliente, y el dueño también puede verla.",
-  },
-  {
-    q: "¿Puedo seguir usando WhatsApp?",
-    a: "Sí. Si agregas tu teléfono, tu cliente ve un botón para escribirte por WhatsApp desde el chat de la app.",
-  },
-  ...preguntas("¿Mis clientes reciben avisos en el teléfono?"),
-]
+const lasPreguntas = preguntas(
+  "¿La IA da consejos médicos?",
+  "¿La IA le manda planes a mis clientes sin que yo los vea?",
+)
 ---
 
 <Base
-  title="Chat con tus clientes y avisos al teléfono | Rutina Club"
-  description="Un chat por cliente entre él y su equipo, con fotos y avisos al teléfono. Recordatorios de entrenar y de registrar comidas a la hora que elija tu cliente."
+  title="Mensajes con respuesta sugerida por IA | Rutina Club"
+  description="Chatea con cada cliente desde la app. La IA te sugiere la respuesta con su contexto, sin diagnosticar; tú la editas y la envías. Nada sale solo."
   path="/funciones/mensajes"
   migas={migas}
   schema={[faq(lasPreguntas)]}
@@ -37,46 +29,43 @@ const lasPreguntas: Pregunta[] = [
   <Nav current="/funciones" />
   <main id="top">
     <PageHero
-      titulo="Chat con tus clientes y avisos al teléfono"
-      lead="Cada cliente tiene una conversación con su equipo dentro de tu app. Las respuestas le llegan como aviso a su teléfono."
+      titulo="Responde a tiempo, con la ayuda de la IA y con tus palabras"
+      lead="Cada cliente tiene su chat contigo. La IA lee el contexto (su rutina, su ficha, lo que te contó) y te deja una respuesta sugerida. Tú la editas y la envías."
       migas={migas}
     >
-      <div class="hero__panel">
-        <Browser shot="panel-mensajes" url="app.rutinaclub.com/mensajes" alt="La conversación entre Karla y Lucía en el panel" eager sizes="(min-width: 1024px) 1120px, 160vw" />
-      </div>
-      <div class="hero__phone">
-        <Phone shot="mensajes-oscuro" alt="El chat de Lucía con Karla en la app de Coach Karla" eager sizes="(min-width: 1024px) 300px, 150px" />
+      <div class="duo">
+        <Phone shot="respuesta-sugerida" alt="Chat con Sofía con la respuesta sugerida por la IA: «no se envía sola»" eager sizes="(min-width: 1024px) 290px, 150px" />
+        <Phone shot="respuesta-enviada" alt="La respuesta enviada a Sofía: sugerida por la IA, aprobada por ti" eager sizes="(min-width: 1024px) 290px, 150px" />
       </div>
     </PageHero>
 
     <Bloque
-      id="chat"
-      titulo="Un chat por cliente, con su equipo"
-      respuesta="Tu cliente le escribe a su entrenador y a su nutricionista desde la app, y ustedes responden desde el panel. Pueden mandar fotos y ver qué está leído."
+      id="sugerida"
+      titulo="La respuesta sugerida no se envía sola"
+      respuesta="Aparece como borrador debajo del último mensaje, con la marca «no se envía sola». La editas, la descartas o la envías tal cual. En el chat queda dicho que la sugirió la IA y la aprobaste tú."
     >
-      <Browser slot="visual" shot="panel-mensajes" url="app.rutinaclub.com/mensajes" alt="La bandeja de mensajes del panel con la conversación abierta" sizes="(min-width: 1024px) 870px, 92vw" />
+      <div slot="visual" class="phones">
+        <Phone shot="respuesta-sugerida" alt="Respuesta sugerida con Editar y Descartar" sizes="(min-width: 1024px) 270px, 45vw" />
+        <Phone shot="respuesta-enviada" alt="Respuesta enviada: «sugerido por la IA, aprobado por ti»" sizes="(min-width: 1024px) 270px, 45vw" />
+      </div>
     </Bloque>
 
     <Bloque
-      id="avisos"
-      titulo="Avisos que llegan al teléfono"
-      respuesta="Tu cliente recibe un aviso cuando le escribes, cuando revisas su check-in y cuando cambias su rutina o su dieta."
+      id="prudencia"
+      titulo="Prudente cuando hay dolor"
+      respuesta="Si tu cliente escribe que le duele algo, la sugerencia lo toma con calma: no diagnostica, propone bajar o cambiar lo que molesta y te avisa. La IA, además, puede dejarte un ajuste de la rutina en «Por aprobar»."
       fondo="surface"
       invertir
+      enlace={{ href: "/funciones/ajustes", texto: "Ver ajustes y pedidos" }}
     >
-      <ul class="lista-check">
-        <li>Recordatorio de entrenar y de registrar comidas, a la hora que él elige.</li>
-        <li>Recordatorio del check-in semanal.</li>
-        <li>Aviso de membresía por vencer.</li>
-      </ul>
-      <Phone slot="visual" shot="avisos" alt="La pantalla Avisos de la app con un mensaje de Karla Mendoza" sizes="(min-width: 1024px) 300px, 70vw" />
+      <p class="muted">Ejemplo real de sugerencia: «Si te duele la rodilla, mejor no salgas a correr el sábado ni hagas algo que aumente la molestia. Puedes descansar o elegir una actividad suave que no te incomode.»</p>
+      <div slot="visual" class="phones">
+        <Phone shot="respuesta-sugerida" alt="La sugerencia ante el dolor de rodilla de Sofía, sin diagnóstico" sizes="(min-width: 1024px) 270px, 45vw" />
+        <Phone shot="propuesta-ajuste" alt="Un ajuste de rutina propuesto por la IA, esperando aprobación" sizes="(min-width: 1024px) 270px, 45vw" />
+      </div>
     </Bloque>
 
-    <Bloque id="whatsapp" titulo="WhatsApp, cuando haga falta" respuesta="Si agregas tu teléfono, tu cliente tiene un botón para escribirte por WhatsApp sin salir de la conversación.">
-      <Phone slot="visual" shot="mensajes" alt="El chat de Lucía con Karla y Valeria, con el botón WhatsApp arriba" sizes="(min-width: 1024px) 300px, 70vw" />
-    </Bloque>
-
-    <Faq preguntas={lasPreguntas} titulo="Preguntas sobre mensajes" fondo="surface" />
+    <Faq preguntas={lasPreguntas} titulo="Preguntas sobre mensajes" fondo="base" />
   </main>
-  <Closing naranja />
+  <Closing />
 </Base>

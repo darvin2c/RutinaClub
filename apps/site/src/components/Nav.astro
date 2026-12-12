@@ -1,5 +1,5 @@
 ---
-import { APP, CREAR, funciones } from "../lib/site"
+import { audiencias, funciones, PANEL, PROBAR, PROBAR_TEXTO } from "../lib/site"
 import Logo from "./Logo.astro"
 
 export interface Props {
@@ -8,11 +8,14 @@ export interface Props {
 }
 const { variant = "centre", current } = Astro.props
 const words = [
-  { href: "/gimnasios", label: "Gimnasios" },
+  { href: "/como-funciona-la-ia", label: "La IA" },
   { href: "/entrenadores", label: "Entrenadores" },
+  { href: "/gimnasios", label: "Gimnasios" },
+  { href: "/entrena-por-tu-cuenta", label: "Entrena solo" },
   { href: "/planes", label: "Planes" },
-  { href: "/guias", label: "Guías" },
 ]
+const pro = funciones.filter((f) => f.grupo === "pro")
+const cliente = funciones.filter((f) => f.grupo === "cliente")
 ---
 
 <header class:list={["nav", variant === "centre" && "nav--centre"]}>
@@ -29,9 +32,9 @@ const words = [
         <div class="nav__menu">
           <div class="wrap grid">
             <div class="menu-col span-3">
-              <p class="t-label">Para tu cliente</p>
+              <p class="t-label">Para el profesional</p>
               {
-                funciones.slice(0, 3).map((f) => (
+                pro.map((f) => (
                   <a href={f.href}>
                     {f.nombre}
                     <span>{f.linea}</span>
@@ -40,13 +43,21 @@ const words = [
               }
             </div>
             <div class="menu-col span-3">
-              <p class="t-label">Para tu negocio</p>
+              <p class="t-label">Para el cliente y el gym</p>
               {
-                funciones.slice(3).map((f) => (
+                cliente.map((f) => (
                   <a href={f.href}>
                     {f.nombre}
                     <span>{f.linea}</span>
                   </a>
+                ))
+              }
+            </div>
+            <div class="menu-col span-3">
+              <p class="t-label">Para quién</p>
+              {
+                audiencias.map((a) => (
+                  <a href={a.href}>{a.nombre}</a>
                 ))
               }
             </div>
@@ -64,8 +75,8 @@ const words = [
       }
     </nav>
     <div class="nav__actions">
-      <a class="nav__link" href={APP}>Entrar</a>
-      <a class="btn btn--primary" href={CREAR}>Crear mi cuenta</a>
+      <a class="nav__link nav__panel" href={PANEL}>Panel del gym</a>
+      <a class="btn btn--primary" href={PROBAR}>{PROBAR_TEXTO}</a>
     </div>
     <button class="nav__toggle" type="button" aria-expanded="false" aria-label="Menú">
       <svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"

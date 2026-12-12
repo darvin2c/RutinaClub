@@ -1,0 +1,89 @@
+---
+import { Picture } from "astro:assets"
+import Bloque from "../../components/Bloque.astro"
+import Closing from "../../components/Closing.astro"
+import Faq from "../../components/Faq.astro"
+import Nav from "../../components/Nav.astro"
+import PageHero from "../../components/PageHero.astro"
+import Phone from "../../components/Phone.astro"
+import Base from "../../layouts/Base.astro"
+import { foto } from "../../lib/img"
+import { faq } from "../../lib/schema"
+import { DEMO, preguntas } from "../../lib/site"
+
+const migas = [
+  { nombre: "Funciones", href: "/funciones" },
+  { nombre: "Panel del gym", href: "/funciones/panel" },
+]
+const lasPreguntas = preguntas(
+  "¿Para qué sirve el panel web?",
+  "¿Cada entrenador ve a todos los clientes?",
+  "¿Qué pasa con los datos si un cliente se va?",
+)
+---
+
+<Base
+  title="Panel web para gimnasios: reportes y equipo | Rutina Club"
+  description="El panel web de Rutina Club es solo para organizaciones: clientes activos, cumplimiento, retención y rendimiento de cada entrenador, y el manejo de tu equipo."
+  path="/funciones/panel"
+  migas={migas}
+  schema={[faq(lasPreguntas)]}
+>
+  <Nav current="/funciones" />
+  <main id="top">
+    <PageHero
+      titulo="El panel del gym: reportes y equipo"
+      lead="Los planes se crean en la app, con la IA. El panel web es para el dueño y los administradores: ver cómo va el gym y manejar al equipo."
+      migas={migas}
+      accion="Pide una demo"
+      href={DEMO}
+    >
+      <div class="hero__foto">
+        <Picture
+          src={foto("estudio-funcional")}
+          alt="Un estudio de entrenamiento funcional"
+          formats={["avif", "webp"]}
+          widths={[640, 960, 1280]}
+          sizes="(min-width: 1024px) 740px, 100vw"
+          loading="eager"
+          fetchpriority="high"
+          data-source="stand-in"
+        />
+      </div>
+    </PageHero>
+
+    <Bloque
+      id="reportes"
+      titulo="Reportes que responden lo que preguntas como dueño"
+      respuesta="¿Cuántos clientes activos tengo? ¿Cuántos cumplen sus rutinas y sus dietas? ¿Quién se está yendo? ¿Cuánta carga lleva cada entrenador y cómo les va a sus clientes?"
+    >
+      <ul slot="visual" class="lista-grande">
+        <li><b>Clientes activos</b> del gym, mes a mes.</li>
+        <li><b>Cumplimiento</b> de rutinas y de dietas.</li>
+        <li><b>Retención:</b> quién dejó de entrenar.</li>
+        <li><b>Por entrenador:</b> su carga y el rendimiento de sus clientes.</li>
+      </ul>
+    </Bloque>
+
+    <Bloque
+      id="equipo"
+      titulo="Tu equipo, ordenado"
+      respuesta="Invitas a entrenadores y nutricionistas, les cambias el rol, los quitas y les asignas clientes. Cada uno ve solo a los suyos; tú ves a todos."
+      fondo="surface"
+      invertir
+    >
+      <p class="muted">Ahí también ajustas la marca y las reglas del gym, como permitir que los reemplazos simples de equipo se aprueben solos (viene apagado).</p>
+      <div slot="visual" class="phones">
+        <Phone shot="gym" alt="Crear el gym: tu equipo arma los planes en la app y tú ves reportes, equipo e invitaciones en el panel web" sizes="(min-width: 1024px) 270px, 45vw" />
+        <Phone shot="por-aprobar" alt="La app de una entrenadora del gym, con lo que tiene por aprobar" sizes="(min-width: 1024px) 270px, 45vw" />
+      </div>
+    </Bloque>
+
+    <Faq preguntas={lasPreguntas} titulo="Preguntas sobre el panel" fondo="base" />
+  </main>
+  <Closing
+    title="Mira el panel de tu gym en una demo"
+    line="Te mostramos los reportes, el equipo y la app de tus entrenadores con un gym de ejemplo."
+    segunda={{ href: "/gimnasios", texto: "Rutina Club para gimnasios" }}
+  />
+</Base>

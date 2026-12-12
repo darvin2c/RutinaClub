@@ -4,7 +4,7 @@ import Migas from "../components/Migas.astro"
 import Nav from "../components/Nav.astro"
 import Base from "../layouts/Base.astro"
 import { faq } from "../lib/schema"
-import { DEMO, PREGUNTAS } from "../lib/site"
+import { escribir, PREGUNTAS } from "../lib/site"
 
 const migas = [{ nombre: "Preguntas", href: "/preguntas" }]
 const todas = PREGUNTAS.flatMap((g) => g.preguntas)
@@ -12,7 +12,7 @@ const todas = PREGUNTAS.flatMap((g) => g.preguntas)
 
 <Base
   title="Preguntas frecuentes sobre Rutina Club"
-  description="Respuestas cortas sobre la app con tu marca, el panel, la foto del plato, el equipo, los datos de tus clientes y los planes de Rutina Club."
+  description="Respuestas cortas sobre la IA de Rutina Club: cómo arma rutinas y dietas, por qué tú apruebas, el catálogo de profesionales, entrenar por tu cuenta y los planes."
   path="/preguntas"
   migas={migas}
   schema={[faq(todas)]}
@@ -25,8 +25,8 @@ const todas = PREGUNTAS.flatMap((g) => g.preguntas)
           <div class="span-5 stack-5">
             <Migas migas={migas} />
             <h1 id="hero-h">Preguntas frecuentes</h1>
-            <p class="t-lead">Respuestas cortas a lo que nos preguntan dueños de gimnasio y entrenadores.</p>
-            <a class="btn btn--secondary" href={DEMO}>¿Otra duda? Escríbenos</a>
+            <p class="t-lead">Respuestas cortas a lo que nos preguntan entrenadores, nutricionistas, dueños de gym y quienes entrenan por su cuenta.</p>
+            <a class="btn btn--secondary" href={escribir("Una pregunta sobre Rutina Club", "Hola, tengo una pregunta sobre Rutina Club: ")}>¿Otra duda? Escríbenos</a>
           </div>
           <nav class="span-5 start-8 indice" aria-label="Temas">
             <ul class="indice__lista indice__lista--grande">
@@ -62,5 +62,5 @@ const todas = PREGUNTAS.flatMap((g) => g.preguntas)
       ))
     }
   </main>
-  <Closing naranja />
+  <Closing />
 </Base>

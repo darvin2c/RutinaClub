@@ -1,7 +1,6 @@
 ---
 import { Picture } from "astro:assets"
 import Bloque from "../../components/Bloque.astro"
-import Browser from "../../components/Browser.astro"
 import Closing from "../../components/Closing.astro"
 import Faq from "../../components/Faq.astro"
 import Nav from "../../components/Nav.astro"
@@ -17,15 +16,15 @@ const migas = [
   { nombre: "Nutrición", href: "/funciones/nutricion" },
 ]
 const lasPreguntas = preguntas(
-  "¿De dónde salen las calorías?",
+  "¿De dónde saca los ejercicios y los alimentos?",
   "¿Cómo funciona la foto del plato?",
-  "¿Puedo agregar mis propios alimentos?",
+  "¿Qué límites tiene la IA si entreno solo?",
 )
 ---
 
 <Base
-  title="Dietas y foto del plato con calorías del INS/CENAN | Rutina Club"
-  description="Arma dietas con metas de calorías y macros. Tus clientes fotografían su plato, confirman la porción y la app suma calorías de las Tablas Peruanas del INS/CENAN."
+  title="Dietas con IA y foto del plato con las Tablas Peruanas | Rutina Club"
+  description="La IA arma dietas con los 1631 alimentos de las Tablas Peruanas del INS/CENAN y tu cliente registra su comida con una foto del plato. Calorías de tabla, no inventadas."
   path="/funciones/nutricion"
   migas={migas}
   schema={[faq(lasPreguntas)]}
@@ -33,63 +32,63 @@ const lasPreguntas = preguntas(
   <Nav current="/funciones" />
   <main id="top">
     <PageHero
-      titulo="Dietas y foto del plato con calorías de tabla"
-      lead="Armas la dieta con metas de calorías y macros. Tu cliente fotografía su plato, confirma la porción y la app suma con las Tablas Peruanas del INS/CENAN."
+      titulo="Dietas con comida peruana y foto del plato"
+      lead="La IA arma la dieta con las Tablas Peruanas del INS/CENAN y tu cliente registra lo que come con una foto. Las calorías y los macros salen de la tabla, nunca de un cálculo inventado."
       migas={migas}
     >
-      <div class="hero__panel">
-        <Browser shot="panel-dieta" url="app.rutinaclub.com/dietas" alt="El editor de la dieta Déficit 1600 kcal con metas de macros y comidas del día" eager sizes="(min-width: 1024px) 1120px, 160vw" />
-      </div>
-      <div class="hero__phone">
-        <Phone shot="comer-oscuro" alt="La pantalla Comer de Coach Karla con el botón Foto del plato" eager sizes="(min-width: 1024px) 300px, 150px" />
+      <div class="duo">
+        <Phone shot="cajas" alt="Foto del plato: la app reconoce arroz, carne y camote en un lomo saltado" eager sizes="(min-width: 1024px) 290px, 150px" />
+        <Phone shot="resultado" alt="La app propone lomo saltado con arroz, la porción y 374 kcal con sus macros" eager sizes="(min-width: 1024px) 290px, 150px" />
       </div>
     </PageHero>
 
     <Bloque
       id="dieta"
-      titulo="La dieta, como la arma un nutricionista"
-      respuesta="Cada dieta tiene su meta de calorías, proteína, carbohidratos y grasas, y sus comidas del día con hora, porciones por grupo de intercambio y un menú de ejemplo."
+      titulo="La dieta, pedida en una línea"
+      respuesta="«Dieta para Lucía, 1800 kcal, sin lácteos, almuerza fuera.» La IA arma comidas, porciones, calorías y macros con alimentos de la tabla, y tú la ajustas conversando o tocando antes de aprobarla."
+      enlace={{ href: "/funciones/crear-con-ia", texto: "Ver cómo se crea con IA" }}
     >
-      <Browser slot="visual" shot="panel-dieta" url="app.rutinaclub.com/dietas" alt="Las comidas del día de la dieta con sus porciones por grupo" sizes="(min-width: 1024px) 870px, 92vw" />
-    </Bloque>
-
-    <Bloque
-      id="foto"
-      titulo="Foto del plato: tu cliente confirma, la tabla calcula"
-      respuesta="La app propone el plato y la porción a partir de la foto, tu cliente confirma o corrige, y recién entonces se registra con las calorías y los macros de la tabla."
-      fondo="surface"
-      invertir
-    >
-      <p class="muted">Ningún número nutricional sale de una inteligencia artificial: la foto solo ayuda a elegir el plato y la porción.</p>
+      <p class="muted">Sin profesional de por medio, la IA nunca baja de un mínimo de calorías.</p>
       <div slot="visual" class="phones">
-        <Phone shot="cajas" alt="La app reconoce arroz, carne y papas en la foto de un lomo saltado" sizes="(min-width: 1024px) 270px, 45vw" />
-        <Phone shot="resultado" alt="La app propone lomo saltado con arroz, medio plato de 225 g, con sus calorías y macros" sizes="(min-width: 1024px) 270px, 45vw" />
+        <Phone shot="cliente-hoy" alt="La dieta de hoy en la app de Sofía: 870 de 2000 kcal con proteína, carbohidratos y grasas" sizes="(min-width: 1024px) 270px, 45vw" />
+        <Phone shot="comer" alt="La pantalla Comer: la meta del día, lo que queda y las comidas con sus calorías" sizes="(min-width: 1024px) 270px, 45vw" />
       </div>
     </Bloque>
 
     <Bloque
-      id="alimentos"
-      titulo="Alimentos y platos peruanos"
-      respuesta="La tabla de alimentos viene de las Tablas Peruanas de Composición de Alimentos 2023 del INS/CENAN, con porciones caseras y platos preparados como el lomo saltado."
+      id="foto"
+      titulo="Foto del plato: confirma y listo"
+      respuesta="Tu cliente toma la foto, la app le propone el plato y la porción, y él confirma o corrige. Recién entonces se registra la comida con sus calorías, proteína, carbohidratos y grasas."
+      fondo="surface"
+      invertir
     >
-      <p class="muted">Fuente: INS/CENAN, Tablas Peruanas de Composición de Alimentos 2023. Puedes sumar tus propios alimentos.</p>
-      <Browser slot="visual" shot="panel-alimentos" url="app.rutinaclub.com/alimentos" alt="La tabla de alimentos del panel con calorías y macros por 100 g" sizes="(min-width: 1024px) 870px, 92vw" />
+      <div slot="visual" class="phones phones--3">
+        <Phone shot="escaneo" alt="«Mirando tu plato…» mientras la app analiza la foto" sizes="(min-width: 1024px) 200px, 30vw" />
+        <Phone shot="resultado" alt="¿Es otro? y ¿Cuánto comiste?, con medio plato de 225 g elegido" sizes="(min-width: 1024px) 200px, 30vw" />
+        <Phone shot="registrado" alt="¡Registrado! Lomo saltado con arroz en el almuerzo, 374 kcal" sizes="(min-width: 1024px) 200px, 30vw" />
+      </div>
     </Bloque>
 
     <Bloque
-      id="registro"
-      titulo="Lo que comió, al lado de su meta"
-      respuesta="Cada comida registrada suma al día de tu cliente, que ve cuánto le queda de su meta. Tú ves sus registros en el panel."
-      fondo="surface"
-      invertir
+      id="tabla"
+      titulo="Las Tablas Peruanas, no una base extranjera"
+      respuesta="Lomo saltado, ají de gallina, causa o pan francés: alimentos y porciones que se comen acá, con los valores oficiales del INS/CENAN por cada 100 g."
       enlace={{ href: "/guias/tablas-peruanas-de-alimentos", texto: "Leer la guía de las Tablas Peruanas" }}
     >
       <figure slot="visual" class="foto-marco">
-        <Picture src={foto("plato")} alt="Un lomo saltado servido con arroz" formats={["avif", "webp"]} widths={[640, 960, 1280]} sizes="(min-width: 1024px) 870px, 92vw" loading="lazy" />
+        <Picture
+          src={foto("plato")}
+          alt="Un lomo saltado servido con arroz"
+          formats={["avif", "webp"]}
+          widths={[640, 960, 1280]}
+          sizes="(min-width: 1024px) 870px, 92vw"
+          loading="lazy"
+          data-source="stand-in"
+        />
       </figure>
     </Bloque>
 
-    <Faq preguntas={lasPreguntas} titulo="Preguntas sobre nutrición" fondo="base" />
+    <Faq preguntas={lasPreguntas} titulo="Preguntas sobre nutrición" fondo="surface" />
   </main>
-  <Closing naranja />
+  <Closing />
 </Base>

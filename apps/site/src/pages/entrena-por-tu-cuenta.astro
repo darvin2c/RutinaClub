@@ -1,0 +1,111 @@
+---
+import Bloque from "../components/Bloque.astro"
+import Closing from "../components/Closing.astro"
+import Faq from "../components/Faq.astro"
+import Nav from "../components/Nav.astro"
+import PageHero from "../components/PageHero.astro"
+import Phone from "../components/Phone.astro"
+import Base from "../layouts/Base.astro"
+import { faq } from "../lib/schema"
+import { preguntas } from "../lib/site"
+
+const migas = [{ nombre: "Entrena por tu cuenta", href: "/entrena-por-tu-cuenta" }]
+const lasPreguntas = preguntas(
+  "¿Puedo usar Rutina Club sin entrenador?",
+  "¿Qué límites tiene la IA si entreno solo?",
+  "¿Puedo pasar a trabajar con un profesional después?",
+  "¿Cómo se cobra Rutina Club?",
+  "¿Cómo descargo la app?",
+)
+---
+
+<Base
+  title="Entrena por tu cuenta con un entrenador IA | Rutina Club"
+  description="Rutina y dieta armadas por IA para ti, con ejercicios reales y comida peruana. Con límites prudentes y filtro de salud; si algo no anda bien, te deriva a un profesional."
+  path="/entrena-por-tu-cuenta"
+  migas={migas}
+  schema={[faq(lasPreguntas)]}
+>
+  <Nav current="/entrena-por-tu-cuenta" />
+  <main id="top">
+    <PageHero
+      titulo="Tu rutina y tu dieta, armadas con IA para ti"
+      lead="Sin entrenador todavía: la IA hace de entrenador y de nutricionista, arma tu plan con lo que tienes y lo va ajustando. Con límites prudentes, y con la puerta abierta a un profesional cuando lo quieras."
+      migas={migas}
+      segunda={{ href: "/profesionales", texto: "Ver el catálogo de profesionales" }}
+    >
+      <div class="duo">
+        <Phone shot="ficha-objetivo" alt="«¿Qué quieres lograr?»: bajar grasa, ganar músculo, sentirme con más energía o rendir en un deporte" eager sizes="(min-width: 1024px) 290px, 150px" />
+        <Phone shot="cliente-sesion" alt="Sesión guiada del Día C: series de plancha en segundos y la lista de ejercicios de hoy" eager sizes="(min-width: 1024px) 290px, 150px" />
+      </div>
+    </PageHero>
+
+    <Bloque
+      id="empezar"
+      titulo="Te conoce antes de armar nada"
+      respuesta="Respondes unas preguntas guiadas: tu objetivo, tu nivel, tus lesiones, el equipo que tienes, los días y el tiempo, lo que te gusta comer y tus alergias. Con eso la IA arma tu primer plan."
+    >
+      <p class="muted">Lo cambias cuando quieras, y la IA ajusta el plan con lo que vas registrando.</p>
+      <div slot="visual" class="phones">
+        <Phone shot="camino" alt="«¿Cómo vas a usar Rutina Club?» con la opción Quiero entrenar por mi cuenta" sizes="(min-width: 1024px) 270px, 45vw" />
+        <Phone shot="ficha-objetivo" alt="La primera pregunta: ¿Qué quieres lograr?" sizes="(min-width: 1024px) 270px, 45vw" />
+      </div>
+    </Bloque>
+
+    <Bloque
+      id="salud"
+      titulo="Primero, tu salud"
+      respuesta="Un filtro de salud tipo PAR-Q va antes del plan. Si respondes «sí» a algo que conviene revisar, la IA no arma tu plan a ciegas: te pide el visto bueno de un médico o te ofrece buscar un profesional."
+      fondo="surface"
+      invertir
+    >
+      <div slot="visual" class="phones">
+        <Phone shot="salud" alt="Preguntas de salud con Sí y No: dolor en el pecho, mareos, presión alta, problemas de huesos o articulaciones, embarazo" sizes="(min-width: 1024px) 270px, 45vw" />
+        <Phone shot="riesgo" alt="«Antes de entrenar solo, consulta a un médico», con Ya tengo su visto bueno y Lo consulto y vuelvo" sizes="(min-width: 1024px) 270px, 45vw" />
+      </div>
+    </Bloque>
+
+    <Bloque
+      id="limites"
+      titulo="Una IA prudente cuando no hay profesional"
+      respuesta="Sin un entrenador que apruebe, la IA aplica tus planes directo, por eso sus reglas son más conservadoras. Y si aparece una señal de riesgo, no ajusta sola."
+    >
+      <ul slot="visual" class="lista-grande">
+        <li><b>Progresiones prudentes:</b> sube carga y volumen de a poco.</li>
+        <li><b>Un mínimo de calorías</b> por debajo del cual no baja tu dieta.</li>
+        <li><b>Nada médico:</b> no diagnostica ni indica tratamientos.</li>
+        <li><b>Dolor, una condición médica, embarazo o bajar de peso muy rápido:</b> te recomienda ver a un profesional.</li>
+      </ul>
+    </Bloque>
+
+    <Bloque
+      id="dia"
+      titulo="Cada día sabes qué toca"
+      respuesta="Abres la app y ves tu entrenamiento de hoy y tu dieta del día. Entrenas guiado, serie por serie, y registras lo que comes con una foto del plato."
+      fondo="surface"
+      invertir
+      enlace={{ href: "/funciones/app-del-cliente", texto: "Ver la app por dentro" }}
+    >
+      <div slot="visual" class="phones">
+        <Phone shot="cliente-sesion" alt="Sesión guiada: series de plancha y la lista de ejercicios del día" sizes="(min-width: 1024px) 270px, 45vw" />
+        <Phone shot="cajas" alt="Foto del plato: la app reconoce arroz, carne y camote en un lomo saltado" sizes="(min-width: 1024px) 270px, 45vw" />
+      </div>
+    </Bloque>
+
+    <Bloque
+      id="profesional"
+      titulo="Cuando quieras, pasas a un profesional"
+      respuesta="Desde la app eliges un entrenador o nutricionista del catálogo por estrellas, especialidad y zona, y le envías tu ficha. Si acepta, tu historial y tu progreso van contigo, y desde ahí él aprueba tus planes."
+      enlace={{ href: "/profesionales", texto: "Ver el catálogo de profesionales" }}
+    >
+      <p class="muted">Desde ese momento tu cupo lo paga tu profesional, no tú.</p>
+      <ul slot="visual" class="lista-grande">
+        <li><b>Sin precios en la app:</b> la tarifa la acuerdas directo con el profesional.</li>
+        <li><b>Estrellas de verdad:</b> solo puntúa quien fue su cliente dos semanas o más.</li>
+      </ul>
+    </Bloque>
+
+    <Faq preguntas={lasPreguntas} titulo="Preguntas de quienes entrenan solos" fondo="surface" />
+  </main>
+  <Closing title="Empieza con tu entrenador IA" line="Responde las preguntas, pasa el filtro de salud y recibe tu primer plan hoy." />
+</Base>

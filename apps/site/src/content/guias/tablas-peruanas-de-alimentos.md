@@ -3,7 +3,7 @@ titulo: "Cómo usar las Tablas Peruanas de Composición de Alimentos"
 descripcion: "Cómo calcular calorías y macros de comida peruana con las tablas del INS/CENAN: valores por 100 g, porciones caseras y platos preparados."
 resumen: "Las Tablas Peruanas de Composición de Alimentos del INS/CENAN dan la energía y los nutrientes de cada alimento por 100 g, así que para contar calorías y macros conviertes la porción real a gramos y haces la proporción. Para medidas caseras y platos preparados define el peso de la porción, y pide siempre al cliente que confirme qué comió y cuánto."
 fecha: 2026-12-10
-actualizado: 2026-12-10
+actualizado: 2026-12-11
 lectura: 5
 ---
 
@@ -67,7 +67,7 @@ El cálculo solo es tan bueno como la información sobre qué comió el cliente 
 
 Por eso una estimación de calorías a partir de una foto es aproximada. Tómala como punto de partida que el cliente revisa: confirma el plato, ajusta la porción y agrega lo que falte.
 
-En Rutina Club la tabla de alimentos viene de las tablas del INS/CENAN, con porciones caseras y platos preparados. El cliente puede fotografiar su plato; la app sugiere el plato y la porción, el cliente confirma o corrige, y las calorías y macros salen de la tabla, nunca de la inteligencia artificial. Las dietas tienen metas de kcal y macros, comidas con porciones por grupo de intercambio y un menú de ejemplo; puedes verlo en las [funciones de nutrición](/funciones/nutricion).
+En Rutina Club la tabla de alimentos viene de las tablas del INS/CENAN, con porciones caseras y platos preparados. El cliente puede fotografiar su plato; la app sugiere el plato y la porción, el cliente confirma o corrige, y las calorías y macros salen de la tabla, nunca de la inteligencia artificial. Cuando le pides una dieta a la IA, elige solo de los 1631 alimentos de la tabla, con comidas, porciones, calorías y macros, y tú la apruebas antes de que llegue al cliente; puedes verlo en las [funciones de nutrición](/funciones/nutricion).
 
 ## Preguntas frecuentes
 

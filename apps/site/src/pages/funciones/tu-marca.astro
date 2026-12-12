@@ -1,6 +1,6 @@
 ---
+// Personalización: la única página donde salen capturas con colores propios (Coach Rosa en azul, Coach Karla en rosado).
 import Bloque from "../../components/Bloque.astro"
-import Browser from "../../components/Browser.astro"
 import Closing from "../../components/Closing.astro"
 import Faq from "../../components/Faq.astro"
 import Nav from "../../components/Nav.astro"
@@ -14,16 +14,12 @@ const migas = [
   { nombre: "Funciones", href: "/funciones" },
   { nombre: "Tu marca", href: "/funciones/tu-marca" },
 ]
-const lasPreguntas = preguntas(
-  "¿La app lleva mi marca o la de Rutina Club?",
-  "¿Qué pasa si mi cliente entrena en dos lugares?",
-  "¿Funciona en iPhone?",
-)
+const lasPreguntas = preguntas("¿Qué pasa si mi cliente entrena en dos lugares?", "¿Cómo entran mis clientes a la app?")
 ---
 
 <Base
-  title="App con el logo y el color de tu gym | Rutina Club"
-  description="Sube tu logo, elige tu color y el fondo claro u oscuro. Tus clientes abren una app Android con la marca de tu gym o de tu servicio de entrenamiento."
+  title="Tu nombre y tu color en la app de tus clientes | Rutina Club"
+  description="Cada espacio de Rutina Club lleva su nombre y su color: tus clientes ven tu marca en la invitación, en su inicio y en cada pantalla. Sin color elegido, va el naranja."
   path="/funciones/tu-marca"
   migas={migas}
   schema={[faq(lasPreguntas)]}
@@ -31,49 +27,53 @@ const lasPreguntas = preguntas(
   <Nav current="/funciones" />
   <main id="top">
     <PageHero
-      titulo="La app con el logo y el color de tu gym"
-      lead="Cada gym pone su nombre, su logo y su color. Tus clientes abren una app que se ve como tuya."
+      titulo="Tu espacio, con tu nombre y tu color"
+      lead="Al crear tu espacio eliges su nombre y su color. Tus clientes ven tu marca desde la invitación, y tu equipo trabaja con ella en la app."
       migas={migas}
     >
-      <div class="hero__panel">
-        <Browser shot="panel-marca" url="app.rutinaclub.com/marca" alt="La pantalla Marca del panel con el nombre, el logo, la paleta de colores y la vista previa" eager sizes="(min-width: 1024px) 1120px, 160vw" />
-      </div>
-      <div class="hero__phone">
-        <Phone shot="hoy-oscuro" alt="La app de Coach Karla en rosado y fondo oscuro" eager sizes="(min-width: 1024px) 300px, 150px" />
+      <div class="duo">
+        <Phone shot="marca-espacio" alt="Crear el espacio Coach Rosa: rutinas, dietas o las dos, y el color azul elegido" eager sizes="(min-width: 1024px) 290px, 150px" />
+        <Phone shot="marca-invitacion" alt="La invitación de Coach Rosa en azul: «Entrena con Coach Rosa»" eager sizes="(min-width: 1024px) 290px, 150px" />
       </div>
     </PageHero>
 
     <Bloque
       id="color"
-      titulo="Tu logo y cualquier color"
-      respuesta="En el panel subes tu logo y eliges tu color de marca, el que sea. La app lo usa en botones, enlaces y lo que se toca; los textos y los estados se mantienen legibles."
-    >
-      <Browser slot="visual" shot="panel-marca" url="app.rutinaclub.com/marca" alt="El selector de color de marca con la vista previa de la app" sizes="(min-width: 1024px) 870px, 92vw" />
-    </Bloque>
-
-    <Bloque
-      id="ejemplos"
-      titulo="Cada gym, con su color"
-      respuesta="Son marcas de prueba: el mismo gym con el naranja de fábrica y cambiado a verde, con fondo claro, y una entrenadora en rosado con fondo oscuro. Tu app se verá con tu color."
-      fondo="surface"
-      invertir
+      titulo="Eliges el color una vez y se usa en todo"
+      respuesta="Botones, el inicio, la invitación y los avisos toman tu color. Si no eliges uno, tu espacio usa el naranja de Rutina Club. Sobre los colores fuertes la letra va en blanco, para que se lea bien."
     >
       <div slot="visual" class="phones phones--3">
-        <Phone shot="hoy" alt="La app de Gym Titan con el naranja de fábrica y fondo claro" sizes="(min-width: 1024px) 200px, 30vw" />
-        <Phone shot="hoy-verde" alt="La misma app de Gym Titan con el color cambiado a verde" sizes="(min-width: 1024px) 200px, 30vw" />
-        <Phone shot="hoy-oscuro" alt="La app de Coach Karla en rosado y fondo oscuro" sizes="(min-width: 1024px) 200px, 30vw" />
+        <Phone shot="marca-inicio" alt="El inicio de Coach Rosa en azul, con la caja para pedirle a la IA" sizes="(min-width: 1024px) 200px, 30vw" />
+        <Phone shot="marca-clientes" alt="La lista de clientes de Coach Rosa en azul: por aprobar, necesitan atención y sin plan" sizes="(min-width: 1024px) 200px, 30vw" />
+        <Phone shot="marca-biblioteca" alt="La biblioteca de ejercicios de Coach Rosa en azul" sizes="(min-width: 1024px) 200px, 30vw" />
       </div>
     </Bloque>
 
     <Bloque
-      id="varias"
-      titulo="Si tu cliente entrena en dos lugares"
-      respuesta="Usa una sola app. Arriba elige el gym o el entrenador, y cada uno le aparece con su nombre, su logo y su color."
+      id="cliente"
+      titulo="Tu cliente entra por tu invitación"
+      respuesta="Le mandas un enlace por WhatsApp desde la app. Lo abre y ve tu nombre y tu color; al aceptar responde sus preguntas guiadas, también con tu marca."
+      fondo="surface"
+      invertir
     >
-      <Phone slot="visual" shot="organizaciones" alt="El selector de organizaciones con Gym Titan y Coach Karla" sizes="(min-width: 1024px) 300px, 70vw" />
+      <div slot="visual" class="phones">
+        <Phone shot="marca-invitacion" alt="«Entrena con Coach Rosa»: la invitación para Daniel Ríos, que vence en 7 días" sizes="(min-width: 1024px) 270px, 45vw" />
+        <Phone shot="marca-ficha" alt="La pregunta «¿Te duele algo o tuviste alguna lesión?» con los botones en el azul de Coach Rosa" sizes="(min-width: 1024px) 270px, 45vw" />
+      </div>
     </Bloque>
 
-    <Faq preguntas={lasPreguntas} titulo="Preguntas sobre tu marca" />
+    <Bloque
+      id="espacios"
+      titulo="Varios espacios en la misma app"
+      respuesta="Una persona puede estar en varios espacios: entrenar en un gym y tener su espacio propio, o ser cliente de dos profesionales. Arriba elige el espacio y cada uno se ve con su marca."
+    >
+      <div slot="visual" class="phones">
+        <Phone shot="hoy-oscuro" alt="La app de Coach Karla en rosado y fondo oscuro: el día de Lucía" sizes="(min-width: 1024px) 270px, 45vw" />
+        <Phone shot="organizaciones" alt="El selector de espacios con Gym Titan en naranja y Coach Karla en rosado" sizes="(min-width: 1024px) 270px, 45vw" />
+      </div>
+    </Bloque>
+
+    <Faq preguntas={lasPreguntas} titulo="Preguntas sobre tu marca" fondo="surface" />
   </main>
-  <Closing naranja />
+  <Closing />
 </Base>

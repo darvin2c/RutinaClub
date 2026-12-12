@@ -3,7 +3,7 @@ titulo: "Cómo hacer seguimiento de clientes en un gimnasio"
 descripcion: "Qué revisar cada semana, cómo usar check-ins con peso, medidas y fotos, y cómo repartir clientes sin perseguirlos uno por uno por WhatsApp."
 resumen: "Para hacer seguimiento sin perseguir a cada cliente por WhatsApp, revisa cada semana una lista corta de señales: quién dejó de entrenar, quién dejó de registrar comidas, qué membresías vencen y qué check-ins faltan revisar. Pide un check-in semanal con peso, medidas, fotos y una nota, respóndelo con un comentario breve y guarda todo en el historial del cliente."
 fecha: 2026-12-10
-actualizado: 2026-12-10
+actualizado: 2026-12-11
 lectura: 5
 ---
 
@@ -63,7 +63,7 @@ Algunas reglas que ayudan:
 - Cada profesional ve solo a sus clientes asignados, lo que le permite concentrarse y protege la información.
 - La conversación con el cliente va en un canal que todo su equipo asignado pueda leer.
 
-Rutina Club reúne estas piezas en un panel. La lista "Necesitan atención" marca a quien no entrena hace 7 días o más, a quien tiene dieta y no registra comidas hace 5 días o más, a quien le vence la membresía en los próximos 7 días y a quien tiene un check-in sin revisar. El check-in semanal incluye peso, grasa corporal opcional, medidas de cintura, cadera, pecho, brazo y muslo, hasta 3 fotos y una nota, y el equipo lo revisa con un comentario. Cada cliente tiene un chat con su equipo asignado; dueños y administradores ven a todos los clientes, y entrenadores y nutricionistas solo a los suyos. Más detalle en [progreso y check-ins](/funciones/progreso) y en [roles del equipo](/funciones/equipo).
+En Rutina Club esa revisión la hace la IA por ti, en la app. Vigila las señales de esta guía (sesiones sin hacer, series sin completar, pesos estancados, comidas fuera del plan, check-ins con cambios y mensajes de dolor) y te deja en «Por aprobar» una propuesta de ajuste con su motivo en una línea. Tú la apruebas, la editas o la descartas; nada le llega al cliente sin tu visto bueno. En el chat, la IA te sugiere la respuesta y tú la envías. Dueños y administradores ven a todos los clientes, y entrenadores y nutricionistas solo a los suyos. Más detalle en [ajustes y pedidos de cambio](/funciones/ajustes) y en el [panel del gym](/funciones/panel).
 
 ## Preguntas frecuentes
 

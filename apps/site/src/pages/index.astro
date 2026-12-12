@@ -1,244 +1,200 @@
 ---
-/* Dirección A · "Producto sobre naranja"
-   type: software · marca Check (@easygym/brand)
-   deal: hero collage, nav nav-centre, close close-word, footer footer-columns, buttons solid; moment liquid-hover (#nutricion)
-   orden de venta: oferta → lo que gana tu negocio → el panel → la app → foto del plato → para quién → tu marca → objeciones → pasos → cierre */
+/* Inicio · "La IA propone, tú apruebas"
+   type: software · marca Check (@easygym/brand): letra blanca en negrita sobre el naranja
+   orden de venta: oferta → cómo se pide → la regla → la IA vigila → el cliente cumple → foto del plato →
+   catálogo real → para quién → objeciones → cierre. Todas las capturas son de la app real (Gym Titan, naranja). */
 import { Picture } from "astro:assets"
-import Browser from "../components/Browser.astro"
 import Closing from "../components/Closing.astro"
 import Nav from "../components/Nav.astro"
 import Phone from "../components/Phone.astro"
 import Base from "../layouts/Base.astro"
-import { foto, panel } from "../lib/img"
+import { foto } from "../lib/img"
 import { aplicacion, faq } from "../lib/schema"
-import { CREAR, DEMO, preguntas } from "../lib/site"
+import { CATALOGO, PROBAR, PROBAR_TEXTO, preguntas } from "../lib/site"
 
-const tabs = [
+const pasos = [
   {
-    id: "clientes",
-    label: "Clientes",
-    linea: "Todos tus clientes con su plan, su cumplimiento y su estado.",
-    shot: "panel-clientes",
-    url: "app.rutinaclub.com/clientes",
-    alt: "Lista de clientes de Gym Titan con su entrenador, rutina, dieta y cumplimiento",
+    titulo: "Pides",
+    texto: "Escribes o dictas lo que sabes del cliente, en tus palabras.",
+    shot: "inicio-al-dia",
+    alt: "Inicio de Karla en Gym Titan con la caja «¿Qué armamos hoy, Karla?» y el aviso Todo al día",
   },
   {
-    id: "rutina",
-    label: "Rutinas",
-    linea: "Series, repeticiones, descanso, peso y una nota por ejercicio.",
-    shot: "panel-rutina",
-    url: "app.rutinaclub.com/rutinas",
-    alt: "Editor de la rutina Fuerza para correr de Coach Karla, con series, repeticiones, descanso y notas",
+    titulo: "La IA arma el borrador",
+    texto: "Días, ejercicios, series y descanso, con el porqué. Tu cliente aún no lo ve.",
+    shot: "borrador",
+    alt: "Borrador de la IA: Cuerpo completo 3 días para Sofía, con su explicación y el día A. Dice «Sofía aún no lo ve»",
   },
   {
-    id: "dieta",
-    label: "Dietas",
-    linea: "Metas de macros y comidas del día por grupos de intercambio.",
-    shot: "panel-dieta",
-    url: "app.rutinaclub.com/dietas",
-    alt: "Editor de la dieta Déficit 1600 kcal con metas de macros y comidas del día",
+    titulo: "Lo ajustas conversando",
+    texto: "«Cambia la sentadilla por prensa» y cambia esa fila. Se puede deshacer.",
+    shot: "conversando",
+    alt: "Karla escribe «cambia la sentadilla por prensa» y la IA cambia esa fila del borrador, con la opción Deshacer",
   },
   {
-    id: "progreso",
-    label: "Progreso",
-    linea: "Peso, medidas y récords de cada cliente, en curvas.",
-    shot: "panel-progreso",
-    url: "app.rutinaclub.com/clientes",
-    alt: "Ficha de Lucía Fernández con la curva de peso y la tabla de medidas",
-  },
-  {
-    id: "mensajes",
-    label: "Mensajes",
-    linea: "Un chat por cliente con su entrenador y su nutricionista.",
-    shot: "panel-mensajes",
-    url: "app.rutinaclub.com/mensajes",
-    alt: "Conversación entre Karla y Lucía en el panel",
+    titulo: "Apruebas y asignas",
+    texto: "Eliges cuándo empieza y le llega un aviso. Recién ahí lo ve.",
+    shot: "asignar",
+    alt: "Asignar a Sofía: cuándo empieza, el mensaje que leerá redactado por la IA y editable, y Desliza para asignar",
   },
 ]
 
-const beneficios = [
+const audiencias = [
   {
-    titulo: "Tu marca en su teléfono",
-    texto: "Tus clientes abren una app con tu nombre, tu logo y tu color. No la de otra empresa.",
-    shot: "mensajes-oscuro",
-    alt: "La app de Coach Karla en rosado y fondo oscuro, con el chat de Lucía",
+    href: "/entrenadores",
+    titulo: "Entrenadores y nutricionistas",
+    texto: "Tus clientes, tu marca y una IA que arma y vigila. Tú apruebas.",
+    foto: "entrenador-plan",
+    alt: "Un entrenador repasa el plan con su clienta en el gimnasio",
   },
   {
-    titulo: "Sabes quién cumple",
-    texto: "El inicio del panel te muestra quién entrenó, quién se atrasó y a quién escribirle hoy.",
-    panel: "panel-inicio",
-    recorte: "--w:1150px;--x:-160px;--y:-205px",
-    alt: "Inicio del panel con los clientes que necesitan atención",
+    href: "/gimnasios",
+    titulo: "Gimnasios",
+    texto: "Tu equipo crea con IA en la app; tú ves reportes y equipo en el panel.",
+    foto: "estudio-funcional",
+    alt: "Un estudio de entrenamiento funcional con su equipo ordenado",
   },
   {
-    titulo: "Todo el seguimiento junto",
-    texto: "Rutina, dieta, progreso y chat del mismo cliente en una sola ficha, no en diez chats.",
-    panel: "panel-cliente",
-    recorte: "--w:1000px;--x:-680px;--y:-140px",
-    alt: "Ficha de Lucía con su rutina, su dieta y su progreso",
+    href: "/entrena-por-tu-cuenta",
+    titulo: "Entrena por tu cuenta",
+    texto: "La IA hace de entrenador y nutricionista, con límites prudentes.",
+    foto: "cliente-telefono",
+    alt: "Una mujer revisa su teléfono después de entrenar",
   },
   {
-    titulo: "Tu equipo, ordenado",
-    texto: "Cada entrenador y nutricionista ve solo a sus clientes. Tú ves a todos.",
-    panel: "panel-equipo",
-    recorte: "--w:1000px;--x:-160px;--y:-90px",
-    alt: "Pantalla Equipo con dueño, entrenadores y nutricionista",
+    href: "/profesionales",
+    titulo: "Catálogo de profesionales",
+    texto: "Encuentra entrenador o nutricionista por estrellas y resultados.",
+    foto: "entrenador-correccion",
+    alt: "Una entrenadora corrige las flexiones de su cliente",
   },
 ]
 
 const lasPreguntas = preguntas(
-  "¿Necesito saber de tecnología?",
+  "¿La IA le manda planes a mis clientes sin que yo los vea?",
+  "¿De dónde saca los ejercicios y los alimentos?",
+  "¿La IA da consejos médicos?",
+  "¿Cómo se cobra Rutina Club?",
   "¿Funciona en iPhone?",
-  "¿Sirve si soy entrenador sin gimnasio?",
-  "¿Cuánto cuesta?",
-  "¿De dónde salen las calorías?",
 )
 ---
 
 <Base
-  title="App con tu marca para gimnasios y entrenadores personales | Rutina Club"
-  description="Rutina Club le da a tu gym una app Android con tu nombre y tu color. Armas rutinas y dietas en el panel web; tus clientes las siguen en su teléfono."
+  title="App con IA para entrenadores y nutricionistas | Rutina Club"
+  description="Pídele a la IA la rutina o la dieta de tu cliente. Arma el borrador con 194 ejercicios y las Tablas Peruanas de Alimentos, y nada llega sin tu aprobación."
   path="/"
-  buttons="solid"
   moments={["letters-assemble", "liquid-hover"]}
   schema={[aplicacion, faq(lasPreguntas)]}
 >
   <Nav variant="centre" />
   <main id="top">
-    <section class="hero hero--collage ground-naranja" data-enter aria-labelledby="hero-h">
+    <section class="hero hero--collage" data-enter aria-labelledby="hero-h">
       <div class="wrap">
         <div class="hero-text grid hero__grid">
           <div class="hero__text span-5">
-            <p class="hero__claim">Tus clientes entrenan con tu app.</p>
-            <h1 id="hero-h">App con tu marca para gimnasios y entrenadores personales</h1>
-            <p class="hero__lead">Armas rutinas y dietas en el panel web. Ellos las siguen en Android, con tu nombre y tu color.</p>
+            <p class="hero__claim">La IA propone. Tú apruebas.</p>
+            <h1 id="hero-h">La app con IA para entrenadores y nutricionistas</h1>
+            <p class="hero__lead">
+              Pídele la rutina o la dieta como a un colega. La IA arma el borrador con el catálogo real y nada llega a tu
+              cliente sin tu visto bueno.
+            </p>
             <div class="btn-row">
-              <a class="btn btn--primary" href={CREAR}>Crear mi cuenta</a>
-              <a class="btn btn--secondary" href={DEMO}>Pide una demo</a>
+              <a class="btn btn--primary" href={PROBAR}>{PROBAR_TEXTO}</a>
+              <a class="btn btn--secondary" href="/como-funciona-la-ia">Cómo funciona la IA</a>
             </div>
-            <p class="hero__proof">Calorías de las Tablas Peruanas del INS/CENAN.</p>
+            <p class="hero__nota">App Android. Tu primera prueba es gratis.</p>
           </div>
           <div class="hero__art span-7 start-6">
-            <div class="hero__panel">
-              <Browser
-                shot="panel-clientes"
-                url="app.rutinaclub.com/clientes"
-                alt="El panel con la lista de clientes, su entrenador, su rutina, su dieta y su cumplimiento"
+            <div class="duo">
+              <Phone
+                shot="por-aprobar"
+                alt="Inicio de Karla en Gym Titan: la caja para pedirle a la IA, dos check-ins por revisar y, en Por aprobar, el pedido de cambio de Sofía Rojas"
                 eager
-                sizes="(min-width: 1024px) 1120px, 160vw"
+                sizes="(min-width: 1024px) 290px, 150px"
+              />
+              <Phone
+                shot="borrador"
+                alt="Borrador de la IA: Cuerpo completo 3 días para Sofía, con su explicación; Sofía aún no lo ve"
+                eager
+                sizes="(min-width: 1024px) 290px, 150px"
               />
             </div>
-            <div class="hero__phone">
-              <Phone shot="hoy-oscuro" alt="La app de Coach Karla, en rosado: el día de Lucía con su primer check-in" eager sizes="(min-width: 1024px) 300px, 150px" />
-            </div>
           </div>
         </div>
       </div>
     </section>
 
-    <section class="section" id="beneficios" aria-labelledby="beneficios-h">
+    <section class="section" id="pedir" aria-labelledby="pedir-h">
       <div class="wrap">
         <div class="grid grid--top">
-          <h2 id="beneficios-h" class="span-5">Lo que gana tu gym con su propia app</h2>
+          <h2 id="pedir-h" class="span-5">Se lo pides como a un colega</h2>
           <p class="span-6 start-7 t-lead muted">
-            Tus clientes saben qué les toca cada día y tú ves, sin preguntar, quién lo está cumpliendo.
+            «Rutina para Sofía, 3 días, empieza de cero, trabaja de pie todo el día.» La IA suma su ficha, arma el plan y
+            te explica por qué. Tú lo dejas como quieres.
           </p>
         </div>
-        <div class="grid beneficios rail-movil">
+        <ol class="grid pasos rail-movil">
           {
-            beneficios.map((b) => (
-              <article class="card card--open span-3">
-                <div class="panel beneficio__vista" style={b.recorte}>
-                  {b.shot ? (
-                    <Phone shot={b.shot} alt={b.alt} sizes="200px" />
-                  ) : (
-                    <Picture
-                      src={panel(b.panel!)}
-                      alt={b.alt}
-                      formats={["avif", "webp"]}
-                      widths={[1200, 1800, 2400]}
-                      sizes="1200px"
-                      loading="lazy"
-                      class="beneficio__panel"
-                    />
-                  )}
-                </div>
-                <h3>{b.titulo}</h3>
-                <p>{b.texto}</p>
-              </article>
+            pasos.map((p) => (
+              <li class="span-3 paso">
+                <Phone shot={p.shot} alt={p.alt} sizes="(min-width: 1024px) 260px, 62vw" />
+                <h3>{p.titulo}</h3>
+                <p class="muted">{p.texto}</p>
+              </li>
             ))
           }
-        </div>
+        </ol>
       </div>
     </section>
 
-    <section class="section ground-naranja banda" id="bolsillo" data-moment="letters-assemble" aria-labelledby="bolsillo-h">
+    <section class="section ground-naranja banda" id="regla" data-moment="letters-assemble" aria-labelledby="regla-h">
       <div class="wrap">
-        <h2 id="bolsillo-h" class="mo-la__type">Tu gym, en el bolsillo de cada cliente</h2>
-        <p class="mo-la__sub">
-          Subes tu logo y eliges tu color en el panel. Tus clientes abren una app con tu nombre, no con el nuestro.
-        </p>
+        <h2 id="regla-h" class="mo-la__type">Nada llega a tu cliente sin tu visto bueno</h2>
+        <p class="mo-la__sub">Rutinas, dietas, ajustes y respuestas: la IA los prepara, tú los apruebas.</p>
       </div>
     </section>
 
-    <section class="section ground-surface" id="panel" aria-labelledby="panel-h">
-      <div class="wrap">
-        <div class="grid grid--top">
-          <h2 id="panel-h" class="span-5">El panel donde armas cada plan</h2>
-          <p class="span-6 start-7 t-lead muted">
-            Armas la rutina o la dieta una vez, la guardas como plantilla y se la asignas a cada cliente en un clic.
-          </p>
-        </div>
-        <div class="grid grid--top panel-demo">
-          <div class="span-4">
-            <div class="tabs panel-tabs" role="tablist" aria-orientation="vertical" aria-label="Partes del panel">
-              {
-                tabs.map((t, i) => (
-                  <button
-                    class="tab panel-tab"
-                    type="button"
-                    role="tab"
-                    id={`tab-${t.id}`}
-                    aria-controls={`screen-${t.id}`}
-                    aria-selected={i === 0 ? "true" : "false"}
-                  >
-                    <span class="panel-tab__nombre">{t.label}</span>
-                    <span class="panel-tab__linea">{t.linea}</span>
-                  </button>
-                ))
-              }
-            </div>
-          </div>
-          <div class="panel-stage span-8 start-5">
-            {
-              tabs.map((t, i) => (
-                <div class="panel-screen" id={`screen-${t.id}`} role="tabpanel" aria-labelledby={`tab-${t.id}`} hidden={i > 0}>
-                  <Browser shot={t.shot} url={t.url} alt={t.alt} sizes="(min-width: 1024px) 860px, 92vw" />
-                </div>
-              ))
-            }
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <section class="section" id="app" aria-labelledby="app-h">
+    <section class="section" id="vigila" aria-labelledby="vigila-h">
       <div class="wrap">
         <div class="grid grid--top">
           <div class="span-4 stack-5">
-            <h2 id="app-h">La app que tu cliente abre cada día</h2>
-            <p class="muted">Al abrirla ve qué le toca hoy y entrena guiado, serie por serie.</p>
-            <dl class="facts">
-              <div><dt>Hoy</dt><dd>Su rutina y su dieta del día, con la semana a la vista.</dd></div>
-              <div><dt>Sesión guiada</dt><dd>Cada serie con el peso de la vez anterior y tu nota.</dd></div>
-              <div><dt>Descanso</dt><dd>Cuenta regresiva y la serie que sigue.</dd></div>
-            </dl>
-            <a class="link" href="/funciones/rutinas">Ver cómo funciona la sesión</a>
+            <h2 id="vigila-h">La IA vigila y te propone el ajuste</h2>
+            <p class="t-lead">
+              Si Lucía no completa la sentadilla dos semanas y avisa que le duele la rodilla, lo encuentras en «Por
+              aprobar» con el cambio listo y el motivo en una línea.
+            </p>
+            <ul class="lista-check">
+              <li>Series sin completar y pesos estancados</li>
+              <li>Comidas fuera del plan y check-ins con cambios</li>
+              <li>Mensajes de dolor, con prudencia y sin diagnosticar</li>
+            </ul>
+            <a class="link" href="/funciones/ajustes">Ver ajustes y pedidos de cambio</a>
           </div>
-          <div class="span-8 phones-row rail-movil">
-            <Phone shot="hoy-abajo" alt="Pantalla Hoy con la rutina Torso 2 y la dieta del día" />
-            <Phone shot="sesion" alt="Sesión guiada del press inclinado con mancuernas, serie 1 de 3" />
-            <Phone shot="descanso" alt="Descanso con cuenta regresiva de 1:25 y la serie que sigue" />
+          <div class="span-8 start-5 phones-row rail-movil">
+            <Phone shot="propuesta-ajuste" alt="Ajuste propuesto por la IA para Lucía: cambiar el press inclinado con mancuernas por aperturas planas, con el motivo y las advertencias" />
+            <Phone shot="ajuste-advertencia" alt="Aprobar ajuste para Lucía: el mensaje que leerá, cuatro advertencias de nivel y el motivo de Karla para seguir: «Ya domina la técnica, lo vimos en el gimnasio»" />
+            <Phone shot="ajuste-aprobado" alt="El ajuste ya asignado a Lucía, con el cambio marcado en Torso / Pierna 4 días y el aviso de la IA si no completa una sesión" />
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section ground-surface" id="cliente" aria-labelledby="cliente-h">
+      <div class="wrap">
+        <div class="grid grid--top">
+          <div class="span-4 stack-5">
+            <h2 id="cliente-h">Tu cliente cumple y pide cambios en la app</h2>
+            <p class="t-lead">
+              Ve lo que le toca hoy y entrena guiado. Si un día no tiene el equipo o el tiempo, lo pide en la app; la IA
+              prepara la alternativa y tú la apruebas.
+            </p>
+            <p class="muted">Mientras esperas, tu cliente no ve la propuesta de la IA: ve que lo estás revisando.</p>
+            <a class="link" href="/funciones/app-del-cliente">Ver la app del cliente</a>
+          </div>
+          <div class="span-8 start-5 phones-row rail-movil">
+            <Phone shot="cliente-pedir" alt="Sofía pide un cambio: «¿Qué cambiamos hoy?» con las opciones No tengo el equipo, Me duele algo, Tengo menos tiempo, y su mensaje para Karla" />
+            <Phone shot="cliente-esperando" alt="Sofía ve «Esperando a Karla» con su pedido: «Hoy solo tengo 30 minutos, salgo tarde del trabajo»" />
+            <Phone shot="cliente-aprobado" alt="Karla aprobó el cambio: Sofía ve su nota y el Día C de hoy en 30 minutos y 5 ejercicios" />
           </div>
         </div>
       </div>
@@ -249,11 +205,13 @@ const lasPreguntas = preguntas(
         <div class="grid grid--top">
           <div class="span-4 stack-5">
             <h2 id="nutricion-h">Foto del plato con calorías de tabla</h2>
-            <p>
-              Tu cliente fotografía su almuerzo, confirma el plato y la porción, y la app suma calorías, proteína,
-              carbohidratos y grasas.
+            <p class="t-lead">
+              Tu cliente fotografía su almuerzo, confirma el plato y la porción, y la app suma calorías y macros.
             </p>
-            <p class="muted">Los valores salen de las Tablas Peruanas de Composición de Alimentos del INS/CENAN.</p>
+            <p class="muted">
+              Los valores salen de las Tablas Peruanas de Composición de Alimentos del INS/CENAN: lomo saltado, ají de
+              gallina o causa, con su porción casera.
+            </p>
             <a class="link" href="/funciones/nutricion">Ver dietas y foto del plato</a>
           </div>
           <figure class="span-4 nutri-photo" data-moment="liquid-hover" data-moment-opts='{"strength": 0.7}'>
@@ -269,82 +227,76 @@ const lasPreguntas = preguntas(
             />
           </figure>
           <div class="span-4 nutri-phone">
-            <Phone shot="cajas" alt="La app reconoce arroz, carne y papas en la foto de un lomo saltado" />
+            <Phone shot="cajas" alt="La app reconoce arroz, carne y camote en la foto de un lomo saltado y propone el plato y la porción" />
           </div>
         </div>
+      </div>
+    </section>
+
+    <section class="section seccion-auto ground-surface" id="catalogo" aria-labelledby="catalogo-h">
+      <div class="wrap">
+        <div class="grid grid--top">
+          <h2 id="catalogo-h" class="span-5">La IA elige del catálogo real, no inventa</h2>
+          <p class="span-6 start-7 t-lead muted">
+            Cada ejercicio y cada alimento que propone existe en la app, con su técnica o su tabla. Si algo no le
+            corresponde al nivel de tu cliente, te lo advierte antes de aprobar.
+          </p>
+        </div>
+        <dl class="grid cifras">
+          <div class="span-4 cifra">
+            <dt>Ejercicios con su técnica</dt>
+            <dd>{CATALOGO.ejercicios}</dd>
+          </div>
+          <div class="span-4 cifra">
+            <dt>Alimentos de las Tablas Peruanas</dt>
+            <dd>{CATALOGO.alimentos.toLocaleString("es-PE")}</dd>
+          </div>
+          <div class="span-4 cifra">
+            <dt>Planes que llegan sin tu aprobación</dt>
+            <dd>0</dd>
+          </div>
+        </dl>
       </div>
     </section>
 
     <section class="section" id="para-quien" aria-labelledby="para-h">
       <div class="wrap">
         <div class="grid grid--top">
-          <h2 id="para-h" class="span-5">Para gimnasios y para entrenadores personales</h2>
-          <p class="span-6 start-7 t-lead muted">Sirve igual al gym con todo un equipo y al entrenador que trabaja solo.</p>
-        </div>
-        <div class="grid audiencias">
-          <a class="card card--open card--link span-6" href="/gimnasios">
-            <div class="panel audience">
-              <Picture
-                src={foto("entrenador-correccion")}
-                alt="Una entrenadora corrige las flexiones de su cliente"
-                formats={["avif", "webp"]}
-                widths={[640, 960, 1280]}
-                sizes="(min-width: 1024px) 628px, 92vw"
-                loading="lazy"
-                data-source="stand-in"
-                data-subject="entrenadora con su cliente"
-              />
-            </div>
-            <h3>Software para gimnasios</h3>
-            <p>Dueño, administradores, entrenadores y nutricionistas, cada uno con sus clientes.</p>
-          </a>
-          <a class="card card--open card--link span-6" href="/entrenadores">
-            <div class="panel audience">
-              <Picture
-                src={foto("entrenador-jalon")}
-                alt="Un entrenador guía a su clienta en la máquina de jalón"
-                formats={["avif", "webp"]}
-                widths={[640, 960, 1280]}
-                sizes="(min-width: 1024px) 628px, 92vw"
-                loading="lazy"
-                data-source="stand-in"
-                data-subject="entrenador personal"
-              />
-            </div>
-            <h3>App para entrenadores personales</h3>
-            <p>Tu propia app con tus clientes, sus planes y el chat, sin gimnasio de por medio.</p>
-          </a>
-        </div>
-      </div>
-    </section>
-
-    <section class="section ground-surface" id="marca" aria-labelledby="marca-h">
-      <div class="wrap">
-        <div class="grid grid--top">
-          <h2 id="marca-h" class="span-5">Tu nombre, tu logo y tu color en la app</h2>
+          <h2 id="para-h" class="span-5">Una app para cada forma de entrenar</h2>
           <p class="span-6 start-7 t-lead muted">
-            Subes tu logo y eliges tu color en el panel. Si tu cliente entrena en dos lugares, cada uno le aparece con su
-            propia marca.
+            La misma app Android: cada persona ve lo suyo según su rol, y puede estar en varios espacios a la vez.
           </p>
         </div>
-        <div class="grid grid--top brand-row">
-          <div class="span-7">
-            <Browser shot="panel-marca" url="app.rutinaclub.com/marca" alt="Pantalla Marca del panel con el nombre, el logo y la paleta de colores" sizes="(min-width: 1024px) 737px, 92vw" />
-          </div>
-          <div class="span-5 brand-phones">
-            <Phone shot="hoy-verde" alt="La app de un gym de prueba en verde y fondo claro" sizes="240px" />
-            <Phone shot="comer-oscuro" alt="La app de Coach Karla en rosado y fondo oscuro" sizes="240px" />
-          </div>
+        <div class="grid audiencias rail-movil">
+          {
+            audiencias.map((a) => (
+              <a class="card card--open card--link span-3" href={a.href}>
+                <div class="panel audience">
+                  <Picture
+                    src={foto(a.foto)}
+                    alt={a.alt}
+                    formats={["avif", "webp"]}
+                    widths={[420, 640, 840]}
+                    sizes="(min-width: 1024px) 310px, 80vw"
+                    loading="lazy"
+                    data-source="stand-in"
+                  />
+                </div>
+                <h3>{a.titulo}</h3>
+                <p>{a.texto}</p>
+              </a>
+            ))
+          }
         </div>
       </div>
     </section>
 
-    <section class="section" id="preguntas" aria-labelledby="faq-h">
+    <section class="section ground-surface" id="preguntas" aria-labelledby="faq-h">
       <div class="wrap">
         <div class="grid grid--top">
           <div class="span-5 stack-4">
             <h2 id="faq-h">Lo que nos preguntan antes de empezar</h2>
-            <p class="muted">Respuestas cortas a las dudas de los dueños y entrenadores.</p>
+            <p class="muted">Respuestas cortas a las dudas de entrenadores, nutricionistas y dueños de gym.</p>
             <a class="link" href="/preguntas">Ver todas las preguntas</a>
           </div>
           <div class="faq span-6 start-7">
@@ -360,142 +312,39 @@ const lasPreguntas = preguntas(
         </div>
       </div>
     </section>
-
-    <section class="section ground-surface" id="empezar" aria-labelledby="empezar-h">
-      <div class="wrap">
-        <div class="grid grid--top">
-          <h2 id="empezar-h" class="span-5">Empieza hoy, en 3 pasos</h2>
-          <p class="span-6 start-7 t-lead muted">Creas tu cuenta, pones tu marca e invitas a tus clientes desde el panel.</p>
-        </div>
-        <ol class="grid pasos rail-movil">
-          <li class="card card--open span-4">
-            <div class="panel paso__vista"><Browser shot="panel-marca" url="app.rutinaclub.com/marca" alt="Pantalla Marca del panel" sizes="410px" /></div>
-            <h3>Crea tu cuenta y pon tu marca</h3>
-            <p>Tu nombre, tu logo y tu color, en un minuto.</p>
-          </li>
-          <li class="card card--open span-4">
-            <div class="panel paso__vista"><Browser shot="panel-clientes" url="app.rutinaclub.com/clientes" alt="Lista de clientes con el botón Invitar cliente" sizes="410px" /></div>
-            <h3>Invita a tus clientes</h3>
-            <p>Les llega un enlace y con él crean su cuenta en la app.</p>
-          </li>
-          <li class="card card--open span-4">
-            <div class="panel paso__vista paso__vista--tel"><Phone shot="hoy" alt="La app de Gym Titan con la rutina del día" sizes="220px" /></div>
-            <h3>Entrenan con tu app</h3>
-            <p>Ven su rutina, su dieta y tus mensajes en Android.</p>
-          </li>
-        </ol>
-      </div>
-    </section>
   </main>
-  <Closing naranja title="Crea la app de tu gym" line="El plan lo acordamos contigo. Si prefieres verla antes, te hacemos una demo." />
+  <Closing />
 </Base>
 
 <style is:global>
-  .beneficios {
-    margin-top: var(--s-7);
-    row-gap: var(--s-6);
-  }
-  .beneficio__vista {
-    --p-h: 300px;
-    flex: none;
-    height: 300px;
-    overflow: hidden;
-    padding: var(--s-5) var(--s-5) 0;
-    display: flex;
-    justify-content: center;
-  }
-  .beneficio__vista .phone {
-    width: 180px;
-    flex: none;
-  }
-  .beneficio__vista:has(.beneficio__panel) {
+  .pasos {
+    list-style: none;
     padding: 0;
-    display: block;
-    background: var(--rc-superficie);
+    margin: var(--s-7) 0 0;
+    counter-reset: paso;
   }
-  .beneficio__vista picture {
-    display: block;
+  .paso {
+    counter-increment: paso;
   }
-  .beneficio__panel {
-    display: block;
-    width: var(--w);
-    max-width: none;
-    height: auto;
-    margin: var(--y) 0 0 var(--x);
+  .paso .phone {
+    width: min(100%, 230px);
+    margin: 0 auto var(--s-5);
   }
-  .panel-demo {
-    margin-top: var(--s-7);
+  .paso h3 {
+    font-size: var(--t-card, 20px);
   }
-  .panel-tabs {
-    flex-direction: column;
-    flex-wrap: nowrap;
-    gap: var(--s-1);
+  .paso h3::before {
+    content: counter(paso) ". ";
+    color: var(--accent);
   }
-  .panel-tab {
-    display: grid;
-    gap: 2px;
-    height: auto;
-    padding: var(--s-3) var(--s-4);
-    border-color: transparent;
-    border-radius: var(--r-md, 12px);
-    text-align: left;
-  }
-  .panel-tabs .m-tab-ind {
-    border-radius: var(--r-md, 12px);
-  }
-  .panel-tab__nombre {
-    font-size: var(--t-body, 17px);
-    font-weight: 600;
-  }
-  .panel-tab__linea {
-    font-weight: 400;
-    line-height: 1.4;
-  }
-  .panel-stage {
-    position: relative;
-    min-height: 0;
-  }
-  @media (max-width: 1023px) {
-    .panel-tabs {
-      flex-direction: row;
-      flex-wrap: wrap;
-      gap: var(--s-2);
-    }
-    .panel-tab {
-      padding: 0 var(--s-4);
-      height: var(--btn-h-sm);
-      border-color: var(--line);
-    }
-    .panel-tab__nombre {
-      font-size: var(--t-small);
-      font-weight: 500;
-    }
-    .panel-tab__linea {
-      display: none;
-    }
-    .panel-stage {
-      margin-top: var(--s-5);
-    }
+  .paso p {
+    margin-top: var(--s-2);
   }
   .phones-row {
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: var(--s-5);
     align-items: start;
-  }
-  .facts {
-    margin: 0;
-  }
-  .facts > div {
-    padding-block: var(--s-3);
-    border-bottom: 1px solid var(--line);
-  }
-  .facts dt {
-    font-weight: 600;
-  }
-  .facts dd {
-    margin: var(--s-1) 0 0;
-    color: var(--muted);
   }
   .nutri-photo {
     margin: 0;
@@ -510,14 +359,33 @@ const lasPreguntas = preguntas(
     display: block;
   }
   .nutri-phone .phone {
-    width: min(100%, 300px);
+    width: min(100%, 280px);
     margin-inline: auto;
+  }
+  .cifras {
+    margin: var(--s-8) 0 0;
+  }
+  .cifra {
+    display: flex;
+    flex-direction: column-reverse;
+    gap: var(--s-3);
+    padding-top: var(--s-5);
+    border-top: 2px solid var(--ink);
+  }
+  .cifra dd {
+    margin: 0;
+    font: var(--display-weight) clamp(64px, 9vw, 140px) / 0.9 var(--font-display);
+    letter-spacing: -0.04em;
+  }
+  .cifra dt {
+    font-size: var(--t-lead);
+    color: var(--muted);
   }
   .audiencias {
     margin-top: var(--s-7);
   }
   .audience {
-    aspect-ratio: 16 / 10;
+    aspect-ratio: 4 / 5;
     overflow: hidden;
   }
   .audience img {
@@ -526,52 +394,25 @@ const lasPreguntas = preguntas(
     object-fit: cover;
     display: block;
   }
-  .brand-row {
-    margin-top: var(--s-7);
-  }
-  .brand-phones {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: var(--s-5);
-  }
-  .pasos {
-    list-style: none;
-    padding: 0;
-    margin: var(--s-7) 0 0;
-    counter-reset: paso;
-  }
-  .pasos > li {
-    counter-increment: paso;
-  }
-  .pasos h3::before {
-    content: counter(paso) ". ";
-    color: var(--accent);
-  }
-  .paso__vista {
-    height: 300px;
-    overflow: hidden;
-    padding: var(--s-5) var(--s-5) 0;
-  }
-  .paso__vista .browser {
-    width: 760px;
-  }
-  .paso__vista--tel .phone {
-    width: 210px;
-    margin-inline: auto;
-  }
   @media (max-width: 1023px) {
-    .phones-row,
-    .brand-phones {
+    .phones-row {
       margin-top: var(--s-6);
     }
   }
   @media (max-width: 639px) {
-    .phones-row.rail-movil {
+    .phones-row.rail-movil,
+    .pasos.rail-movil {
+      grid-template-columns: none;
       grid-auto-columns: 62%;
     }
-    .beneficio__vista,
-    .paso__vista {
-      height: 240px;
+    .audiencias.rail-movil {
+      grid-auto-columns: 72%;
+    }
+    .audience {
+      aspect-ratio: 4 / 3;
+    }
+    .cifra dd {
+      font-size: 64px;
     }
   }
 </style>

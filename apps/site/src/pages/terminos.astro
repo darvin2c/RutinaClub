@@ -10,68 +10,87 @@ const migas = [{ nombre: "Términos", href: "/terminos" }]
 
 <Base
   title="Términos de uso de Rutina Club (borrador)"
-  description="Borrador de los términos de uso de Rutina Club, el software con app propia para gimnasios y entrenadores personales."
+  description="Borrador de los términos de uso de Rutina Club, la app con IA para entrenadores, nutricionistas, gimnasios y quienes entrenan por su cuenta."
   path="/terminos"
   migas={migas}
   noindex
 >
   <Nav />
   <main id="top">
-    <Legal titulo="Términos de uso" migas={migas} actualizado="10 de diciembre de 2026" borrador>
+    <Legal titulo="Términos de uso" migas={migas} actualizado="11 de diciembre de 2026" borrador>
       <h2>1. Qué es Rutina Club</h2>
       <p>
-        Rutina Club es un software para gimnasios y entrenadores personales. Tiene un panel web, donde el gym o el
-        entrenador arma rutinas y dietas y hace seguimiento, y una app Android, donde sus clientes ven y registran su
-        plan con la marca del gym o del entrenador.
+        Rutina Club es una app Android con inteligencia artificial (IA) para entrenadores, nutricionistas, gimnasios y
+        sus clientes, y para personas que entrenan por su cuenta. En la app, la IA prepara borradores de rutinas, dietas,
+        ajustes y respuestas, y el profesional los revisa y aprueba. Las organizaciones tienen además un panel web con
+        reportes y el manejo de su equipo.
       </p>
 
       <h2>2. Quién usa el servicio</h2>
       <p>
-        Hay dos tipos de cuenta: la del gym o entrenador que contrata Rutina Club (la "organización") y la de las
-        personas que invita: administradores, entrenadores, nutricionistas y clientes. Cada persona tiene un solo
-        acceso y puede pertenecer a varias organizaciones.
+        Hay tres tipos de cuenta: la del gym o el profesional independiente que contrata Rutina Club (el "espacio"), la
+        de las personas que invita (administradores, entrenadores, nutricionistas y clientes) y la del usuario directo,
+        que entrena por su cuenta sin profesional. Cada persona tiene un solo acceso y puede estar en varios espacios.
       </p>
       <p>Cada persona es responsable de mantener segura su contraseña y de lo que se haga con su cuenta.</p>
 
-      <h2>3. Lo que hace la organización</h2>
+      <h2>3. Lo que hace el gym o el profesional</h2>
       <ul>
         <li>Decide a quién invita y qué rol tiene cada persona.</li>
         <li>
-          Es responsable de las rutinas, las dietas y las indicaciones que da a sus clientes. Rutina Club es una
-          herramienta: no da consejo médico ni nutricional.
+          Es responsable de las rutinas, las dietas y las indicaciones que aprueba para sus clientes, aunque las haya
+          preparado la IA. Rutina Club es una herramienta: no da consejo médico.
         </li>
         <li>Cobra a sus clientes su membresía por su cuenta. Rutina Club no cobra nada a los clientes.</li>
-        <li>Usa su propio nombre, logo y color, y garantiza que tiene derecho a usarlos.</li>
+        <li>Usa su propio nombre y color, y garantiza que tiene derecho a usarlos.</li>
       </ul>
 
-      <h2>4. Calorías y foto del plato</h2>
+      <h2>4. La IA</h2>
+      <ul>
+        <li>
+          La IA propone y el profesional aprueba: nada de lo que genera la IA llega a un cliente sin la aprobación de su
+          entrenador o nutricionista. El profesional es responsable de lo que aprueba.
+        </li>
+        <li>
+          La IA elige ejercicios y alimentos del catálogo de la app y no da diagnósticos ni indicaciones médicas. Ante
+          señales de riesgo, recomienda ver a un profesional de la salud.
+        </li>
+        <li>
+          Para el usuario directo, la IA aplica sus planes sin aprobación de un profesional, con límites más prudentes y
+          un filtro de salud previo. Quien responde que tiene una condición que conviene revisar debe consultar a un
+          médico antes de entrenar.
+        </li>
+      </ul>
+
+      <h2>5. Calorías y foto del plato</h2>
       <p>
-        Las calorías y los macros salen de las Tablas Peruanas de Composición de Alimentos del INS/CENAN y de los
-        alimentos que cargue cada organización. La foto del plato solo propone el plato y la porción; el cliente los
+        Las calorías y los macros salen de las Tablas Peruanas de Composición de Alimentos del INS/CENAN. La foto del plato solo propone el plato y la porción; el cliente los
         confirma o corrige. Los valores son estimaciones y no reemplazan la evaluación de un profesional.
       </p>
 
-      <h2>5. Plan y pagos</h2>
+      <h2>6. Plan y pagos</h2>
       <p>
-        La organización paga a Rutina Club según el plan acordado, calculado sobre sus clientes activos del mes. Un
-        cliente cuenta como activo si estuvo activo al menos un día de ese mes.
+        Rutina Club se cobra por usuario de la app. Paga el dueño del espacio: el gym por los usuarios de su gym y el
+        profesional independiente por los suyos. Los clientes de un profesional no le pagan nada a Rutina Club. El
+        usuario directo paga su propio cupo; si contrata a un profesional del catálogo, desde entonces lo paga el
+        profesional. El catálogo de profesionales no cobra comisión.
       </p>
 
-      <h2>6. Datos</h2>
+      <h2>7. Datos</h2>
       <p>
-        Los datos de entrenamiento, comidas, progreso y mensajes de cada cliente quedan en la organización que lo
-        atiende. Cómo los tratamos está en la <a href="/privacidad">política de privacidad</a>.
+        Los datos de entrenamiento, comidas, progreso y mensajes de cada cliente quedan en el espacio que lo atiende y
+        la IA los usa como contexto para preparar sus propuestas. Cómo los tratamos está en la <a href="/privacidad">política de privacidad</a>.
       </p>
 
-      <h2>7. Fin del servicio</h2>
+      <h2>8. Fin del servicio</h2>
       <p>
-        Cualquier persona puede eliminar su cuenta desde la app. La organización puede dejar de usar Rutina Club cuando
-        quiera; los detalles de la baja se acuerdan con ella.
+        Cualquier persona puede eliminar su cuenta desde la app. Un gym o un profesional puede dejar de usar Rutina Club
+        cuando quiera; los detalles de la baja se acuerdan con él.
       </p>
 
-      <h2>8. Cambios y contacto</h2>
+      <h2>9. Cambios y contacto</h2>
       <p>
-        Si cambiamos estos términos, lo avisaremos antes en el panel. Para cualquier duda, escríbenos a
+        Si cambiamos estos términos, lo avisaremos antes en la app. Para cualquier duda, escríbenos a
         <a href={MAILTO}>hola@rutinaclub.com</a>.
       </p>
     </Legal>

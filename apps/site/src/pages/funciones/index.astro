@@ -1,119 +1,135 @@
 ---
-import Browser from "../../components/Browser.astro"
 import Closing from "../../components/Closing.astro"
+import Migas from "../../components/Migas.astro"
 import Nav from "../../components/Nav.astro"
-import PageHero from "../../components/PageHero.astro"
 import Phone from "../../components/Phone.astro"
 import Base from "../../layouts/Base.astro"
 import { aplicacion } from "../../lib/schema"
 
 const migas = [{ nombre: "Funciones", href: "/funciones" }]
-const tarjetas = [
+const grupos = [
   {
-    href: "/funciones/rutinas",
-    titulo: "Rutinas y sesión guiada",
-    texto: "Días, series, repeticiones, descanso y notas. Tu cliente entrena serie por serie con su peso anterior.",
-    phone: "sesion",
-    alt: "La sesión guiada del press inclinado con mancuernas",
+    id: "profesional",
+    titulo: "Para el profesional",
+    items: [
+      {
+        href: "/funciones/crear-con-ia",
+        nombre: "Crear con IA",
+        texto: "Pides la rutina o la dieta con contexto, la ajustas conversando o tocando y la apruebas.",
+        shot: "borrador",
+        alt: "Borrador de la IA para Sofía",
+      },
+      {
+        href: "/funciones/ajustes",
+        nombre: "Ajustes y pedidos de cambio",
+        texto: "La IA vigila a tus clientes y te deja el ajuste listo en «Por aprobar».",
+        shot: "propuesta-ajuste",
+        alt: "Ajuste propuesto por la IA para Lucía, con el motivo",
+      },
+      {
+        href: "/funciones/mensajes",
+        nombre: "Mensajes",
+        texto: "Chat con cada cliente y una respuesta sugerida que tú editas y envías.",
+        shot: "respuesta-sugerida",
+        alt: "Respuesta sugerida por la IA en el chat con Sofía",
+      },
+      {
+        href: "/funciones/tu-marca",
+        nombre: "Tu marca",
+        texto: "Tu espacio con tu nombre y tu color, en la app de cada cliente.",
+        shot: "inicio-al-dia",
+        alt: "La app con el nombre de Gym Titan arriba, en su color",
+      },
+    ],
   },
   {
-    href: "/funciones/nutricion",
-    titulo: "Dietas y foto del plato",
-    texto: "Metas de calorías y macros, y la foto del plato con calorías de las Tablas Peruanas del INS/CENAN.",
-    phone: "resultado",
-    alt: "La app propone lomo saltado con arroz y su porción",
-  },
-  {
-    href: "/funciones/progreso",
-    titulo: "Progreso y check-ins",
-    texto: "Peso, medidas, fotos y récords de cada cliente, con check-ins que tu equipo revisa.",
-    phone: "progreso",
-    alt: "La curva de peso de Lucía en la app",
-  },
-  {
-    href: "/funciones/mensajes",
-    titulo: "Mensajes y avisos",
-    texto: "Un chat por cliente con su equipo, y avisos al teléfono para que no se le pase nada.",
-    phone: "mensajes-oscuro",
-    alt: "El chat de Lucía con su entrenadora",
-  },
-  {
-    href: "/funciones/tu-marca",
-    titulo: "Tu marca en la app",
-    texto: "Tu nombre, tu logo y tu color, con fondo claro u oscuro.",
-    phone: "hoy-oscuro",
-    alt: "La app de Coach Karla en rosado",
-  },
-  {
-    href: "/funciones/equipo",
-    titulo: "Equipo y roles",
-    texto: "Dueño, administradores, entrenadores y nutricionistas, cada uno con sus clientes.",
-    panel: "panel-equipo",
-    alt: "La pantalla Equipo del panel",
+    id: "cliente",
+    titulo: "Para el cliente y el gym",
+    items: [
+      {
+        href: "/funciones/app-del-cliente",
+        nombre: "App del cliente",
+        texto: "Lo que toca hoy, la sesión guiada y pedir un cambio cuando hace falta.",
+        shot: "cliente-hoy",
+        alt: "La app de Sofía con su rutina y su dieta de hoy",
+      },
+      {
+        href: "/funciones/nutricion",
+        nombre: "Nutrición",
+        texto: "Dietas con las Tablas Peruanas y foto del plato con calorías de tabla.",
+        shot: "cajas",
+        alt: "Foto del plato con el lomo saltado reconocido",
+      },
+      {
+        href: "/funciones/panel",
+        nombre: "Panel del gym",
+        texto: "Reportes de cumplimiento y retención, y el manejo del equipo, en la web.",
+        shot: "gym",
+        alt: "Crear el gym: qué se hace en la app y qué en el panel web",
+      },
+    ],
   },
 ]
 ---
 
 <Base
-  title="Funciones del software para gimnasios | Rutina Club"
-  description="Rutinas con sesión guiada, dietas con foto del plato, progreso, chat, tu marca en la app y roles para tu equipo: todo lo que hace Rutina Club."
+  title="Funciones de Rutina Club: crear con IA, ajustes, mensajes y más"
+  description="Todo lo que hace Rutina Club: rutinas y dietas con IA, ajustes y pedidos de cambio, respuesta sugerida, app del cliente, foto del plato, tu marca y el panel del gym."
   path="/funciones"
   migas={migas}
   schema={[aplicacion]}
 >
   <Nav current="/funciones" />
   <main id="top">
-    <PageHero
-      titulo="Funciones de Rutina Club"
-      lead="Un panel web para armar y seguir los planes, y una app Android con tu marca para que tus clientes los cumplan."
-      migas={migas}
-    >
-      <div class="hero__panel">
-        <Browser shot="panel-clientes" url="app.rutinaclub.com/clientes" alt="La lista de clientes del panel con su rutina, su dieta y su cumplimiento" eager sizes="(min-width: 1024px) 1120px, 160vw" />
-      </div>
-      <div class="hero__phone">
-        <Phone shot="comer-oscuro" alt="La pantalla Comer de la app de Coach Karla" eager sizes="(min-width: 1024px) 300px, 150px" />
-      </div>
-    </PageHero>
-
-    <section class="section seccion-auto" id="todas" aria-labelledby="todas-h">
+    <section class="section pagina-texto" aria-labelledby="hero-h">
       <div class="wrap">
         <div class="grid grid--top">
-          <h2 id="todas-h" class="span-5">Lo que hace el panel y lo que hace la app</h2>
-          <p class="span-6 start-7 t-lead muted">Seis partes que funcionan juntas. Cada una tiene su página con capturas del producto real.</p>
+          <div class="span-7 stack-5">
+            <Migas migas={migas} />
+            <h1 id="hero-h">Todo lo que hace Rutina Club</h1>
+            <p class="t-lead">
+              Una app Android para el profesional y su cliente, con una IA que arma, vigila y redacta, y un panel web para
+              los gimnasios. Siempre con tu aprobación.
+            </p>
+          </div>
         </div>
-        <div class="grid funciones-grid">
-          {
-            tarjetas.map((t) => (
-              <a class="card card--open card--link span-4" href={t.href}>
-                <div class="panel funcion__vista">
-                  {t.phone ? (
-                    <Phone shot={t.phone} alt={t.alt} sizes="200px" />
-                  ) : (
-                    <Browser shot={t.panel!} url="app.rutinaclub.com" alt={t.alt} sizes="600px" />
-                  )}
-                </div>
-                <h3>{t.titulo}</h3>
-                <p>{t.texto}</p>
-              </a>
-            ))
-          }
-        </div>
+        {
+          grupos.map((g) => (
+            <section class="funciones-grupo" aria-labelledby={`g-${g.id}`}>
+              <h2 id={`g-${g.id}`}>{g.titulo}</h2>
+              <div class="grid">
+                {g.items.map((f) => (
+                  <a class="card card--open card--link span-3 funcion" href={f.href}>
+                    <div class="panel funcion__vista">
+                      <Phone shot={f.shot} alt={f.alt} sizes="200px" />
+                    </div>
+                    <h3>{f.nombre}</h3>
+                    <p>{f.texto}</p>
+                  </a>
+                ))}
+              </div>
+            </section>
+          ))
+        }
       </div>
     </section>
   </main>
-  <Closing naranja />
+  <Closing />
 </Base>
 
 <style is:global>
-  .funciones-grid {
-    margin-top: var(--s-7);
+  .funciones-grupo {
+    margin-top: var(--s-9, 96px);
+  }
+  .funciones-grupo > h2 {
+    font-size: var(--t-h3, 28px);
+    margin-bottom: var(--s-6);
+  }
+  .funciones-grupo .grid {
     row-gap: var(--s-7);
   }
   .funcion__vista {
-    --p-h: 260px;
-    flex: none;
-    height: 260px;
+    height: 300px;
     overflow: hidden;
     padding: var(--s-5) var(--s-5) 0;
     display: flex;
@@ -123,10 +139,17 @@ const tarjetas = [
     width: 180px;
     flex: none;
   }
-  .funcion__vista .browser {
-    width: 600px;
-    flex: none;
-    align-self: flex-start;
-    margin-left: 40%;
+  @media (max-width: 1023px) {
+    .funcion {
+      grid-column: auto / span 6;
+    }
+  }
+  @media (max-width: 639px) {
+    .funcion {
+      grid-column: 1 / -1;
+    }
+    .funcion__vista {
+      height: 240px;
+    }
   }
 </style>
