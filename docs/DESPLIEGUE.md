@@ -113,12 +113,13 @@ Comprobar:
 Los dos proyectos se publican desde el CI con Direct Upload (`wrangler pages deploy`). Pages no
 compila el repo: el monorepo usa pnpm 12 y el panel necesita `VITE_API_URL` de producción.
 
-1. Crear los proyectos una vez, con producción en `main`:
+1. Los proyectos los crea el CI la primera vez (`deploy-pages`, paso «Crear los proyectos de Pages si faltan»), con producción en `main` y **sin dominios**; si ya existen, no los toca. A mano sería:
    ```bash
    npx wrangler pages project create rutinaclub-panel --production-branch main
    npx wrangler pages project create rutinaclub-site --production-branch main
    ```
-2. **Custom domains:**
+   Hasta conectar los dominios, se ven en `https://rutinaclub-panel.pages.dev` y `https://rutinaclub-site.pages.dev`. El panel ya apunta a `https://api.rutinaclub.com`: no entra hasta que la API esté publicada y sirva a `app.rutinaclub.com`.
+2. **Custom domains** (solo con el visto bueno del dueño; el CI nunca los conecta):
    - `rutinaclub-panel` → `app.rutinaclub.com`.
    - `rutinaclub-site` → `rutinaclub.com` y `www.rutinaclub.com`.
    - Para que `www` lleve a la raíz, una regla de redirección: Rules › Redirect Rules, `www.rutinaclub.com/*` → `https://rutinaclub.com/${1}`, 301.

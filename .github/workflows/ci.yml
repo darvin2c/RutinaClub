@@ -234,6 +234,21 @@ jobs:
       - if: steps.listo.outputs.si == 'true'
         uses: actions/setup-node@v4
         with: { node-version: 24, cache: pnpm }
+      # La primera vez no existen: se crean con producción en main y SIN dominios propios (los conecta el dueño,
+      # docs/DESPLIEGUE.md §5.2). Si ya existen, no se toca nada.
+      - if: steps.listo.outputs.si == 'true'
+        name: Crear los proyectos de Pages si faltan
+        run: |
+          for p in rutinaclub-panel rutinaclub-site; do
+            if out=$(pnpm dlx wrangler@4 pages project create "$p" --production-branch main 2>&1); then
+              echo "Proyecto $p creado (sin dominios)."
+            elif echo "$out" | grep -qiE "already exists|8000002"; then
+              echo "Proyecto $p ya existe."
+            else
+              echo "$out"
+              exit 1
+            fi
+          done
       - if: steps.listo.outputs.si == 'true'
         name: Armar el panel contra la API de producción
         env:
