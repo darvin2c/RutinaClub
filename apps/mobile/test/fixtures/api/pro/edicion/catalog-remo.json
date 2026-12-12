@@ -1,0 +1,93 @@
+[
+  {
+    "exerciseId": "01a26b99-a102-77fc-a5c3-43b027a8ad0f",
+    "name": "Remo con kettlebell a una mano",
+    "detail": "espalda · pesa rusa",
+    "warnings": [],
+    "caution": null
+  },
+  {
+    "exerciseId": "01a26b99-a101-79f4-81ba-8a9778c27b71",
+    "name": "Remo con mancuerna a una mano",
+    "detail": "espalda · mancuernas",
+    "warnings": [],
+    "caution": null
+  },
+  {
+    "exerciseId": "01a26b99-a101-79f4-81ba-8a98f918720d",
+    "name": "Remo con mancuernas en banco inclinado",
+    "detail": "espalda · mancuernas",
+    "warnings": [],
+    "caution": null
+  },
+  {
+    "exerciseId": "01a26b99-a101-79f4-81ba-8a9aa73b4200",
+    "name": "Remo en máquina",
+    "detail": "espalda · máquina",
+    "warnings": [],
+    "caution": null
+  },
+  {
+    "exerciseId": "01a26b99-a101-79f4-81ba-8aa0e3605b4e",
+    "name": "Remo en TRX",
+    "detail": "espalda · otro equipo",
+    "warnings": [],
+    "caution": null
+  },
+  {
+    "exerciseId": "01a26b99-a131-7d0d-9df5-4bce2982e56e",
+    "name": "Remo ergómetro",
+    "detail": "cardio · otro equipo",
+    "warnings": [],
+    "caution": null
+  },
+  {
+    "exerciseId": "01a26b99-a101-79f4-81ba-8a9fb1469728",
+    "name": "Remo invertido",
+    "detail": "espalda · peso corporal",
+    "warnings": [],
+    "caution": null
+  },
+  {
+    "exerciseId": "01a26b99-a102-77fc-a5c3-43b185371271",
+    "name": "Remo sentado con banda",
+    "detail": "espalda · banda elástica",
+    "warnings": [],
+    "caution": null
+  },
+  {
+    "exerciseId": "01a26b99-a101-79f4-81ba-8a94a788ce24",
+    "name": "Remo sentado en polea baja",
+    "detail": "espalda · polea",
+    "warnings": [],
+    "caution": null
+  },
+  {
+    "exerciseId": "01a26b99-a102-77fc-a5c3-43c6b063b2a9",
+    "name": "Remo al mentón con barra",
+    "detail": "hombros · barra",
+    "warnings": [],
+    "caution": "Es de nivel intermedio"
+  },
+  {
+    "exerciseId": "01a26b99-a101-79f4-81ba-8a95a98e4fc7",
+    "name": "Remo con barra inclinado",
+    "detail": "espalda · barra",
+    "warnings": [],
+    "caution": "Es de nivel intermedio"
+  },
+  {
+    "exerciseId": "01a26b99-a101-79f4-81ba-8a998082c23d",
+    "name": "Remo en barra T",
+    "detail": "espalda · barra",
+    "warnings": [],
+    "caution": "Es de nivel intermedio"
+  },
+  {
+    "exerciseId": "01a26b99-a101-79f4-81ba-8a9614140b31",
+    "name": "Remo Pendlay",
+    "detail": "espalda · barra",
+    "warnings": [],
+    "caution": "Es de nivel avanzado"
+  }
+]

@@ -12,12 +12,14 @@ import type {
   AiThread,
   DietDraft,
   DietItem,
+  DraftChange,
   DraftVersion,
   PlanRef,
   RoutineDraft,
   RoutineRow,
   RowChange,
   SafetyWarning,
+  SectionShape,
 } from "@easygym/shared/api-ia-types"
 import { and, desc, eq, inArray } from "drizzle-orm"
 import type { MiddlewareHandler } from "hono"
@@ -236,7 +238,7 @@ export async function versionsOut(deps: Deps, tz: string, kind: AiKind, rows: Ve
     content: v.content as DraftContent,
     why: v.why,
     cause: v.cause,
-    changes: v.changes as RowChange[],
+    changes: v.changes as DraftChange[],
     warnings: v.warnings as SafetyWarning[],
     overrides: v.overrides.map((o) => ({
       code: o.code,
@@ -266,7 +268,7 @@ export async function currentVersion(deps: Deps, draft: DraftRow): Promise<Versi
 export type NewVersion = {
   content: DraftContent
   cause: VersionRow["cause"]
-  changes: RowChange[]
+  changes: DraftChange[]
   warnings: SafetyWarning[]
   overrides?: VersionRow["overrides"]
   choices?: unknown
@@ -286,11 +288,13 @@ export async function addVersion(deps: Deps, draftId: string, expected: number, 
       .update(aiDrafts)
       .set({ currentVersion: expected + 1 })
       .where(and(eq(aiDrafts.id, draftId), eq(aiDrafts.currentVersion, expected)))
-      .returning({ n: aiDrafts.currentVersion })
+      .returning({ n: aiDrafts.currentVersion, threadId: aiDrafts.threadId })
     if (!bumped) {
       const [d] = await tx.select({ n: aiDrafts.currentVersion }).from(aiDrafts).where(eq(aiDrafts.id, draftId))
       throw versionChanged(d?.n ?? 0)
     }
+    // La nota al cliente se redactó para otra versión: se vuelve a redactar al abrir «Asignar».
+    await tx.update(aiThreads).set({ clientNote: null }).where(eq(aiThreads.id, bumped.threadId))
     const [row] = await tx
       .insert(aiDraftVersions)
       .values({
@@ -375,6 +379,90 @@ export function diffDrafts(kind: AiKind, before: DraftContent | null, after: Dra
     if (!(b as Map<string, unknown>).has(rowId))
       out.push({ rowId, op: "remove", where: old.where, before: old.row, after: null, fields: [] })
   return out
+}
+
+/** Los índices que quedan fuera de la subsecuencia creciente más larga: las filas que de verdad se movieron. */
+function movedIndexes(seq: number[]): Set<number> {
+  const n = seq.length
+  const len = new Array<number>(n).fill(1)
+  const prev = new Array<number>(n).fill(-1)
+  for (let i = 0; i < n; i++)
+    for (let j = 0; j < i; j++)
+      if ((seq[j] as number) < (seq[i] as number) && (len[j] as number) + 1 > (len[i] as number)) {
+        len[i] = (len[j] as number) + 1
+        prev[i] = j
+      }
+  let best = -1
+  for (let i = 0; i < n; i++) if (best < 0 || (len[i] as number) > (len[best] as number)) best = i
+  const keep = new Set<number>()
+  for (let i = best; i >= 0; i = prev[i] as number) keep.add(i)
+  return new Set([...Array(n).keys()].filter((i) => !keep.has(i)))
+}
+
+type Section = { key: string; shape: SectionShape; where: string; rows: (RoutineRow | DietItem)[] }
+
+function sectionsOf(kind: AiKind, d: DraftContent): Section[] {
+  if (kind === "routine")
+    return (d as RoutineDraft).days.map((day) => ({
+      key: day.key,
+      shape: { name: day.name, weekday: day.weekday },
+      where: `${day.name}${day.weekday ? ` · ${WEEKDAY[day.weekday]}` : ""}`,
+      rows: day.rows,
+    }))
+  return (d as DietDraft).meals.map((m) => ({
+    key: m.rowId,
+    shape: { name: m.name, time: m.time },
+    where: m.name,
+    rows: m.items,
+  }))
+}
+
+/**
+ * Lo que una edición a mano cambia además de las filas (§4.3): filas que cambiaron de lugar (`move`) y días o
+ * comidas agregados, quitados, renombrados o pasados a otro día u hora. `diffDrafts` sigue contando solo las filas
+ * (lo usan el chat, las propuestas y la generación); esto se suma en las ediciones a mano y en la nota de un ajuste.
+ */
+export function diffStructure(kind: AiKind, before: DraftContent | null, after: DraftContent): DraftChange[] {
+  if (!before) return []
+  const a = sectionsOf(kind, before)
+  const b = sectionsOf(kind, after)
+  const out: DraftChange[] = []
+  const rowChanged = new Set(diffDrafts(kind, before, after).map((c) => c.rowId))
+  const homeBefore = new Map(a.flatMap((s) => s.rows.map((r) => [r.rowId, s.key] as const)))
+  for (const s of b) {
+    const old = a.find((x) => x.key === s.key)
+    if (!old) {
+      out.push({ section: s.key, op: "add", where: s.where, before: null, after: s.shape, fields: [] })
+    } else {
+      const fields = (["name", "weekday", "time"] as const).filter(
+        (f) => f in s.shape && (old.shape[f] ?? null) !== (s.shape[f] ?? null),
+      )
+      if (fields.length)
+        out.push({ section: s.key, op: "update", where: s.where, before: old.shape, after: s.shape, fields })
+    }
+    // Las filas que vienen de otra sección, y dentro de la misma, las que salen del orden de antes.
+    const oldOrder = new Map((old?.rows ?? []).map((r, i) => [r.rowId, i]))
+    const stayed = s.rows.filter((r) => oldOrder.has(r.rowId))
+    const moved = movedIndexes(stayed.map((r) => oldOrder.get(r.rowId) as number))
+    const located = (r: RoutineRow | DietItem) => ({ rowId: r.rowId, where: s.where, before: r, after: r })
+    for (const r of s.rows) {
+      const from = homeBefore.get(r.rowId)
+      if (from === undefined || from === s.key || rowChanged.has(r.rowId)) continue
+      out.push({ ...located(r), op: "move", fields: ["order"] })
+    }
+    stayed.forEach((r, i) => {
+      if (moved.has(i) && !rowChanged.has(r.rowId)) out.push({ ...located(r), op: "move", fields: ["order"] })
+    })
+  }
+  for (const s of a)
+    if (!b.some((x) => x.key === s.key))
+      out.push({ section: s.key, op: "remove", where: s.where, before: s.shape, after: null, fields: [] })
+  return out
+}
+
+/** Todo lo de una edición a mano: las filas y la estructura. */
+export function diffEdit(kind: AiKind, before: DraftContent | null, after: DraftContent): DraftChange[] {
+  return [...diffDrafts(kind, before, after), ...diffStructure(kind, before, after)]
 }
 
 // ─── Contexto de un hilo y seguridad ────────────────────────────────────────────────────────────

@@ -449,6 +449,8 @@ DraftRow routineRowFromJson(Json j) {
     repsMax: repsMax,
     durationS: durationS,
     restS: (j['restS'] as num?)?.toInt(),
+    targetWeightKg: (j['targetWeightKg'] as num?)?.toDouble(),
+    notes: str(j['notes']),
   );
 }
 
@@ -466,6 +468,7 @@ DraftRow dietItemFromJson(Json j) {
     refId: str(j['foodId']),
     portionLabel: label,
     portionCount: count,
+    foodGroup: str(food['group']),
   );
 }
 
@@ -493,6 +496,9 @@ DraftVersion versionFromJson(Json j) {
       ? [
           for (final m in listOfJson(content['meals']))
             DraftSection(
+              id: str(m['rowId']),
+              name: str(m['name']),
+              time: str(m['time']),
               title: [str(m['name']), str(m['time'])].whereType<String>().where((e) => e.isNotEmpty).join(' · '),
               trailing: _totals(m['totals']) == null ? null : '${_totals(m['totals'])!.kcal} kcal',
               rows: [for (final i in listOfJson(m['items'])) dietItemFromJson(i)],
@@ -501,6 +507,9 @@ DraftVersion versionFromJson(Json j) {
       : [
           for (final d in listOfJson(content['days']))
             DraftSection(
+              id: str(d['key']),
+              name: str(d['name']),
+              weekday: (d['weekday'] as num?)?.toInt(),
               title: _dayTitle(d),
               trailing: (d['estMinutes'] as num? ?? 0) <= 0 ? null : '${(d['estMinutes'] as num).round()} min',
               rows: [for (final r in listOfJson(d['rows'])) routineRowFromJson(r)],
@@ -512,10 +521,17 @@ DraftVersion versionFromJson(Json j) {
     totals: diet ? _totals(content['totals']) : null,
     sections: sections,
     number: (j['number'] as num?)?.toInt() ?? 0,
+    // Los cambios de un día o una comida (`section`, sin `rowId`) se cuentan aparte.
     changes: {
       for (final c in listOfJson(j['changes']))
         ?str(c['rowId']): c['before'] is Map ? rowOf(asJson(c['before'])) : null,
     },
+    ops: {
+      for (final c in listOfJson(j['changes']))
+        ?str(c['rowId']): str(c['op']) ?? 'update',
+    },
+    sectionChanges: listOfJson(j['changes']).where((c) => c['rowId'] == null && c['section'] != null).length,
+    byPerson: j['createdBy'] is Map && str(asJson(j['createdBy'])['kind']) == 'person',
     warnings: [for (final w in listOfJson(j['warnings'])) safetyFromJson(w)],
   );
 }

@@ -360,6 +360,8 @@ class FakeAiRepository implements AiRepository {
           status: t.info.status,
           draftId: t.info.draftId,
           currentVersion: version.number,
+          demo: t.info.demo,
+          adjust: t.info.adjust,
         );
       case AiThreadChanged(:final thread):
         t.info = thread;
@@ -756,9 +758,18 @@ class FakeAiRepository implements AiRepository {
             restS: edit.restS ?? r.restS,
             portionLabel: r.portionLabel,
             portionCount: edit.portionCount ?? r.portionCount,
+            targetWeightKg: switch (edit.weight) {
+              SetTo(:final value) => value,
+              Keep() => r.targetWeightKg,
+            },
+            notes: switch (edit.notes) {
+              SetTo(:final value) => value,
+              Keep() => r.notes,
+            },
+            foodGroup: r.foodGroup,
           ),
         )
-        .stamped(v.number + 1, {rowId: old});
+        .stamped(v.number + 1, {rowId: old}, ops: {rowId: edit.refId != null ? 'replace' : 'update'}, byPerson: true);
     t.versions.add(next);
     return next;
   }
@@ -773,6 +784,223 @@ class FakeAiRepository implements AiRepository {
     final back = t.versions[t.versions.length - 2].stamped(version + 1, const {});
     t.versions.add(back);
     return back;
+  }
+
+  static const _weekdayNames = ['', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado', 'domingo'];
+
+  /// Como la API: la nueva versión con los cambios contados, las advertencias de las filas que siguen y las nuevas.
+  DraftVersion _next(
+    _FakeThread t,
+    DraftVersion v,
+    List<DraftSection> sections, {
+    Map<String, DraftRow?> changes = const {},
+    Map<String, String> ops = const {},
+    int sectionChanges = 0,
+    List<SafetyNote> add = const [],
+  }) {
+    final diet = t.info.kind == DraftKind.diet;
+    final fixed = [
+      for (final s in sections)
+        DraftSection(
+          id: s.id,
+          name: s.name,
+          weekday: s.weekday,
+          time: s.time,
+          title: diet
+              ? '${s.name ?? s.title.split(' · ').first} · ${_hour(s.time)}'
+              : (s.weekday == null ? (s.name ?? s.title) : '${s.name ?? s.title.split(' · ').first} · ${_weekdayNames[s.weekday!]}'),
+          trailing: diet ? '${s.rows.fold(0, (a, r) => a + (r.kcal ?? 0))} kcal' : (s.rows.isEmpty ? null : '${(s.rows.length * 9).clamp(9, 90)} min'),
+          rows: s.rows,
+        ),
+    ];
+    final kept = {for (final s in fixed) ...s.rows.map((r) => r.id)};
+    final total = fixed.expand((s) => s.rows).fold(0, (a, r) => a + (r.kcal ?? 0));
+    final next = DraftVersion(
+      title: v.title,
+      why: v.why,
+      totals: v.totals == null
+          ? null
+          : DietTotals(kcal: total, protein: v.totals!.protein, carbs: v.totals!.carbs, fat: v.totals!.fat),
+      sections: fixed,
+      number: v.number + 1,
+      changes: changes,
+      ops: ops,
+      sectionChanges: sectionChanges,
+      byPerson: true,
+      warnings: [
+        for (final w in v.warnings)
+          if (w.rowId == null || kept.contains(w.rowId)) w,
+        ...add,
+      ],
+    );
+    t.versions.add(next);
+    return next;
+  }
+
+  /// "7:30" como en los de muestra.
+  static String _hour(String? time) {
+    if (time == null) return '';
+    final parts = time.split(':');
+    return '${int.tryParse(parts.first) ?? parts.first}:${parts.length > 1 ? parts[1] : '00'}';
+  }
+
+  @override
+  Future<DraftVersion> change(String draftId, int version, DraftKind kind, DraftOp op) async {
+    final t = _byDraft(draftId);
+    _versionCheck(t, version);
+    final v = t.versions.last;
+    final diet = kind == DraftKind.diet;
+    switch (op) {
+      case RemoveRow(:final rowId):
+        final old = v.row(rowId);
+        if (old == null) throw const ApiException('not_found', 'No encontramos esa fila.', status: 404);
+        return _next(
+          t,
+          v,
+          [for (final s in v.sections) s.withRows([for (final r in s.rows) if (r.id != rowId) r])],
+          changes: {rowId: old},
+          ops: {rowId: 'remove'},
+        );
+      case AddRow(:final section, :final pick):
+        final id = _id('fila');
+        final parts = (pick.detail ?? '').split(' · ');
+        final row = DraftRow(
+          id: id,
+          name: pick.name,
+          amount: diet ? parts.first : '3 × 10',
+          note: diet ? null : pick.detail,
+          kcal: diet ? int.tryParse(parts.last.replaceAll(RegExp(r'[^0-9]'), '')) : null,
+          refId: pick.id,
+          sets: diet ? null : 3,
+          repsMin: diet ? null : 10,
+          repsMax: diet ? null : 10,
+          restS: diet ? null : 75,
+          portionLabel: diet ? parts.first : null,
+          portionCount: diet ? 1 : null,
+        );
+        return _next(
+          t,
+          v,
+          [for (final s in v.sections) s.key == section ? s.withRows([...s.rows, row]) : s],
+          changes: {id: null},
+          ops: {id: 'add'},
+          add: [
+            if (pick.caution case final c?)
+              SafetyNote(code: diet ? 'ALLERGEN' : 'INJURY_LOAD', message: '${pick.name}: ${c.toLowerCase()}. Revísalo antes de ${t.info.adjust ? 'aprobar' : 'asignar'}.', overridable: true, rowId: id),
+          ],
+        );
+      case MoveRow(:final rowId, :final index, :final to):
+        final old = v.row(rowId);
+        if (old == null) throw const ApiException('not_found', 'No encontramos esa fila.', status: 404);
+        return _next(t, v, v.moved(rowId, index, to: to).sections, changes: {rowId: old}, ops: {rowId: 'move'});
+      case AddSection(:final name, :final time):
+        if (diet) {
+          // Como la API: una comida nueva va con su nombre.
+          if (name == null || name.trim().isEmpty) throw const ApiException('invalid', 'Ponle nombre a la comida.', status: 400);
+          final meal = DraftSection(id: _id('comida'), name: name, time: time ?? '16:00', title: '', rows: const []);
+          final all = [...v.sections, meal]..sort((a, b) => (a.time ?? '').padLeft(5, '0').compareTo((b.time ?? '').padLeft(5, '0')));
+          return _next(t, v, all, sectionChanges: 1);
+        }
+        if (v.sections.length >= 7) throw const ApiException('invalid', 'La rutina ya tiene los 7 días de la semana.', status: 400);
+        final letters = {for (final s in v.sections) (s.name ?? s.title).replaceFirst('Día ', '').split(' ').first};
+        final letter = 'ABCDEFG'.split('').firstWhere((l) => !letters.contains(l), orElse: () => '${v.sections.length + 1}');
+        final taken = {for (final s in v.sections) ?s.weekday};
+        int? wd;
+        if (taken.isNotEmpty) {
+          final last = taken.reduce((a, b) => a > b ? a : b);
+          for (var i = 1; i <= 7 && wd == null; i++) {
+            final w = (last - 1 + i) % 7 + 1;
+            if (!taken.contains(w)) wd = w;
+          }
+        }
+        final day = DraftSection(id: _id('dia'), name: name ?? 'Día $letter', weekday: wd, title: '', rows: const []);
+        final all = [...v.sections, day]..sort((a, b) => (a.weekday ?? 8).compareTo(b.weekday ?? 8));
+        return _next(t, v, all, sectionChanges: 1);
+      case EditSection(:final key, :final name, :final weekday, :final time):
+        final target = v.section(key);
+        if (target == null) throw const ApiException('not_found', 'No encontramos ese día.', status: 404);
+        final wd = weekday is SetTo<int> ? weekday.value : target.weekday;
+        var swapped = false;
+        final all = [
+          for (final s in v.sections)
+            if (s.key == key)
+              DraftSection(id: s.key, name: name ?? s.name, weekday: wd, time: time ?? s.time, title: s.title, rows: s.rows)
+            else if (!diet && wd != null && s.weekday == wd && wd != target.weekday)
+              () {
+                swapped = true;
+                return DraftSection(id: s.key, name: s.name, weekday: target.weekday, time: s.time, title: s.title, rows: s.rows);
+              }()
+            else
+              s,
+        ];
+        if (diet) {
+          all.sort((a, b) => (a.time ?? '').padLeft(5, '0').compareTo((b.time ?? '').padLeft(5, '0')));
+        } else {
+          all.sort((a, b) => (a.weekday ?? 8).compareTo(b.weekday ?? 8));
+        }
+        return _next(t, v, all, sectionChanges: swapped ? 2 : 1);
+      case RemoveSection(:final key):
+        final target = v.section(key);
+        if (target == null) throw const ApiException('not_found', 'No encontramos ese día.', status: 404);
+        if (v.sections.length <= 1) {
+          throw ApiException(
+            'invalid',
+            diet ? 'La dieta necesita al menos una comida.' : 'La rutina necesita al menos un día.',
+            status: 400,
+            reason: 'LAST_SECTION',
+          );
+        }
+        return _next(
+          t,
+          v,
+          [for (final s in v.sections) if (s.key != key) s],
+          changes: {for (final r in target.rows) r.id: r},
+          ops: {for (final r in target.rows) r.id: 'remove'},
+          sectionChanges: 1,
+        );
+    }
+  }
+
+  @override
+  Future<List<Alternative>> searchCatalog(String draftId, String q) async {
+    final t = _byDraft(draftId);
+    final list = t.info.kind == DraftKind.diet ? _foodCatalog : _exerciseCatalog;
+    final text = _fold(q.trim());
+    final found = [for (final a in list) if (text.isEmpty || _fold(a.name).contains(text) || _fold(a.detail ?? '').contains(text)) a];
+    // Como la API: lo que no le conviene, al final.
+    found.sort((a, b) => (a.caution == null ? 0 : 1).compareTo(b.caution == null ? 0 : 1));
+    return found;
+  }
+
+  @override
+  Future<String> editPlan(String clientId, DraftKind kind) async {
+    for (final t in _threads.values) {
+      if (t.info.adjust && t.info.clientId == clientId && t.info.kind == kind && t.info.status == AiThreadStatus.open) return t.info.id;
+    }
+    final name = switch (clientId) {
+      'sofia' => 'Sofía Rojas',
+      'milagros' => 'Milagros Chávez',
+      _ => 'Lucía Fernández',
+    };
+    final first = name.split(' ').first;
+    final diet = kind == DraftKind.diet;
+    final id = _id('hilo');
+    final t = _FakeThread(
+      AiThreadInfo(
+        id: id,
+        kind: kind,
+        title: diet ? 'Ajuste de dieta para $first' : 'Ajuste de rutina para $first',
+        clientId: clientId,
+        clientName: name,
+        draftId: 'borrador-$id',
+        adjust: true,
+        currentVersion: 1,
+      ),
+      ParsedRequest(clientId: clientId, clientName: name, kind: kind, adjust: true, text: ''),
+    );
+    _threads[id] = t;
+    t.versions.add((diet ? milagrosDiet : sofiaRoutine).stamped(1, const {}));
+    return id;
   }
 
   /// Motivos con que el profesional aceptó advertencias (código → motivo).
@@ -809,7 +1037,14 @@ class FakeAiRepository implements AiRepository {
         for (final s in milagrosDiet.sections)
           () {
             final rows = [for (final r in s.rows) DraftRow(id: r.id, name: r.name, amount: r.amount, kcal: kcals[i++], refId: r.refId)];
-            return DraftSection(title: s.title, trailing: '${rows.fold(0, (a, r) => a + (r.kcal ?? 0))} kcal', rows: rows);
+            return DraftSection(
+              id: s.id,
+              name: s.name,
+              time: s.time,
+              title: s.title,
+              trailing: '${rows.fold(0, (a, r) => a + (r.kcal ?? 0))} kcal',
+              rows: rows,
+            );
           }(),
       ];
       final total = kcal;
@@ -935,6 +1170,8 @@ class FakeAiRepository implements AiRepository {
           draftId: t.info.draftId,
           currentVersion: version,
           approvedVersion: version,
+          demo: t.info.demo,
+          adjust: t.info.adjust,
         ),
       ),
     );
@@ -975,21 +1212,21 @@ const sofiaRoutine = DraftVersion(
   title: 'Cuerpo completo 3 días',
   why: 'Empieza de cero y se cansa de pie: 3 días de cuerpo completo con máquinas, sesiones de 45 min y casi todo sentada o apoyada.',
   sections: [
-    DraftSection(title: 'Día A · lunes', trailing: '45 min', rows: [
+    DraftSection(id: 'A', name: 'Día A', weekday: 1, title: 'Día A · lunes', trailing: '45 min', rows: [
       DraftRow(id: 'a1', name: 'Sentadilla goblet con kettlebell', amount: '3 × 10', note: 'Cuádriceps · kettlebell'),
       DraftRow(id: 'a2', name: 'Press de pecho en máquina', amount: '3 × 10', note: 'Pecho · máquina'),
       DraftRow(id: 'a3', name: 'Remo sentado en polea baja', amount: '3 × 12', note: 'Espalda · polea'),
       DraftRow(id: 'a4', name: 'Peso muerto rumano con mancuernas', amount: '3 × 10', note: 'Isquiotibiales · mancuernas'),
       DraftRow(id: 'a5', name: 'Plancha', amount: '3 × 30 s', note: 'Abdomen · peso corporal'),
     ]),
-    DraftSection(title: 'Día B · miércoles', trailing: '45 min', rows: [
+    DraftSection(id: 'B', name: 'Día B', weekday: 3, title: 'Día B · miércoles', trailing: '45 min', rows: [
       DraftRow(id: 'b1', name: 'Hip thrust en máquina', amount: '3 × 12', note: 'Glúteos · máquina'),
       DraftRow(id: 'b2', name: 'Jalón al pecho', amount: '3 × 10', note: 'Espalda · polea'),
       DraftRow(id: 'b3', name: 'Press de hombros en máquina', amount: '3 × 10', note: 'Hombros · máquina'),
       DraftRow(id: 'b4', name: 'Curl femoral sentado', amount: '3 × 12', note: 'Isquiotibiales · máquina'),
       DraftRow(id: 'b5', name: 'Plancha lateral', amount: '3 × 20 s', note: 'Abdomen · peso corporal'),
     ]),
-    DraftSection(title: 'Día C · viernes', trailing: '45 min', rows: [
+    DraftSection(id: 'C', name: 'Día C', weekday: 5, title: 'Día C · viernes', trailing: '45 min', rows: [
       DraftRow(id: 'c1', name: 'Sentadilla hack', amount: '3 × 10', note: 'Cuádriceps · máquina'),
       DraftRow(id: 'c2', name: 'Press inclinado con mancuernas', amount: '3 × 10', note: 'Pecho · mancuernas'),
       DraftRow(id: 'c3', name: 'Remo en máquina', amount: '3 × 12', note: 'Espalda · máquina'),
@@ -1005,26 +1242,26 @@ const milagrosDiet = DraftVersion(
   why: 'Unas 400 kcal menos que su gasto para bajar sin hambre: proteína en cada comida, un desayuno de 3 minutos y un almuerzo que aguanta en táper.',
   totals: DietTotals(kcal: 1565, protein: 116, carbs: 186, fat: 40),
   sections: [
-    DraftSection(title: 'Desayuno · 7:30', trailing: '385 kcal', rows: [
+    DraftSection(id: 'desayuno', name: 'Desayuno', time: '07:30', title: 'Desayuno · 7:30', trailing: '385 kcal', rows: [
       DraftRow(id: 'd1', name: 'Avena, hojuela cruda', amount: '1/2 taza', kcal: 150),
       DraftRow(id: 'd2', name: 'Yogurt de leche entera', amount: '1 vaso', kcal: 146),
       DraftRow(id: 'd3', name: 'Plátano de seda', amount: '1 unidad', kcal: 89),
     ]),
-    DraftSection(title: 'Media mañana · 10:30', trailing: '130 kcal', rows: [
+    DraftSection(id: 'media-manana', name: 'Media mañana', time: '10:30', title: 'Media mañana · 10:30', trailing: '130 kcal', rows: [
       DraftRow(id: 'm1', name: 'Manzana nacional', amount: '1 unidad', kcal: 75),
       DraftRow(id: 'm2', name: 'Almendra', amount: '1 cucharada', kcal: 55),
     ]),
-    DraftSection(title: 'Almuerzo · 13:30', trailing: '555 kcal', rows: [
+    DraftSection(id: 'almuerzo', name: 'Almuerzo', time: '13:30', title: 'Almuerzo · 13:30', trailing: '555 kcal', rows: [
       DraftRow(id: 'l1', name: 'Pollo, pechuga sin piel, sancochada', amount: '1 porción', kcal: 225),
       DraftRow(id: 'l2', name: 'Arroz blanco corriente', amount: '1/4 taza crudo', kcal: 161),
       DraftRow(id: 'l3', name: 'Lentejas chicas cocidas', amount: '1/2 taza', kcal: 59),
       DraftRow(id: 'l4', name: 'Ensalada', amount: '1/2 plato', kcal: 110),
     ]),
-    DraftSection(title: 'Media tarde · 17:00', trailing: '165 kcal', rows: [
+    DraftSection(id: 'media-tarde', name: 'Media tarde', time: '17:00', title: 'Media tarde · 17:00', trailing: '165 kcal', rows: [
       DraftRow(id: 't1', name: 'Queso fresco, reducido en grasa', amount: '1 tajada', kcal: 46),
       DraftRow(id: 't2', name: 'Pan integral', amount: '1 unidad', kcal: 119),
     ]),
-    DraftSection(title: 'Cena · 20:00', trailing: '330 kcal', rows: [
+    DraftSection(id: 'cena', name: 'Cena', time: '20:00', title: 'Cena · 20:00', trailing: '330 kcal', rows: [
       DraftRow(id: 'c1', name: 'Pescado bonito', amount: '1 filete mediano', kcal: 166),
       DraftRow(id: 'c2', name: 'Camote amarillo sin cáscara', amount: '1 mediano', kcal: 143),
       DraftRow(id: 'c3', name: 'Tomate y lechuga', amount: '1 unidad y 1 taza', kcal: 22),
@@ -1039,6 +1276,9 @@ final milagrosSinLacteos = DraftVersion(
   sections: [
     for (final s in milagrosDiet.sections)
       DraftSection(
+        id: s.id,
+        name: s.name,
+        time: s.time,
         title: s.title,
         trailing: switch (s.title) {
           'Desayuno · 7:30' => '330 kcal',
@@ -1323,4 +1563,40 @@ List<RoutineDay> _days(DraftVersion v) => [
           ),
       ],
     ),
+];
+
+/// El catálogo de muestra para agregar o cambiar a mano (como `GET …/catalog`).
+const _exerciseCatalog = [
+  Alternative(id: 'ex-prensa', name: 'Prensa de piernas', detail: 'Cuádriceps · máquina'),
+  Alternative(id: 'ex-sentadilla-smith', name: 'Sentadilla en máquina Smith', detail: 'Cuádriceps · máquina'),
+  Alternative(id: 'ex-zancada', name: 'Zancada con mancuernas', detail: 'Cuádriceps · mancuernas'),
+  Alternative(id: 'ex-puente', name: 'Puente de glúteos', detail: 'Glúteos · peso corporal'),
+  Alternative(id: 'ex-jalon', name: 'Jalón al pecho', detail: 'Espalda · polea'),
+  Alternative(id: 'ex-remo-maquina', name: 'Remo en máquina', detail: 'Espalda · máquina'),
+  Alternative(id: 'ex-press-maquina', name: 'Press de pecho en máquina', detail: 'Pecho · máquina'),
+  Alternative(id: 'ex-aperturas', name: 'Aperturas en máquina', detail: 'Pecho · máquina'),
+  Alternative(id: 'ex-elevaciones', name: 'Elevaciones laterales con mancuernas', detail: 'Hombros · mancuernas'),
+  Alternative(id: 'ex-curl', name: 'Curl de bíceps con mancuernas', detail: 'Bíceps · mancuernas'),
+  Alternative(id: 'ex-triceps', name: 'Extensión de tríceps en polea', detail: 'Tríceps · polea'),
+  Alternative(id: 'ex-dead-bug', name: 'Dead bug', detail: 'Abdomen · peso corporal'),
+  Alternative(id: 'ex-pallof', name: 'Press Pallof con banda', detail: 'Abdomen · banda elástica'),
+  Alternative(id: 'ex-bici', name: 'Bicicleta estática', detail: 'Cardio · máquina'),
+  Alternative(id: 'ex-sentadilla-barra', name: 'Sentadilla con barra', detail: 'Cuádriceps · barra', caution: 'Carga la rodilla'),
+  Alternative(id: 'ex-saltos', name: 'Saltos al cajón', detail: 'Cuádriceps · otro equipo', caution: 'Carga la rodilla · tiene impacto'),
+];
+
+const _foodCatalog = [
+  Alternative(id: 'f-quinua', name: 'Quinua cocida', detail: '1/2 taza · 111 kcal'),
+  Alternative(id: 'f-papa', name: 'Papa amarilla sancochada', detail: '1 mediana · 132 kcal'),
+  Alternative(id: 'f-camote', name: 'Camote amarillo sin cáscara', detail: '1 mediano · 143 kcal'),
+  Alternative(id: 'f-huevo', name: 'Huevo de gallina entero, sancochado', detail: '1 unidad · 74 kcal'),
+  Alternative(id: 'f-pollo', name: 'Pollo, pechuga sin piel, sancochada', detail: '1 porción · 225 kcal'),
+  Alternative(id: 'f-atun', name: 'Atún en agua, escurrido', detail: '1/2 lata · 99 kcal'),
+  Alternative(id: 'f-palta', name: 'Palta', detail: '1/4 unidad · 65 kcal'),
+  Alternative(id: 'f-granadilla', name: 'Granadilla', detail: '1 unidad · 46 kcal'),
+  Alternative(id: 'f-mandarina', name: 'Mandarina', detail: '1 unidad · 37 kcal'),
+  Alternative(id: 'f-mani', name: 'Maní tostado', detail: '1 cucharada · 57 kcal'),
+  Alternative(id: 'f-soya', name: 'Bebida de soya', detail: '1 vaso · 91 kcal'),
+  Alternative(id: 'f-pan-integral', name: 'Pan integral', detail: '1 unidad · 119 kcal'),
+  Alternative(id: 'f-higado', name: 'Hígado de res', detail: '1 porción · 175 kcal', caution: 'No le gusta'),
 ];

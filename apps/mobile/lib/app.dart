@@ -256,6 +256,7 @@ final routerProvider = Provider<GoRouter>((ref) {
           templateId: s.uri.queryParameters['plantilla'],
           templateKind: s.uri.queryParameters['tipo'] == 'dieta' ? DraftKind.diet : DraftKind.routine,
           newTemplate: s.uri.queryParameters['nueva'] == 'plantilla',
+          startEditing: s.uri.queryParameters['editar'] == '1',
         ),
       ),
       GoRoute(

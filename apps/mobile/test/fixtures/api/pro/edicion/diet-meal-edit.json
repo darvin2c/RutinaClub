@@ -1,0 +1,414 @@
+{
+  "id": "01a26bc6-0166-7eb2-b3f8-e14d20c1a537",
+  "draftId": "01a26bc5-ffc1-7e9d-991c-e0e7f838b433",
+  "number": 6,
+  "kind": "diet",
+  "content": {
+    "name": "Plantilla · 2200 kcal",
+    "tips": [
+      "Toma agua durante el día: unos 6 a 8 vasos."
+    ],
+    "meals": [
+      {
+        "name": "Desayuno",
+        "time": "07:30",
+        "items": [
+          {
+            "food": {
+              "name": "Pan de molde",
+              "group": "cereales"
+            },
+            "pick": {
+              "by": "simulado",
+              "slot": "m0cereal",
+              "confidence": 0.4
+            },
+            "rowId": "r_815d5457038a",
+            "foodId": "01a26bc5-e658-7bfd-9a6b-c90ee196da43",
+            "macros": {
+              "fatG": 0.9,
+              "kcal": 111,
+              "carbsG": 23.4,
+              "proteinG": 2.4
+            },
+            "portion": {
+              "count": 1,
+              "grams": 35,
+              "label": "1 unidad"
+            }
+          },
+          {
+            "food": {
+              "name": "Huevo de gallina entero, sancochado en agua",
+              "group": "huevos"
+            },
+            "pick": {
+              "by": "simulado",
+              "slot": "m0proteina",
+              "confidence": 0.4
+            },
+            "rowId": "r_92999c35498b",
+            "foodId": "01a26bc5-e6ab-7a96-b5e4-44f90265c909",
+            "macros": {
+              "fatG": 19.8,
+              "kcal": 296,
+              "carbsG": 1.6,
+              "proteinG": 25.6
+            },
+            "portion": {
+              "count": 2,
+              "grams": 200,
+              "label": "2 unidades"
+            }
+          },
+          {
+            "food": {
+              "name": "Plátano de seda",
+              "group": "frutas"
+            },
+            "pick": {
+              "by": "simulado",
+              "slot": "m0fruta",
+              "confidence": 0.4
+            },
+            "rowId": "r_a7c80ca1897e",
+            "foodId": "01a26bc5-e67d-7929-a43d-c4d326339043",
+            "macros": {
+              "fatG": 0.6,
+              "kcal": 148,
+              "carbsG": 36.8,
+              "proteinG": 3
+            },
+            "portion": {
+              "count": 2,
+              "grams": 200,
+              "label": "100 g"
+            }
+          }
+        ],
+        "rowId": "r_7eeecb4853d5",
+        "totals": {
+          "fatG": 21.3,
+          "kcal": 555,
+          "carbsG": 61.8,
+          "proteinG": 31
+        }
+      },
+      {
+        "name": "Media mañana",
+        "time": "10:30",
+        "items": [],
+        "rowId": "r_532c7dae7263",
+        "totals": {
+          "fatG": 0,
+          "kcal": 0,
+          "carbsG": 0,
+          "proteinG": 0
+        }
+      },
+      {
+        "name": "Almuerzo",
+        "time": "13:00",
+        "items": [
+          {
+            "food": {
+              "name": "Pollo, pechuga de, sin piel, sancochada sin sal",
+              "group": "carnes"
+            },
+            "pick": {
+              "by": "simulado",
+              "slot": "m1proteina",
+              "confidence": 0.4
+            },
+            "rowId": "r_48be1fbd03a9",
+            "foodId": "01a26bc5-e6a2-7d69-99ba-19d9c2392f36",
+            "macros": {
+              "fatG": 3.3,
+              "kcal": 225,
+              "carbsG": 0,
+              "proteinG": 45.6
+            },
+            "portion": {
+              "count": 1,
+              "grams": 150,
+              "label": "1 porción"
+            }
+          },
+          {
+            "food": {
+              "name": "Arroz pilado o pulido cocido",
+              "group": "cereales"
+            },
+            "pick": {
+              "by": "simulado",
+              "slot": "m1base",
+              "confidence": 0.4
+            },
+            "rowId": "r_4ae838a21a5c",
+            "foodId": "01a26bc5-e658-7bfd-9a6b-c8e1b75b401e",
+            "macros": {
+              "fatG": 0.3,
+              "kcal": 368,
+              "carbsG": 80.6,
+              "proteinG": 7.7
+            },
+            "portion": {
+              "count": 2,
+              "grams": 320,
+              "label": "1 taza"
+            }
+          },
+          {
+            "food": {
+              "name": "Lechuga americana",
+              "group": "verduras"
+            },
+            "pick": {
+              "by": "simulado",
+              "slot": "m1verdura",
+              "confidence": 0.4
+            },
+            "rowId": "r_d3f42761536b",
+            "foodId": "01a26bc5-e671-7123-951d-f86ebeaefa94",
+            "macros": {
+              "fatG": 0.2,
+              "kcal": 14,
+              "carbsG": 2.4,
+              "proteinG": 1.2
+            },
+            "portion": {
+              "count": 2,
+              "grams": 200,
+              "label": "2 tazas"
+            }
+          },
+          {
+            "food": {
+              "name": "Palta",
+              "group": "grasas"
+            },
+            "pick": {
+              "by": "simulado",
+              "slot": "m1grasa",
+              "confidence": 0.4
+            },
+            "rowId": "r_d66f2b32c36e",
+            "foodId": "01a26bc5-e67d-7929-a43d-c4c3100f67ac",
+            "macros": {
+              "fatG": 25,
+              "kcal": 260,
+              "carbsG": 11.2,
+              "proteinG": 3.4
+            },
+            "portion": {
+              "count": 2,
+              "grams": 200,
+              "label": "1/2 unidad"
+            }
+          }
+        ],
+        "rowId": "r_c564ca5ae4af",
+        "totals": {
+          "fatG": 28.8,
+          "kcal": 867,
+          "carbsG": 94.2,
+          "proteinG": 57.9
+        }
+      },
+      {
+        "name": "Media tarde",
+        "time": "16:30",
+        "items": [
+          {
+            "food": {
+              "name": "Manzana Royal o gala",
+              "group": "frutas"
+            },
+            "pick": {
+              "by": "simulado",
+              "slot": "m2fruta",
+              "confidence": 0.3
+            },
+            "rowId": "r_6b313707b14a",
+            "foodId": "01a26bc5-e685-7cd0-9da1-f228167a076b",
+            "macros": {
+              "fatG": 0,
+              "kcal": 165,
+              "carbsG": 44.4,
+              "proteinG": 1.2
+            },
+            "portion": {
+              "count": 2,
+              "grams": 300,
+              "label": "1 unidad mediana"
+            }
+          },
+          {
+            "food": {
+              "name": "Yogurt griego descremado con fresas",
+              "group": "lacteos"
+            },
+            "pick": {
+              "by": "simulado",
+              "slot": "m2proteina",
+              "confidence": 0.4
+            },
+            "rowId": "r_c525618433dc",
+            "foodId": "01a26bc5-e6ab-7a96-b5e4-44d5bdf0b3e6",
+            "macros": {
+              "fatG": 0.4,
+              "kcal": 89,
+              "carbsG": 16.8,
+              "proteinG": 5
+            },
+            "portion": {
+              "count": 2,
+              "grams": 120,
+              "label": "1/4 taza"
+            }
+          }
+        ],
+        "rowId": "r_b7660518bb10",
+        "totals": {
+          "fatG": 0.4,
+          "kcal": 254,
+          "carbsG": 61.2,
+          "proteinG": 6.2
+        }
+      },
+      {
+        "name": "Cena",
+        "time": "19:30",
+        "items": [
+          {
+            "food": {
+              "name": "Res, carne pulpa de",
+              "group": "carnes"
+            },
+            "pick": {
+              "by": "simulado",
+              "slot": "m3proteina",
+              "confidence": 0.0071428571428571435
+            },
+            "rowId": "r_2cbc1580d18a",
+            "foodId": "01a26bc5-e699-72cc-8572-7a002330b8e3",
+            "macros": {
+              "fatG": 3.2,
+              "kcal": 210,
+              "carbsG": 0,
+              "proteinG": 42.6
+            },
+            "portion": {
+              "count": 2,
+              "grams": 200,
+              "label": "1 filete mediano"
+            }
+          },
+          {
+            "food": {
+              "name": "Papa amarilla sin cáscara",
+              "group": "tuberculos"
+            },
+            "pick": {
+              "by": "simulado",
+              "slot": "m3base",
+              "confidence": 0.4
+            },
+            "rowId": "r_57a4f3add8be",
+            "foodId": "01a26bc5-e6bd-70c0-88dc-7948c4a6fb26",
+            "macros": {
+              "fatG": 1.2,
+              "kcal": 303,
+              "carbsG": 68.7,
+              "proteinG": 6
+            },
+            "portion": {
+              "count": 2,
+              "grams": 300,
+              "label": "1 unidad mediana"
+            }
+          },
+          {
+            "food": {
+              "name": "Lechuga de seda",
+              "group": "verduras"
+            },
+            "pick": {
+              "by": "simulado",
+              "slot": "m3verdura",
+              "confidence": 0.3
+            },
+            "rowId": "r_73543fbb4cc1",
+            "foodId": "01a26bc5-e67c-723f-bc0a-11e9b2fa81d1",
+            "macros": {
+              "fatG": 0.1,
+              "kcal": 5,
+              "carbsG": 0.9,
+              "proteinG": 0.7
+            },
+            "portion": {
+              "count": 1,
+              "grams": 50,
+              "label": "1 taza"
+            }
+          }
+        ],
+        "rowId": "r_5f5aa0f037e6",
+        "totals": {
+          "fatG": 4.5,
+          "kcal": 518,
+          "carbsG": 69.6,
+          "proteinG": 49.3
+        }
+      }
+    ],
+    "energy": {
+      "bmr": null,
+      "tdee": null,
+      "label": "Referencia",
+      "method": "referencia",
+      "adjustmentPct": 0
+    },
+    "totals": {
+      "fatG": 55,
+      "kcal": 2194,
+      "carbsG": 286.8,
+      "proteinG": 144.4
+    },
+    "targets": {
+      "fatG": 73,
+      "kcal": 2200,
+      "carbsG": 248,
+      "proteinG": 138
+    }
+  },
+  "why": null,
+  "cause": "row",
+  "changes": [
+    {
+      "op": "update",
+      "after": {
+        "name": "Media mañana",
+        "time": "10:30"
+      },
+      "where": "Media mañana",
+      "before": {
+        "name": "Media mañana",
+        "time": "10:00"
+      },
+      "fields": [
+        "time"
+      ],
+      "section": "r_532c7dae7263"
+    }
+  ],
+  "warnings": [],
+  "overrides": [],
+  "createdBy": {
+    "kind": "person",
+    "id": "01a26bc5-e749-73e5-82df-9346d900cdcd",
+    "name": "Karla Mendoza"
+  },
+  "messageId": null,
+  "createdAt": "2026-12-12T14:41:08.324-05:00"
+}

@@ -235,8 +235,11 @@ void main() {
       );
       expect(find.byKey(const Key('editor-a3')), findsOneWidget);
       await tester.tap(find.bySemanticsLabel('Más Series'));
+      // Con el peso y la nota, el editor es más alto: el parecido puede quedar más abajo.
+      await tester.ensureVisible(find.byKey(const Key('swap-Remo en máquina')));
       await tester.tap(find.byKey(const Key('swap-Remo en máquina')));
       await tester.pump();
+      await tester.ensureVisible(find.byKey(const Key('editor-close')));
       await tester.tap(find.byKey(const Key('editor-close')));
       await tester.pump();
       expect(edited!.sets, 4, reason: 'de 3 a 4 series');

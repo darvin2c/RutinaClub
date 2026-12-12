@@ -4,6 +4,7 @@ Diseño de datos y endpoints para el producto del 10 de diciembre de 2026 (`docs
 
 **Estado de la implementación.** Fase 1 (§2, §3) y fase 2 (§1, §4, §5, §18): integradas. **Fase 3 (§6, §7, §11, avisos del §19): implementada**, con estas precisiones:
 
+- **Edición directa (§4.3).** El profesional cambia el borrador sin escribirle a la IA: quitar, agregar (buscando en el catálogo entero con `GET …/catalog`), mover filas, peso objetivo y nota, y días y comidas (agregar, quitar, renombrar, día de la semana u hora). Un plan ya asignado se edita igual desde la ficha del cliente: la app abre (o retoma) un hilo `adjust_*` sin pedido, cuyo v1 es el plan tal cual, y al aprobar el cliente recibe la versión nueva con aviso. Los cambios de días y comidas van en `changes` como `SectionChange`.
 - **Hilos `adjust_routine` y `adjust_diet` (D19).** `POST /api/ai/threads` con un cliente que tiene plan vigente: el borrador v1 es el plan tal cual (`cause: "restore"`, `draft.base` = el plan y su versión; los `key` de los días y los `rowId` son los ids reales). Con `request`, el chat lo aplica enseguida. Sin plan vigente (o una dieta «legado», por intercambios) → 400 con `details.reason: "NO_PLAN"`. Aprobar aplica en el sitio: mismo plan, `version + 1`, las filas sin cambios conservan su id y las cambiadas entran con uno nuevo; si el plan ya no está activo o cambió de versión → 409 `SUPERSEDED`.
 - **Vigilante (§6.2).** Las 8 reglas de la tabla, deterministas, sobre las sesiones de las últimas 5 semanas, los check-ins y el registro de comidas. Una fila solo se juzga si aparece en las 2 sesiones (una fila nueva no tiene historia). `food_off_plan` acerca la meta de kcal a lo que come (como mucho ±150 kcal). Los cambios de kcal usan el mismo motor que «cambiar las kcal» del chat: pasos de 50, nunca bajo el piso absoluto, porciones resueltas otra vez con la proteína de la meta. `weight_fast` además abre la señal `perdida_rapida` (la cierra el profesional, como las demás). Pasada completa a las 03:00 en la zona de cada espacio y por evento (fin de entrenamiento, check-in, mensaje del cliente) con 10 minutos de espera; con dolor claro, `pain_reported` corre en el momento. Lo de riesgo (`priority: "risk"`) entra aunque el cliente ya tenga 3 pendientes. El `dedupeKey` es único solo entre pendientes; las de un pedido usan `request:<id>`.
 - **Versiones.** Toda versión nueva de un plan (aprobar una propuesta o un ajuste, o un `PUT` a mano, que ahora sube `version`) y todo plan nuevo que reemplaza al anterior dejan `superseded` las propuestas pendientes armadas sobre la versión vieja. Las del vigilante se recalculan en su próxima pasada; las de un pedido que sigue esperando se rearman enseguida sobre el plan nuevo (el pedido apunta a la tarjeta nueva).
@@ -555,12 +556,38 @@ type ParsedRequest = {
   - dieta: `{ foodId?, portion?: { label, count } }`.
 - `POST /api/ai/drafts/:draftId/rows` `{ where: { dayKey } | { mealRowId }, exerciseId | foodId, ... }`: agrega una fila.
 - `DELETE /api/ai/drafts/:draftId/rows/:rowId`: quita una fila.
+- `POST /api/ai/drafts/:draftId/rows/:rowId/move` `{ to?: { dayKey } | { mealRowId }, index }`: cambia la fila de lugar. Sin `to`, dentro de su día o comida; `index` es el lugar final (desde 0; uno mayor la deja al final). El cambio va como `RowChange` con `op: "move"` y `fields: ["order"]`; si se arrastra una fila, solo esa cuenta como movida (no las que se corren).
+- `PATCH` (rutina) `{ targetWeightKg?, notes? }` con `null` borra el peso objetivo o la nota.
+- Dieta: un alimento sin porción casera entra en `100 g` y se edita con `portion: { label: "100 g", count }`.
+
+**Días y comidas a mano** (mismas reglas: `If-Match`, hilo abierto, sin corrida en curso; devuelven `DraftVersion` y la seguridad se recalcula como en cualquier edición). Un día en un borrador de dieta, o una comida en uno de rutina → 400.
+
+- `POST /api/ai/drafts/:draftId/days` `{ name?, focus?, weekday? }` → 201. Sin `name`, «Día D» (la letra que sigue); sin `weekday`, el día de la semana libre que sigue al último (`null` si los días no tienen día de la semana). Un `weekday` ocupado → 400 `WEEKDAY_TAKEN`. A lo más 7 días; `daysPerWeek` sigue al número de días.
+- `PATCH /api/ai/drafts/:draftId/days/:dayKey` `{ name?, focus?, weekday? }` (`weekday` de 1, lunes, a 7, o `null`). Si ese día de la semana ya lo tiene otro día, se intercambian, como en el chat. Si todos los días tienen día de la semana, quedan en ese orden; si alguno no tiene, se respeta el orden en que están (pasar el Día B al jueves no lo sube sobre el Día A sin día fijo).
+- `DELETE /api/ai/drafts/:draftId/days/:dayKey`: quita el día con sus filas. El último día no se quita → 400 `LAST_SECTION`.
+- `POST /api/ai/drafts/:draftId/meals` `{ name, time: "HH:MM" }` → 201, vacía; `PATCH /api/ai/drafts/:draftId/meals/:mealRowId` `{ name?, time? }`; `DELETE …/meals/:mealRowId` (la última no → 400 `LAST_SECTION`). Las comidas quedan en orden por hora; a lo más 8.
+
+Estos cambios van en `DraftVersion.changes` junto a los de las filas, como `SectionChange` (tienen `section` y no `rowId`). Al quitar un día también van los `remove` de sus filas.
+
+```ts
+type SectionChange = { section: string /* dayKey | mealRowId */; op: "add" | "remove" | "update"; where: string
+  before: { name: string; weekday?: number | null; time?: string } | null; after: /* igual */ | null
+  fields: ("name" | "weekday" | "time")[] }
+type DraftChange = RowChange | SectionChange   // DraftVersion.changes
+```
+
+En un ajuste (`adjust_*`), la nota al cliente y el aviso cuentan también estos cambios («quité el Día C, agregué el día «Movilidad»…»). La nota guardada del hilo se borra con cada versión nueva: se redacta otra vez al abrir «Asignar».
+
+**Buscar en el catálogo** (para agregar o cambiar por cualquiera, no solo los parecidos).
+
+- `GET /api/ai/drafts/:draftId/catalog?q=&limit=30` (≤ 60) → `Alternative[]`. El catálogo de este espacio (el global y el propio), sin tildes ni mayúsculas: primero lo que empieza igual, luego lo que tiene una palabra que empieza igual, luego lo que lo contiene; sin `q`, todo en orden alfabético. Lo que no le conviene a este cliente **no se esconde**: va al final con `caution` («Carga la rodilla», «Carga la rodilla · es de nivel intermedio», «Tiene lactosa», «No le gusta»). Agregarlo deja la advertencia de siempre en la versión. Rutina: `detail` «Cuádriceps · máquina»; dieta: «1 unidad · 89 kcal» con `macros` de esa porción.
 - `GET /api/ai/drafts/:draftId/rows/:rowId/alternatives?limit=6` → `Alternative[]`. Es «Del catálogo, parecidos» y «Cambiar por, del mismo grupo». Son **reglas, sin IA**:
   - ejercicios del mismo patrón de movimiento que pasan el filtro de seguridad del cliente, ordenados por parecido de equipo y nivel;
   - alimentos del mismo grupo con la porción ya calculada para dar kcal parecidas.
 
 ```ts
-type Alternative = { exerciseId?: string; foodId?: string; name: string; detail: string /* "máquina" | "1 mediana · 152" */; macros?: Macros; warnings: SafetyWarning[] }
+type Alternative = { exerciseId?: string; foodId?: string; name: string; detail: string /* "máquina" | "1 mediana · 152" */; macros?: Macros; warnings: SafetyWarning[]
+  caution?: string | null /* solo en …/catalog */ }
 ```
 
 **Deshacer y versiones.**

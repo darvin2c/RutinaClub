@@ -14,6 +14,7 @@ import '../../state/services.dart';
 import '../../state/session.dart' show activeMembershipProvider;
 import '../common.dart';
 import '../fx/kit.dart';
+import '../hilo/editar.dart';
 import '../hilo/hilo.dart';
 import 'client_picker.dart';
 import 'library_screen.dart' show proTemplatesProvider;
@@ -122,10 +123,40 @@ class ThreadController extends ChangeNotifier {
   StreamSubscription<AiThreadEvent>? _sub;
   bool _disposed = false;
 
+  /// «Editar»: la mesa de trabajo, con todo el plan a la vista, filas para arrastrar y para agregar.
+  bool editMode = false;
+
+  /// Guardando un cambio hecho a mano (no es la IA: no se muestra «Pensando»).
+  bool get saving => _saving > 0;
+  int _saving = 0;
+
+  /// Lo que se ve mientras la API confirma (quitar o mover se ven al instante).
+  DraftVersion? _preview;
+
+  /// El aviso con «Deshacer» del último cambio a mano. Vale solo para la versión que creó ese cambio.
+  UndoOffer? undoOffer;
+  Timer? _undoTimer;
+
+  /// Los cambios a mano van de a uno, cada uno sobre la versión que dejó el anterior.
+  Future<void> _queue = Future.value();
+
+  /// Abre otro hilo para editar el plan que el cliente ya tiene (lo pone la pantalla).
+  void Function(String threadId)? onEditPlan;
+
   bool get busy => _pending || activeRun != null;
 
   /// La versión que se ve (la última que guardó el servidor).
   DraftVersion? get version => _versions.lastOrNull;
+
+  /// Un ajuste que sigue igual al plan de hoy: no hay nada que aprobar todavía (también si se quitó algo y se
+  /// deshizo: al cliente le llegaría «tu rutina tiene cambios» sin ninguno).
+  bool get unchangedAdjust {
+    if (thread?.adjust != true) return false;
+    final v = version;
+    if (v == null || v.number <= 1) return true;
+    final first = _versions.first;
+    return first.number == 1 && v.sameContent(first);
+  }
 
   DraftKind get kind => thread?.kind ?? request?.kind ?? DraftKind.routine;
 
@@ -135,7 +166,14 @@ class ThreadController extends ChangeNotifier {
 
   /// El borrador como lo pinta la tarjeta: las versiones vistas, o lo que se va armando.
   Draft? get draft {
-    if (_versions.isNotEmpty) return Draft(kind: kind, clientName: clientName, versions: List.of(_versions));
+    if (_versions.isNotEmpty) {
+      final shown = _preview;
+      return Draft(
+        kind: kind,
+        clientName: clientName,
+        versions: shown == null ? List.of(_versions) : [..._versions.take(_versions.length - 1), shown],
+      );
+    }
     if (_provisional.isEmpty) return null;
     return Draft(
       kind: kind,
@@ -171,6 +209,7 @@ class ThreadController extends ChangeNotifier {
   @override
   void dispose() {
     _disposed = true;
+    _undoTimer?.cancel();
     unawaited(_sub?.cancel());
     super.dispose();
   }
@@ -826,24 +865,166 @@ class ThreadController extends ChangeNotifier {
     }
   }
 
-  Future<void> _versioned(Future<DraftVersion> Function(String draftId, int version) call) async {
-    final draftId = thread?.draftId, v = version;
-    if (draftId == null || v == null) return;
-    _pending = true;
+  /// Un cambio a mano, en cola: cada uno parte de la versión que dejó el anterior. [preview] se ve al instante y
+  /// se quita si la API no lo acepta. Devuelve la versión nueva (null si no se pudo).
+  Future<DraftVersion?> _versioned(
+    Future<DraftVersion> Function(String draftId, int version) call, {
+    DraftVersion Function(DraftVersion current)? preview,
+  }) {
+    final done = Completer<DraftVersion?>();
+    final draftId = thread?.draftId;
+    if (draftId == null || version == null) return Future.value();
+    _saving++;
+    final shown = version!;
+    if (preview != null) _preview = preview(_preview ?? shown);
     _notify();
-    try {
-      _setVersion(await call(draftId, v.number));
-    } catch (e) {
-      _fail(e);
-      if (e is ApiException && e.reason == 'VERSION_CHANGED') await _refresh();
-    }
-    _pending = false;
+    _queue = _queue.then((_) async {
+      DraftVersion? out;
+      try {
+        final v = version;
+        if (v != null) {
+          out = await call(draftId, v.number);
+          _setVersion(out);
+        }
+      } catch (e) {
+        _fail(e);
+        if (e is ApiException && e.reason == 'VERSION_CHANGED') await _refresh();
+      }
+      _saving--;
+      if (_saving == 0) _preview = null;
+      _notify();
+      done.complete(out);
+    });
+    return done.future;
+  }
+
+  Future<void> edit(String rowId, DraftEdit change) async {
+    await _versioned((d, v) => ai.editRow(d, v, rowId, change));
+  }
+
+  Future<void> undo() async {
+    _clearUndo();
+    await _versioned(ai.undo);
+  }
+
+  void _clearUndo() {
+    _undoTimer?.cancel();
+    undoOffer = null;
+  }
+
+  /// «Deshacer» del aviso: solo si la versión que se ve sigue siendo la de ese cambio (nunca deshace otro, ni dos veces).
+  Future<void> undoOffered() async {
+    final o = undoOffer;
+    _clearUndo();
+    _notify();
+    if (o == null || version?.number != o.version) return;
+    await undo();
+  }
+
+  void _offerUndo(String text, int number) {
+    _undoTimer?.cancel();
+    undoOffer = UndoOffer(text, number);
+    _undoTimer = Timer(const Duration(seconds: 6), () {
+      if (undoOffer?.version == number) {
+        undoOffer = null;
+        _notify();
+      }
+    });
+  }
+
+  /// Entra o sale de la mesa de trabajo («Editar» / «Listo»).
+  void toggleEditMode() {
+    editMode = !editMode;
+    editing = null;
+    alternatives = const [];
+    HapticFeedback.selectionClick();
     _notify();
   }
 
-  Future<void> edit(String rowId, DraftEdit change) => _versioned((d, v) => ai.editRow(d, v, rowId, change));
+  /// Cambia el borrador a mano. [said] es lo que dice el aviso con «Deshacer» («Quitaste «Plancha»»).
+  /// [saidAfter], si el aviso depende de lo que respondió la API (el nombre del día nuevo).
+  Future<bool> apply(
+    DraftOp op,
+    String said, {
+    DraftVersion Function(DraftVersion current)? preview,
+    String Function(DraftVersion before, DraftVersion out)? saidAfter,
+  }) async {
+    final was = version;
+    final before = was?.warnings.length ?? 0;
+    if (op is RemoveRow && editing == op.rowId) editing = null;
+    final out = await _versioned((d, v) => ai.change(d, v, kind, op), preview: preview);
+    if (out == null) return false;
+    final more = out.warnings.length > before;
+    final text = was != null && saidAfter != null ? saidAfter(was, out) : said;
+    _offerUndo(more ? '$text · revisa la advertencia' : text, out.number);
+    _notify();
+    return true;
+  }
 
-  Future<void> undo() => _versioned(ai.undo);
+  Future<bool> removeRow(DraftRow row) => apply(
+    RemoveRow(row.id),
+    'Quitaste «${row.name}»',
+    preview: (v) => v.withSections([for (final s in v.sections) s.withRows([for (final r in s.rows) if (r.id != row.id) r])]),
+  );
+
+  Future<bool> addRow(DraftSection section, Alternative pick) =>
+      apply(AddRow(section.key, pick), 'Agregaste «${pick.name}» ${_toLabel(section)}');
+
+  Future<bool> moveRow(DraftRow row, int index) =>
+      apply(MoveRow(row.id, index), 'Moviste «${row.name}»', preview: (v) => v.moved(row.id, index));
+
+  Future<bool> addSection({String? name, String? time}) => apply(
+    AddSection(name: name, time: time),
+    kind == DraftKind.diet ? 'Agregaste una comida' : 'Agregaste un día',
+    saidAfter: (before, out) {
+      final fresh = out.sections.where((s) => before.section(s.key) == null).firstOrNull;
+      return fresh == null ? (kind == DraftKind.diet ? 'Agregaste una comida' : 'Agregaste un día') : 'Agregaste ${_sectionLabel(fresh)}';
+    },
+  );
+
+  Future<bool> editSection(DraftSection section, {String? name, Change<int> weekday = const Keep(), String? time}) =>
+      apply(EditSection(section.key, name: name, weekday: weekday, time: time), 'Cambiaste ${_sectionLabel(section)}');
+
+  Future<bool> removeSection(DraftSection section) => apply(
+    RemoveSection(section.key),
+    'Quitaste ${_sectionLabel(section)}',
+    preview: (v) => v.withSections([for (final s in v.sections) if (s.key != section.key) s]),
+  );
+
+  /// «al Día A», «a la cena».
+  String _toLabel(DraftSection s) {
+    final label = _sectionLabel(s);
+    return label.startsWith('el ') ? 'al ${label.substring(3)}' : 'a $label';
+  }
+
+  /// «el Día A», «la cena».
+  String _sectionLabel(DraftSection s) {
+    final name = s.name ?? s.title.split(' · ').first;
+    if (kind == DraftKind.diet) {
+      final n = name.toLowerCase();
+      return n.startsWith('media') || n.startsWith('cena') || n.startsWith('merienda') ? 'la $n' : 'el $n';
+    }
+    return name.startsWith('Día') ? 'el $name' : 'el día «$name»';
+  }
+
+  /// El catálogo entero, para agregar o cambiar a mano.
+  Future<List<Alternative>> search(String q) async {
+    final draftId = thread?.draftId;
+    if (draftId == null) return const [];
+    return ai.searchCatalog(draftId, q);
+  }
+
+  /// Ya asignado: abre (o retoma) el ajuste de ese plan para editarlo a mano.
+  Future<void> editPlan() async {
+    final id = thread?.clientId;
+    if (id == null) return;
+    try {
+      final threadId = await ai.editPlan(id, kind);
+      onEditPlan?.call(threadId);
+    } catch (e) {
+      _fail(e);
+    }
+  }
 
   /// Volvió de "Asignar" con el mensaje de asignado.
   void markAssigned(AiMsg message) {
@@ -898,6 +1079,13 @@ extension<T> on List<T> {
   }
 }
 
+/// El aviso de un cambio a mano y la versión que deshace.
+class UndoOffer {
+  const UndoOffer(this.text, this.version);
+  final String text;
+  final int version;
+}
+
 /// Lo que necesita la pantalla de asignar.
 class AssignArgs {
   const AssignArgs({required this.threadId, required this.draft, required this.version, this.adjust = false, this.draftId});
@@ -918,7 +1106,11 @@ class ThreadScreen extends ConsumerStatefulWidget {
     this.templateId,
     this.templateKind = DraftKind.routine,
     this.newTemplate = false,
+    this.startEditing = false,
   });
+
+  /// Abre con el borrador en la mesa de trabajo (`?editar=1`: «Editar» el plan que el cliente ya tiene).
+  final bool startEditing;
 
   /// Una plantilla nueva, sin cliente (`/pro/hilo?nueva=plantilla`): desde la biblioteca o Inicio.
   final bool newTemplate;
@@ -966,6 +1158,9 @@ class _ThreadScreenState extends ConsumerState<ThreadScreen> {
     ..onUseTemplate = (id, kind, name) {
       // Como «Usar como base» en la biblioteca.
       if (mounted) useTemplate(context, id, kind, name);
+    }
+    ..onEditPlan = (id) {
+      if (mounted) context.push(editPlanPath(id));
     };
 
   /// Sin cliente, el entrenador arma de los dos tipos (no hay nutricionista a cargo) y el nutricionista, dietas.
@@ -983,7 +1178,12 @@ class _ThreadScreenState extends ConsumerState<ThreadScreen> {
     if (widget.threadId != null) {
       // Desde una propuesta: abre el hilo de ajuste y, si se escribió algo, lo pide enseguida.
       final first = widget.request.trim();
-      unawaited(_c.openThread(widget.threadId!).then((_) => first.isEmpty ? null : _c.send(first)));
+      unawaited(
+        _c.openThread(widget.threadId!).then((_) {
+          if (widget.startEditing && _c.ready && !_c.editMode) _c.toggleEditMode();
+          return first.isEmpty ? null : _c.send(first);
+        }),
+      );
     } else if (widget.request.trim().isNotEmpty) {
       unawaited(_c.send(widget.request.trim()));
     } else if (widget.newTemplate) {
@@ -1064,7 +1264,8 @@ class _ThreadScreenState extends ConsumerState<ThreadScreen> {
     final t = _c.thread;
     if (t != null && t.adjust && t.clientName.isNotEmpty) {
       final first = t.clientName.split(' ').first;
-      return t.kind == DraftKind.diet ? 'Ajuste de dieta para $first' : 'Ajuste para $first';
+      // Corto para que entre a 360 dp con la letra grande; que es la dieta se ve en el borrador (kcal, comidas).
+      return 'Ajuste para $first';
     }
     if (t != null && t.title.isNotEmpty) return t.title;
     final r = _c.request;
@@ -1083,13 +1284,64 @@ class _ThreadScreenState extends ConsumerState<ThreadScreen> {
     if (_c.template && _c.assigned) return 'Guardada en tu biblioteca';
     if (_c.assigned) return _c.thread?.adjust == true ? 'Aprobado' : _c.kind == DraftKind.diet ? 'Asignada' : 'Asignado';
     if (_c.waitingClient) return 'Esperando a ${_c.clientName.split(' ').first}';
+    if (_c.saving) return 'Guardando…';
     if (_c.editing != null) return 'Editando en el sitio';
+    if (_c.editMode) return 'Editando a mano · se guarda solo';
+    if (_c.unchangedAdjust) return _c.kind == DraftKind.diet ? 'Su dieta de hoy · cámbiala aquí' : 'Su rutina de hoy · cámbiala aquí';
     final d = _c.draft;
     if (d == null) return 'Con la IA · nada se envía sin tu visto bueno';
     if (!d.current.complete) return 'Armando el borrador…';
     // Cuenta versiones, no filas (eso lo dice la barra de cambios).
     if (d.current.number > 1) return 'Versión ${d.current.number} del borrador';
     return d.kind == DraftKind.diet ? 'Borrador listo · toca un alimento para cambiarlo' : 'Borrador listo · toca una fila para cambiarla';
+  }
+
+  late final _actions = DraftActions(
+    onRemove: (r) => _c.removeRow(r),
+    onAdd: _add,
+    onMove: (r, i) => _c.moveRow(r, i),
+    onSection: _section,
+    onAddSection: _addSection,
+    onSearch: (r) => showCatalogPicker(
+      context,
+      title: 'Cambiar «${r.name}» por',
+      diet: _c.kind == DraftKind.diet,
+      search: _c.search,
+      current: r.refId,
+    ),
+  );
+
+  Future<void> _add(DraftSection section) async {
+    final diet = _c.kind == DraftKind.diet;
+    final pick = await showCatalogPicker(
+      context,
+      title: diet ? 'Agregar a ${section.name ?? section.title}' : 'Agregar al ${section.name ?? section.title}',
+      diet: diet,
+      search: _c.search,
+    );
+    if (pick != null) await _c.addRow(section, pick);
+  }
+
+  /// Un día lo nombra la API («Día D»); una comida necesita nombre y hora.
+  Future<void> _addSection() async {
+    if (_c.kind != DraftKind.diet) {
+      await _c.addSection();
+      return;
+    }
+    final meal = await showNewMealSheet(context, all: _c.version?.sections ?? const []);
+    if (meal == null || meal.name == null) return;
+    await _c.addSection(name: meal.name, time: meal.time);
+  }
+
+  Future<void> _section(DraftSection section) async {
+    final all = _c.version?.sections ?? const <DraftSection>[];
+    final edit = await showSectionSheet(context, section: section, all: all, diet: _c.kind == DraftKind.diet);
+    if (edit == null || edit.isEmpty) return;
+    if (edit.remove) {
+      await _c.removeSection(section);
+    } else {
+      await _c.editSection(section, name: edit.name, weekday: edit.weekday, time: edit.time);
+    }
   }
 
   Widget _item(ThreadItem i) => switch (i) {
@@ -1112,6 +1364,9 @@ class _ThreadScreenState extends ConsumerState<ThreadScreen> {
       onEdit: _c.edit,
       showWhy: _c.draft!.current.number <= 1,
       onlyChanged: !_showAll,
+      actions: _c.ready ? _actions : null,
+      editMode: _c.editMode && _c.ready,
+      onToggleEdit: _c.ready ? _c.toggleEditMode : null,
       onShowAll: () => setState(() => _showAll = true),
       assigned: _c.assigned,
       adjust: _c.thread?.adjust == true,
@@ -1160,8 +1415,11 @@ class _ThreadScreenState extends ConsumerState<ThreadScreen> {
                   mainAxisSize: MainAxisSize.min,
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    if (_c.changedCount > 0 && _c.editing == null && !_c.assigned) ...[
-                      ChangeBar(count: _c.changedCount, onUndo: _c.undo),
+                    if (_c.undoOffer case final o? when !_c.assigned) ...[
+                      UndoSnack(text: o.text, onUndo: _c.undoOffered),
+                      const SizedBox(height: 10),
+                    ] else if (_c.changedCount > 0 && _c.editing == null && !_c.assigned) ...[
+                      ChangeBar(count: _c.changedCount, onUndo: _c.undo, onlyRows: d?.onlyRows ?? true),
                       const SizedBox(height: 10),
                     ],
                     ThreadComposer(
@@ -1184,7 +1442,25 @@ class _ThreadScreenState extends ConsumerState<ThreadScreen> {
                         ),
                       ),
                     ],
-                    if (_c.ready && _c.editing == null) ...[
+                    if (_c.assigned && !_c.template && _c.thread?.clientId != null) ...[
+                      const SizedBox(height: 10),
+                      BrandButton(
+                        key: const Key('edit-plan'),
+                        label: _c.kind == DraftKind.diet ? 'Editar la dieta' : 'Editar la rutina',
+                        icon: Icons.edit_rounded,
+                        secondary: true,
+                        onTap: _c.editPlan,
+                      ),
+                    ],
+                    if (_c.ready && _c.editing == null && _c.unchangedAdjust) ...[
+                      const SizedBox(height: 10),
+                      Muted(
+                        'Cambia algo y apruébalo: a ${_c.clientName.split(' ').first} le llega con aviso.',
+                        key: const Key('adjust-hint'),
+                        size: 14,
+                        align: TextAlign.center,
+                      ),
+                    ] else if (_c.ready && _c.editing == null) ...[
                       const SizedBox(height: 10),
                       BrandButton(
                         key: const Key('to-assign'),
@@ -1216,4 +1492,19 @@ void useTemplate(BuildContext context, String id, DraftKind kind, String name) {
     Uri(path: '/pro/hilo', queryParameters: {'plantilla': id, if (diet) 'tipo': 'dieta'}).toString(),
     extra: 'Arma una ${diet ? 'dieta' : 'rutina'} a partir de mi plantilla «$name».',
   );
+}
+
+/// El hilo de ajuste abierto en la mesa de trabajo.
+String editPlanPath(String threadId) => Uri(path: '/pro/hilo', queryParameters: {'id': threadId, 'editar': '1'}).toString();
+
+/// «Editar» el plan que el cliente ya tiene (desde su ficha): retoma el ajuste abierto o abre uno, sin la IA.
+Future<void> openPlanEditor(BuildContext context, AiRepository ai, String clientId, DraftKind kind) async {
+  try {
+    final id = await ai.editPlan(clientId, kind);
+    if (context.mounted) await context.push(editPlanPath(id));
+  } on ApiException catch (e) {
+    if (context.mounted) context.toast(e.message, error: true);
+  } catch (_) {
+    if (context.mounted) context.toast('No pudimos abrir el plan. Vuelve a intentarlo.', error: true);
+  }
 }

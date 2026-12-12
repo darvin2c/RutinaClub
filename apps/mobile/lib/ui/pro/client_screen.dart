@@ -21,6 +21,7 @@ import '../progress/photo_viewer.dart';
 import 'home.dart' show proHomeProvider;
 import 'lists.dart' show proClientsProvider;
 import 'pro_common.dart';
+import 'thread_screen.dart' show openPlanEditor;
 
 final progressSummaryProvider = FutureProvider.autoDispose.family<ProgressSummary, String>(
   (ref, id) => ref.watch(servicesProvider).insights.progressSummary(id),
@@ -682,7 +683,9 @@ class _PlanCard extends ConsumerWidget {
             kind: 'Rutina',
             name: sheet.routine,
             actionKey: const Key('client-build-routine'),
+            editKey: const Key('client-edit-routine'),
             onBuild: canRoutine ? () => context.push('/pro/hilo', extra: 'Rutina para $first') : null,
+            onEdit: canRoutine ? () => openPlanEditor(context, ref.read(servicesProvider).ai, clientId, DraftKind.routine) : null,
           ),
           Divider(height: 1, color: g.border.withValues(alpha: 0.7)),
           _PlanRow(
@@ -690,7 +693,9 @@ class _PlanCard extends ConsumerWidget {
             kind: 'Dieta',
             name: sheet.diet,
             actionKey: const Key('client-build-diet'),
+            editKey: const Key('client-edit-diet'),
             onBuild: canDiet ? () => context.push('/pro/hilo', extra: 'Dieta para $first') : null,
+            onEdit: canDiet ? () => openPlanEditor(context, ref.read(servicesProvider).ai, clientId, DraftKind.diet) : null,
           ),
           if (sheet.state == ClientState.proposal && proposalId != null) ...[
             const SizedBox(height: 10),
@@ -716,12 +721,24 @@ class _PlanCard extends ConsumerWidget {
 }
 
 class _PlanRow extends StatelessWidget {
-  const _PlanRow({required this.icon, required this.kind, required this.name, required this.actionKey, this.onBuild});
+  const _PlanRow({
+    required this.icon,
+    required this.kind,
+    required this.name,
+    required this.actionKey,
+    required this.editKey,
+    this.onBuild,
+    this.onEdit,
+  });
   final IconData icon;
   final String kind;
   final String? name;
   final Key actionKey;
+  final Key editKey;
   final VoidCallback? onBuild;
+
+  /// Editar el plan que ya tiene, a mano (abre el ajuste en la mesa de trabajo).
+  final VoidCallback? onEdit;
 
   @override
   Widget build(BuildContext context) {
@@ -753,6 +770,13 @@ class _PlanRow extends StatelessWidget {
           ),
           if (!has && onBuild != null)
             TextButton(key: actionKey, onPressed: onBuild, child: Text('Armar ${kind.toLowerCase()}')),
+          if (has && onEdit != null)
+            TextButton.icon(
+              key: editKey,
+              onPressed: onEdit,
+              icon: const Icon(Icons.edit_rounded, size: 18),
+              label: Text('Editar', semanticsLabel: 'Editar ${kind.toLowerCase()}'),
+            ),
         ],
       ),
     );

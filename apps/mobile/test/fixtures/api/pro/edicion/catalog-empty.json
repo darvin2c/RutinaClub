@@ -1,0 +1,212 @@
+[
+  {
+    "exerciseId": "01a26b99-a131-7d0d-9df5-4ba82fa438c3",
+    "name": "Abducción de cadera en cuadrupedia",
+    "detail": "glúteos · peso corporal",
+    "warnings": [],
+    "caution": null
+  },
+  {
+    "exerciseId": "01a26b99-a131-7d0d-9df5-4ba6d1b84be6",
+    "name": "Abducción de cadera en máquina",
+    "detail": "glúteos · máquina",
+    "warnings": [],
+    "caution": null
+  },
+  {
+    "exerciseId": "01a26b99-a131-7d0d-9df5-4bbb1d2dc876",
+    "name": "Aducción de cadera en máquina",
+    "detail": "aductores · máquina",
+    "warnings": [],
+    "caution": null
+  },
+  {
+    "exerciseId": "01a26b99-a101-79f4-81ba-8a82f12513e7",
+    "name": "Aperturas en máquina (peck deck)",
+    "detail": "pecho · máquina",
+    "warnings": [],
+    "caution": null
+  },
+  {
+    "exerciseId": "01a26b99-a102-77fc-a5c3-43c3a4e83f09",
+    "name": "Aperturas invertidas en peck deck",
+    "detail": "hombros · máquina",
+    "warnings": [],
+    "caution": null
+  },
+  {
+    "exerciseId": "01a26b99-a101-79f4-81ba-8a7f996cc50e",
+    "name": "Aperturas planas con mancuernas",
+    "detail": "pecho · mancuernas",
+    "warnings": [],
+    "caution": null
+  },
+  {
+    "exerciseId": "01a26b99-a131-7d0d-9df5-4b8919a2689e",
+    "name": "Bicho muerto",
+    "detail": "abdomen · peso corporal",
+    "warnings": [],
+    "caution": null
+  },
+  {
+    "exerciseId": "01a26b99-a130-75b6-b313-cf44073f4c1d",
+    "name": "Bicicleta abdominal",
+    "detail": "abdomen · peso corporal",
+    "warnings": [],
+    "caution": null
+  },
+  {
+    "exerciseId": "01a26b99-a131-7d0d-9df5-4bccc507f261",
+    "name": "Bicicleta estática",
+    "detail": "cardio · máquina",
+    "warnings": [],
+    "caution": null
+  },
+  {
+    "exerciseId": "01a26b99-a131-7d0d-9df5-4bc500c0f2be",
+    "name": "Caminata del granjero",
+    "detail": "cuerpo completo · mancuernas",
+    "warnings": [],
+    "caution": null
+  },
+  {
+    "exerciseId": "01a26b99-a131-7d0d-9df5-4bcbd34728df",
+    "name": "Caminata inclinada en faja",
+    "detail": "cardio · máquina",
+    "warnings": [],
+    "caution": null
+  },
+  {
+    "exerciseId": "01a26b99-a131-7d0d-9df5-4ba744cda551",
+    "name": "Caminata lateral con banda",
+    "detail": "glúteos · banda elástica",
+    "warnings": [],
+    "caution": null
+  },
+  {
+    "exerciseId": "01a26b99-a130-75b6-b313-cf3bfadf1e03",
+    "name": "Colgarse de la barra",
+    "detail": "antebrazos · otro equipo",
+    "warnings": [],
+    "caution": null
+  },
+  {
+    "exerciseId": "01a26b99-a130-75b6-b313-cf3f4f2c0569",
+    "name": "Crunch abdominal",
+    "detail": "abdomen · peso corporal",
+    "warnings": [],
+    "caution": null
+  },
+  {
+    "exerciseId": "01a26b99-a130-75b6-b313-cf4bdea08e07",
+    "name": "Crunch en máquina",
+    "detail": "abdomen · máquina",
+    "warnings": [],
+    "caution": null
+  },
+  {
+    "exerciseId": "01a26b99-a130-75b6-b313-cf40f95af3ee",
+    "name": "Crunch inverso",
+    "detail": "abdomen · peso corporal",
+    "warnings": [],
+    "caution": null
+  },
+  {
+    "exerciseId": "01a26b99-a102-77fc-a5c3-43ccf75d6840",
+    "name": "Curl alterno con mancuernas",
+    "detail": "bíceps · mancuernas",
+    "warnings": [],
+    "caution": null
+  },
+  {
+    "exerciseId": "01a26b99-a102-77fc-a5c3-43cb3833e597",
+    "name": "Curl con barra Z",
+    "detail": "bíceps · barra",
+    "warnings": [],
+    "caution": null
+  },
+  {
+    "exerciseId": "01a26b99-a102-77fc-a5c3-43cf5b490067",
+    "name": "Curl concentrado",
+    "detail": "bíceps · mancuernas",
+    "warnings": [],
+    "caution": null
+  },
+  {
+    "exerciseId": "01a26b99-a102-77fc-a5c3-43d8c42462fa",
+    "name": "Curl de bíceps con banda",
+    "detail": "bíceps · banda elástica",
+    "warnings": [],
+    "caution": null
+  },
+  {
+    "exerciseId": "01a26b99-a102-77fc-a5c3-43ca8e5d575e",
+    "name": "Curl de bíceps con barra",
+    "detail": "bíceps · barra",
+    "warnings": [],
+    "caution": null
+  },
+  {
+    "exerciseId": "01a26b99-a102-77fc-a5c3-43d9c411d36d",
+    "name": "Curl de bíceps con kettlebell",
+    "detail": "bíceps · pesa rusa",
+    "warnings": [],
+    "caution": null
+  },
+  {
+    "exerciseId": "01a26b99-a102-77fc-a5c3-43d2791f2e28",
+    "name": "Curl de bíceps en máquina predicador",
+    "detail": "bíceps · máquina",
+    "warnings": [],
+    "caution": null
+  },
+  {
+    "exerciseId": "01a26b99-a102-77fc-a5c3-43d3251cff69",
+    "name": "Curl de bíceps en polea baja",
+    "detail": "bíceps · polea",
+    "warnings": [],
+    "caution": null
+  },
+  {
+    "exerciseId": "01a26b99-a102-77fc-a5c3-43eafc150f64",
+    "name": "Curl de muñeca con barra",
+    "detail": "antebrazos · barra",
+    "warnings": [],
+    "caution": null
+  },
+  {
+    "exerciseId": "01a26b99-a130-75b6-b313-cf3aa5282cbe",
+    "name": "Curl de muñeca en polea baja",
+    "detail": "antebrazos · polea",
+    "warnings": [],
+    "caution": null
+  },
+  {
+    "exerciseId": "01a26b99-a102-77fc-a5c3-43ebead853d4",
+    "name": "Curl de muñeca inverso con mancuerna",
+    "detail": "antebrazos · mancuernas",
+    "warnings": [],
+    "caution": null
+  },
+  {
+    "exerciseId": "01a26b99-a131-7d0d-9df5-4bb0fc0717cb",
+    "name": "Curl femoral acostado",
+    "detail": "isquiotibiales · máquina",
+    "warnings": [],
+    "caution": null
+  },
+  {
+    "exerciseId": "01a26b99-a131-7d0d-9df5-4bb1a14cd3de",
+    "name": "Curl femoral sentado",
+    "detail": "isquiotibiales · máquina",
+    "warnings": [],
+    "caution": null
+  },
+  {
+    "exerciseId": "01a26b99-a102-77fc-a5c3-43cd155c9247",
+    "name": "Curl martillo",
+    "detail": "bíceps · mancuernas",
+    "warnings": [],
+    "caution": null
+  }
+]
