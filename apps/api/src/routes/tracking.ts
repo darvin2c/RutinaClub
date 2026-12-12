@@ -25,6 +25,7 @@ import { getAccessibleClient, requireActiveSelfClient, resolveClientId, visibleC
 import { type AppEnv, isManager, type OrgCtx, requireAuth, requireOrg } from "../lib/context"
 import { body, forbidden, invalid, notFound, parseWith, query, zBoolString, zDay } from "../lib/http"
 import { decodeCursor, encodeCursor, setNextCursor, timeCursor, zLimit } from "../lib/page"
+import { limited } from "../lib/rate-limit"
 import { fileUrl, iso } from "../lib/serialize"
 import { readImageFile } from "../lib/upload"
 import { screenText } from "../services/ai-pain"
@@ -55,6 +56,11 @@ const checkinData = z.object({
 export function trackingRoutes(deps: Deps) {
   const r = new Hono<AppEnv>()
   const auth = requireAuth(deps)
+  const aiBurst = limited<AppEnv>(
+    [deps.authLimits.aiUser, (c) => c.get("user").id],
+    [deps.authLimits.aiUserHour, (c) => c.get("user").id],
+  )
+  const messageBurst = limited<AppEnv>([deps.authLimits.messageUser, (c) => c.get("user").id])
   const org = requireOrg(deps)
 
   // ── Check-ins ────────────────────────────────────────────────────────────
@@ -397,7 +403,7 @@ export function trackingRoutes(deps: Deps) {
     .strict()
 
   /** Envía un mensaje: JSON `{ body }` o multipart con `body` y hasta 3 `photos`. */
-  r.post("/threads/:clientId/messages", auth, org, async (c) => {
+  r.post("/threads/:clientId/messages", auth, messageBurst, org, async (c) => {
     const ctx = c.get("ctx")
     const clientId = c.req.param("clientId")
     const client = await getAccessibleClient(deps, ctx, clientId)
@@ -606,7 +612,7 @@ export function trackingRoutes(deps: Deps) {
   // ─── Textos IA para el equipo (docs/API-IA.md §11) ─────────────────────────────────────────────
 
   /** Respuesta sugerida: solo si el último mensaje es del cliente y sin respuesta; si no, null. */
-  r.get("/threads/:clientId/suggestion", auth, org, async (c) => {
+  r.get("/threads/:clientId/suggestion", auth, aiBurst, org, async (c) => {
     const ctx = c.get("ctx")
     if (ctx.role === "client") throw forbidden("Esto es del equipo.")
     const clientId = c.req.param("clientId")
@@ -614,7 +620,7 @@ export function trackingRoutes(deps: Deps) {
     return c.json(await replySuggestion(deps, ctx, clientId))
   })
 
-  r.post("/checkins/:id/summary/refresh", auth, org, async (c) => {
+  r.post("/checkins/:id/summary/refresh", auth, aiBurst, org, async (c) => {
     const ctx = c.get("ctx")
     if (ctx.role === "client") throw forbidden("Esto es del equipo.")
     const [row] = await deps.db
@@ -628,7 +634,7 @@ export function trackingRoutes(deps: Deps) {
     return c.json(await summarizeCheckin(deps, ctx.org, row))
   })
 
-  r.get("/clients/:userId/progress/summary", auth, org, async (c) => {
+  r.get("/clients/:userId/progress/summary", auth, aiBurst, org, async (c) => {
     const ctx = c.get("ctx")
     if (ctx.role === "client") throw forbidden("Esto es del equipo.")
     const clientId = c.req.param("userId")

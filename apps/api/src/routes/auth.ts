@@ -38,6 +38,17 @@ export function createAuthLimits(options: { now?: () => number; ipFactor?: numbe
     verifyEmail: new RateLimiter(options.off ? f : 3, 60 * min, now),
     tokenIp: new RateLimiter(10 * f, 15 * min, now),
     passwordIp: new RateLimiter(10 * f, 15 * min, now),
+    /**
+     * Ráfagas por persona en lo que llama al modelo y no tiene tope diario propio (entender el pedido, los
+     * resúmenes, la respuesta sugerida, la nota al cliente, confirmar la foto). El tope diario de generaciones
+     * y el de fotos siguen aparte.
+     */
+    aiUser: new RateLimiter(20 * f, min, now),
+    aiUserHour: new RateLimiter(200 * f, 60 * min, now),
+    /** Mensajes del chat por persona: cada uno pasa por la detección de dolor. */
+    messageUser: new RateLimiter(30 * f, min, now),
+    /** Buscar o aceptar una invitación por su código o su enlace, por IP (que no se adivinen). */
+    codeIp: new RateLimiter(30 * f, 15 * min, now),
   }
 }
 

@@ -25,6 +25,7 @@ import { visibleClientsWhere } from "../lib/access"
 import { type AppEnv, isManager, type OrgCtx, requireAuth } from "../lib/context"
 import { body, HttpError, invalid, query } from "../lib/http"
 import { decodeCursor, encodeCursor, setNextCursor, timeCursor, zLimit } from "../lib/page"
+import { limited } from "../lib/rate-limit"
 import { threadSse } from "../lib/thread-sse"
 import { applyProfileAnswer } from "../services/ai-answers"
 import { chatJob } from "../services/ai-chat"
@@ -77,11 +78,15 @@ export async function requireGenerationQuota(deps: Deps, ctx: OrgCtx, needed = 1
 export function aiRoutes(deps: Deps) {
   const r = new Hono<AppEnv>()
   const auth = requireAuth(deps)
+  const aiBurst = limited<AppEnv>(
+    [deps.authLimits.aiUser, (c) => c.get("user").id],
+    [deps.authLimits.aiUserHour, (c) => c.get("user").id],
+  )
   const org = requireAiOrg(deps)
   const provider = () => (deps.decider.provider === "jev" ? ("ia" as const) : ("simulado" as const))
 
   // ─── Contexto (§3.4) ──────────────────────────────────────────────────────────────────────────
-  r.get("/ai/context", auth, org, async (c) => {
+  r.get("/ai/context", auth, aiBurst, org, async (c) => {
     const ctx = c.get("ctx")
     const q = query(c, z.object({ clientId: z.string().min(1), kind: z.enum(["routine", "diet"]) }))
     await requireKindAccess(deps, ctx, q.kind, q.clientId)
@@ -215,7 +220,7 @@ export function aiRoutes(deps: Deps) {
    * «Para quién» lo resuelve el código con los nombres de los clientes visibles; los nombres NO van a Jev (se
    * quitan del texto). Qué y el contexto: `choice` de Jev. Los días: regla sobre el texto («3 días», «tres días»).
    */
-  r.post("/ai/requests/parse", auth, org, async (c) => {
+  r.post("/ai/requests/parse", auth, aiBurst, org, async (c) => {
     const ctx = c.get("ctx")
     const { text } = await body(c, z.object({ text: z.string().trim().min(1).max(2000) }))
     const people = await deps.db

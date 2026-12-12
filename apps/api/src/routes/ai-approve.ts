@@ -25,6 +25,7 @@ import type { Deps } from "../deps"
 import { visibleClientsWhere } from "../lib/access"
 import { type AppEnv, type OrgCtx, requireAuth } from "../lib/context"
 import { body, HttpError, invalid, zDay } from "../lib/http"
+import { limited } from "../lib/rate-limit"
 import { loadSubject } from "../services/ai-context"
 import { authorText } from "../services/ai-generate"
 import {
@@ -83,6 +84,10 @@ async function recoverApproval(deps: Deps, tz: string, threadId: string) {
 export function aiApproveRoutes(deps: Deps) {
   const r = new Hono<AppEnv>()
   const auth = requireAuth(deps)
+  const aiBurst = limited<AppEnv>(
+    [deps.authLimits.aiUser, (c) => c.get("user").id],
+    [deps.authLimits.aiUserHour, (c) => c.get("user").id],
+  )
   const org = requireAiOrg(deps)
 
   r.post("/ai/threads/:id/approve", auth, org, async (c) => {
@@ -287,7 +292,7 @@ export function aiApproveRoutes(deps: Deps) {
   })
 
   /** La nota que leerá el cliente: se redacta la primera vez y queda guardada en el hilo. */
-  r.post("/ai/threads/:id/client-note", auth, org, async (c) => {
+  r.post("/ai/threads/:id/client-note", auth, aiBurst, org, async (c) => {
     const ctx = c.get("ctx")
     const { thread, draft } = await loadThread(deps, ctx, c.req.param("id"))
     if (thread.clientNote) return c.json(thread.clientNote)
