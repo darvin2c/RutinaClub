@@ -10,6 +10,7 @@ import {
   foods,
   hireRequests,
   memberships,
+  messages,
   monthInZone,
   notifications,
   proposals,
@@ -260,6 +261,52 @@ describe("perfil público", () => {
 
     const one = await env.request("GET", `/api/catalog/professionals/${karla.id}`, { token: andrea.token })
     expect(one.data).toMatchObject({ displayName: "Karla Mendoza", reviews: [] })
+  })
+})
+
+describe("filtros del catálogo", () => {
+  it("objetivo, especialidad, disciplina, modalidad, distrito, puntuación y texto", async () => {
+    await env.request("PUT", "/api/me/pro-profile", {
+      token: pedro.token,
+      json: profile(gym, {
+        displayName: "Pedro Ruiz",
+        headline: "Entrenador de fuerza",
+        bio: "Hipertrofia en el gym.",
+        districts: ["Ancón"],
+        specialties: ["hombro"],
+        goals: ["ganar_musculo"],
+        modality: ["online"],
+      }),
+    })
+    await env.db
+      .insert(proStats)
+      .values({ userId: karla.id, rating: 4.6, reviewsCount: 5 })
+      .onConflictDoUpdate({ target: proStats.userId, set: { rating: 4.6, reviewsCount: 5 } })
+    const ids = async (qs: string) =>
+      (await env.request("GET", `/api/catalog/professionals?${qs}`, { token: andrea.token })).data
+        .map((p: { userId: string }) => p.userId)
+        .sort()
+    expect(await ids("goal=ganar_musculo")).toEqual([pedro.id])
+    expect(await ids("goal=rehabilitacion")).toEqual([karla.id])
+    expect(await ids("specialty=hombro")).toEqual([pedro.id])
+    expect(await ids("discipline=training")).toEqual([karla.id, pedro.id].sort())
+    expect(await ids("discipline=nutrition")).toEqual([])
+    expect(await ids("modality=presencial")).toEqual([karla.id])
+    expect(await ids("district=Miraflores")).toEqual([karla.id])
+    expect(await ids("district=ancon")).toEqual([pedro.id])
+    expect(await ids("minRating=4.5")).toEqual([karla.id])
+    expect(await ids("q=hipertrofia")).toEqual([pedro.id])
+    expect(await ids("goal=ganar_musculo&modality=presencial")).toEqual([])
+    expect((await env.request("GET", "/api/catalog/professionals?minRating=6", { token: andrea.token })).status).toBe(
+      400,
+    )
+
+    // Como estaba, para lo que sigue.
+    await env.request("PUT", "/api/me/pro-profile", {
+      token: pedro.token,
+      json: profile(gym, { displayName: "Pedro Ruiz", districts: ["Ancón"] }),
+    })
+    await env.db.delete(proStats).where(eq(proStats.userId, karla.id))
   })
 })
 
@@ -862,6 +909,61 @@ describe("reseñas", () => {
     expect(await runProStatsJob(env.deps, [karla.id])).toBe(1)
     const [s] = await env.db.select().from(proStats).where(eq(proStats.userId, karla.id))
     expect(s?.activeClients).toBe(2)
+  })
+
+  it("números nocturnos: mediana de respuesta a sus clientes y cumplimiento medio", async () => {
+    const nina = await env.signUp("cat-nina@test.pe", "Nina Paredes")
+    const o = await env.request("POST", "/api/onboarding/professional", {
+      token: nina.token,
+      json: { spaceName: "Coach Nina", disciplines: ["training"], brandColor: "#aa2255" },
+    })
+    const orgId = o.data.org.id as string
+    const sol = await env.join(nina.token, orgId, "cat-sol@test.pe", "client")
+    await env.db.update(clients).set({ trainerId: nina.id }).where(eq(clients.userId, sol.id))
+    // Rutina de 2 días y 1 entrenamiento esta semana: 50 %.
+    const [r] = await env.db
+      .insert(routines)
+      .values({ orgId, name: "Base", clientId: sol.id, active: true, createdBy: nina.id })
+      .returning()
+    const days = await env.db
+      .insert(routineDays)
+      .values([0, 1].map((n) => ({ routineId: must(r).id, name: `Día ${n}`, order: n })))
+      .returning()
+    const at = new Date(Date.now() - 2 * DAY)
+    await env.db.insert(workouts).values({
+      orgId,
+      clientId: sol.id,
+      routineId: must(r).id,
+      routineDayId: must(days[0]).id,
+      dayName: "Día 0",
+      startedAt: at,
+      finishedAt: new Date(at.getTime() + 40 * 60_000),
+    })
+    // Tres esperas: 30, 60 y 90 min (la mediana, 60). Un mensaje de Nina sin nada pendiente no cuenta, y dos
+    // mensajes seguidos de Sol esperan desde el primero.
+    const t0 = Date.now() - 10 * DAY
+    const msg = (authorId: string, min: number) => ({
+      orgId,
+      clientId: sol.id,
+      authorId,
+      body: "…",
+      createdAt: new Date(t0 + min * 60_000),
+    })
+    await env.db
+      .insert(messages)
+      .values([
+        msg(nina.id, 0),
+        msg(sol.id, 100),
+        msg(sol.id, 110),
+        msg(nina.id, 160),
+        msg(sol.id, 1000),
+        msg(nina.id, 1030),
+        msg(sol.id, 2000),
+        msg(nina.id, 2090),
+      ])
+    await runProStatsJob(env.deps, [nina.id])
+    const [s] = await env.db.select().from(proStats).where(eq(proStats.userId, nina.id))
+    expect(s).toMatchObject({ activeClients: 1, responseMedianMinutes: 60, compliancePct: 50 })
   })
 
   it("borrar la cuenta del cliente: sus reseñas y solicitudes se van y el rating se recalcula", async () => {
