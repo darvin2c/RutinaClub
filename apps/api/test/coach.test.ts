@@ -246,17 +246,25 @@ describe("chat", () => {
     expect(o).toMatchObject({
       date: "2026-12-14",
       label: "Hoy · circuito",
-      minutes: 20,
       rounds: 3,
       restBetweenRoundsS: 45,
     })
+    // Los minutos son lo que dura el circuito (no lo que pidió), y el texto los dice sin dudar.
+    expect(o.minutes).toBeGreaterThan(5)
+    expect(o.minutes).toBeLessThanOrEqual(20)
+    expect(m.body).toContain(`Son unos ${o.minutes} minutos.`)
     expect(o.rows.length).toBeGreaterThanOrEqual(2)
     expect(o.rows.every((r) => r.rowId.startsWith("ovr_") && r.sets === 3 && r.restS === 0)).toBe(true)
     expect((part(m, "actions")?.items as { action: string }[]).map((a) => a.action)).toEqual(["open_today", "send"])
     expect(m.body).toContain("Te lo dejé listo en Hoy")
 
     const today = (await req("GET", "/api/me/plan", andrea)).data.today
-    expect(today.override).toMatchObject({ label: "Hoy · circuito", minutes: 20, rounds: 3, restBetweenRoundsS: 45 })
+    expect(today.override).toMatchObject({
+      label: "Hoy · circuito",
+      minutes: o.minutes,
+      rounds: 3,
+      restBetweenRoundsS: 45,
+    })
     // Entrenar hoy usa el circuito.
     const w = await req("POST", "/api/workouts", andrea, { routineDayId: today.routineDayId })
     expect(w.status).toBe(201)

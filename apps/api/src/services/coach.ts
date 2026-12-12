@@ -618,17 +618,19 @@ export function buildCircuit(rows: RoutineRow[], minutes: number) {
   const work = (r: RoutineRow) => (r.durationS ?? (r.repsMax ?? 10) * SECONDS_PER_REP) + TRANSITION_S
   const budget = minutes * 60
   const picked: RoutineRow[] = []
+  const total = (list: RoutineRow[]) =>
+    rounds * list.reduce((a, x) => a + work(x), 0) + (rounds - 1) * restBetweenRoundsS
   // El orden del día ya pone primero lo principal (multiarticulares); el tiempo dice cuántos entran.
   for (const r of rows) {
-    const next = [...picked, r]
-    const total = rounds * next.reduce((a, x) => a + work(x), 0) + (rounds - 1) * restBetweenRoundsS
-    if (picked.length >= 2 && total > budget) break
+    if (picked.length >= 2 && total([...picked, r]) > budget) break
     picked.push(r)
     if (picked.length >= 5) break
   }
   return {
     rounds,
     restBetweenRoundsS,
+    /** Lo que dura de verdad (no lo que pidió): con pocos ejercicios puede quedar por debajo. */
+    minutes: Math.max(1, Math.round(total(picked) / 60)),
     rows: picked.map((r) => ({ ...r, sets: rounds, restS: 0 })),
   }
 }
@@ -659,17 +661,19 @@ async function shortenToday(
     rows: c.rows,
     label,
     rule: "shorten_today",
-    why: `Pidió entrenar ${minutes} minutos: circuito de ${c.rows.length} ejercicios, ${c.rounds} vueltas.`,
-    circuit: { minutes, rounds: c.rounds, restBetweenRoundsS: c.restBetweenRoundsS },
+    why: `Pidió entrenar ${minutes} minutos: circuito de ${c.rows.length} ejercicios, ${c.rounds} vueltas, unos ${c.minutes} minutos.`,
+    circuit: { minutes: c.minutes, rounds: c.rounds, restBetweenRoundsS: c.restBetweenRoundsS },
   })
   return {
-    base: `Haz un circuito con lo más importante de tu ${day.name}: ${listEs(c.rows.map((r) => r.exercise.name.toLowerCase()))}, ${c.rounds} vueltas con ${c.restBetweenRoundsS} segundos entre vueltas. Te lo dejé listo en Hoy, solo por esta vez.`,
+    base: `Haz un circuito con lo más importante de tu ${day.name}: ${listEs(c.rows.map((r) => r.exercise.name.toLowerCase()))}, ${c.rounds} vueltas con ${c.restBetweenRoundsS} segundos entre vueltas. Son unos ${c.minutes} minutos${
+      c.minutes > minutes ? ", lo mínimo para que valga la pena" : ""
+    }. Te lo dejé listo en Hoy, solo por esta vez.`,
     parts: [
       {
         type: "today_override",
         date: today,
         label,
-        minutes,
+        minutes: c.minutes,
         rows,
         rounds: c.rounds,
         restBetweenRoundsS: c.restBetweenRoundsS,
