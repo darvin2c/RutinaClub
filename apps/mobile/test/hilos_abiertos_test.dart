@@ -20,7 +20,7 @@ class _Repo extends FakeProRepository {
   _Repo(this.threads);
   final List<OpenThread> threads;
   @override
-  Future<List<OpenThread>> openThreads() async => threads;
+  Future<List<OpenThread>> openThreads() async => [...threads];
 }
 
 Services Function(Services) _with(List<OpenThread> threads) => (b) => Services(
@@ -86,6 +86,25 @@ void main() {
       expect(find.textContaining('Borrador listo para revisar', findRichText: true), findsWidgets);
     });
 
+    testWidgets('al volver de un hilo que se aprobó, deja de estar en la lista', (tester) async {
+      final threads = sampleOpenThreads(clock.now());
+      await pumpApp(tester, proApi(), withServices: _with(threads));
+      router(tester).push('/pro/hilos');
+      await settle(tester);
+      expect(find.byKey(const Key('open-thread-th-sofia')), findsOneWidget);
+      await tester.tap(find.byKey(const Key('open-thread-th-sofia')));
+      await settle(tester);
+      expect(find.byType(ThreadScreen), findsOneWidget);
+      threads.removeWhere((t) => t.id == 'th-sofia'); // se aprobó en el hilo
+      router(tester).pop();
+      await settle(tester);
+      expect(find.byKey(const Key('open-threads-list')), findsOneWidget);
+      expect(find.byKey(const Key('open-thread-th-sofia')), findsNothing);
+      expect(find.byKey(const Key('open-thread-th-milagros')), findsOneWidget);
+      await tester.pumpWidget(const SizedBox());
+      await tester.pump(const Duration(seconds: 5));
+    });
+
     testWidgets('sin nada abierto, Inicio no muestra la sección y la lista lo dice', (tester) async {
       await pumpApp(tester, proApi(), withServices: _with(const []));
       expect(find.byKey(const Key('open-threads')), findsNothing);
@@ -106,6 +125,25 @@ void main() {
               'client': {'id': 'c1', 'name': 'Sofía Rojas'},
               'draft': {'id': 'd1', 'kind': 'routine', 'currentVersion': 3, 'approvedVersion': null, 'base': null},
               'lastActivityAt': '2026-12-10T10:00:00Z',
+            },
+            {
+              'id': 't-coach',
+              'kind': 'coach',
+              'title': 'Tu plan',
+              'status': 'open',
+              'client': {'id': 'c9', 'name': 'Directo'},
+              'draft': null,
+              'lastActivityAt': '2026-12-11T10:00:00Z',
+            },
+            {
+              'id': 't-prop',
+              'kind': 'adjust_routine',
+              'title': 'Ajuste de la rutina de Lucía',
+              'status': 'open',
+              'proposalId': 'p1',
+              'client': {'id': 'c4', 'name': 'Lucía Fernández'},
+              'draft': {'id': 'd4', 'kind': 'routine', 'currentVersion': 1, 'approvedVersion': null, 'base': null},
+              'lastActivityAt': '2026-12-11T09:00:00Z',
             },
             {
               'id': 't3',
@@ -131,6 +169,7 @@ void main() {
         });
       final repo = ApiProRepository(fakeServices(api).api);
       final list = await repo.openThreads();
+      // Sin el hilo del entrenador IA ni el de una propuesta (ese va en «Por aprobar»).
       expect(list.map((t) => t.id), ['t1', 't2', 't3']);
       expect(list[0].stateLabel, 'Borrador listo · versión 3');
       expect(list[1].stateLabel, 'Esperando a Milagros');

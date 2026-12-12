@@ -18,7 +18,11 @@ final openThreadsProvider = FutureProvider<List<OpenThread>>((ref) {
   return ref.read(servicesProvider).pro.openThreads();
 });
 
-void _open(BuildContext context, OpenThread t) => context.push(Uri(path: '/pro/hilo', queryParameters: {'id': t.id}).toString());
+/// Abre el hilo y, al volver, vuelve a pedir la lista: si lo aprobó o lo descartó, ya no está abierto.
+Future<void> _open(BuildContext context, WidgetRef ref, OpenThread t) async {
+  await context.push(Uri(path: '/pro/hilo', queryParameters: {'id': t.id}).toString());
+  ref.invalidate(openThreadsProvider);
+}
 
 /// En Inicio: «Para retomar», hasta tres hilos abiertos y «Ver todos». Sin ninguno, no ocupa lugar.
 /// Se refresca con el Inicio (al aprobar uno, deja de estar abierto).
@@ -111,12 +115,12 @@ class _ThreadList extends StatelessWidget {
   }
 }
 
-class _ThreadRow extends StatelessWidget {
+class _ThreadRow extends ConsumerWidget {
   const _ThreadRow({required this.thread});
   final OpenThread thread;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final b = context.brand;
     final g = b.grays;
     final t = thread;
@@ -129,11 +133,11 @@ class _ThreadRow extends StatelessWidget {
     return Semantics(
       button: true,
       label: '${t.title}. ${t.stateLabel}, ${agoText(t.lastActivityAt)}. Retomar',
-      onTap: () => _open(context, t),
+      onTap: () => _open(context, ref, t),
       excludeSemantics: true,
       child: InkWell(
         key: Key('open-thread-${t.id}'),
-        onTap: () => _open(context, t),
+        onTap: () => _open(context, ref, t),
         child: Padding(
           padding: const EdgeInsets.fromLTRB(14, 12, 12, 12),
           child: Row(

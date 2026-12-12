@@ -44,6 +44,7 @@ en las tres condiciones: el sobre en la barra de arriba (`equipo-inicio`), las i
 «Tus espacios» (`equipo-selector`), la invitación de entrenador que antes mandaba al panel web
 (`equipo-invitacion`) y la pantalla sin espacio con la invitación que espera (`equipo-sin-espacio`).
 Prueba: `test/invitaciones_test.dart`.
+
 `retomar/`: lo que quedó a medias con la IA (ítem 3 de la cola). «Para retomar» en Inicio, antes y
 después (`retomar-inicio`), y la lista completa en `/pro/hilos` (`retomar-lista`). Prueba:
 `test/hilos_abiertos_test.dart`.

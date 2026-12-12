@@ -169,7 +169,13 @@ class ApiProRepository implements ProRepository {
       for (final status in ['open', 'waiting_client'])
         api.get('/api/ai/threads', query: {'status': status, 'limit': 50}),
     ]);
-    final all = [for (final l in lists) ...listOfJson(l).map(OpenThread.fromJson)]
+    final all = [
+      for (final l in lists)
+        for (final j in listOfJson(l))
+          // Como `Inbox.drafts`: el entrenador IA del directo no es de un profesional, y el ajuste que nace de una
+          // propuesta ya está en «Por aprobar».
+          if (str(j['kind']) != 'coach' && j['proposalId'] == null) OpenThread.fromJson(j),
+    ]
       ..sort((a, b) => b.lastActivityAt.compareTo(a.lastActivityAt));
     return all;
   }
