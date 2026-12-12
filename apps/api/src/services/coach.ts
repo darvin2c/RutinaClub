@@ -618,7 +618,8 @@ export function buildCircuit(rows: RoutineRow[], minutes: number) {
   const work = (r: RoutineRow) => (r.durationS ?? (r.repsMax ?? 10) * SECONDS_PER_REP) + TRANSITION_S
   const budget = minutes * 60
   const picked: RoutineRow[] = []
-  const total = (list: RoutineRow[]) => rounds * list.reduce((a, x) => a + work(x), 0) + (rounds - 1) * restBetweenRoundsS
+  const total = (list: RoutineRow[]) =>
+    rounds * list.reduce((a, x) => a + work(x), 0) + (rounds - 1) * restBetweenRoundsS
   // El orden del día ya pone primero lo principal (multiarticulares); el tiempo dice cuántos entran.
   for (const r of rows) {
     if (picked.length >= 2 && total([...picked, r]) > budget) break

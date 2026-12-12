@@ -259,7 +259,12 @@ describe("chat", () => {
     expect(m.body).toContain("Te lo dejé listo en Hoy")
 
     const today = (await req("GET", "/api/me/plan", andrea)).data.today
-    expect(today.override).toMatchObject({ label: "Hoy · circuito", minutes: o.minutes, rounds: 3, restBetweenRoundsS: 45 })
+    expect(today.override).toMatchObject({
+      label: "Hoy · circuito",
+      minutes: o.minutes,
+      rounds: 3,
+      restBetweenRoundsS: 45,
+    })
     // Entrenar hoy usa el circuito.
     const w = await req("POST", "/api/workouts", andrea, { routineDayId: today.routineDayId })
     expect(w.status).toBe(201)
