@@ -76,6 +76,9 @@ async function shoot(browser: Browser, storage: Storage, orgId: string | null, s
           await page.waitForTimeout(700)
           await settle(page)
         }
+        // A 390 nada se sale por el costado.
+        const wide = await page.evaluate(() => document.documentElement.scrollWidth)
+        expect(wide, `${s.name} a ${w} px se desborda`).toBeLessThanOrEqual(viewport.width)
         // Página larga: la ventana se agranda a la altura del documento y la captura completa se ve como en pantalla.
         const full = s.full ?? true
         if (full && !mobile) {
@@ -166,11 +169,10 @@ test("capturas: alta de la organización", async ({ browser }) => {
   const flow = `/crear-organizacion?paso=2&tipo=gym&org=${gym}&equipo=4-10`
   let sent = 0
   await shoot(browser, await duena.storage(), gym, [
-    { name: "06-marca", path: flow, full: false },
+    { name: "06-marca", path: flow },
     {
       name: "07-marca-oscura",
       path: flow,
-      full: false,
       open: async (page) => {
         await page.getByRole("button", { name: "Morado", exact: true }).click()
         await page.getByRole("button", { name: "Oscuro", exact: true }).click()
@@ -231,7 +233,7 @@ test("capturas: alta de la organización", async ({ browser }) => {
   ).org.id
   await call(pro.ctx, "PATCH", "/api/orgs/current", space, { brandColor: "#db2777" })
   await shoot(browser, await pro.storage(), space, [
-    { name: "14-marca-profesional", path: `/crear-organizacion?paso=2&tipo=profesional&org=${space}`, full: false },
+    { name: "14-marca-profesional", path: `/crear-organizacion?paso=2&tipo=profesional&org=${space}` },
     { name: "15-profesional-inicio", path: "/" },
   ])
 })

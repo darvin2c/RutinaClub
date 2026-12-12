@@ -151,7 +151,7 @@ function AccountFooter({ me }: { me: Me }) {
   return (
     <span className="flex flex-wrap items-center gap-x-4 gap-y-1">
       <span>
-        Entraste como <span className="font-semibold text-foreground">{me.user.email}</span>
+        Entraste como <span className="font-semibold text-foreground [overflow-wrap:anywhere]">{me.user.email}</span>
       </span>
       <button type="button" className="font-semibold text-primary" onClick={signOut}>
         Cerrar sesión
@@ -755,7 +755,7 @@ function BrandStep({ search }: { search: Search }) {
         <ColorField value={color} onChange={setColor} />
         <AppThemeField value={theme} onChange={setTheme} />
         <section aria-label="Vista previa" className="flex flex-col items-center gap-3 lg:hidden">
-          <div className="[zoom:0.86]">{preview}</div>
+          <div className="[zoom:0.64]">{preview}</div>
           <p className="text-muted-foreground text-sm">Así se ve la app de tus clientes</p>
         </section>
         <FormError message={update.isError ? errorMessage(update.error) : null} />
