@@ -1,0 +1,105 @@
+{
+ "id": "01a26811-c399-78fc-8b69-cb14acf6bb15",
+ "client": {
+  "id": "01a26807-dd04-7a4a-bd02-b5e0dbc4bd23",
+  "name": "Lucía Fernández",
+  "image": null
+ },
+ "kind": "routine_adjust",
+ "source": "watcher",
+ "status": "pending",
+ "priority": "normal",
+ "title": "Cambiar press inclinado con mancuernas por press de banca plano con mancuernas",
+ "reason": "Lleva 3 semanas con 12.5 kg × 10 en press inclinado con mancuernas.",
+ "why": "Para Lucía, cambiar el estímulo del press inclinado con mancuernas puede ayudar a superar el estancamiento y seguir progresando, manteniendo el ejercicio que ya viene haciendo.",
+ "evidence": [
+  {
+   "type": "load_stall",
+   "weeks": 3,
+   "topSet": {
+    "reps": 10,
+    "weightKg": 12.5
+   },
+   "exercise": {
+    "id": "01a26629-b255-7d44-9660-eb6fbb152a20",
+    "name": "Press inclinado con mancuernas"
+   }
+  }
+ ],
+ "plan": {
+  "kind": "routine",
+  "id": "01a26807-ddcc-7469-a9d4-e011a6aa849a",
+  "version": 1,
+  "name": "Torso / Pierna 4 días",
+  "scope": {
+   "dayId": "01a26807-dde2-7c5e-b8f9-e863ca57780b",
+   "dayName": "Torso 2"
+  }
+ },
+ "changes": [
+  {
+   "op": "replace",
+   "after": {
+    "pick": {
+     "by": "regla",
+     "slot": null,
+     "confidence": null
+    },
+    "sets": 3,
+    "notes": "Calienta con 2 series ligeras antes.",
+    "restS": 90,
+    "rowId": "01a26807-dde5-761a-a1ee-cd9f49242302",
+    "repsMax": 10,
+    "repsMin": 8,
+    "exercise": {
+     "name": "Press de banca plano con mancuernas",
+     "level": "principiante",
+     "pattern": "empuje_h",
+     "equipment": "mancuernas",
+     "primaryMuscle": "pecho"
+    },
+    "durationS": null,
+    "exerciseId": "01a26629-b255-7d44-9660-eb6e54b66f39",
+    "targetWeightKg": 16
+   },
+   "rowId": "01a26807-dde5-761a-a1ee-cd9f49242302",
+   "where": "Torso 2",
+   "before": {
+    "pick": {
+     "by": "persona",
+     "slot": null,
+     "confidence": null
+    },
+    "sets": 3,
+    "notes": "Calienta con 2 series ligeras antes.",
+    "restS": 90,
+    "rowId": "01a26807-dde5-761a-a1ee-cd9f49242302",
+    "repsMax": 10,
+    "repsMin": 8,
+    "exercise": {
+     "name": "Press inclinado con mancuernas",
+     "level": "principiante",
+     "pattern": "empuje_h",
+     "equipment": "mancuernas",
+     "primaryMuscle": "pecho"
+    },
+    "durationS": null,
+    "exerciseId": "01a26629-b255-7d44-9660-eb6fbb152a20",
+    "targetWeightKg": 16
+   },
+   "fields": []
+  }
+ ],
+ "appliesTo": {
+  "kind": "permanent"
+ },
+ "warnings": [],
+ "clientNote": "Hola Lucía, ya se aprobó un ajuste en tu rutina: cambiaremos press inclinado con mancuernas por press de banca plano con mancuernas. Si tienes alguna duda, escríbeme.",
+ "request": null,
+ "threadId": null,
+ "followUpAt": null,
+ "createdAt": "2026-12-11T21:25:24.387-05:00",
+ "expiresAt": "2026-12-18T21:25:13.638-05:00",
+ "decidedBy": null,
+ "decidedAt": null
+}

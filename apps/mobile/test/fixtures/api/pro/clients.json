@@ -1,0 +1,150 @@
+[
+ {
+  "person": {
+   "id": "01a26807-dd0a-714c-b506-5f45b4cd7e91",
+   "name": "Ana Paredes",
+   "email": "ana@demo.pe",
+   "phone": null,
+   "image": null
+  },
+  "status": "active",
+  "endsAt": null,
+  "membershipEndsAt": "2027-01-02",
+  "trainer": {
+   "id": "01a26807-dcfe-7350-b423-c952f177fb13",
+   "name": "Karla Mendoza",
+   "phone": "+51998877665"
+  },
+  "nutritionist": {
+   "id": "01a26807-dd01-7f37-b55f-4fe8c6ca55c2",
+   "name": "Valeria Torres",
+   "phone": "+51955443322"
+  },
+  "routine": {
+   "id": "01a26807-e27c-7bd6-a16f-556b9047da49",
+   "name": "Cuerpo completo 3 días"
+  },
+  "diet": {
+   "id": "01a26807-e2a5-7262-8219-ffb2e2d12e1b",
+   "name": "Mantenimiento 2000 kcal"
+  },
+  "compliance": {
+   "workout": 67,
+   "diet": 0
+  },
+  "lastWorkoutAt": "2026-12-09T18:42:58.823-05:00",
+  "lastFoodLogAt": "2026-12-05T20:00:00.000-05:00",
+  "state": "atencion",
+  "stateDetail": "No registra comidas hace 3 días"
+ },
+ {
+  "person": {
+   "id": "01a26807-dd04-7a4a-bd02-b5e0dbc4bd23",
+   "name": "Lucía Fernández",
+   "email": "lucia@demo.pe",
+   "phone": "+51911222333",
+   "image": null
+  },
+  "status": "active",
+  "endsAt": null,
+  "membershipEndsAt": "2026-12-31",
+  "trainer": {
+   "id": "01a26807-dcfe-7350-b423-c952f177fb13",
+   "name": "Karla Mendoza",
+   "phone": "+51998877665"
+  },
+  "nutritionist": {
+   "id": "01a26807-dd01-7f37-b55f-4fe8c6ca55c2",
+   "name": "Valeria Torres",
+   "phone": "+51955443322"
+  },
+  "routine": {
+   "id": "01a26807-ddcc-7469-a9d4-e011a6aa849a",
+   "name": "Torso / Pierna 4 días"
+  },
+  "diet": {
+   "id": "01a26807-ddf6-73ca-8f5b-d1cb6d1565ed",
+   "name": "Déficit 1600 kcal"
+  },
+  "compliance": {
+   "workout": 75,
+   "diet": 43
+  },
+  "lastWorkoutAt": "2026-12-10T18:40:57.683-05:00",
+  "lastFoodLogAt": "2026-12-11T13:00:00.000-05:00",
+  "state": "propuesta",
+  "stateDetail": "Cambiar press inclinado con mancuernas por press de banca plano con mancuernas"
+ },
+ {
+  "person": {
+   "id": "01a26807-dd0f-7e40-aa29-c98ba69e0161",
+   "name": "Milagros Chávez",
+   "email": "milagros@demo.pe",
+   "phone": null,
+   "image": null
+  },
+  "status": "active",
+  "endsAt": null,
+  "membershipEndsAt": "2026-12-15",
+  "trainer": {
+   "id": "01a26807-dcfe-7350-b423-c952f177fb13",
+   "name": "Karla Mendoza",
+   "phone": "+51998877665"
+  },
+  "nutritionist": null,
+  "routine": {
+   "id": "01a26807-e5cc-7f3a-8c34-4e580188f58d",
+   "name": "Cuerpo completo 3 días"
+  },
+  "diet": {
+   "id": "01a26807-e5e9-716d-8c30-b1eef97e02b7",
+   "name": "Déficit 1600 kcal"
+  },
+  "compliance": {
+   "workout": 67,
+   "diet": 86
+  },
+  "lastWorkoutAt": "2026-12-09T18:41:29.289-05:00",
+  "lastFoodLogAt": "2026-12-11T13:00:00.000-05:00",
+  "state": "propuesta",
+  "stateDetail": "Cambiar press inclinado con mancuernas por press de banca plano con mancuernas"
+ },
+ {
+  "person": {
+   "id": "01a26807-dd13-7640-a643-19d287e33d5e",
+   "name": "Sofía Rojas",
+   "email": "sofia@demo.pe",
+   "phone": null,
+   "image": null
+  },
+  "status": "active",
+  "endsAt": null,
+  "membershipEndsAt": "2027-01-06",
+  "trainer": {
+   "id": "01a26807-dcfe-7350-b423-c952f177fb13",
+   "name": "Karla Mendoza",
+   "phone": "+51998877665"
+  },
+  "nutritionist": {
+   "id": "01a26807-dd01-7f37-b55f-4fe8c6ca55c2",
+   "name": "Valeria Torres",
+   "phone": "+51955443322"
+  },
+  "routine": {
+   "id": "01a26807-e96b-754a-9205-8be238cf346f",
+   "name": "Cuerpo completo 3 días"
+  },
+  "diet": {
+   "id": "01a26807-e985-77ad-80d0-bd78adf693c1",
+   "name": "Mantenimiento 2000 kcal"
+  },
+  "compliance": {
+   "workout": 67,
+   "diet": 29
+  },
+  "lastWorkoutAt": "2026-12-09T18:45:30.097-05:00",
+  "lastFoodLogAt": "2026-12-11T10:00:00.000-05:00",
+  "state": "propuesta",
+  "stateDetail": "Cambiar sentadilla con barra por sentadilla con mancuernas"
+ }
+]

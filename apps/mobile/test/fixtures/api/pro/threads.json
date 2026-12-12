@@ -1,0 +1,86 @@
+[
+ {
+  "client": {
+   "id": "01a26807-dd04-7a4a-bd02-b5e0dbc4bd23",
+   "name": "Lucía Fernández",
+   "image": null
+  },
+  "lastMessage": {
+   "id": "01a26807-e023-7930-929c-9a78d306d3fb",
+   "author": {
+    "id": "01a26807-dcfe-7350-b423-c952f177fb13",
+    "name": "Karla Mendoza",
+    "role": "trainer",
+    "image": null
+   },
+   "body": "Sí, baja 5 kg y cuida la técnica. La próxima semana subimos.",
+   "photoUrls": [],
+   "readBy": [],
+   "createdAt": "2026-12-11T19:14:34.764-05:00"
+  },
+  "unread": 1
+ },
+ {
+  "client": {
+   "id": "01a26807-dd0a-714c-b506-5f45b4cd7e91",
+   "name": "Ana Paredes",
+   "image": null
+  },
+  "lastMessage": {
+   "id": "01a26807-e40c-7053-8a72-79fc9711d44e",
+   "author": {
+    "id": "01a26807-dcfe-7350-b423-c952f177fb13",
+    "name": "Karla Mendoza",
+    "role": "trainer",
+    "image": null
+   },
+   "body": "¡Buen avance! Ya bajaste más de 1 kg este mes.",
+   "photoUrls": [],
+   "readBy": [],
+   "createdAt": "2026-12-11T17:14:34.764-05:00"
+  },
+  "unread": 0
+ },
+ {
+  "client": {
+   "id": "01a26807-dd0f-7e40-aa29-c98ba69e0161",
+   "name": "Milagros Chávez",
+   "image": null
+  },
+  "lastMessage": {
+   "id": "01a26807-e771-736d-96ee-c7eb8e4caa8e",
+   "author": {
+    "id": "01a26807-dcfe-7350-b423-c952f177fb13",
+    "name": "Karla Mendoza",
+    "role": "trainer",
+    "image": null
+   },
+   "body": "Claro, 1 taza de arroz equivale a 1 camote mediano.",
+   "photoUrls": [],
+   "readBy": [],
+   "createdAt": "2026-12-11T15:14:34.764-05:00"
+  },
+  "unread": 1
+ },
+ {
+  "client": {
+   "id": "01a26807-dd13-7640-a643-19d287e33d5e",
+   "name": "Sofía Rojas",
+   "image": null
+  },
+  "lastMessage": {
+   "id": "01a26807-eb35-7c12-9095-1a308d169c68",
+   "author": {
+    "id": "01a26807-dcfe-7350-b423-c952f177fb13",
+    "name": "Karla Mendoza",
+    "role": "trainer",
+    "image": null
+   },
+   "body": "Sí, baja 5 kg y cuida la técnica. La próxima semana subimos.",
+   "photoUrls": [],
+   "readBy": [],
+   "createdAt": "2026-12-11T13:14:34.764-05:00"
+  },
+  "unread": 1
+ }
+]
