@@ -1,6 +1,6 @@
 # Rutina Club: web de marketing
 
-Sitio estático en Astro para `rutinaclub.com`: 21 páginas para vender a dueños de gimnasio y entrenadores, con la marca Check (`@easygym/brand`, ver `docs/MARCA.md`), SEO, JSON-LD, `llms.txt` y una imagen para compartir por página. Sin precios: el plan se acuerda con cada gym.
+Sitio estático en Astro para `rutinaclub.com`: 26 páginas para vender la app con IA (ver `docs/PRODUCTO.md`) a entrenadores, nutricionistas, gimnasios y a quien entrena por su cuenta, con la marca Check (`@easygym/brand`, ver `docs/MARCA.md`: letra blanca en negrita sobre el naranja), SEO, JSON-LD, `llms.txt` y una imagen para compartir por página. Sin montos: se cobra por usuario de la app.
 
 ## Comandos (desde `apps/site`)
 
@@ -13,8 +13,9 @@ En CI, Lighthouse móvil (`lighthouserc.json`) corre 3 veces cada página y toma
 
 ## Capturas del producto
 
-- **Panel** (`src/assets/panel`): `node apps/site/scripts/capturas-panel.mjs` desde la raíz, con la API (8787) y el panel (3000) levantados sobre la semilla demo. Graba cada pantalla entera (`panel-x`, 1440 × 900 a 2x) y su recorte sin la barra lateral (`panel-x-zoom`, 1180 px a 3x), que es el que muestra el marco del navegador. Gym Titan sale con el naranja de fábrica y también pasado a verde por la API; la rutina y la marca, en Coach Karla (rosa). Después, `--webp` las pasa a `src/assets/panel`, y hay que detener la API y volver a sembrar (`pnpm db:seed --demo`).
-- **App** (`src/assets/app`): APK `--profile` en el emulador, entrando como lucia@demo.pe.
+- **App con IA** (`src/assets/ia`): recortes de `docs/app-ia/capturas`, solo la mitad de la **app real** (sin el marco del prototipo): la mitad derecha en `fase2` y `fase3` (646 × 1400) y la izquierda en la fase 1 (415 × 900). Las de Gym Titan van en naranja en todo el sitio; las de colores propios (`marca-*`, Coach Rosa en azul) y `hoy-oscuro`/`organizaciones` (Coach Karla en rosado) van **solo** en `/funciones/tu-marca`.
+- No hay capturas del panel: el panel quedó solo para reportes y equipo y la web lo cuenta con texto. Tampoco del catálogo de profesionales (abre en la fase 4): la página usa fotos y texto, sin pantallas inventadas.
+- **App del cliente** (`src/assets/app`): APK `--profile` en el emulador, entrando como lucia@demo.pe (foto del plato, sesión, progreso).
 - **Fotos** (`src/assets/fotos`): con licencia libre, créditos en `CREDITOS.md` y en `/creditos`.
 
 ## Capturas de la web
@@ -28,5 +29,6 @@ En CI, Lighthouse móvil (`lighthouserc.json`) corre 3 veces cada página y toma
 
 ## Pendiente
 
-- La app no está en Google Play todavía: la web solo dice "Android".
+- La app no está en Google Play todavía: las acciones llevan a `/contacto` para pedir el enlace. Cuando esté, pon el enlace en `PLAY` (`src/lib/site.ts`) y todas las acciones pasan a «Descarga la app».
+- El catálogo de profesionales dice «abre pronto»: cámbialo cuando esté en la app.
 - Textos legales: revisión de un abogado y datos de la empresa (por eso `terminos` y `privacidad` llevan `noindex`).

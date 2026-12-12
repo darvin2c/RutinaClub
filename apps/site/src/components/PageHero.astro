@@ -1,23 +1,31 @@
 ---
 // El héroe de las páginas internas: migas, H1, la respuesta corta, las dos acciones y, a la derecha, el
-// producto grande en la caja naranja (lo que va en el slot).
+// producto grande en la caja naranja (lo que va en el slot: capturas reales de la app).
 import type { Miga } from "../lib/schema"
-import { CREAR, DEMO } from "../lib/site"
+import { PROBAR, PROBAR_TEXTO } from "../lib/site"
 import Migas from "./Migas.astro"
 
 export interface Props {
   titulo: string
   lead: string
   migas: Miga[]
-  /** Texto de la acción principal (por defecto "Crear mi cuenta"). */
+  /** Texto de la acción principal (por defecto, probar la app). */
   accion?: string
   href?: string
-  naranja?: boolean
+  /** La acción secundaria; por defecto, cómo funciona la IA. */
+  segunda?: { href: string; texto: string } | null
 }
-const { titulo, lead, migas, accion = "Crear mi cuenta", href = CREAR, naranja = false } = Astro.props
+const {
+  titulo,
+  lead,
+  migas,
+  accion = PROBAR_TEXTO,
+  href = PROBAR,
+  segunda = { href: "/como-funciona-la-ia", texto: "Cómo funciona la IA" },
+} = Astro.props
 ---
 
-<section class:list={["hero hero--collage hero--interna", naranja && "ground-naranja"]} data-enter aria-labelledby="hero-h">
+<section class="hero hero--collage hero--interna" data-enter aria-labelledby="hero-h">
   <div class="wrap">
     <div class="hero-text grid hero__grid">
       <div class="hero__text span-5">
@@ -26,7 +34,7 @@ const { titulo, lead, migas, accion = "Crear mi cuenta", href = CREAR, naranja =
         <p class="hero__lead">{lead}</p>
         <div class="btn-row">
           <a class="btn btn--primary" href={href}>{accion}</a>
-          <a class="btn btn--secondary" href={DEMO}>Pide una demo</a>
+          {segunda && <a class="btn btn--secondary" href={segunda.href}>{segunda.texto}</a>}
         </div>
         <slot name="nota" />
       </div>

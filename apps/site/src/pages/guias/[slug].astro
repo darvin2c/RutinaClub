@@ -5,7 +5,7 @@ import Migas from "../../components/Migas.astro"
 import Nav from "../../components/Nav.astro"
 import Base from "../../layouts/Base.astro"
 import { articulo } from "../../lib/schema"
-import { CREAR, DEMO } from "../../lib/site"
+import { PROBAR, PROBAR_TEXTO } from "../../lib/site"
 
 export async function getStaticPaths() {
   const guias = await getCollection("guias")
@@ -59,15 +59,15 @@ const fecha = new Intl.DateTimeFormat("es", { day: "numeric", month: "long", yea
             <Content />
           </div>
           <aside class="span-3 start-10 guia-cta" aria-label="Rutina Club">
-            <p><b>Rutina Club</b> es la app con tu marca para gimnasios y entrenadores personales.</p>
-            <a class="btn btn--primary" href={CREAR}>Crear mi cuenta</a>
-            <a class="btn btn--secondary" href={DEMO}>Pide una demo</a>
+            <p><b>Rutina Club</b> es la app con IA para entrenadores y nutricionistas: la IA arma el borrador y tú lo apruebas.</p>
+            <a class="btn btn--primary" href={PROBAR}>{PROBAR_TEXTO}</a>
+            <a class="btn btn--secondary" href="/como-funciona-la-ia">Cómo funciona la IA</a>
           </aside>
         </div>
       </div>
     </article>
   </main>
-  <Closing naranja />
+  <Closing />
 </Base>
 
 <style is:global>

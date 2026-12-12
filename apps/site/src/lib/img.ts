@@ -1,21 +1,25 @@
 import type { ImageMetadata } from "astro"
 
 type Mod = { default: ImageMetadata }
+// Capturas reales de la app con IA (docs/app-ia/capturas: la mitad de la app real, sin el prototipo).
+const ia = import.meta.glob<Mod>("../assets/ia/*.webp", { eager: true })
+// Capturas reales de la app del cliente (foto del plato, progreso, sesión), grabadas en el emulador.
 const apps = import.meta.glob<Mod>("../assets/app/*.webp", { eager: true })
-const panels = import.meta.glob<Mod>("../assets/panel/*.webp", { eager: true })
 const fotos = import.meta.glob<Mod>("../assets/fotos/*.{jpg,webp}", { eager: true })
 
-function pick(set: Record<string, Mod>, dir: string, name: string): ImageMetadata {
-  const hit = Object.entries(set).find(([k]) => k.replace(/\.(webp|jpg)$/, "").endsWith(`/${name}`))
-  if (!hit) throw new Error(`Falta la imagen ${dir}/${name}`)
-  return hit[1].default
+function pick(set: Record<string, Mod>, name: string): ImageMetadata | undefined {
+  return Object.entries(set).find(([k]) => k.replace(/\.(webp|jpg)$/, "").endsWith(`/${name}`))?.[1].default
 }
 
-/** Captura de la app Android (1080 x 2340), grabada en el emulador. */
-export const app = (name: string) => pick(apps, "app", name)
-/** ¿Hay una captura del panel con este nombre? (para buscar la versión -oscuro) */
-export const hayPanel = (name: string) => Object.keys(panels).some((k) => k.endsWith(`/${name}.webp`))
-/** Captura del panel web (2880 x 1800, 1440 x 900 a 2x). */
-export const panel = (name: string) => pick(panels, "panel", name)
+/** Captura real de la app Android: primero las de la app con IA (assets/ia), después las del cliente (assets/app). */
+export const app = (name: string): ImageMetadata => {
+  const hit = pick(ia, name) ?? pick(apps, name)
+  if (!hit) throw new Error(`Falta la captura ${name}`)
+  return hit
+}
 /** Fotografía con licencia libre (créditos en CREDITOS.md). */
-export const foto = (name: string) => pick(fotos, "fotos", name)
+export const foto = (name: string): ImageMetadata => {
+  const hit = pick(fotos, name)
+  if (!hit) throw new Error(`Falta la foto ${name}`)
+  return hit
+}

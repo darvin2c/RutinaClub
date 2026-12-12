@@ -1,44 +1,49 @@
 ---
-import { CREAR, DEMO, funciones } from "../lib/site"
+// El cierre de todas las páginas: la franja naranja con la última llamada (solo letra blanca grande y en negrita)
+// y, debajo, el pie en grafito con los enlaces.
+import { audiencias, funciones, PANEL, PROBAR, PROBAR_TEXTO } from "../lib/site"
 import Logo from "./Logo.astro"
 
 export interface Props {
   title?: string
   line?: string
-  naranja?: boolean
+  /** La acción secundaria. Por defecto, cómo funciona la IA. */
+  segunda?: { href: string; texto: string }
 }
 const {
-  naranja = false,
-  title = "Crea la app de tu gym",
-  line = "El plan lo acordamos contigo, según lo que necesita tu gym o tu práctica.",
+  title = "Pídele tu próxima rutina a la IA",
+  line = "Tú pones el criterio, la IA arma el borrador y nada llega a tu cliente sin tu visto bueno.",
+  segunda = { href: "/como-funciona-la-ia", texto: "Cómo funciona la IA" },
 } = Astro.props
 const year = 2026
 ---
 
-<footer class:list={["footer closing", naranja && "ground-naranja"]} id="contact" aria-labelledby="close-h">
-  <div class="wrap">
-    <div class="closing__cta close--word">
+<footer class="footer closing" id="contact" aria-labelledby="close-h">
+  <div class="closing__cta ground-naranja">
+    <div class="wrap close--word">
       <div class="section-head--split">
         <div>
           <h2 id="close-h">{title}</h2>
-          <p class="t-lead">{line}</p>
+          <p class="closing__line">{line}</p>
         </div>
         <div class="btn-row">
-          <a class="btn btn--primary" href={CREAR}
-            >Crear mi cuenta<svg class="m-arrow" viewBox="0 0 12 12" aria-hidden="true"
+          <a class="btn btn--primary" href={PROBAR}
+            >{PROBAR_TEXTO}<svg class="m-arrow" viewBox="0 0 12 12" aria-hidden="true"
               ><path class="m-arrow__stem" d="M1 6h8"></path><path class="m-arrow__head" d="M4.5 2.5 8 6l-3.5 3.5"></path></svg
             ></a
           >
-          <a class="btn btn--secondary" href={DEMO}>Pide una demo</a>
+          <a class="btn btn--secondary" href={segunda.href}>{segunda.texto}</a>
         </div>
       </div>
       <div class="close__logo" aria-hidden="true"><Logo etiqueta="" /></div>
     </div>
-    <div class="closing__links">
+  </div>
+  <div class="closing__links ground-inverse">
+    <div class="wrap">
       <div class="grid">
         <div class="span-4 stack-4">
           <a class="nav__logo" href="/" aria-label="Rutina Club, inicio"><Logo /></a>
-          <p class="footer__lede">La app de tu gym, con tu marca.</p>
+          <p class="footer__lede">La app con IA para entrenadores y nutricionistas. La IA propone; tú apruebas.</p>
         </div>
         <div class="span-2 footer__col">
           <h3>Funciones</h3>
@@ -47,17 +52,18 @@ const year = 2026
         <div class="span-2 footer__col">
           <h3>Para quién</h3>
           <ul>
-            <li><a href="/gimnasios">Gimnasios</a></li>
-            <li><a href="/entrenadores">Entrenadores</a></li>
+            {audiencias.map((a) => <li><a href={a.href}>{a.nombre}</a></li>)}
             <li><a href="/planes">Planes</a></li>
           </ul>
         </div>
         <div class="span-2 footer__col">
           <h3>Recursos</h3>
           <ul>
+            <li><a href="/como-funciona-la-ia">Cómo funciona la IA</a></li>
             <li><a href="/guias">Guías</a></li>
             <li><a href="/preguntas">Preguntas</a></li>
             <li><a href="/contacto">Contacto</a></li>
+            <li><a href={PANEL}>Panel del gym</a></li>
           </ul>
         </div>
         <div class="span-2 footer__col">

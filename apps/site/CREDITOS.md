@@ -14,4 +14,4 @@ Las fotos de personas y gimnasios son fotos libres de bancos de imágenes. No mu
 | `src/assets/fotos/clase-estiramiento.jpg` | [Pavel Danilyuk](https://www.pexels.com/@pavel-danilyuk/) | [Pexels](https://www.pexels.com/photo/people-exercising-together-6339446/) | [Pexels License](https://www.pexels.com/license/) |
 | `src/assets/fotos/plato.jpg` (también aparece dentro de las capturas de la app) | HugoMon | [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Lomo_Saltado.JPG) | [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/), redimensionada |
 
-Las capturas del panel y de la app son del producto real, con datos de prueba.
+Las capturas de la app son del producto real, con datos de prueba: las de la app con IA salen de `docs/app-ia/capturas` (la mitad de la app real, sin el prototipo) y las de la app del cliente, del emulador.
