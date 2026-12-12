@@ -273,18 +273,35 @@ function Kpis({ data, period }: { data: ReportsOverview; period: Period }) {
   const p = data.proposals
   const against = previousLabel(period, data.previous)
   return (
-    <div className="grid grid-cols-2 gap-3 sm:grid-cols-[repeat(auto-fit,minmax(230px,1fr))] sm:gap-4">
+    <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-3">
       <Kpi label="Usuarios activos" value={data.activeUsers.value}>
         <Comparison delta={usersDelta(data.activeUsers.delta)} against={against} />
       </Kpi>
+      <Kpi label="Retención" value={data.retention.value === null ? "—" : formatPct(data.retention.value)}>
+        <span className="text-muted-foreground text-sm">
+          {data.retention.value === null
+            ? "Nadie usó la app el período anterior"
+            : `${data.retention.kept} de ${data.retention.of} del período anterior siguen`}
+        </span>
+      </Kpi>
       <Kpi
-        label="Cumplimiento promedio"
+        label="Cumplimiento del entrenamiento"
         value={data.compliance.value === null ? "—" : formatPct(data.compliance.value)}
       >
         {data.compliance.value === null ? (
           <span className="text-muted-foreground text-sm">Sin sesiones planeadas</span>
         ) : (
           <Comparison delta={pointsDelta(data.compliance.deltaPoints)} against={against} />
+        )}
+      </Kpi>
+      <Kpi
+        label="Cumplimiento de la dieta"
+        value={data.dietCompliance.value === null ? "—" : formatPct(data.dietCompliance.value)}
+      >
+        {data.dietCompliance.value === null ? (
+          <span className="text-muted-foreground text-sm">Nadie tiene dieta todavía</span>
+        ) : (
+          <Comparison delta={pointsDelta(data.dietCompliance.deltaPoints)} against={against} />
         )}
       </Kpi>
       <Kpi label="Propuestas de la IA revisadas" value={p.reviewed}>
@@ -744,8 +761,10 @@ function Professionals({ query, past }: { query: ReturnType<typeof useReportsPro
                   </span>
                 </span>
                 <span className="grid grid-cols-[8.5rem_1fr] items-center gap-x-3 gap-y-2.5 text-sm">
-                  <span className="text-muted-foreground">Cumplimiento</span>
+                  <span className="text-muted-foreground">Entrenamiento</span>
                   <Meter value={r.compliance} />
+                  <span className="text-muted-foreground">Dieta</span>
+                  <Meter value={r.dietCompliance} />
                   <span className="text-muted-foreground">Propuestas</span>
                   <StackedProposals p={r.proposals} />
                   <span className="text-muted-foreground">Hasta aprobar</span>
@@ -759,12 +778,13 @@ function Professionals({ query, past }: { query: ReturnType<typeof useReportsPro
             ))}
           </ul>
           <div className="relative -mx-1 hidden overflow-x-auto md:block">
-            <table className="w-full min-w-[860px] border-collapse text-left">
+            <table className="w-full min-w-[1000px] border-collapse text-left">
               <thead>
                 <tr className="border-b">
                   <th className={cn(th, "pl-1")}>Profesional</th>
                   <th className={cn(th, "text-right")}>Clientes</th>
-                  <th className={th}>Cumplimiento</th>
+                  <th className={th}>Entrenamiento</th>
+                  <th className={th}>Dieta</th>
                   <th className={th}>Propuestas de la IA</th>
                   <th className={cn(th, "text-right")}>Tiempo hasta aprobar</th>
                   <th className={cn(th, "pr-1 text-right")}>Sin entrenar +7 días{past ? " (hoy)" : ""}</th>
@@ -785,6 +805,9 @@ function Professionals({ query, past }: { query: ReturnType<typeof useReportsPro
                     <td className="px-3 text-right text-[15px] tabular-nums">{r.clients}</td>
                     <td className="px-3">
                       <Meter value={r.compliance} />
+                    </td>
+                    <td className="px-3">
+                      <Meter value={r.dietCompliance} />
                     </td>
                     <td className="px-3">
                       <StackedProposals p={r.proposals} />

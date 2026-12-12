@@ -781,6 +781,10 @@ export type ReportsOverview = {
   previous: { from: string; to: string }
   activeUsers: { value: number; delta: number }
   compliance: { value: number | null; deltaPoints: number | null }
+  /** Días con comidas registradas sobre los días con dieta vigente, promedio por cliente con dieta. */
+  dietCompliance: { value: number | null; deltaPoints: number | null }
+  /** De quienes usaron la app en todo el período anterior (`of`), cuántos la usan en este (`kept`); null sin base. */
+  retention: { value: number | null; kept: number; of: number }
   proposals: { reviewed: number; approved: number; edited: number; discarded: number; autoApplied: number }
   timeToApprove: { medianMinutes: number | null; deltaMinutes: number | null }
   /** `done` sesiones terminadas sobre `planned` planeadas (con decimales: se prorratea por días). */
@@ -799,7 +803,10 @@ export type ReportsProfessional = {
   /** Su oficio del perfil público («Entrenadora»); null: mostrar el rol. */
   title: string | null
   clients: number
+  /** Entrenamiento de los clientes que entrena. */
   compliance: number | null
+  /** Dieta de los clientes que alimenta. */
+  dietCompliance: number | null
   proposals: { approved: number; edited: number; discarded: number }
   timeToApproveMedianMinutes: number | null
   inactive7d: number

@@ -65,11 +65,12 @@ const PRO_STATS: Record<
     discarded: number
     minutes: number | null
     inactive: number
+    diet?: number
   }
 > = {
   u_karla: { compliance: 81, approved: 50, edited: 6, discarded: 2, minutes: 48, inactive: 1 },
   u_diego: { compliance: 66, approved: 40, edited: 6, discarded: 3, minutes: 95, inactive: 6 },
-  u_luis: { compliance: 75, approved: 28, edited: 5, discarded: 2, minutes: 310, inactive: 2 },
+  u_luis: { compliance: null, diet: 68, approved: 28, edited: 5, discarded: 2, minutes: 310, inactive: 2 },
 }
 
 export function createHandlers(db: Db, session: MockSession, base = "http://localhost:8787") {
@@ -172,6 +173,12 @@ export function createHandlers(db: Db, session: MockSession, base = "http://loca
       previous,
       activeUsers: { value: period === "week" ? users - 9 : users, delta: period === "week" ? -3 : 7 },
       compliance: { value: past ? 70 : 74, deltaPoints: period === "quarter" ? 0 : 4 },
+      dietCompliance: { value: past ? 61 : 63, deltaPoints: period === "quarter" ? 0 : -2 },
+      retention: {
+        value: Math.round((Math.max(0, users - 2) / Math.max(1, users)) * 100),
+        kept: Math.max(0, users - 2),
+        of: Math.max(1, users),
+      },
       proposals: { reviewed, approved, edited, discarded: reviewed - approved - edited, autoApplied: 12 },
       timeToApprove: { medianMinutes: 110, deltaMinutes: period === "week" ? 12 : -25 },
       weeklyCompliance: pcts.map((pct, i) => {
@@ -699,6 +706,7 @@ export function createHandlers(db: Db, session: MockSession, base = "http://loca
             title: db.staff[m.userId]?.title ?? null,
             clients: clientsOf(c.org.id, m.userId),
             compliance: s.compliance,
+            dietCompliance: s.diet ?? null,
             proposals: {
               approved: Math.round(s.approved * scale),
               edited: Math.round(s.edited * scale),

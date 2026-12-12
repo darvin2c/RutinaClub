@@ -4,7 +4,10 @@ import {
   clientActiveMonth,
   clients,
   clientUseDays,
+  diets,
   diffDays,
+  foodLogs,
+  foods,
   monthInZone,
   proProfiles,
   proposals,
@@ -407,6 +410,74 @@ describe("Reportes (§12.1)", () => {
     expect((await env.request("GET", "/api/reports/overview", { token: solo.token, org: own.id })).status).toBe(403)
     // En un espacio de profesional sí ve sus usuarios (su owner).
     expect((await env.request("GET", "/api/billing/summary", { token: solo.token, org: own.id })).status).toBe(200)
+  })
+
+  it("cumplimiento de la dieta (por cliente y de su nutricionista) y retención del período anterior", async () => {
+    const { owner, org, trainer, client, O } = await gym("dret")
+    const nutri = await env.join(owner.token, org.id, "dret-n@test.pe", "nutritionist")
+    const c2 = await env.join(owner.token, org.id, "dret-c2@test.pe", "client")
+    const c3 = await env.join(owner.token, org.id, "dret-c3@test.pe", "client")
+    await env.request("PATCH", `/api/clients/${client.id}`, { ...O, json: { nutritionistId: nutri.id } })
+    const prevMonth = addMonths(monthInZone(new Date(), TZ), -1)
+    const { range, previous } = rangeOf("month", `${prevMonth}-15`)
+    const days = diffDays(range.from, range.to) + 1
+
+    // Dieta desde el día 1; comidas en 10 días distintos (dos en el primero: cuenta una vez).
+    await env.db.insert(diets).values({
+      orgId: org.id,
+      name: "Base",
+      clientId: client.id,
+      startDate: range.from,
+      kcalTarget: 2000,
+      proteinG: 120,
+      carbsG: 220,
+      fatG: 60,
+      createdBy: nutri.id,
+    })
+    const [food] = await env.db.select().from(foods).limit(1)
+    const log = (date: string) => ({
+      orgId: org.id,
+      clientId: client.id,
+      date,
+      mealName: "Almuerzo",
+      foodId: food?.id as string,
+      foodName: "Arroz",
+      grams: 100,
+      kcal: 130,
+      proteinG: 3,
+      carbsG: 28,
+      fatG: 0,
+    })
+    await env.db
+      .insert(foodLogs)
+      .values([log(range.from), ...Array.from({ length: 10 }, (_, i) => log(addDays(range.from, i * 2)))])
+    const pct = Math.round((10 / days) * 100)
+
+    // Retención: los tres usaron la app el mes anterior al reportado; en el reportado, solo uno.
+    await env.db
+      .insert(clientUseDays)
+      .values([
+        ...[client, c2, c3].map((c) => ({ orgId: org.id, clientUserId: c.id, date: addDays(previous.from, 3) })),
+        { orgId: org.id, clientUserId: client.id, date: addDays(range.from, 3) },
+      ])
+
+    const r = await env.request("GET", `/api/reports/overview?period=month&from=${prevMonth}-15`, O)
+    expect(r.data).toMatchObject({
+      dietCompliance: { value: pct, deltaPoints: null },
+      retention: { value: 33, kept: 1, of: 3 },
+    })
+    expect(r.data.summary.bullets).toContain(`Cumplimiento de la dieta: ${pct} %.`)
+    expect(r.data.summary.bullets).toContain("1 de 3 personas del período anterior siguen usando la app (33 %).")
+
+    const pros = await env.request("GET", `/api/reports/professionals?period=month&from=${prevMonth}-15`, O)
+    const of = (id: string) => pros.data.find((p: { person: { id: string } }) => p.person.id === id)
+    expect(of(nutri.id)).toMatchObject({ clients: 1, dietCompliance: pct, compliance: null })
+    // El entrenador no responde por la dieta de su cliente.
+    expect(of(trainer.id)).toMatchObject({ dietCompliance: null })
+
+    // Sin nadie el período anterior, la retención no tiene base.
+    const empty = await env.request("GET", `/api/reports/overview?period=month&from=${previous.from}`, O)
+    expect(empty.data.retention).toEqual({ value: null, kept: 0, of: 0 })
   })
 
   it("compara con el mismo tramo del período anterior mientras el período sigue en curso", () => {

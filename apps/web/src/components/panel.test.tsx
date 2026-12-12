@@ -99,6 +99,7 @@ describe("Equipo", () => {
       title: null,
       clients,
       compliance: null,
+      dietCompliance: null,
       proposals: { approved: 0, edited: 0, discarded: 0 },
       timeToApproveMedianMinutes: null,
       inactive7d: 0,

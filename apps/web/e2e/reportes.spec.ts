@@ -1,7 +1,14 @@
 import { expect, test } from "@playwright/test"
 import { MOCK, signIn } from "./helpers"
 
-const CARDS = ["Usuarios activos", "Cumplimiento promedio", "Propuestas de la IA revisadas", "Tiempo hasta aprobar"]
+const CARDS = [
+  "Usuarios activos",
+  "Retención",
+  "Cumplimiento del entrenamiento",
+  "Cumplimiento de la dieta",
+  "Propuestas de la IA revisadas",
+  "Tiempo hasta aprobar",
+]
 const MONTH = "(enero|febrero|marzo|abril|mayo|junio|julio|agosto|septiembre|octubre|noviembre|diciembre)"
 /** «vs. 1–11 nov», «vs. 30 nov–4 dic» o «vs. 1 nov»: el mismo tramo del período anterior. */
 const SAME_SPAN = /vs\. (\d{1,2}( [a-z]{3})?–)?\d{1,2} [a-z]{3}/
@@ -12,7 +19,7 @@ test.describe("dueño del gimnasio", () => {
     await signIn(page)
   })
 
-  test("Reportes: 4 tarjetas, el gráfico de 8 semanas, el resumen y la tabla por profesional", async ({ page }) => {
+  test("Reportes: 6 tarjetas, el gráfico de 8 semanas, el resumen y la tabla por profesional", async ({ page }) => {
     await expect(page.getByRole("heading", { level: 1, name: "Reportes" })).toBeVisible()
     const subtitle = page.locator("header").getByText(RANGE)
     await expect(subtitle).toBeVisible()
@@ -108,7 +115,7 @@ test.describe("dueño del gimnasio", () => {
     // En el celular, una ficha por profesional en vez de la tabla.
     await expect(page.getByRole("table")).toBeHidden()
     await expect(page.getByRole("list", { name: "Profesionales" }).getByRole("listitem").first()).toContainText(
-      "Cumplimiento",
+      "Entrenamiento",
     )
     const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)
     expect(overflow).toBeLessThanOrEqual(1)
