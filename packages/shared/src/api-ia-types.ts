@@ -761,15 +761,34 @@ export type ClientListState = "al_dia" | "atencion" | "sin_plan" | "propuesta"
 
 // ── Panel (§12) ────────────────────────────────────────────────────────────
 
+/** Lo que el resumen destaca, con lo necesario para actuar (enlazar a la persona, nombrar a los clientes). */
+export type ReportHighlight =
+  | { kind: "slow_approval"; text: string; professional: PersonFace; medianMinutes: number }
+  | {
+      kind: "idle_clients"
+      text: string
+      clients: { client: PersonFace; professional: PersonFace | null; lastWorkoutAt: string | null }[]
+    }
+  | { kind: "catalog"; text: string; count: number }
+
 export type ReportsOverview = {
   range: { from: string; to: string }
+  /** Último día que cuenta: hoy si el período sigue en curso, si no `range.to`. */
+  through: string
+  /** El mismo tramo del período anterior (del 1 al 11 de noviembre si diciembre va por el 11): los deltas comparan esto. */
   previous: { from: string; to: string }
   activeUsers: { value: number; delta: number }
   compliance: { value: number | null; deltaPoints: number | null }
   proposals: { reviewed: number; approved: number; edited: number; discarded: number; autoApplied: number }
   timeToApprove: { medianMinutes: number | null; deltaMinutes: number | null }
-  weeklyCompliance: { weekStart: string; pct: number | null }[]
-  summary: { text: string; writtenBy: "luna" | "plantilla"; bullets: string[] } | null
+  /** `done` sesiones terminadas sobre `planned` planeadas (con decimales: se prorratea por días). */
+  weeklyCompliance: { weekStart: string; pct: number | null; done: number; planned: number }[]
+  summary: {
+    text: string
+    writtenBy: "luna" | "plantilla"
+    bullets: string[]
+    highlights: ReportHighlight[]
+  } | null
   catalog: { newClients: number }
 }
 export type ReportsProfessional = {

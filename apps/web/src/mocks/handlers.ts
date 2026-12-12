@@ -23,20 +23,33 @@ const pad = (n: number) => String(n).padStart(2, "0")
 const ymd = (d: Date) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`
 const today = () => ymd(new Date())
 
-/** El período entero que contiene `day` (semana lunes–domingo, mes o trimestre calendario) y el anterior. */
-export function periodRange(period: Period, day: string) {
+/**
+ * El período entero que contiene `day` (semana lunes–domingo, mes o trimestre calendario), hasta qué día cuenta
+ * (`through`: hoy si sigue en curso) y el mismo tramo del anterior (§12: diciembre al 11 contra el 1–11 de noviembre).
+ */
+export function periodRange(period: Period, day: string, now = today()) {
   const [y, m, d] = day.split("-").map(Number) as [number, number, number]
+  let range: { from: string; to: string }
+  let prevFrom: string
   if (period === "week") {
     const weekday = (new Date(y, m - 1, d).getDay() + 6) % 7
     const from = addDays(day, -weekday)
-    return { range: { from, to: addDays(from, 6) }, previous: { from: addDays(from, -7), to: addDays(from, -1) } }
+    range = { from, to: addDays(from, 6) }
+    prevFrom = addDays(from, -7)
+  } else {
+    const months = period === "month" ? 1 : 3
+    const startM = period === "month" ? m - 1 : Math.floor((m - 1) / 3) * 3
+    const first = (yy: number, mm: number) => ymd(new Date(yy, mm, 1))
+    const from = first(y, startM)
+    range = { from, to: addDays(first(y, startM + months), -1) }
+    prevFrom = first(y, startM - months)
   }
-  const months = period === "month" ? 1 : 3
-  const startM = period === "month" ? m - 1 : Math.floor((m - 1) / 3) * 3
-  const first = (yy: number, mm: number) => ymd(new Date(yy, mm, 1))
-  const from = first(y, startM)
-  const to = addDays(first(y, startM + months), -1)
-  return { range: { from, to }, previous: { from: first(y, startM - months), to: addDays(from, -1) } }
+  const through = range.to < now ? range.to : now
+  const prevEnd = addDays(range.from, -1)
+  const days = Math.round((Date.parse(through) - Date.parse(range.from)) / 86_400_000)
+  const sameSpan = addDays(prevFrom, days)
+  const previous = { from: prevFrom, to: through === range.to || sameSpan > prevEnd ? prevEnd : sameSpan }
+  return { range, through, previous }
 }
 
 /** Cifras del gym demo por período (las del prototipo en el mes). */
@@ -118,8 +131,14 @@ export function createHandlers(db: Db, session: MockSession, base = "http://loca
   }
   const fromOf = (request: Request) => new URL(request.url).searchParams.get("from") ?? today()
 
+  const face = (userId: string) => {
+    const x = userById(userId)
+    return { id: userId, name: x?.name ?? userId, image: x?.image ?? null }
+  }
+  const daysAgo = (n: number) => new Date(Date.now() - n * 86_400_000).toISOString()
+
   function reportsOverview(orgId: string, period: Period, day: string): ReportsOverview {
-    const { range, previous } = periodRange(period, day)
+    const { range, through, previous } = periodRange(period, day)
     const scale = PERIOD_SCALE[period]
     const past = range.to < today()
     const lastWeek = periodRange("week", range.to < today() ? range.to : today()).range.from
@@ -130,15 +149,22 @@ export function createHandlers(db: Db, session: MockSession, base = "http://loca
     const users = db.usage.filter((x) => x.orgId === orgId).length
     return {
       range,
+      through,
       previous,
       activeUsers: { value: period === "week" ? users - 9 : users, delta: period === "week" ? -3 : 7 },
       compliance: { value: past ? 70 : 74, deltaPoints: period === "quarter" ? 0 : 4 },
       proposals: { reviewed, approved, edited, discarded: reviewed - approved - edited, autoApplied: 12 },
       timeToApprove: { medianMinutes: 110, deltaMinutes: period === "week" ? 12 : -25 },
-      weeklyCompliance: pcts.map((pct, i) => ({
-        weekStart: addDays(lastWeek, (i - 7) * 7),
-        pct: period === "quarter" && i === 0 ? null : pct,
-      })),
+      weeklyCompliance: pcts.map((pct, i) => {
+        const empty = period === "quarter" && i === 0
+        const planned = 16 + (i % 3) * 1.5
+        return {
+          weekStart: addDays(lastWeek, (i - 7) * 7),
+          pct: empty ? null : pct,
+          done: empty ? 0 : Math.round((planned * pct) / 100),
+          planned: empty ? 0 : planned,
+        }
+      }),
       summary:
         period === "week" && past
           ? null
@@ -149,6 +175,26 @@ export function createHandlers(db: Db, session: MockSession, base = "http://loca
                 "9 clientes llevan más de 7 días sin entrenar; 6 son de Diego.",
                 "Luis tarda 5 h en aprobar dietas, el triple que el equipo.",
                 "3 clientes llegaron del catálogo este mes.",
+              ],
+              highlights: [
+                {
+                  kind: "slow_approval",
+                  text: "Luis tarda 5 h 10 en aprobar, el triple que el equipo.",
+                  professional: face("u_luis"),
+                  medianMinutes: 310,
+                },
+                {
+                  kind: "idle_clients",
+                  text: "5 clientes llevan más de 7 días sin entrenar; 3 son de Diego.",
+                  clients: [
+                    { client: face("u_marco"), professional: face("u_diego"), lastWorkoutAt: daysAgo(12) },
+                    { client: face("u_lucia"), professional: face("u_diego"), lastWorkoutAt: daysAgo(9) },
+                    { client: face("u_rosa"), professional: face("u_diego"), lastWorkoutAt: null },
+                    { client: face("u_jose"), professional: face("u_karla"), lastWorkoutAt: daysAgo(8) },
+                    { client: face("u_valeria"), professional: null, lastWorkoutAt: daysAgo(15) },
+                  ],
+                },
+                { kind: "catalog", text: "3 clientes llegaron del catálogo este mes.", count: 3 },
               ],
             },
       catalog: { newClients: 3 },

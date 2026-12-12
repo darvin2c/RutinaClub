@@ -2,6 +2,9 @@ import { expect, test } from "@playwright/test"
 import { MOCK, signIn } from "./helpers"
 
 const CARDS = ["Usuarios activos", "Cumplimiento promedio", "Propuestas de la IA revisadas", "Tiempo hasta aprobar"]
+const MONTH = "(enero|febrero|marzo|abril|mayo|junio|julio|agosto|septiembre|octubre|noviembre|diciembre)"
+/** «vs. 1–11 nov», «vs. 30 nov–4 dic» o «vs. 1 nov»: el mismo tramo del período anterior. */
+const SAME_SPAN = /vs\. (\d{1,2}( [a-z]{3})?–)?\d{1,2} [a-z]{3}/
 const RANGE = /^(Del \d{1,2}( de [a-z]+( de \d{4})?)? al \d{1,2} de [a-z]+ de \d{4}|El \d{1,2} de [a-z]+ de \d{4})$/
 
 test.describe("dueño del gimnasio", () => {
@@ -15,7 +18,27 @@ test.describe("dueño del gimnasio", () => {
     await expect(subtitle).toBeVisible()
     for (const card of CARDS) await expect(page.getByRole("region", { name: card })).toBeVisible()
     await expect(page.getByRole("button", { name: "Mes", exact: true })).toHaveAttribute("aria-pressed", "true")
-    await expect(page.getByRole("list", { name: "Cumplimiento por semana" }).getByRole("listitem")).toHaveCount(8)
+    // Comparaciones honestas: el mes en curso contra el mismo tramo del anterior, con la variación en una píldora.
+    const users = page.getByRole("region", { name: "Usuarios activos" })
+    if (!/^El 1 de /.test((await subtitle.textContent()) ?? "")) await expect(users).toContainText(SAME_SPAN)
+    await expect(users.locator("[data-tone]")).toBeVisible()
+    await expect(page.getByRole("region", { name: "Tiempo hasta aprobar" })).toContainText("Menos es mejor")
+
+    const chart = page.getByRole("list", { name: "Cumplimiento por semana" })
+    await expect(chart.getByRole("listitem")).toHaveCount(8)
+    // La línea del promedio y el detalle de cada barra, con el mouse y con el teclado.
+    await expect(page.getByTestId("weekly-average-line")).toBeVisible()
+    const bars = chart.getByRole("button")
+    await bars.last().hover()
+    await expect(page.getByRole("tooltip")).toContainText(/Semana del \d{1,2} [a-z]{3}/)
+    await expect(page.getByRole("tooltip")).toContainText(/\d+ de \d+ sesi(ón|ones) · \d+ %/)
+    await page.mouse.move(0, 0)
+    await expect(page.getByRole("tooltip")).toHaveCount(0)
+    await bars.nth(3).focus()
+    await expect(page.getByRole("tooltip")).toContainText(/de \d+ sesi/)
+    await page.keyboard.press("Escape")
+    await expect(page.getByRole("tooltip")).toHaveCount(0)
+
     await expect(page.getByRole("region", { name: "Resumen del mes" })).toBeVisible()
     const table = page.getByRole("table")
     await expect(table.getByRole("columnheader", { name: "Profesional" })).toBeVisible()
@@ -40,6 +63,28 @@ test.describe("dueño del gimnasio", () => {
     await expect(page).toHaveURL(/from=\d{4}-\d{2}-\d{2}/)
     await expect(subtitle).not.toHaveText(before ?? "")
     await expect(page.getByRole("button", { name: "Período siguiente" })).toBeEnabled()
+
+    // Un mes cerrado se compara con el anterior entero: «vs. octubre».
+    await page.getByRole("button", { name: "Mes", exact: true }).click()
+    await page.getByRole("button", { name: "Período anterior" }).click()
+    await expect(page.getByRole("region", { name: "Usuarios activos" })).toContainText(new RegExp(`vs\\. ${MONTH}`))
+  })
+
+  test("el resumen lleva a Equipo con la persona que tarda en aprobar resaltada", async ({ page }) => {
+    const summary = page.getByRole("region", { name: "Resumen del mes" })
+    const link = summary.getByRole("link", { name: /Ver a .+ en Equipo/ })
+    await expect(summary.getByRole("list", { name: "Para revisar" })).toBeVisible()
+    test.skip((await link.count()) === 0, "Este mes nadie tarda en aprobar.")
+    const name = ((await link.textContent()) ?? "").match(/Ver a (.+) en Equipo/)?.[1] ?? ""
+    await link.click()
+    await expect(page).toHaveURL(/\/equipo\?persona=/)
+    const row = page.getByTestId("team-member").and(page.locator("[data-focused]"))
+    await expect(row).toBeVisible()
+    await expect(row).toContainText(name)
+    await expect(row).toBeInViewport()
+    // Sin enlaces a fichas de clientes: el panel no las tiene.
+    await page.goBack()
+    await expect(summary.getByRole("link")).toHaveCount(1)
   })
 
   test("en el celular, Reportes no se sale de la pantalla", async ({ page }) => {
@@ -63,10 +108,18 @@ test.describe("dueño del gimnasio", () => {
       await expect(page.getByRole("columnheader", { name: col })).toBeVisible()
     await expect(page.getByTestId("team-member").first()).toBeVisible()
     await expect(page.getByRole("heading", { name: "Invitaciones pendientes" })).toBeVisible()
+    // Sin invitaciones, el estado vacío invita desde ahí mismo.
+    const empty = page.getByText("Nadie está esperando entrar")
+    if (await empty.isVisible()) {
+      await page.getByRole("main").getByRole("button", { name: "Invitar profesional" }).last().click()
+      await expect(page.getByRole("dialog", { name: "Invitar profesional" })).toBeVisible()
+      await page.keyboard.press("Escape")
+    }
 
     const card = page.locator("section", { has: page.getByRole("heading", { name: "Usuarios de tu cuenta" }) })
     await expect(card.getByText("Activos hoy")).toBeVisible()
     await expect(card.getByText(/^Usaron la app en [a-z]+$/)).toBeVisible()
+    await expect(card.getByText("Es lo que se cobra este mes")).toBeVisible()
     await expect(card.getByText("Invitados sin entrar")).toBeVisible()
     await expect(card).toContainText("sin comisión")
     await card.getByRole("button", { name: "Ver usuarios del mes" }).click()

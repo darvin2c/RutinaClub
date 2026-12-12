@@ -4,8 +4,9 @@ import { AccountUsersCard, breakdownText } from "@/components/account-users"
 import { AppHome } from "@/components/app-home"
 import { navItemsFor } from "@/components/app-sidebar"
 import { SidebarProvider } from "@/components/ui/sidebar"
+import { minutesDelta, pointsDelta, usersDelta } from "@/lib/report-format"
 import { CatalogPill, staffInvitations } from "@/routes/_app/equipo"
-import { extraBullets, professionalsToShow } from "@/routes/_app/index"
+import { DeltaPill, extraBullets, Highlight, professionalsToShow, WeeklyChart } from "@/routes/_app/index"
 import { renderWithOrg } from "@/test/render"
 import { mock } from "@/test/setup"
 
@@ -33,7 +34,8 @@ describe("Usuarios de tu cuenta", () => {
     expect(await screen.findByText("Activos hoy")).toBeInTheDocument()
     expect(screen.getByText(/^Usaron la app en /)).toBeInTheDocument()
     expect(screen.getByText("Invitados sin entrar")).toBeInTheDocument()
-    expect(screen.getByText(/Pagas por cada usuario que usó la app en el mes/)).toBeInTheDocument()
+    expect(screen.getByText("Es lo que se cobra este mes")).toBeInTheDocument()
+    expect(screen.getByText(/Cuenta quien abrió la app al menos un día del mes/)).toBeInTheDocument()
     expect(container.textContent).not.toMatch(/S\/|precio|monto|soles/i)
 
     await user.click(screen.getByRole("button", { name: "Ver usuarios del mes" }))
@@ -115,5 +117,112 @@ describe("extraBullets", () => {
         "2 clientes no entrenan hace 7 días.",
       ]),
     ).toEqual(["2 clientes no entrenan hace 7 días."])
+  })
+})
+
+describe("píldora de variación", () => {
+  it("sube en verde, baja en rojo, y en tiempo hasta aprobar bajar es verde", () => {
+    const { container, rerender } = render(<DeltaPill delta={usersDelta(7)} />)
+    const pill = () => container.firstElementChild as HTMLElement
+    expect(pill()).toHaveTextContent("Subió 7")
+    expect(pill()).toHaveAttribute("data-tone", "good")
+    expect(pill()).toHaveAttribute("data-direction", "up")
+    rerender(<DeltaPill delta={pointsDelta(-15) as NonNullable<ReturnType<typeof pointsDelta>>} />)
+    expect(pill()).toHaveTextContent("Bajó 15 puntos")
+    expect(pill()).toHaveAttribute("data-tone", "bad")
+    rerender(<DeltaPill delta={minutesDelta(-25) as NonNullable<ReturnType<typeof minutesDelta>>} />)
+    expect(pill()).toHaveTextContent("Bajó 25 min")
+    expect(pill()).toHaveAttribute("data-tone", "good")
+    expect(pill()).toHaveAttribute("data-direction", "down")
+    rerender(<DeltaPill delta={usersDelta(0)} />)
+    expect(pill()).toHaveTextContent("igual")
+    expect(pill()).toHaveAttribute("data-tone", "neutral")
+  })
+})
+
+describe("destacados del resumen", () => {
+  const face = (id: string, name: string) => ({ id, name, image: null })
+  const ago = (n: number) => new Date(Date.now() - n * 86_400_000).toISOString()
+
+  it("el que tarda en aprobar enlaza a Equipo con esa persona", async () => {
+    await renderWithOrg(
+      <ul>
+        <Highlight
+          h={{
+            kind: "slow_approval",
+            text: "Valeria tarda 5 h en aprobar sus propuestas.",
+            professional: face("u_val", "Valeria Torres"),
+            medianMinutes: 300,
+          }}
+        />
+      </ul>,
+    )
+    const link = screen.getByRole("link", { name: /Valeria tarda 5 h/ })
+    expect(link).toHaveAttribute("href", "/equipo?persona=u_val")
+    expect(link).toHaveTextContent("Ver a Valeria en Equipo")
+  })
+
+  it("clientes sin entrenar: quiénes, con quién, hace cuánto; 3 a la vista y «Ver todos»", async () => {
+    const { user } = await renderWithOrg(
+      <ul>
+        <Highlight
+          h={{
+            kind: "idle_clients",
+            text: "4 clientes llevan más de 7 días sin entrenar.",
+            clients: [
+              { client: face("c1", "Jorge Vásquez"), professional: face("p1", "Diego Ramos"), lastWorkoutAt: ago(10) },
+              { client: face("c2", "Lucía Paz"), professional: null, lastWorkoutAt: null },
+              { client: face("c3", "Marco Ríos"), professional: face("p1", "Diego Ramos"), lastWorkoutAt: ago(8) },
+              { client: face("c4", "Rosa Díaz"), professional: face("p2", "Karla Mendoza"), lastWorkoutAt: ago(9) },
+            ],
+          }}
+        />
+      </ul>,
+    )
+    const list = screen.getByRole("list", { name: "Clientes sin entrenar" })
+    expect(within(list).getAllByRole("listitem")).toHaveLength(3)
+    const jorge = within(list).getAllByRole("listitem")[0] as HTMLElement
+    expect(jorge).toHaveTextContent("Jorge Vásquez · con Diego")
+    expect(jorge).toHaveTextContent("Último entrenamiento hace 10 días")
+    expect(within(list).getAllByRole("listitem")[1]).toHaveTextContent("Sin entrenar aún")
+    expect(within(list).getAllByRole("listitem")[1]).not.toHaveTextContent("con")
+    expect(screen.queryByRole("link")).not.toBeInTheDocument()
+
+    const more = screen.getByRole("button", { name: "Ver todos (4)" })
+    expect(more).toHaveAttribute("aria-expanded", "false")
+    await user.click(more)
+    expect(within(list).getAllByRole("listitem")).toHaveLength(4)
+    expect(screen.getByRole("button", { name: "Ver menos" })).toHaveAttribute("aria-expanded", "true")
+  })
+})
+
+describe("cumplimiento por semana", () => {
+  const weeks = [
+    { weekStart: "2026-11-23", pct: null, done: 0, planned: 0 },
+    { weekStart: "2026-11-30", pct: 80, done: 16, planned: 20 },
+    { weekStart: "2026-12-07", pct: 74, done: 12, planned: 16.4 },
+  ]
+
+  it("cada barra dice hechas de planeadas; la semana sin dato es una barra fantasma con «—»", async () => {
+    const { user } = await renderWithOrg(<WeeklyChart weeks={weeks} />)
+    const bars = within(screen.getByRole("list", { name: "Cumplimiento por semana" })).getAllByRole("button")
+    expect(bars).toHaveLength(3)
+    expect(bars[0]).toHaveAccessibleName("Semana del 23 nov · sin sesiones planeadas")
+    expect(bars[0]).toHaveTextContent("—")
+    expect(bars[2]).toHaveAccessibleName("Semana del 7 dic · 12 de 16 sesiones · 74 % (la última)")
+    expect(bars[2]).toHaveAttribute("data-current")
+    // El promedio cuenta solo las semanas con dato: (80 + 74) / 2.
+    expect(screen.getByText("Promedio de las semanas con dato: 77 %")).toBeInTheDocument()
+
+    expect(screen.queryByRole("tooltip")).not.toBeInTheDocument()
+    await user.hover(bars[1] as HTMLElement)
+    expect(screen.getByRole("tooltip")).toHaveTextContent("Semana del 30 nov16 de 20 sesiones · 80 %")
+    await user.unhover(bars[1] as HTMLElement)
+    expect(screen.queryByRole("tooltip")).not.toBeInTheDocument()
+    // Con el teclado: el foco lo abre, Escape lo cierra.
+    await user.tab()
+    expect(screen.getByRole("tooltip")).toHaveTextContent("sin sesiones planeadas")
+    await user.keyboard("{Escape}")
+    expect(screen.queryByRole("tooltip")).not.toBeInTheDocument()
   })
 })

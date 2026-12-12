@@ -9,6 +9,7 @@ import {
   clientUseDays,
   dayInZone,
   diffDays,
+  isoInZone,
   memberships,
   mondayOf,
   proposals,
@@ -20,8 +21,8 @@ import {
   user,
   workouts,
 } from "@easygym/db"
-import type { ReportsOverview, ReportsProfessional, Role } from "@easygym/shared"
-import { and, count, countDistinct, eq, gte, inArray, isNotNull, lt, lte, ne } from "drizzle-orm"
+import type { ReportHighlight, ReportsOverview, ReportsProfessional, Role } from "@easygym/shared"
+import { and, count, countDistinct, eq, gte, inArray, isNotNull, lt, lte, max, ne } from "drizzle-orm"
 import type { Deps } from "../deps"
 import type { OrgRow } from "../lib/context"
 import { authorText } from "./ai-generate"
@@ -65,8 +66,15 @@ function bounds(r: Range, tz: string) {
  * vigente por semana, prorrateado a los días transcurridos), tope 100. Sin rutina, no entra al promedio.
  */
 async function complianceByClient(deps: Deps, org: OrgRow, r: Range, ids?: string[]) {
+  return new Map([...(await sessionsByClient(deps, org, r, ids))].map(([id, s]) => [id, s.pct]))
+}
+
+type Sessions = { done: number; planned: number; pct: number }
+
+/** Sesiones hechas y planeadas por cliente en un rango (base del cumplimiento). */
+async function sessionsByClient(deps: Deps, org: OrgRow, r: Range, ids?: string[]) {
   const today = todayInZone(org.timezone, deps.now())
-  if (r.from > today) return new Map<string, number>()
+  if (r.from > today) return new Map<string, Sessions>()
   const end = r.to < today ? r.to : today
   const plans = await deps.db
     .select({
@@ -88,7 +96,7 @@ async function complianceByClient(deps: Deps, org: OrgRow, r: Range, ids?: strin
       ),
     )
     .groupBy(routines.clientId, routines.startDate, routines.createdAt)
-  if (!plans.length) return new Map<string, number>()
+  if (!plans.length) return new Map<string, Sessions>()
   const b = bounds({ from: r.from, to: end }, org.timezone)
   const done = await deps.db
     .select({ clientId: workouts.clientId, startedAt: workouts.startedAt })
@@ -105,7 +113,7 @@ async function complianceByClient(deps: Deps, org: OrgRow, r: Range, ids?: strin
         ),
       ),
     )
-  const out = new Map<string, number>()
+  const out = new Map<string, Sessions>()
   for (const p of plans) {
     // Solo cuenta desde que tiene esta rutina: antes no había nada planeado.
     const since = p.startDate ?? dayInZone(p.createdAt, org.timezone)
@@ -115,7 +123,7 @@ async function complianceByClient(deps: Deps, org: OrgRow, r: Range, ids?: strin
     if (planned <= 0) continue
     const from = startOfDayInZone(start, org.timezone)
     const n = done.filter((d) => d.clientId === p.clientId && d.startedAt >= from).length
-    out.set(p.clientId as string, Math.min(100, Math.round((n / planned) * 100)))
+    out.set(p.clientId as string, { done: n, planned, pct: Math.min(100, Math.round((n / planned) * 100)) })
   }
   return out
 }
@@ -158,23 +166,49 @@ const minutesToApprove = (rows: Decided) =>
       .map((p) => ((p.decidedAt as Date).getTime() - p.createdAt.getTime()) / 60_000),
   )
 
-export async function reportsOverview(deps: Deps, org: OrgRow, period: Period, day: string): Promise<ReportsOverview> {
+/**
+ * El tramo que se compara: si el período sigue en curso, del inicio hasta hoy; el anterior, el mismo número de días
+ * desde su inicio (diciembre al día 11 contra el 1–11 de noviembre). Así un mes a medias no sale «peor» que uno entero.
+ */
+export function comparableRanges(period: Period, day: string, today: string) {
   const { range, previous } = rangeOf(period, day)
-  const [usersNow, usersPrev] = [await activeUsers(deps, org, range), await activeUsers(deps, org, previous)]
-  const compNow = avg([...(await complianceByClient(deps, org, range)).values()])
+  const through = range.to < today ? range.to : today
+  const span = diffDays(range.from, through)
+  // Un período ya cerrado se compara con el anterior entero (noviembre con octubre, aunque tengan días distintos).
+  const prevTo = through === range.to ? previous.to : addDays(previous.from, span)
+  return {
+    range,
+    through,
+    current: { from: range.from, to: through },
+    previous: { from: previous.from, to: prevTo < previous.to ? prevTo : previous.to },
+  }
+}
+
+export async function reportsOverview(deps: Deps, org: OrgRow, period: Period, day: string): Promise<ReportsOverview> {
+  const today = todayInZone(org.timezone, deps.now())
+  const { range, through, current, previous } = comparableRanges(period, day, today)
+  const [usersNow, usersPrev] = [await activeUsers(deps, org, current), await activeUsers(deps, org, previous)]
+  const compNow = avg([...(await complianceByClient(deps, org, current)).values()])
   const compPrev = avg([...(await complianceByClient(deps, org, previous)).values()])
-  const props = await decided(deps, org, range)
+  const props = await decided(deps, org, current)
   const propsPrev = await decided(deps, org, previous)
   const ttaNow = minutesToApprove(props)
   const ttaPrev = minutesToApprove(propsPrev)
 
-  const today = todayInZone(org.timezone, deps.now())
-  const lastWeek = mondayOf(range.to < today ? range.to : today)
+  const lastWeek = mondayOf(through)
   const weeklyCompliance: ReportsOverview["weeklyCompliance"] = []
   for (let i = 7; i >= 0; i--) {
     const weekStart = addDays(lastWeek, -7 * i)
-    const comp = await complianceByClient(deps, org, { from: weekStart, to: addDays(weekStart, 6) })
-    weeklyCompliance.push({ weekStart, pct: avg([...comp.values()]) })
+    const s = [...(await sessionsByClient(deps, org, { from: weekStart, to: addDays(weekStart, 6) })).values()]
+    const done = s.reduce((a, x) => a + x.done, 0)
+    const planned = s.reduce((a, x) => a + x.planned, 0)
+    // El % de la semana sale de las mismas sesiones que muestra el detalle («12 de 16 sesiones · 75 %»).
+    weeklyCompliance.push({
+      weekStart,
+      pct: planned > 0 ? Math.min(100, Math.round((done / planned) * 100)) : null,
+      done,
+      planned: Math.round(planned * 10) / 10,
+    })
   }
 
   const b = bounds(range, org.timezone)
@@ -192,6 +226,7 @@ export async function reportsOverview(deps: Deps, org: OrgRow, period: Period, d
 
   const out: ReportsOverview = {
     range,
+    through,
     previous,
     activeUsers: { value: usersNow, delta: usersNow - usersPrev },
     compliance: { value: compNow, deltaPoints: compNow !== null && compPrev !== null ? compNow - compPrev : null },
@@ -210,8 +245,61 @@ export async function reportsOverview(deps: Deps, org: OrgRow, period: Period, d
     summary: null,
     catalog: { newClients: cat?.n ?? 0 },
   }
-  out.summary = await summaryFor(deps, org, period, out, await reportsProfessionals(deps, org, period, day))
+  out.summary = await summaryFor(
+    deps,
+    org,
+    period,
+    out,
+    await reportsProfessionals(deps, org, period, day),
+    await idleClients(deps, org),
+  )
   return out
+}
+
+type Idle = Extract<ReportHighlight, { kind: "idle_clients" }>["clients"][number]
+
+/** Clientes activos sin entrenar en los últimos 7 días, con su profesional (el entrenador, o si no, el nutricionista). */
+async function idleClients(deps: Deps, org: OrgRow): Promise<Idle[]> {
+  const since = startOfDayInZone(addDays(todayInZone(org.timezone, deps.now()), -6), org.timezone)
+  const rows = await deps.db
+    .select({ c: clients, u: user })
+    .from(clients)
+    .innerJoin(user, eq(user.id, clients.userId))
+    .where(and(eq(clients.orgId, org.id), eq(clients.status, "active")))
+  if (!rows.length) return []
+  const last = await deps.db
+    .select({ clientId: workouts.clientId, at: max(workouts.startedAt) })
+    .from(workouts)
+    .where(
+      and(
+        eq(workouts.orgId, org.id),
+        inArray(
+          workouts.clientId,
+          rows.map((r) => r.u.id),
+        ),
+      ),
+    )
+    .groupBy(workouts.clientId)
+  const lastBy = new Map(last.map((l) => [l.clientId, l.at]))
+  const idle = rows.filter((r) => {
+    const at = lastBy.get(r.u.id)
+    return !at || at < since
+  })
+  const proIds = [...new Set(idle.map((r) => r.c.trainerId ?? r.c.nutritionistId).filter((x): x is string => !!x))]
+  const pros = proIds.length ? await deps.db.select().from(user).where(inArray(user.id, proIds)) : []
+  const face = (u: { id: string; name: string; image: string | null }) => ({ id: u.id, name: u.name, image: u.image })
+  return idle
+    .map((r) => {
+      const proId = r.c.trainerId ?? r.c.nutritionistId
+      const pro = pros.find((p) => p.id === proId)
+      const at = lastBy.get(r.u.id) ?? null
+      return {
+        client: face(r.u),
+        professional: pro ? face(pro) : null,
+        lastWorkoutAt: at ? isoInZone(at, org.timezone) : null,
+      }
+    })
+    .sort((a, b) => (a.lastWorkoutAt ?? "").localeCompare(b.lastWorkoutAt ?? ""))
 }
 
 export async function reportsProfessionals(
@@ -263,37 +351,65 @@ const PERIOD_NAME: Record<Period, string> = { week: "esta semana", month: "este 
 const signed = (n: number) => (n > 0 ? `+${n}` : String(n))
 const hours = (min: number) => (min < 90 ? `${min} min` : `${Math.round(min / 60)} h`)
 
-/** Hechos del período en frases cortas (las arma el código, siempre iguales para los mismos números). */
-export function reportBullets(o: ReportsOverview, pros: ReportsProfessional[], period: Period): string[] {
-  const out: string[] = []
-  out.push(
+const MONTHS = ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic"]
+/** «1–11 nov», «28 oct–3 nov». */
+export function shortRange(r: Range) {
+  const [fm, fd] = [Number(r.from.slice(5, 7)), Number(r.from.slice(8))]
+  const [tm, td] = [Number(r.to.slice(5, 7)), Number(r.to.slice(8))]
+  return fm === tm ? `${fd}–${td} ${MONTHS[tm - 1]}` : `${fd} ${MONTHS[fm - 1]}–${td} ${MONTHS[tm - 1]}`
+}
+const firstName = (name: string) => name.split(" ")[0] ?? name
+const names = (xs: string[]) => (xs.length <= 1 ? (xs[0] ?? "") : `${xs.slice(0, -1).join(", ")} y ${xs.at(-1)}`)
+
+/**
+ * Hechos del período en frases cortas (las arma el código, siempre iguales para los mismos números) y lo que se
+ * puede hacer con ellos (`highlights`: a quién enlazar, a quiénes nombrar).
+ */
+export function reportFacts(o: ReportsOverview, pros: ReportsProfessional[], period: Period, idle: Idle[]) {
+  const bullets: string[] = []
+  const highlights: ReportHighlight[] = []
+  const vs = shortRange(o.previous)
+  bullets.push(
     `${o.activeUsers.value} ${o.activeUsers.value === 1 ? "persona usó" : "personas usaron"} la app ${PERIOD_NAME[period]}` +
-      (o.activeUsers.delta ? ` (${signed(o.activeUsers.delta)} frente al período anterior).` : "."),
+      (o.activeUsers.delta ? ` (${signed(o.activeUsers.delta)} frente al ${vs}).` : "."),
   )
   if (o.compliance.value !== null)
-    out.push(
+    bullets.push(
       `Cumplimiento de entrenamiento: ${o.compliance.value} %` +
-        (o.compliance.deltaPoints ? ` (${signed(o.compliance.deltaPoints)} puntos).` : "."),
+        (o.compliance.deltaPoints ? ` (${signed(o.compliance.deltaPoints)} puntos frente al ${vs}).` : "."),
     )
   const p = o.proposals
   if (p.reviewed)
-    out.push(
+    bullets.push(
       `El equipo decidió ${p.reviewed} ${p.reviewed === 1 ? "propuesta" : "propuestas"}: ${p.approved} ${p.approved === 1 ? "aprobada" : "aprobadas"}, ${p.edited} con cambios y ${p.discarded} ${p.discarded === 1 ? "descartada" : "descartadas"}.`,
     )
   const slow = pros
     .filter((x) => x.timeToApproveMedianMinutes !== null && (x.timeToApproveMedianMinutes as number) >= 240)
     .sort((a, b) => (b.timeToApproveMedianMinutes as number) - (a.timeToApproveMedianMinutes as number))[0]
-  if (slow)
-    out.push(
-      `${slow.person.name.split(" ")[0]} tarda ${hours(slow.timeToApproveMedianMinutes as number)} en aprobar sus propuestas.`,
-    )
-  const idle = pros.reduce((a, x) => a + x.inactive7d, 0)
-  if (idle) out.push(`${idle} ${idle === 1 ? "cliente no entrena" : "clientes no entrenan"} hace 7 días.`)
-  if (o.catalog.newClients)
-    out.push(
-      `${o.catalog.newClients} ${o.catalog.newClients === 1 ? "cliente llegó" : "clientes llegaron"} desde el catálogo.`,
-    )
-  return out
+  if (slow) {
+    const text = `${firstName(slow.person.name)} tarda ${hours(slow.timeToApproveMedianMinutes as number)} en aprobar sus propuestas.`
+    bullets.push(text)
+    highlights.push({
+      kind: "slow_approval",
+      text,
+      professional: { id: slow.person.id, name: slow.person.name, image: slow.person.image },
+      medianMinutes: slow.timeToApproveMedianMinutes as number,
+    })
+  }
+  if (idle.length) {
+    const shown = idle.slice(0, 3).map((x) => firstName(x.client.name))
+    const rest = idle.length - shown.length
+    const who = rest > 0 ? `${shown.join(", ")} y ${rest} más` : names(shown)
+    const text = `${idle.length} ${idle.length === 1 ? "cliente lleva" : "clientes llevan"} 7 días o más sin entrenar: ${who}.`
+    bullets.push(text)
+    highlights.push({ kind: "idle_clients", text, clients: idle })
+  }
+  if (o.catalog.newClients) {
+    const text = `${o.catalog.newClients} ${o.catalog.newClients === 1 ? "cliente llegó" : "clientes llegaron"} desde el catálogo.`
+    bullets.push(text)
+    highlights.push({ kind: "catalog", text, count: o.catalog.newClients })
+  }
+  return { bullets, highlights }
 }
 
 /** Resumen del período, guardado por período y redactado de nuevo solo si cambian los hechos. */
@@ -303,9 +419,10 @@ async function summaryFor(
   period: Period,
   o: ReportsOverview,
   pros: ReportsProfessional[],
+  idle: Idle[],
 ): Promise<ReportsOverview["summary"]> {
   if (!o.activeUsers.value && !o.proposals.reviewed && o.compliance.value === null) return null
-  const bullets = reportBullets(o, pros, period)
+  const { bullets, highlights } = reportFacts(o, pros, period, idle)
   const factsKey = bullets.join("|")
   const where = and(
     eq(reportSummaries.orgId, org.id),
@@ -314,7 +431,7 @@ async function summaryFor(
   )
   const [saved] = await deps.db.select().from(reportSummaries).where(where)
   if (saved && saved.factsKey === factsKey)
-    return { text: saved.text, writtenBy: saved.writtenBy, bullets: saved.bullets }
+    return { text: saved.text, writtenBy: saved.writtenBy, bullets: saved.bullets, highlights }
   const base = bullets.slice(0, 3).join(" ")
   let text = base
   let writtenBy: "luna" | "plantilla" = "plantilla"
@@ -341,5 +458,5 @@ async function summaryFor(
       target: [reportSummaries.orgId, reportSummaries.period, reportSummaries.from],
       set: { factsKey, text, writtenBy, bullets, createdAt: deps.now() },
     })
-  return { text, writtenBy, bullets }
+  return { text, writtenBy, bullets, highlights }
 }

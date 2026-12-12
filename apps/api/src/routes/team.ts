@@ -446,9 +446,10 @@ export function teamRoutes(deps: Deps) {
     const counts = await deps.db
       .select({ staffId: sql<string>`s.staff_id`, n: sql<number>`count(distinct s.user_id)`.mapWith(Number) })
       .from(
-        sql`(select ${clients.trainerId} as staff_id, ${clients.userId} as user_id from ${clients} where ${clients.orgId} = ${ctx.org.id}
+        // Solo clientes activos: el mismo número que muestra Reportes por profesional.
+        sql`(select ${clients.trainerId} as staff_id, ${clients.userId} as user_id from ${clients} where ${clients.orgId} = ${ctx.org.id} and ${clients.status} = 'active'
              union all
-             select ${clients.nutritionistId}, ${clients.userId} from ${clients} where ${clients.orgId} = ${ctx.org.id}) as s`,
+             select ${clients.nutritionistId}, ${clients.userId} from ${clients} where ${clients.orgId} = ${ctx.org.id} and ${clients.status} = 'active') as s`,
       )
       .groupBy(sql`s.staff_id`)
     const byStaff = new Map(counts.map((x) => [x.staffId, x.n]))

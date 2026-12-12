@@ -25,9 +25,6 @@ export const MONTHS = [
 ] as const
 const MONTHS_SHORT = ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic"] as const
 
-/** Signo menos tipográfico, como en el prototipo («−25 min»). */
-const MINUS = "−"
-
 type Ymd = { y: number; m: number; d: number }
 
 function ymd(day: string): Ymd {
@@ -100,10 +97,27 @@ export function formatRange(range: { from: string; to: string }, today?: string)
   return `Del ${a.d} al ${b.d} de ${MONTHS[b.m - 1]} de ${b.y}`
 }
 
-/** Contra qué se compara: «vs. noviembre», «vs. semana anterior», «vs. trimestre anterior». */
-export function previousLabel(period: Period, previousFrom: string): string {
-  if (period === "month") return `vs. ${monthLong(previousFrom)}`
-  return period === "week" ? "vs. semana anterior" : "vs. trimestre anterior"
+/** «1–11 nov», «28 oct–3 nov» o «1 nov»: un tramo de días corto, como lo escribe la API en el resumen. */
+export function spanLabel(span: { from: string; to: string }): string {
+  if (span.from === span.to) return shortDay(span.from)
+  const a = ymd(span.from)
+  const b = ymd(span.to)
+  if (a.y === b.y && a.m === b.m) return `${a.d}–${b.d} ${MONTHS_SHORT[b.m - 1]}`
+  return `${shortDay(span.from)}–${shortDay(span.to)}`
+}
+
+/**
+ * Contra qué comparan las tarjetas (`previous` de la API). Si es el período anterior entero (uno ya cerrado):
+ * «vs. octubre», «vs. semana anterior», «vs. trimestre anterior». Si es el mismo tramo de uno en curso, los días:
+ * «vs. 1–11 nov», «vs. 28 oct–3 nov».
+ */
+export function previousLabel(period: Period, previous: { from: string; to: string }): string {
+  const whole = periodRange(period, previous.from)
+  if (whole.from === previous.from && whole.to === previous.to) {
+    if (period === "month") return `vs. ${monthLong(previous.from)}`
+    return period === "week" ? "vs. semana anterior" : "vs. trimestre anterior"
+  }
+  return `vs. ${spanLabel(previous)}`
 }
 
 /** «Resumen del mes». */
@@ -126,31 +140,38 @@ export const formatPct = (value: number) => `${Math.round(value)} %`
 /** «4,9». */
 export const formatDecimal = (value: number, digits = 1) => value.toFixed(digits).replace(".", ",")
 
-export type Delta = { text: string; tone: "good" | "bad" }
+/**
+ * La variación de una tarjeta: la cifra sin signo (la flecha dice hacia dónde), hacia dónde va y si es buena
+ * noticia. Sin cambio: «igual», neutra.
+ */
+export type Delta = { text: string; direction: "up" | "down" | null; tone: "good" | "bad" | "neutral" }
 
-const signed = (n: number, text: string) => `${n > 0 ? "+" : MINUS}${text}`
+const SAME: Delta = { text: "igual", direction: null, tone: "neutral" }
 
-/** Usuarios activos: subir es mejor. Sin cambio, nada. */
-export function usersDelta(delta: number, period: Period, previousFrom: string): Delta | null {
-  if (!delta) return null
-  return {
-    text: `${signed(delta, String(Math.abs(delta)))} ${previousLabel(period, previousFrom)}`,
-    tone: delta > 0 ? "good" : "bad",
-  }
+function delta(value: number, text: string, upIsGood: boolean): Delta {
+  const up = value > 0
+  return { text, direction: up ? "up" : "down", tone: up === upIsGood ? "good" : "bad" }
 }
 
-/** Cumplimiento: «+4 puntos», «−1 punto». */
+/** Usuarios activos: subir es bueno («7»). */
+export function usersDelta(value: number): Delta {
+  if (!value) return SAME
+  return delta(value, String(Math.abs(value)), true)
+}
+
+/** Cumplimiento: «4 puntos», «1 punto». null: no hay con qué comparar. */
 export function pointsDelta(points: number | null): Delta | null {
-  if (!points) return null
+  if (points === null) return null
   const n = Math.abs(Math.round(points))
-  if (!n) return null
-  return { text: signed(points, `${n} ${n === 1 ? "punto" : "puntos"}`), tone: points > 0 ? "good" : "bad" }
+  if (!n) return SAME
+  return delta(points, `${n} ${n === 1 ? "punto" : "puntos"}`, true)
 }
 
-/** Tiempo hasta aprobar: bajar es mejorar («−25 min» en verde). */
+/** Tiempo hasta aprobar: bajar es mejorar («25 min» hacia abajo, en verde). null: no hay con qué comparar. */
 export function minutesDelta(minutes: number | null): Delta | null {
-  if (!minutes || !Math.round(minutes)) return null
-  return { text: signed(minutes, formatMinutes(minutes)), tone: minutes < 0 ? "good" : "bad" }
+  if (minutes === null) return null
+  if (!Math.round(minutes)) return SAME
+  return delta(minutes, formatMinutes(minutes), false)
 }
 
 type Zoned = Ymd & { h: number; min: number }
@@ -180,6 +201,36 @@ export function lastUse(value: string | null, now: Date = new Date(), timeZone?:
   if (diff === 0) return `Hoy, ${time}`
   if (diff === 1) return `Ayer, ${time}`
   return `${at.d} ${MONTHS_SHORT[at.m - 1]}${at.y === today.y ? "" : ` ${at.y}`}`
+}
+
+/** Días de calendario (en la zona del espacio) desde `value` hasta `now`. */
+export function daysSince(value: string, now: Date = new Date(), timeZone?: string): number {
+  const day = (z: Ymd) => Date.UTC(z.y, z.m - 1, z.d)
+  return Math.round((day(zoned(now, timeZone)) - day(zoned(new Date(value), timeZone))) / 86_400_000)
+}
+
+/** «Último entrenamiento hace 9 días», «… ayer», «… hoy»; sin ninguno: «Sin entrenar aún». */
+export function lastWorkout(value: string | null, now: Date = new Date(), timeZone?: string): string {
+  if (!value) return "Sin entrenar aún"
+  const n = daysSince(value, now, timeZone)
+  if (n <= 0) return "Último entrenamiento hoy"
+  if (n === 1) return "Último entrenamiento ayer"
+  return `Último entrenamiento hace ${n} días`
+}
+
+/** «Semana del 7 dic · 12 de 16 sesiones · 74 %» (las planeadas llegan con decimales: se redondean). */
+export function weekDetail(w: { weekStart: string; pct: number | null; done: number; planned: number }): string {
+  const head = `Semana del ${shortDay(w.weekStart)}`
+  const planned = Math.round(w.planned)
+  if (w.pct === null || planned === 0) return `${head} · sin sesiones planeadas`
+  return `${head} · ${w.done} de ${planned} ${planned === 1 ? "sesión" : "sesiones"} · ${formatPct(w.pct)}`
+}
+
+/** El promedio de las semanas con dato, redondeado; null si ninguna tiene. */
+export function weeklyAverage(weeks: { pct: number | null }[]): number | null {
+  const values = weeks.map((w) => w.pct).filter((p): p is number => p !== null)
+  if (values.length === 0) return null
+  return Math.round(values.reduce((a, b) => a + b, 0) / values.length)
 }
 
 /** «3 profesionales · 86 usuarios activos». */

@@ -1,23 +1,26 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router"
 import {
+  ArrowDownIcon,
+  ArrowUpIcon,
   ChartColumnIcon,
   ChevronLeftIcon,
   ChevronRightIcon,
   ClockIcon,
+  EqualIcon,
   type LucideIcon,
   SparklesIcon,
   TriangleAlertIcon,
   UserPlusIcon,
   UsersRoundIcon,
 } from "lucide-react"
-import type { ReactNode } from "react"
+import { type ReactNode, useState } from "react"
 import { z } from "zod"
 import { AppHome } from "@/components/app-home"
 import { EmptyState, ErrorState, PageHeader, PageShell, Panel } from "@/components/page"
 import { PersonAvatar } from "@/components/person-avatar"
 import { Button, buttonVariants } from "@/components/ui/button"
 import { Skeleton } from "@/components/ui/skeleton"
-import type { ReportsOverview, ReportsProfessional } from "@/lib/api-types"
+import type { ReportHighlight, ReportsOverview, ReportsProfessional } from "@/lib/api-types"
 import { ROLE_LABEL } from "@/lib/format"
 import { canSee } from "@/lib/permissions"
 import { useReportsOverview, useReportsProfessionals } from "@/lib/queries"
@@ -27,15 +30,19 @@ import {
   formatMinutes,
   formatPct,
   formatRange,
+  lastWorkout,
   minutesDelta,
   PERIODS,
   type Period,
   periodRange,
   pointsDelta,
+  previousLabel,
   shortDay,
   summaryTitle,
   todayIn,
   usersDelta,
+  weekDetail,
+  weeklyAverage,
 } from "@/lib/report-format"
 import { useOrg } from "@/lib/session"
 import { cn } from "@/lib/utils"
@@ -137,8 +144,10 @@ function PeriodSwitch({ value, onChange }: { value: Period; onChange: (p: Period
           aria-pressed={value === p.value}
           onClick={() => onChange(p.value)}
           className={cn(
-            "h-8 rounded-lg px-3 font-semibold text-muted-foreground text-sm outline-none transition-colors focus-visible:ring-3 focus-visible:ring-ring/50 sm:px-4",
-            value === p.value ? "bg-card text-foreground shadow-xs" : "hover:text-foreground",
+            "h-8 rounded-lg px-3 font-semibold text-sm outline-none transition-colors focus-visible:ring-3 focus-visible:ring-ring/50 sm:px-4",
+            value === p.value
+              ? "bg-primary-fill text-primary-fill-foreground shadow-xs"
+              : "text-muted-foreground hover:text-foreground",
           )}
         >
           {p.label}
@@ -167,34 +176,72 @@ function ReportsSkeleton() {
 
 // ── Tarjetas ────────────────────────────────────────────────────────────────
 
-function DeltaText({ delta }: { delta: Delta | null }) {
-  if (!delta) return null
+const DELTA_TONE = {
+  good: "bg-success-soft text-success",
+  bad: "bg-danger-soft text-danger",
+  neutral: "bg-secondary text-muted-foreground",
+} as const
+
+/** La variación como píldora: flecha hacia donde va, verde si es buena noticia, roja si no; «igual» en gris. */
+export function DeltaPill({ delta }: { delta: Delta }) {
+  const Icon = delta.direction === "up" ? ArrowUpIcon : delta.direction === "down" ? ArrowDownIcon : EqualIcon
   return (
     <span
       data-tone={delta.tone}
-      className={cn("font-semibold text-sm", delta.tone === "good" ? "text-success" : "text-danger")}
+      data-direction={delta.direction ?? "same"}
+      className={cn(
+        "inline-flex items-center gap-0.5 whitespace-nowrap rounded-full py-0.5 pr-2 pl-1.5 font-bold text-[13px] tabular-nums",
+        DELTA_TONE[delta.tone],
+      )}
     >
+      <Icon className="size-3.5" strokeWidth={2.75} aria-hidden />
+      {delta.direction ? <span className="sr-only">{delta.direction === "up" ? "Subió" : "Bajó"} </span> : null}
       {delta.text}
     </span>
   )
 }
 
-function Kpi({ label, value, children }: { label: string; value: ReactNode; children?: ReactNode }) {
+/** La píldora y, al lado, contra qué se compara («vs. 1–11 nov»); `note`, una aclaración discreta debajo. */
+function Comparison({ delta, against, note }: { delta: Delta | null; against: string; note?: string }) {
   return (
-    <section aria-label={label} className="flex min-w-0 flex-col gap-2 rounded-xl border bg-card p-5">
-      <h2 className="font-semibold text-muted-foreground text-sm">{label}</h2>
-      <p className="font-extrabold text-4xl tabular-nums tracking-tight">{value}</p>
-      {children}
+    <span className="flex flex-col gap-1.5">
+      {delta ? (
+        <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
+          <DeltaPill delta={delta} />
+          <span className="text-muted-foreground text-sm">{against}</span>
+        </span>
+      ) : (
+        <span className="text-muted-foreground text-sm">Sin datos para comparar</span>
+      )}
+      {note ? <span className="text-muted-foreground text-xs">{note}</span> : null}
+    </span>
+  )
+}
+
+function Kpi({ label, value, children }: { label: string; value: ReactNode; children?: ReactNode }) {
+  // En el celular van de a dos: el título reserva dos líneas para que las cifras queden a la misma altura.
+  return (
+    <section aria-label={label} className="flex min-w-0 flex-col gap-3 rounded-xl border bg-card p-4 sm:p-5">
+      <h2 className="font-semibold text-muted-foreground text-sm max-sm:min-h-10">{label}</h2>
+      <p className="font-bold font-marca text-[2.25rem] tabular-nums leading-none tracking-tight sm:text-[2.75rem]">
+        {value}
+      </p>
+      <div className="mt-auto min-h-6">{children}</div>
     </section>
   )
 }
 
+function plural(n: number, one: string, many: string) {
+  return `${n} ${n === 1 ? one : many}`
+}
+
 function Kpis({ data, period }: { data: ReportsOverview; period: Period }) {
   const p = data.proposals
+  const against = previousLabel(period, data.previous)
   return (
-    <div className="grid grid-cols-[repeat(auto-fit,minmax(min(220px,100%),1fr))] gap-4">
+    <div className="grid grid-cols-2 gap-3 sm:grid-cols-[repeat(auto-fit,minmax(230px,1fr))] sm:gap-4">
       <Kpi label="Usuarios activos" value={data.activeUsers.value}>
-        <DeltaText delta={usersDelta(data.activeUsers.delta, period, data.previous.from)} />
+        <Comparison delta={usersDelta(data.activeUsers.delta)} against={against} />
       </Kpi>
       <Kpi
         label="Cumplimiento promedio"
@@ -203,15 +250,21 @@ function Kpis({ data, period }: { data: ReportsOverview; period: Period }) {
         {data.compliance.value === null ? (
           <span className="text-muted-foreground text-sm">Sin sesiones planeadas</span>
         ) : (
-          <DeltaText delta={pointsDelta(data.compliance.deltaPoints)} />
+          <Comparison delta={pointsDelta(data.compliance.deltaPoints)} against={against} />
         )}
       </Kpi>
       <Kpi label="Propuestas de la IA revisadas" value={p.reviewed}>
-        <span className="text-muted-foreground text-sm">
-          {p.reviewed === 0
-            ? "Ninguna en este período"
-            : `${p.approved} ${p.approved === 1 ? "aprobada" : "aprobadas"} · ${p.edited} ${p.edited === 1 ? "editada" : "editadas"} · ${p.discarded} ${p.discarded === 1 ? "descartada" : "descartadas"}`}
-        </span>
+        {p.reviewed === 0 ? (
+          <span className="text-muted-foreground text-sm">Ninguna en este período</span>
+        ) : (
+          <span className="flex flex-col gap-2">
+            <ProposalsBar p={p} className="w-full" />
+            <span className="text-muted-foreground text-sm">
+              {plural(p.approved, "aprobada", "aprobadas")} · {plural(p.edited, "editada", "editadas")} ·{" "}
+              {plural(p.discarded, "descartada", "descartadas")}
+            </span>
+          </span>
+        )}
       </Kpi>
       <Kpi
         label="Tiempo hasta aprobar"
@@ -220,7 +273,7 @@ function Kpis({ data, period }: { data: ReportsOverview; period: Period }) {
         {data.timeToApprove.medianMinutes === null ? (
           <span className="text-muted-foreground text-sm">Sin aprobaciones en este período</span>
         ) : (
-          <DeltaText delta={minutesDelta(data.timeToApprove.deltaMinutes)} />
+          <Comparison delta={minutesDelta(data.timeToApprove.deltaMinutes)} against={against} note="Menos es mejor." />
         )}
       </Kpi>
     </div>
@@ -229,54 +282,139 @@ function Kpis({ data, period }: { data: ReportsOverview; period: Period }) {
 
 // ── Cumplimiento por semana ─────────────────────────────────────────────────
 
-function WeeklyChart({ weeks, className }: { weeks: ReportsOverview["weeklyCompliance"]; className?: string }) {
+type Week = ReportsOverview["weeklyCompliance"][number]
+
+/** «19 oct», «26», «2 nov»: el mes solo en la primera semana y cuando cambia. */
+const compactDay = (day: string, prev?: string) =>
+  prev && prev.slice(0, 7) === day.slice(0, 7) ? String(Number(day.slice(8, 10))) : shortDay(day)
+
+/** Dónde se abre el detalle de una barra: pegado al borde en las de los extremos para no salirse. */
+function tooltipAlign(i: number, count: number) {
+  if (i < 2) return "left-0"
+  if (i >= count - 2) return "right-0"
+  return "left-1/2 -translate-x-1/2"
+}
+
+export function WeeklyChart({ weeks, className }: { weeks: Week[]; className?: string }) {
+  const [active, setActive] = useState<number | null>(null)
   const last = weeks.length - 1
+  const avg = weeklyAverage(weeks)
+  // Arriba de cada columna queda sitio para la cifra (pt-7) y abajo para la fecha (h-7): la línea del promedio
+  // y las barras comparten la misma escala 0–100 del área de en medio.
   return (
     <Panel
       title="Cumplimiento por semana"
       action={<span className="text-muted-foreground text-sm">% de sesiones hechas</span>}
-      className={cn("gap-6 p-5", className)}
+      className={cn("gap-4 p-5", className)}
     >
-      <ol aria-label="Cumplimiento por semana" className="flex min-h-56 flex-1 items-stretch gap-1 sm:gap-3">
-        {weeks.map((w, i) => {
-          const pct = w.pct === null ? null : Math.max(0, Math.min(100, Math.round(w.pct)))
-          return (
-            <li key={w.weekStart} className="flex min-w-0 flex-1 flex-col items-center gap-2">
-              <span className="sr-only">
-                Semana del {shortDay(w.weekStart)}: {pct === null ? "sin datos" : formatPct(pct)}
-              </span>
-              <div aria-hidden className="flex w-full flex-1 flex-col items-center justify-end gap-1.5">
-                <span
-                  className={cn(
-                    "font-bold text-[13px] tabular-nums",
-                    pct === null ? "text-muted-foreground" : i === last ? "text-foreground" : "text-foreground/80",
-                  )}
-                >
-                  {pct === null ? "—" : pct}
-                </span>
-                {pct === null ? (
-                  <span className="h-1 w-full rounded-full border border-dashed" />
-                ) : (
-                  <span
-                    data-current={i === last || undefined}
-                    className={cn(
-                      "w-full rounded-t-lg rounded-b-sm",
-                      i === last ? "bg-foreground" : "bg-muted-foreground/20",
-                    )}
-                    style={{ height: `${Math.max(pct, 2)}%` }}
-                  />
-                )}
-              </div>
+      <div className="flex min-h-64 flex-1 gap-2">
+        <div className="relative flex min-w-0 flex-1">
+          {avg !== null ? (
+            <div aria-hidden className="pointer-events-none absolute inset-x-0 top-7 bottom-7 z-10">
               <span
-                aria-hidden
-                className="whitespace-nowrap border-t pt-2 text-[10px] text-muted-foreground sm:text-[13px]"
+                data-testid="weekly-average-line"
+                className="absolute inset-x-0 border-foreground/45 border-t-[1.5px] border-dashed"
+                style={{ bottom: `${avg}%` }}
+              />
+            </div>
+          ) : null}
+          <ol aria-label="Cumplimiento por semana" className="flex min-w-0 flex-1 gap-1 sm:gap-3">
+            {weeks.map((w, i) => {
+              const pct = w.pct === null ? null : Math.max(0, Math.min(100, Math.round(w.pct)))
+              const current = i === last
+              const open = active === i
+              return (
+                <li key={w.weekStart} className="relative flex min-w-0 flex-1 flex-col pt-7">
+                  <button
+                    type="button"
+                    aria-label={`${weekDetail(w)}${current ? " (la última)" : ""}`}
+                    data-current={current || undefined}
+                    onMouseEnter={() => setActive(i)}
+                    onMouseLeave={() => setActive((a) => (a === i ? null : a))}
+                    onFocus={() => setActive(i)}
+                    onBlur={() => setActive((a) => (a === i ? null : a))}
+                    onClick={() => setActive(i)}
+                    onKeyDown={(e) => {
+                      if (e.key === "Escape") setActive(null)
+                    }}
+                    className="group/bar relative flex-1 rounded-t-lg outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
+                  >
+                    {pct === null ? (
+                      <span
+                        aria-hidden
+                        className="absolute inset-0 flex items-center justify-center rounded-t-lg border border-border border-dashed font-semibold text-[13px] text-muted-foreground"
+                      >
+                        —
+                      </span>
+                    ) : (
+                      <>
+                        <span
+                          aria-hidden
+                          className={cn(
+                            "absolute inset-x-0 bottom-0 rounded-t-lg rounded-b-sm transition-colors",
+                            current
+                              ? "bg-primary-fill group-hover/bar:bg-primary-fill-hover"
+                              : "bg-muted-foreground/20 group-hover/bar:bg-muted-foreground/30 dark:bg-muted-foreground/35 dark:group-hover/bar:bg-muted-foreground/50",
+                          )}
+                          style={{ height: `${Math.max(pct, 2)}%` }}
+                        />
+                        <span
+                          aria-hidden
+                          className={cn(
+                            "absolute left-1/2 z-20 -translate-x-1/2 rounded bg-card px-1 text-center text-[13px] tabular-nums",
+                            current ? "font-extrabold text-primary" : "font-semibold text-muted-foreground",
+                          )}
+                          style={{ bottom: `calc(${pct}% + 4px)` }}
+                        >
+                          {pct}
+                        </span>
+                      </>
+                    )}
+                    {open ? (
+                      <span
+                        role="tooltip"
+                        className={cn(
+                          "absolute z-30 flex w-max max-w-48 flex-col rounded-lg border bg-popover px-2.5 py-1.5 text-left text-popover-foreground text-xs shadow-md",
+                          tooltipAlign(i, weeks.length),
+                        )}
+                        style={{ bottom: pct === null ? "55%" : `calc(${pct}% + 26px)` }}
+                      >
+                        <span className="font-bold">Semana del {shortDay(w.weekStart)}</span>
+                        <span className="text-muted-foreground">{weekDetail(w).split(" · ").slice(1).join(" · ")}</span>
+                      </span>
+                    ) : null}
+                  </button>
+                  <span
+                    aria-hidden
+                    className={cn(
+                      "flex h-7 items-end justify-center whitespace-nowrap border-t text-[11px] sm:text-[13px]",
+                      current ? "font-bold text-foreground" : "text-muted-foreground",
+                    )}
+                  >
+                    <span className="max-sm:hidden">{shortDay(w.weekStart)}</span>
+                    {/* En el celular no caben 8 fechas enteras: el mes solo cuando cambia. */}
+                    <span className="sm:hidden">{compactDay(w.weekStart, weeks[i - 1]?.weekStart)}</span>
+                  </span>
+                </li>
+              )
+            })}
+          </ol>
+        </div>
+        {avg !== null ? (
+          <div aria-hidden className="relative w-12 shrink-0 sm:w-16">
+            <span className="absolute inset-x-0 top-7 bottom-7">
+              <span
+                className="absolute left-0 flex translate-y-1/2 flex-col leading-tight"
+                style={{ bottom: `${avg}%` }}
               >
-                {shortDay(w.weekStart)}
+                <span className="text-[11px] text-muted-foreground">Promedio</span>
+                <span className="font-bold text-[13px] tabular-nums">{formatPct(avg)}</span>
               </span>
-            </li>
-          )
-        })}
-      </ol>
+            </span>
+          </div>
+        ) : null}
+      </div>
+      {avg !== null ? <p className="sr-only">Promedio de las semanas con dato: {formatPct(avg)}</p> : null}
     </Panel>
   )
 }
@@ -305,22 +443,116 @@ export function extraBullets(text: string, bullets: string[]) {
   return bullets.filter((b) => !body.includes(plain(b)))
 }
 
+const HIGHLIGHT_ICON: Record<ReportHighlight["kind"], { icon: LucideIcon; tone: string }> = {
+  slow_approval: { icon: ClockIcon, tone: "bg-warning-soft text-warning" },
+  idle_clients: { icon: TriangleAlertIcon, tone: "bg-warning-soft text-warning" },
+  catalog: { icon: UserPlusIcon, tone: "bg-primary-soft text-primary-soft-foreground" },
+}
+
+const firstName = (name: string) => name.trim().split(/\s+/)[0] ?? name
+
+/** Cuántos clientes sin entrenar se ven antes de «Ver todos». */
+const IDLE_VISIBLE = 3
+
+function IdleClients({ clients }: { clients: Extract<ReportHighlight, { kind: "idle_clients" }>["clients"] }) {
+  const { org } = useOrg()
+  const [all, setAll] = useState(false)
+  const now = new Date()
+  const shown = all ? clients : clients.slice(0, IDLE_VISIBLE)
+  return (
+    <div className="flex flex-col gap-1">
+      <ul aria-label="Clientes sin entrenar" className="flex flex-col">
+        {shown.map((c) => (
+          <li key={c.client.id} className="flex items-center gap-2.5 py-1.5">
+            <PersonAvatar name={c.client.name} image={c.client.image} className="size-7 text-[10px]" />
+            <span className="flex min-w-0 flex-col leading-tight">
+              <span className="truncate font-semibold text-sm">
+                {c.client.name}
+                {c.professional ? (
+                  <span className="font-normal text-muted-foreground"> · con {firstName(c.professional.name)}</span>
+                ) : null}
+              </span>
+              <span className="text-muted-foreground text-xs">{lastWorkout(c.lastWorkoutAt, now, org.timezone)}</span>
+            </span>
+          </li>
+        ))}
+      </ul>
+      {clients.length > IDLE_VISIBLE ? (
+        <button
+          type="button"
+          aria-expanded={all}
+          onClick={() => setAll((v) => !v)}
+          className="self-start rounded-md font-semibold text-primary text-sm outline-none hover:underline focus-visible:ring-3 focus-visible:ring-ring/50"
+        >
+          {all ? "Ver menos" : `Ver todos (${clients.length})`}
+        </button>
+      ) : null}
+    </div>
+  )
+}
+
+export function Highlight({ h }: { h: ReportHighlight }) {
+  const { icon: Icon, tone } = HIGHLIGHT_ICON[h.kind]
+  const icon = (
+    <span aria-hidden className={cn("flex size-7 shrink-0 items-center justify-center rounded-lg", tone)}>
+      <Icon className="size-4" />
+    </span>
+  )
+  if (h.kind === "slow_approval") {
+    return (
+      <li>
+        <Link
+          to="/equipo"
+          search={{ persona: h.professional.id }}
+          className="group/link -mx-2 flex items-start gap-3 rounded-lg px-2 py-2 outline-none transition-colors hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50"
+        >
+          {icon}
+          <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+            <span className="text-sm leading-relaxed">{h.text}</span>
+            <span className="flex items-center gap-1 font-semibold text-primary text-sm">
+              Ver a {firstName(h.professional.name)} en Equipo
+              <ChevronRightIcon className="size-4 transition-transform group-hover/link:translate-x-0.5" aria-hidden />
+            </span>
+          </span>
+        </Link>
+      </li>
+    )
+  }
+  return (
+    <li className="flex items-start gap-3 py-2">
+      {icon}
+      <span className="flex min-w-0 flex-1 flex-col gap-1.5">
+        <span className="text-sm leading-relaxed">{h.text}</span>
+        {h.kind === "idle_clients" && h.clients.length > 0 ? <IdleClients clients={h.clients} /> : null}
+      </span>
+    </li>
+  )
+}
+
 function Summary({ data, period, className }: { data: ReportsOverview; period: Period; className?: string }) {
   const s = data.summary
-  const bullets = s ? extraBullets(s.text, s.bullets) : []
+  const highlights = s?.highlights ?? []
+  // Los puntos en texto plano solo si la API no mandó destacados.
+  const bullets = s && highlights.length === 0 ? extraBullets(s.text, s.bullets) : []
   return (
     <section
       aria-label={summaryTitle(period)}
       className={cn("flex min-w-0 flex-col gap-4 rounded-xl border bg-card p-5", className)}
     >
       <h2 className="flex items-center gap-2 font-bold text-[13px] uppercase tracking-[0.08em]">
-        <span aria-hidden className="size-2.5 rounded-[3px] bg-primary" />
+        <span aria-hidden className="size-2.5 rounded-[3px] bg-primary-fill" />
         {summaryTitle(period)}
       </h2>
       {s ? (
         <>
           <p className="text-[15px] leading-relaxed">{s.text}</p>
-          {bullets.length > 0 ? (
+          {highlights.length > 0 ? (
+            <ul aria-label="Para revisar" className="flex flex-col divide-y border-t">
+              {highlights.map((h) => (
+                <Highlight key={h.kind} h={h} />
+              ))}
+            </ul>
+          ) : bullets.length > 0 ? (
             <ul className="flex flex-col gap-3">
               {bullets.map((b) => {
                 const Icon = bulletIcon(b)
@@ -369,9 +601,31 @@ function Meter({ value }: { value: number | null }) {
   return (
     <span className="flex items-center gap-3">
       <span className="h-2 w-28 shrink-0 rounded-full bg-muted-foreground/15">
-        <span className="block h-2 rounded-full bg-foreground" style={{ width: `${pct}%` }} />
+        <span className="block h-2 rounded-full bg-primary-fill" style={{ width: `${pct}%` }} />
       </span>
       <span className="w-11 text-sm tabular-nums">{formatPct(pct)}</span>
+    </span>
+  )
+}
+
+const PROPOSAL_COLORS = {
+  approved: "bg-foreground/80",
+  edited: "bg-foreground/40",
+  discarded: "bg-muted-foreground/20",
+} as const
+
+/** Aprobadas, editadas y descartadas en una barra apilada, en grafito: el color del gym queda para el cumplimiento. */
+function ProposalsBar({ p, className }: { p: ReportsProfessional["proposals"]; className?: string }) {
+  const total = p.approved + p.edited + p.discarded
+  const w = (n: number) => `${total ? (n / total) * 100 : 0}%`
+  return (
+    <span
+      aria-hidden
+      className={cn("flex h-2 shrink-0 overflow-hidden rounded-full bg-muted-foreground/15", className)}
+    >
+      <span className={cn("h-2", PROPOSAL_COLORS.approved)} style={{ width: w(p.approved) }} />
+      <span className={cn("h-2", PROPOSAL_COLORS.edited)} style={{ width: w(p.edited) }} />
+      <span className={cn("h-2", PROPOSAL_COLORS.discarded)} style={{ width: w(p.discarded) }} />
     </span>
   )
 }
@@ -379,17 +633,9 @@ function Meter({ value }: { value: number | null }) {
 function StackedProposals({ p }: { p: ReportsProfessional["proposals"] }) {
   const total = p.approved + p.edited + p.discarded
   if (total === 0) return <span className="text-muted-foreground text-sm">—</span>
-  const w = (n: number) => `${(n / total) * 100}%`
   return (
     <span className="flex items-center gap-3">
-      <span
-        className="flex h-2 w-36 shrink-0 overflow-hidden rounded-full bg-muted-foreground/15"
-        title={`${p.approved} aprobadas · ${p.edited} editadas · ${p.discarded} descartadas`}
-      >
-        <span className="h-2 bg-foreground" style={{ width: w(p.approved) }} />
-        <span className="h-2 bg-muted-foreground/60" style={{ width: w(p.edited) }} />
-        <span className="h-2 bg-muted-foreground/25" style={{ width: w(p.discarded) }} />
-      </span>
+      <ProposalsBar p={p} className="w-36" />
       <span className="text-sm tabular-nums">{total}</span>
       <span className="sr-only">
         ({p.approved} aprobadas, {p.edited} editadas, {p.discarded} descartadas)
@@ -407,11 +653,16 @@ function Legend() {
   )
   return (
     <span className="flex flex-wrap items-center gap-x-4 gap-y-1 font-semibold text-muted-foreground text-sm max-sm:hidden">
-      {item("bg-foreground", "Aprobadas")}
-      {item("bg-muted-foreground/60", "Editadas")}
-      {item("bg-muted-foreground/25", "Descartadas")}
+      {item(PROPOSAL_COLORS.approved, "Aprobadas")}
+      {item(PROPOSAL_COLORS.edited, "Editadas")}
+      {item(PROPOSAL_COLORS.discarded, "Descartadas")}
     </span>
   )
+}
+
+/** Clientes sin entrenar 7 días: en tono de aviso si hay alguno. */
+function Idle({ n }: { n: number }) {
+  return <span className={cn("text-[15px] tabular-nums", n > 0 && "font-bold text-warning")}>{n}</span>
 }
 
 function Professionals({ query }: { query: ReturnType<typeof useReportsProfessionals> }) {
@@ -465,7 +716,7 @@ function Professionals({ query }: { query: ReturnType<typeof useReportsProfessio
                     {r.timeToApproveMedianMinutes === null ? "—" : formatMinutes(r.timeToApproveMedianMinutes)}
                   </span>
                   <span className="text-muted-foreground">Sin entrenar 7 días</span>
-                  <span className="text-[15px] tabular-nums">{r.inactive7d}</span>
+                  <Idle n={r.inactive7d} />
                 </span>
               </li>
             ))}
@@ -504,7 +755,9 @@ function Professionals({ query }: { query: ReturnType<typeof useReportsProfessio
                     <td className="px-3 text-right text-[15px] tabular-nums">
                       {r.timeToApproveMedianMinutes === null ? "—" : formatMinutes(r.timeToApproveMedianMinutes)}
                     </td>
-                    <td className="pr-1 pl-3 text-right text-[15px] tabular-nums">{r.inactive7d}</td>
+                    <td className="pr-1 pl-3 text-right">
+                      <Idle n={r.inactive7d} />
+                    </td>
                   </tr>
                 ))}
               </tbody>

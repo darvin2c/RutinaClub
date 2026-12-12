@@ -150,7 +150,7 @@ function NavList({ items }: { items: NavItem[] }) {
           <SidebarMenuItem key={item.to}>
             <SidebarMenuButton
               isActive={active}
-              className="h-9 rounded-full px-3 text-sm data-active:font-semibold"
+              className="h-9 rounded-full px-3 text-sm data-active:bg-primary-soft data-active:font-semibold data-active:text-primary-soft-foreground data-active:hover:bg-primary-soft data-active:hover:text-primary-soft-foreground"
               render={
                 <Link to={item.to} aria-current={active ? "page" : undefined} onClick={() => setOpenMobile(false)} />
               }

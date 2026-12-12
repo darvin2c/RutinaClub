@@ -1,11 +1,13 @@
 import { describe, expect, it } from "vitest"
 import {
   addDays,
+  daysSince,
   formatDecimal,
   formatMinutes,
   formatPct,
   formatRange,
   lastUse,
+  lastWorkout,
   longDay,
   minutesDelta,
   monthLong,
@@ -13,10 +15,13 @@ import {
   pointsDelta,
   previousLabel,
   shortDay,
+  spanLabel,
   summaryTitle,
   teamSubtitle,
   todayIn,
   usersDelta,
+  weekDetail,
+  weeklyAverage,
 } from "./report-format"
 
 const LIMA = "America/Lima"
@@ -39,10 +44,23 @@ describe("rango del período en español", () => {
     )
   })
 
-  it("contra qué se compara y título del resumen", () => {
-    expect(previousLabel("month", "2026-11-01")).toBe("vs. noviembre")
-    expect(previousLabel("week", "2026-11-30")).toBe("vs. semana anterior")
-    expect(previousLabel("quarter", "2026-07-01")).toBe("vs. trimestre anterior")
+  it("contra qué se compara: el mismo tramo si el período sigue, el anterior entero si cerró", () => {
+    // Diciembre al 11 contra el 1–11 de noviembre (lo que manda la API en `previous`).
+    expect(previousLabel("month", { from: "2026-11-01", to: "2026-11-11" })).toBe("vs. 1–11 nov")
+    // La semana del lunes 7 de diciembre, al viernes 11: lunes a viernes de la anterior, cruzando el mes.
+    expect(previousLabel("week", { from: "2026-11-30", to: "2026-12-04" })).toBe("vs. 30 nov–4 dic")
+    expect(previousLabel("quarter", { from: "2026-07-01", to: "2026-09-10" })).toBe("vs. 1 jul–10 sep")
+    // El primer día del período: un solo día.
+    expect(previousLabel("month", { from: "2026-11-01", to: "2026-11-01" })).toBe("vs. 1 nov")
+    // Períodos cerrados: el anterior entero.
+    expect(previousLabel("month", { from: "2026-10-01", to: "2026-10-31" })).toBe("vs. octubre")
+    expect(previousLabel("week", { from: "2026-11-23", to: "2026-11-29" })).toBe("vs. semana anterior")
+    expect(previousLabel("week", { from: "2026-10-26", to: "2026-11-01" })).toBe("vs. semana anterior")
+    expect(previousLabel("quarter", { from: "2026-07-01", to: "2026-09-30" })).toBe("vs. trimestre anterior")
+    // Febrero entero también es «el mes anterior»; cruzando el año, cada día con su mes.
+    expect(previousLabel("month", { from: "2026-02-01", to: "2026-02-28" })).toBe("vs. febrero")
+    expect(spanLabel({ from: "2026-12-28", to: "2027-01-03" })).toBe("28 dic–3 ene")
+    expect(spanLabel({ from: "2026-10-28", to: "2026-11-03" })).toBe("28 oct–3 nov")
     expect(summaryTitle("month")).toBe("Resumen del mes")
     expect(summaryTitle("week")).toBe("Resumen de la semana")
     expect(summaryTitle("quarter")).toBe("Resumen del trimestre")
@@ -87,25 +105,56 @@ describe("números", () => {
   })
 })
 
-describe("deltas: color según si mejora", () => {
+describe("deltas: flecha, color según si mejora, «igual» sin cambio", () => {
   it("usuarios activos: subir es bueno", () => {
-    expect(usersDelta(7, "month", "2026-11-01")).toEqual({ text: "+7 vs. noviembre", tone: "good" })
-    expect(usersDelta(-3, "week", "2026-11-30")).toEqual({ text: "−3 vs. semana anterior", tone: "bad" })
-    expect(usersDelta(0, "month", "2026-11-01")).toBeNull()
+    expect(usersDelta(7)).toEqual({ text: "7", direction: "up", tone: "good" })
+    expect(usersDelta(-3)).toEqual({ text: "3", direction: "down", tone: "bad" })
+    expect(usersDelta(0)).toEqual({ text: "igual", direction: null, tone: "neutral" })
   })
 
   it("cumplimiento en puntos", () => {
-    expect(pointsDelta(4)).toEqual({ text: "+4 puntos", tone: "good" })
-    expect(pointsDelta(-1)).toEqual({ text: "−1 punto", tone: "bad" })
-    expect(pointsDelta(0)).toBeNull()
+    expect(pointsDelta(4)).toEqual({ text: "4 puntos", direction: "up", tone: "good" })
+    expect(pointsDelta(-1)).toEqual({ text: "1 punto", direction: "down", tone: "bad" })
+    expect(pointsDelta(0.3)).toEqual({ text: "igual", direction: null, tone: "neutral" })
     expect(pointsDelta(null)).toBeNull()
   })
 
   it("tiempo hasta aprobar: bajar es mejorar", () => {
-    expect(minutesDelta(-25)).toEqual({ text: "−25 min", tone: "good" })
-    expect(minutesDelta(70)).toEqual({ text: "+1 h 10", tone: "bad" })
-    expect(minutesDelta(0)).toBeNull()
+    expect(minutesDelta(-25)).toEqual({ text: "25 min", direction: "down", tone: "good" })
+    expect(minutesDelta(70)).toEqual({ text: "1 h 10", direction: "up", tone: "bad" })
+    expect(minutesDelta(0)).toEqual({ text: "igual", direction: null, tone: "neutral" })
     expect(minutesDelta(null)).toBeNull()
+  })
+})
+
+describe("gráfico semanal", () => {
+  it("detalle de la barra: hechas de planeadas (redondeadas) y el porcentaje", () => {
+    expect(weekDetail({ weekStart: "2026-12-07", pct: 74, done: 12, planned: 16.4 })).toBe(
+      "Semana del 7 dic · 12 de 16 sesiones · 74 %",
+    )
+    expect(weekDetail({ weekStart: "2026-10-19", pct: null, done: 0, planned: 0 })).toBe(
+      "Semana del 19 oct · sin sesiones planeadas",
+    )
+    expect(weekDetail({ weekStart: "2026-10-19", pct: 100, done: 1, planned: 0.8 })).toBe(
+      "Semana del 19 oct · 1 de 1 sesión · 100 %",
+    )
+  })
+
+  it("promedio de las semanas con dato", () => {
+    expect(weeklyAverage([{ pct: 70 }, { pct: null }, { pct: 75 }])).toBe(73)
+    expect(weeklyAverage([{ pct: null }])).toBeNull()
+  })
+})
+
+describe("clientes sin entrenar", () => {
+  const now = new Date("2026-12-11T15:00:00-05:00")
+  it("días de calendario en la zona del espacio", () => {
+    expect(daysSince("2026-12-01T18:38:00-05:00", now, LIMA)).toBe(10)
+    // 23:30 del 10 en Lima es el 11 en UTC: igual es ayer.
+    expect(daysSince("2026-12-11T04:30:00Z", now, LIMA)).toBe(1)
+    expect(lastWorkout("2026-12-01T18:38:00-05:00", now, LIMA)).toBe("Último entrenamiento hace 10 días")
+    expect(lastWorkout("2026-12-10T08:00:00-05:00", now, LIMA)).toBe("Último entrenamiento ayer")
+    expect(lastWorkout(null, now, LIMA)).toBe("Sin entrenar aún")
   })
 })
 

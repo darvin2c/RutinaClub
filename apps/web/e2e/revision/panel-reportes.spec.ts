@@ -26,6 +26,18 @@ async function signIn(email: string) {
   return { ctx, me, storage: await ctx.storageState() }
 }
 
+/** Espera fuentes y animaciones de entrada: la primera página de un contexto nuevo salía a medio aparecer. */
+async function settle(page: Page) {
+  await page.evaluate(() => document.fonts.ready)
+  await page.waitForFunction(
+    () =>
+      document.getAnimations().every((a) => a.playState !== "running" || a.effect?.getTiming().iterations === Infinity),
+    null,
+    { timeout: 10_000 },
+  )
+  await page.waitForTimeout(400)
+}
+
 async function shoot(browser: Browser, storage: Storage, orgId: string | null, screens: Screen[]) {
   mkdirSync(OUT, { recursive: true })
   for (const [w, viewport] of Object.entries(WIDTHS)) {
@@ -49,17 +61,26 @@ async function shoot(browser: Browser, storage: Storage, orgId: string | null, s
       for (const s of screens) {
         await page.goto(WEB + s.path)
         await page.waitForLoadState("networkidle")
-        await page.waitForTimeout(900)
+        await settle(page)
         if (s.open) {
           await s.open(page, mobile)
           await page.waitForTimeout(700)
+          await settle(page)
+        }
+        // El menú lateral es fijo a la altura de la ventana: para una página larga, la ventana se agranda a la altura
+        // del documento y así la captura completa se ve como en pantalla (sin el menú cortado a media página).
+        const full = s.full ?? true
+        if (full && !mobile) {
+          const height = await page.evaluate(() => document.documentElement.scrollHeight)
+          if (height > viewport.height) await page.setViewportSize({ width: viewport.width, height })
         }
         await page.screenshot({
           path: join(OUT, `${s.name}-${w}-${theme}.jpg`),
           type: "jpeg",
           quality: 78,
-          fullPage: s.full ?? true,
+          fullPage: full,
         })
+        await page.setViewportSize(viewport)
       }
       await context.close()
     }
@@ -68,6 +89,9 @@ async function shoot(browser: Browser, storage: Storage, orgId: string | null, s
 
 test("capturas: panel reducido a Reportes y Equipo", async ({ browser }) => {
   test.setTimeout(20 * 60_000)
+  // Diego y Karla entran primero: así Equipo muestra su último uso y no «—» recién sembrada la base.
+  const diego = await signIn("diego@demo.pe")
+  const karla = await signIn("karla@demo.pe")
   const owner = await signIn("dueno@demo.pe")
   const gym = owner.me.memberships.find((m: { role: string }) => m.role === "owner").org.id as string
   await shoot(browser, owner.storage, gym, [
@@ -92,16 +116,47 @@ test("capturas: panel reducido a Reportes y Equipo", async ({ browser }) => {
         if (mobile) await page.getByRole("button", { name: "Abrir menú" }).first().click()
       },
     },
+    {
+      name: "11-reportes-detalle-semana",
+      path: "/",
+      full: false,
+      open: async (page) => {
+        const bar = page.getByRole("list", { name: "Cumplimiento por semana" }).getByRole("button").last()
+        await bar.scrollIntoViewIfNeeded()
+        await bar.hover()
+        await expect(page.getByRole("tooltip")).toBeVisible()
+      },
+    },
+    {
+      name: "12-equipo-persona-resaltada",
+      path: "/",
+      full: false,
+      open: async (page) => {
+        await page.getByRole("link", { name: /Ver a .+ en Equipo/ }).click()
+        await expect(page.locator("[data-focused]").first()).toBeAttached()
+        await page.waitForTimeout(600)
+      },
+    },
+    {
+      // Un mes sin datos: barras fantasma, sin promedio, sin resumen y sin con qué comparar.
+      name: "13-reportes-sin-datos",
+      path: "/?period=month&from=2026-06-01",
+      full: false,
+      open: async (page) => {
+        const bar = page.getByRole("list", { name: "Cumplimiento por semana" }).getByRole("button").nth(3)
+        await bar.scrollIntoViewIfNeeded()
+        await bar.hover()
+        await expect(page.getByRole("tooltip")).toBeVisible()
+      },
+    },
     { name: "07-marca", path: "/marca" },
     { name: "08-ajustes", path: "/ajustes" },
   ])
 
   // Un entrenador del gym: su trabajo con clientes está en la app.
-  const diego = await signIn("diego@demo.pe")
   await shoot(browser, diego.storage, gym, [{ name: "09-entrenador", path: "/" }])
 
   // La dueña de un espacio de profesional: la app y, además, los usuarios de su cuenta.
-  const karla = await signIn("karla@demo.pe")
   const own = karla.me.memberships.find((m: { role: string; org: { kind: string } }) => m.org.kind === "trainer")
   await shoot(browser, karla.storage, own?.org.id ?? null, [{ name: "10-profesional-independiente", path: "/" }])
 })
