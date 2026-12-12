@@ -98,6 +98,11 @@ jobs:
       - if: steps.has.outputs.app == '1'
         working-directory: apps/mobile
         run: flutter pub get && flutter analyze && flutter test
+      # Sin desbordes a 360 dp con la letra al 130 % en todo lo que recorre la suite.
+      - if: steps.has.outputs.app == '1'
+        name: Barrido 360/130
+        working-directory: apps/mobile
+        run: bash tool/barrido.sh
   docker:
     # La imagen de producción (Dockerfile) y el stack de compose.prod.yaml sin el túnel:
     # Postgres, migrate (catálogo) y la API respondiendo /api/health. Ver docs/DESPLIEGUE.md.

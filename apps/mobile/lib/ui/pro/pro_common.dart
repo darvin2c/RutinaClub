@@ -64,6 +64,8 @@ class SectionLabel extends StatelessWidget {
 Future<String?> dictate(BuildContext context, Dictation dictation) => showModalBottomSheet<String>(
   context: context,
   showDragHandle: true,
+  // Con la letra grande la explicación de un problema no cabe en 9/16 de la pantalla.
+  isScrollControlled: true,
   backgroundColor: context.grays.card,
   builder: (_) => _DictationSheet(dictation),
 );
@@ -141,7 +143,7 @@ class _DictationSheetState extends State<_DictationSheet> {
     final explained = problem == null ? null : _explain(problem);
     final listening = !_done;
     return SafeArea(
-      child: Padding(
+      child: SingleChildScrollView(
         padding: const EdgeInsets.fromLTRB(22, 0, 22, 18),
         child: Column(
           mainAxisSize: MainAxisSize.min,
