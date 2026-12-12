@@ -8,6 +8,7 @@ import '../models/json.dart';
 import '../models/org.dart';
 import 'ai_thread.dart' show equipmentLabel, listOfJson, muscleLabel;
 import 'library.dart';
+import 'threads.dart';
 import 'models.dart';
 import 'proposals.dart';
 import 'repository.dart';
@@ -160,6 +161,23 @@ class ApiProRepository implements ProRepository {
     } catch (e) {
       throw ApiException.from(e);
     }
+  }
+
+  @override
+  Future<List<OpenThread>> openThreads() async {
+    final lists = await Future.wait([
+      for (final status in ['open', 'waiting_client'])
+        api.get('/api/ai/threads', query: {'status': status, 'limit': 50}),
+    ]);
+    final all = [
+      for (final l in lists)
+        for (final j in listOfJson(l))
+          // Como `Inbox.drafts`: el entrenador IA del directo no es de un profesional, y el ajuste que nace de una
+          // propuesta ya está en «Por aprobar».
+          if (str(j['kind']) != 'coach' && j['proposalId'] == null) OpenThread.fromJson(j),
+    ]
+      ..sort((a, b) => b.lastActivityAt.compareTo(a.lastActivityAt));
+    return all;
   }
 
   @override

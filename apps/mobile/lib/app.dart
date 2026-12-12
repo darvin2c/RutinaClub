@@ -33,6 +33,7 @@ import 'ui/direct/coach_screen.dart';
 import 'ui/pro/home.dart';
 import 'ui/pro/lists.dart';
 import 'ui/pro/library_screen.dart';
+import 'ui/pro/open_threads.dart' show OpenThreadsScreen;
 import 'ui/pro/pro_shell.dart';
 import 'pro/models.dart';
 import 'models/diet.dart' show Food;
@@ -268,6 +269,7 @@ final routerProvider = Provider<GoRouter>((ref) {
       ),
       GoRoute(path: '/pro/mensajes/:id', builder: (_, s) => ProChatScreen(clientId: s.pathParameters['id']!)),
       GoRoute(path: '/pro/solicitudes', builder: (_, _) => const ProRequestsScreen()),
+      GoRoute(path: '/pro/hilos', builder: (_, _) => const OpenThreadsScreen()),
       GoRoute(path: '/pro/solicitud/:id', builder: (_, s) => ProRequestScreen(id: s.pathParameters['id']!)),
       GoRoute(path: '/pro/perfil-publico', builder: (_, _) => const PublicProfileScreen()),
       GoRoute(path: '/pro/plan', builder: (_, _) => const MyPlanScreen()),

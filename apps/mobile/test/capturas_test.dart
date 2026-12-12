@@ -292,6 +292,21 @@ void main() {
       sem.dispose();
     });
 
+    testWidgets('retomar $tag', skip: !_on, (tester) async {
+      _keepGoingOnOverflow();
+      final sem = tester.ensureSemantics();
+      debugDisableShadows = false;
+      systemDark(tester);
+      await pumpApp(tester, proApi(dark: dark), size: size, textScale: scale);
+      // Inicio, desplazado hasta debajo del compositor (donde va «Para retomar»).
+      await tester.drag(find.byKey(const Key('pro-home')), const Offset(0, -420));
+      await _snap(tester, 'retomar-inicio-$tag');
+      await go(tester, '/pro/hilos');
+      await _snap(tester, 'retomar-lista-$tag');
+      debugDisableShadows = true;
+      sem.dispose();
+    });
+
     testWidgets('directo $tag', skip: !_on, (tester) async {
       _keepGoingOnOverflow();
       final sem = tester.ensureSemantics();

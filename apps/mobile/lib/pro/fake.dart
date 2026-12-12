@@ -1,10 +1,13 @@
 import 'dart:async';
 
+import 'package:clock/clock.dart';
+
 import '../core/api/api_client.dart' show ApiException;
 import '../models/diet.dart';
 import '../models/training.dart';
 import 'ai_thread.dart';
 import 'library.dart';
+import 'threads.dart';
 import 'models.dart';
 import 'repository.dart';
 
@@ -199,6 +202,9 @@ class FakeProRepository implements ProRepository {
 
   @override
   Future<List<LibraryTemplate>> templates() async => sampleTemplates;
+
+  @override
+  Future<List<OpenThread>> openThreads() async => sampleOpenThreads(clock.now());
 
   @override
   Future<Proposal> proposal(String proposalId) async => proposals.firstWhere((p) => p.id == proposalId);
@@ -959,5 +965,33 @@ const sampleLibraryExercises = [
     level: 'intermedio',
     instructions: ['Da un paso largo hacia atrás.', 'Baja hasta que la rodilla de atrás casi toque el piso.', 'Vuelve empujando con la pierna de adelante.'],
     tips: ['El torso va recto.'],
+  ),
+];
+
+/// Hilos abiertos de muestra: un borrador listo, uno esperando a la clienta y uno a medias.
+List<OpenThread> sampleOpenThreads(DateTime now) => [
+  OpenThread(
+    id: 'th-sofia',
+    title: 'Rutina para Sofía',
+    clientName: 'Sofía Rojas',
+    state: OpenThreadState.draftReady,
+    version: 2,
+    lastActivityAt: now.subtract(const Duration(minutes: 25)),
+  ),
+  OpenThread(
+    id: 'th-milagros',
+    title: 'Dieta para Milagros',
+    clientName: 'Milagros Chávez',
+    diet: true,
+    state: OpenThreadState.waitingClient,
+    lastActivityAt: now.subtract(const Duration(hours: 3)),
+  ),
+  OpenThread(
+    id: 'th-diego',
+    title: 'Ajuste de la rutina de Diego',
+    clientName: 'Diego Paredes',
+    adjust: true,
+    state: OpenThreadState.unfinished,
+    lastActivityAt: now.subtract(const Duration(days: 2)),
   ),
 ];

@@ -16,6 +16,7 @@ import '../fx/motion.dart';
 import '../hilo/hilo.dart';
 import '../shell.dart' show TopBar;
 import 'invite_sheet.dart';
+import 'open_threads.dart' show OpenThreadsStrip;
 import 'pro_common.dart';
 
 final proHomeProvider = FutureProvider<ProHome>((ref) {
@@ -83,6 +84,7 @@ class _Body extends ConsumerWidget {
     final p = home.proposals;
     final items = <Widget>[
       _Composer(name: name, ideas: home.ideas),
+      const OpenThreadsStrip(),
       if (p.isNotEmpty) ...[
         SectionLabel('Por aprobar', trailing: '1 de ${home.proposalsTotal ?? p.length}'),
         _Deck(key: ValueKey(p.first.id), proposal: p.first, position: '1 de ${home.proposalsTotal ?? p.length}'),
