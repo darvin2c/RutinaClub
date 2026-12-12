@@ -5,6 +5,7 @@ import { createApp } from "./app"
 import { createAuth } from "./auth"
 import { configFromEnv } from "./config"
 import type { Deps } from "./deps"
+import { redactor } from "./lib/redact"
 import { mailerFromEnv } from "./mailer"
 import { pusherFromEnv } from "./push"
 import { Realtime } from "./realtime"
@@ -18,7 +19,9 @@ import { LocalStorage } from "./storage"
 /** Arma todas las dependencias desde el entorno. */
 export function depsFromEnv(handle: DbHandle): Deps {
   const config = configFromEnv()
-  const log = (m: string) => console.log(m)
+  // Ningún secreto al log, venga de donde venga el mensaje (lib/redact.ts).
+  const redact = redactor(process.env, { production: config.production })
+  const log = (m: string) => console.log(redact(m))
   const { classifier, writer, decider, author } = aiFromEnv(log)
   const mailer = mailerFromEnv(log)
   const pusher = pusherFromEnv(log)
