@@ -1,10 +1,10 @@
-import { clientInjuries, clients, memberships, orgs, riskSignals } from "@easygym/db"
+import { clientInjuries, clients, memberships, orgs, riskSignals, todayInZone } from "@easygym/db"
 import type { ProfileAnswersResult } from "@easygym/shared/api-ia-types"
 import { and, eq, isNull } from "drizzle-orm"
 import { Hono } from "hono"
 import { z } from "zod"
 import type { Deps } from "../deps"
-import { getAccessibleClient } from "../lib/access"
+import { getAccessibleClient, isClientActive } from "../lib/access"
 import { type AppEnv, type OrgCtx, requireAuth, requireOrg } from "../lib/context"
 import { body, forbidden, HttpError, notFound, query } from "../lib/http"
 import { resolveJoint } from "../services/coach"
@@ -17,6 +17,7 @@ import {
   getProfile,
   injuryInputSchema,
   latestParq,
+  PARQ_SHORT,
   parqSchema,
   patchProfile,
   profileHistory,
@@ -26,6 +27,7 @@ import {
   saveParq,
   updateInjury,
 } from "../services/profile"
+import { staffOfClient } from "../services/recipients"
 
 /** Zona para lo que es de la persona y no de un espacio. */
 const PERSON_TZ = "America/Lima"
@@ -147,7 +149,32 @@ export function profileRoutes(deps: Deps) {
   r.put("/me/parq", auth, async (c) => {
     const u = c.get("user")
     const answers = await body(c, parqSchema)
-    const row = await saveParq(deps.db, u.id, answers)
+    const { row, added } = await saveParq(deps.db, u.id, answers)
+    // Un «sí» nuevo le llega al equipo de cada espacio donde entrena (como una señal de alarma): revisa su plan.
+    if (added.length) {
+      const rows = await deps.db
+        .select({ client: clients, org: orgs })
+        .from(clients)
+        .innerJoin(orgs, eq(orgs.id, clients.orgId))
+        .where(eq(clients.userId, u.id))
+      const first = u.name.split(" ")[0]
+      const what = added.map((k) => PARQ_SHORT[k])
+      const list = what.length > 1 ? `${what.slice(0, -1).join(", ")} y ${what.at(-1)}` : what[0]
+      for (const { client, org } of rows) {
+        if (org.kind === "personal" || !isClientActive(client, todayInZone(org.timezone))) continue
+        const staff = await staffOfClient(deps.db, org.id, client)
+        if (!staff.length) continue
+        deps.notifier.emit({
+          userIds: staff,
+          orgId: org.id,
+          kind: "risk_flag",
+          category: "always",
+          title: `${first} actualizó su salud`,
+          body: `Ahora marcó ${list}. Revisa su plan antes de su próximo entreno; no se ajustó nada solo.`,
+          data: { clientId: u.id, sourceType: "parq", sourceRefId: row.id },
+        })
+      }
+    }
     return c.json(clearanceOf(row, PERSON_TZ))
   })
 

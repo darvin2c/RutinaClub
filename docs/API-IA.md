@@ -308,7 +308,10 @@ type Clearance = {
   - `heart`, `chestPain` y `dizziness`: nada de alta intensidad ni de intervalos;
   - `joints`: sin impacto;
   - `pregnancy`: sin déficit calórico y sin ajustes automáticos de dieta.
-- El PAR-Q se puede repetir: `PUT /api/me/parq`.
+- El PAR-Q se puede repetir: `PUT /api/me/parq`, siempre con las seis respuestas (en la app, «Actualizar mi salud» en Mi ficha). Al repetirlo:
+  - con las mismas respuestas no cambia nada: ni el estado (sigue `self_attested` si lo estaba) ni las señales;
+  - un «sí» nuevo vuelve a `needs_clearance`, como en el alta; abre su señal y le llega un aviso `risk_flag` («Lucía actualizó su salud») al equipo de cada espacio donde es cliente activo, que lleva a su ficha;
+  - si solo quita marcas, se cierran esas señales y se conserva el estado, o queda `clear` si no queda ninguna.
 
 ---
 

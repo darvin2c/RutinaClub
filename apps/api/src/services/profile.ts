@@ -395,29 +395,68 @@ export async function profileHistory(db: Db, userId: string, tz: Tz, field?: str
 
 // ── PAR-Q ──────────────────────────────────────────────────────────────────
 
-export async function saveParq(db: Db, userId: string, answers: ParqAnswersData) {
-  const anyYes = Object.values(answers).some(Boolean)
+/** Al volver a responder: la fila vigente y las marcas que son nuevas (esas bloquean y avisan al equipo). */
+export type ParqSaved = { row: typeof parqResponses.$inferSelect; added: ParqFlag[] }
+
+/**
+ * Guarda el filtro de salud (§2.4). Al repetirlo («Actualizar mi salud»), solo un «sí» nuevo vuelve a pedir el
+ * visto bueno; con las mismas respuestas no cambia nada, y si solo se quitan marcas se conserva lo que había (o
+ * queda `clear` si no queda ninguna).
+ */
+export async function saveParq(db: Db, userId: string, answers: ParqAnswersData): Promise<ParqSaved> {
+  const prev = await latestParq(db, userId)
+  const keys = PARQ_QUESTIONS.map((q) => q.key)
+  const yes = keys.filter((k) => answers[k])
+  const before = prev ? keys.filter((k) => prev.answers[k]) : []
+  const added = yes.filter((k) => !before.includes(k))
+  const removed = before.filter((k) => !yes.includes(k))
+  if (prev && !added.length && !removed.length) return { row: prev, added: [] }
+  const status = !yes.length ? "clear" : added.length || !prev ? "needs_clearance" : prev.status
   const [row] = await db
     .insert(parqResponses)
-    .values({ userId, answers, status: anyYes ? "needs_clearance" : "clear" })
+    .values({
+      userId,
+      answers,
+      status,
+      attestedAt: status === "self_attested" ? (prev?.attestedAt ?? null) : null,
+    })
     .returning()
-  // Cada «sí» es una señal de riesgo permanente (§2.4) mientras no se responda otra cosa.
-  await db
-    .update(riskSignals)
-    .set({ closedAt: new Date() })
-    .where(and(eq(riskSignals.userId, userId), eq(riskSignals.sourceType, "parq"), isNull(riskSignals.closedAt)))
-  const yes = PARQ_QUESTIONS.map((q) => q.key).filter((k) => answers[k])
-  if (yes.length)
+  // Cada «sí» es una señal de riesgo permanente mientras no se responda otra cosa: se cierran las que se quitaron
+  // y se abren las nuevas; las que siguen igual no se tocan (no son un aviso nuevo).
+  const label = (k: ParqFlag) => PARQ_QUESTIONS.find((q) => q.key === k)?.label ?? k
+  if (removed.length)
+    await db
+      .update(riskSignals)
+      .set({ closedAt: new Date() })
+      .where(
+        and(
+          eq(riskSignals.userId, userId),
+          eq(riskSignals.sourceType, "parq"),
+          isNull(riskSignals.closedAt),
+          inArray(riskSignals.detail, removed.map(label)),
+        ),
+      )
+  if (added.length)
     await db.insert(riskSignals).values(
-      yes.map((flag) => ({
+      added.map((flag) => ({
         userId,
         kind: flag === "pregnancy" ? ("embarazo" as const) : ("parq" as const),
-        detail: PARQ_QUESTIONS.find((q) => q.key === flag)?.label ?? flag,
+        detail: label(flag),
         sourceType: "parq" as const,
         sourceRefId: row?.id ?? null,
       })),
     )
-  return row as typeof parqResponses.$inferSelect
+  return { row: row as typeof parqResponses.$inferSelect, added }
+}
+
+/** Cada marca en pocas palabras, para el aviso al equipo. */
+export const PARQ_SHORT: Record<ParqFlag, string> = {
+  heart: "un problema del corazón",
+  chestPain: "dolor en el pecho al moverse",
+  dizziness: "mareos o desmayos",
+  bloodPressure: "presión alta",
+  joints: "un problema de huesos o articulaciones",
+  pregnancy: "embarazo o parto reciente",
 }
 
 export async function attestClearance(db: Db, userId: string) {

@@ -1,4 +1,5 @@
 import 'json.dart';
+import 'profile.dart' show Clearance;
 
 /// Una lesión o molestia de la ficha (`ClientProfile.injuries`).
 class Injury {
@@ -88,6 +89,7 @@ class ClientProfile {
     this.sex,
     this.lastWeightKg,
     this.completeness = 0,
+    this.parq,
   });
 
   factory ClientProfile.fromJson(Json j) {
@@ -113,6 +115,7 @@ class ClientProfile {
       sex: str(j['sex']),
       lastWeightKg: j['measurements'] is Map ? toDouble((j['measurements'] as Map)['weightKg']) : null,
       completeness: toInt(j['completeness']) ?? 0,
+      parq: j['parq'] is Map ? Clearance.fromJson(asJson(j['parq'])) : null,
     );
   }
 
@@ -138,6 +141,9 @@ class ClientProfile {
   /// El peso de su último check-in (o el de la ficha): el de hoy, aunque la ficha no tenga uno.
   final double? lastWeightKg;
   final int completeness;
+
+  /// Su filtro de salud (PAR-Q); null si aún no lo responde.
+  final Clearance? parq;
 
   List<Injury> get activeInjuries => [for (final i in injuries) if (i.active) i];
   List<Injury> get resolvedInjuries => [for (final i in injuries) if (!i.active) i];
@@ -198,3 +204,30 @@ const jointLabels = {
   'cuello': 'Cuello',
   'otra': 'Otra',
 };
+
+/// Las seis preguntas del filtro de salud, como en el alta (`PARQ_QUESTIONS` de la API).
+const parqQuestions = {
+  'heart': '¿Un médico te dijo que tienes un problema del corazón?',
+  'chestPain': '¿Sientes dolor en el pecho al hacer actividad física?',
+  'dizziness': '¿Te has mareado o desmayado en el último año?',
+  'bloodPressure': '¿Tienes presión alta o tomas medicinas para ella?',
+  'joints': '¿Tienes un problema de huesos o articulaciones que empeore al moverte?',
+  'pregnancy': '¿Estás embarazada o diste a luz hace menos de 6 meses?',
+};
+
+/// Cada marca en pocas palabras (las mismas que el aviso al equipo).
+const parqShort = {
+  'heart': 'un problema del corazón',
+  'chestPain': 'dolor en el pecho al moverse',
+  'dizziness': 'mareos o desmayos',
+  'bloodPressure': 'presión alta',
+  'joints': 'un problema de huesos o articulaciones',
+  'pregnancy': 'embarazo o parto reciente',
+};
+
+/// «presión alta», «presión alta y mareos o desmayos», «a, b y c».
+String parqList(Iterable<String> flags) {
+  final w = [for (final f in flags) parqShort[f] ?? f];
+  if (w.length < 2) return w.join();
+  return '${w.sublist(0, w.length - 1).join(', ')} y ${w.last}';
+}

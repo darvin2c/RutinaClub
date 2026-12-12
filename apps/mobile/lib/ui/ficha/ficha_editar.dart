@@ -29,6 +29,7 @@ class FichaEditScreen extends StatefulWidget {
     required this.subtitle,
     this.lockConfirmed = true,
     this.self = true,
+    this.direct = false,
     this.footer = const [],
     this.onSaved,
   });
@@ -40,6 +41,10 @@ class FichaEditScreen extends StatefulWidget {
 
   /// La ficha propia («tú»); si no, la de un cliente («él/ella»).
   final bool self;
+
+  /// Entrena solo con el entrenador IA: un «sí» nuevo en su salud pide el visto bueno, como en el alta. Si tiene
+  /// profesional, a él le llega el aviso.
+  final bool direct;
 
   /// Lo que va al final (p. ej. las notas del equipo).
   final List<Widget> footer;
@@ -185,11 +190,87 @@ class _FichaEditScreenState extends State<FichaEditScreen> {
               ),
             ],
           ),
+          SectionLabel(_v(widget.self, 'Tu salud', 'Su salud')),
+          SettingsGroup(
+            children: [
+              SettingsRow(
+                key: const Key('ficha-edit-health'),
+                icon: Icons.favorite_border_rounded,
+                title: widget.self ? 'Actualizar mi salud' : 'Filtro de salud',
+                subtitle: _healthSummary(p),
+                onTap: widget.self && widget.api is HealthApi ? _health : () => _healthInfo(p),
+              ),
+            ],
+          ),
           ...widget.footer,
           const SizedBox(height: 28),
         ],
       ],
     );
+  }
+
+  // ── Salud ────────────────────────────────────────────────────────────────
+
+  String _healthSummary(ClientProfile p) {
+    final c = p.parq;
+    if (c == null) return 'Sin responder';
+    if (c.flags.isEmpty) return 'Nada que revisar';
+    final said = '${_v(widget.self, 'Marcaste', 'Marcó')}: ${parqList(c.flags)}';
+    return switch (c.status) {
+      'self_attested' => '$said · con visto bueno',
+      'needs_clearance' => '$said · falta el visto bueno',
+      _ => said,
+    };
+  }
+
+  Future<void> _healthInfo(ClientProfile p) => showGlassSheet<void>(context, builder: (_) => _HealthInfo(profile: p));
+
+  /// Rehace el filtro de salud. Solo un «sí» nuevo cambia algo: al directo se le pide el visto bueno como en el
+  /// alta; con profesional, a él le llega el aviso (la API lo manda).
+  Future<void> _health() async {
+    final p = _profile;
+    // HealthApi no es un FichaApi: sin promoción de tipo, se toma aparte.
+    final api = switch (widget.api) {
+      final HealthApi h => h,
+      _ => null,
+    };
+    if (p == null || api == null) return;
+    final answers = await showGlassSheet<Map<String, bool>>(context, builder: (_) => _HealthSheet(sex: p.sex));
+    if (answers == null || !mounted) return;
+    final before = {...?p.parq?.flags};
+    try {
+      final c = await api.saveParq(answers);
+      final added = <String>[for (final f in c.flags) if (!before.contains(f)) f];
+      await _load();
+      widget.onSaved?.call();
+      if (!mounted) return;
+      if (added.isEmpty) {
+        showToast(context, 'Guardado.');
+        return;
+      }
+      if (!widget.direct) {
+        showToast(context, 'Guardado. Tu profesional ya lo sabe y revisará tu plan.');
+        return;
+      }
+      if (!c.needsClearance) return;
+      final ok = await showConfirmSheet(
+        context,
+        title: 'Antes de entrenar solo, consulta a un médico.',
+        message:
+            'Ahora marcaste ${parqList(added)}. Con su visto bueno, la IA arma tu plan cuidando eso; mientras tanto no '
+            'arma uno nuevo.',
+        confirm: 'Ya tengo su visto bueno',
+        cancel: 'Lo consulto y vuelvo',
+        icon: Icons.favorite_border_rounded,
+      );
+      if (!ok) return;
+      await api.attest();
+      await _load();
+      widget.onSaved?.call();
+      if (mounted) showToast(context, 'Listo. La IA cuida eso en tu plan.');
+    } catch (e) {
+      if (mounted) showToast(context, ApiException.from(e).message, error: true);
+    }
   }
 
   // ── Lesiones ─────────────────────────────────────────────────────────────
@@ -348,6 +429,89 @@ class _FichaEditScreenState extends State<FichaEditScreen> {
 
 /// «Tú» o «él/ella» según de quién es la ficha.
 String _v(bool self, String you, String them) => self ? you : them;
+
+/// Las seis preguntas del filtro de salud, completas otra vez (no se cambia una suelta): Sí o No en cada una, sin
+/// nada marcado de antemano. Sin responder todas no se guarda: una sin responder no cuenta como «no».
+class _HealthSheet extends StatefulWidget {
+  const _HealthSheet({this.sex});
+  final String? sex;
+
+  @override
+  State<_HealthSheet> createState() => _HealthSheetState();
+}
+
+class _HealthSheetState extends State<_HealthSheet> {
+  final _answers = <String, bool>{};
+
+  /// Como en el alta, la del embarazo no se le pregunta a un hombre (va en «no»).
+  late final _keys = [for (final k in parqQuestions.keys) if (k != 'pregnancy' || widget.sex != 'm') k];
+
+  @override
+  Widget build(BuildContext context) {
+    final done = _keys.every(_answers.containsKey);
+    return _Sheet(
+      title: 'Actualizar mi salud',
+      hint: 'Responde las seis otra vez. Si algo cambió, tu plan lo cuida.',
+      onSave: done ? () => Navigator.pop(context, {for (final k in parqQuestions.keys) k: _answers[k] ?? false}) : null,
+      children: [
+        for (final k in _keys) ...[
+          _FieldLabel(parqQuestions[k]!),
+          _Pills(
+            field: 'parq-$k',
+            options: const {'si': 'Sí', 'no': 'No'},
+            chosen: {if (_answers[k] case final v?) v ? 'si' : 'no'},
+            onTap: (v) => setState(() => _answers[k] = v == 'si'),
+          ),
+          const SizedBox(height: 16),
+        ],
+      ],
+    );
+  }
+}
+
+/// Lo que marcó en su filtro de salud, para su profesional: lo ve, pero solo la persona lo responde.
+class _HealthInfo extends StatelessWidget {
+  const _HealthInfo({required this.profile});
+  final ClientProfile profile;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = profile.parq;
+    final said = [for (final f in c?.flags ?? const <String>[]) parqShort[f] ?? f];
+    return SingleChildScrollView(
+      key: const Key('ficha-health-info'),
+      padding: sheetPadding,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text('Filtro de salud', style: RcFont.title(24, color: context.grays.foreground)),
+          const SizedBox(height: 12),
+          if (c == null)
+            const Muted('Aún no lo responde.', size: 15)
+          else if (said.isEmpty)
+            const Muted('Respondió «no» a las seis preguntas.', size: 15)
+          else
+            for (final s in said)
+              Padding(
+                padding: const EdgeInsets.symmetric(vertical: 5),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Icon(Icons.info_outline_rounded, size: 20, color: context.brand.primary),
+                    const SizedBox(width: 10),
+                    Expanded(child: Text('Marcó $s', style: const TextStyle(fontSize: 15, height: 1.35))),
+                  ],
+                ),
+              ),
+          const SizedBox(height: 12),
+          const Muted('Lo responde la persona desde su app. Si marca algo nuevo, te llega un aviso.', size: 14.5),
+          const SizedBox(height: 18),
+          BrandButton(key: const Key('ficha-health-ok'), label: 'Entendido', onTap: () => Navigator.pop(context)),
+        ],
+      ),
+    );
+  }
+}
 
 String _num(double v) => v == v.roundToDouble() ? v.toStringAsFixed(0) : v.toStringAsFixed(1);
 String _kg(double v) => '${_num(v)} kg';

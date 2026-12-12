@@ -20,6 +20,7 @@ class MyFichaScreen extends ConsumerWidget {
       subtitle: direct
           ? 'Lo que sabe tu entrenador IA para armar tu plan. Corrígelo cuando algo cambie.'
           : 'Lo que ven tu profesional y la IA para armar tu plan. Corrígelo cuando algo cambie.',
+      direct: direct,
       onSaved: () => ref.read(sessionProvider.notifier).refresh(),
     );
   }

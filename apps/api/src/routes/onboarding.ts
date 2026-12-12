@@ -122,7 +122,7 @@ export function onboardingRoutes(deps: Deps) {
     if (injuries?.length) await addInjuriesFromAnswers(deps.db, u.id, injuries, { userId: u.id, source: "cliente" })
     else if (patch.injuriesAnswered === undefined)
       await patchProfile(deps.db, u.id, { injuriesAnswered: true }, { userId: u.id, source: "cliente" })
-    const parq = await saveParq(deps.db, u.id, input.parq)
+    const { row: parq } = await saveParq(deps.db, u.id, input.parq)
     const created = await deps.db.transaction(async (tx) => {
       // Su prueba del entrenador IA empieza aquí (la arranca la API, no la app).
       const [o] = await tx
