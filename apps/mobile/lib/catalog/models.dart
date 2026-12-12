@@ -47,6 +47,56 @@ const reviewTagLabels = {
 };
 
 String specialtyLabel(String s) => specialtyLabels[s] ?? _human(s);
+
+/// Los idiomas del perfil: se guardan por código (`es`, `en`…). Perfiles viejos o de la web pueden
+/// traer el nombre ("español"): [languageCode] los lleva al código y [languageLabel] los muestra.
+const languageLabels = {
+  'es': 'Español',
+  'en': 'Inglés',
+  'qu': 'Quechua',
+  'ay': 'Aimara',
+  'pt': 'Portugués',
+  'fr': 'Francés',
+  'it': 'Italiano',
+};
+
+String _foldLang(String s) {
+  const from = 'áéíóúñ';
+  const to = 'aeioun';
+  return [for (final ch in s.trim().toLowerCase().split('')) from.contains(ch) ? to[from.indexOf(ch)] : ch].join();
+}
+
+String languageCode(String raw) {
+  final k = _foldLang(raw);
+  if (languageLabels.containsKey(k)) return k;
+  for (final e in languageLabels.entries) {
+    if (_foldLang(e.value) == k) return e.key;
+  }
+  return raw.trim();
+}
+
+String languageLabel(String raw) => languageLabels[languageCode(raw)] ?? _human(raw.trim());
+
+/// "Español e inglés", "Español, quechua e inglés".
+String languagesLine(List<String> raw) {
+  final names = <String>[];
+  for (final l in raw) {
+    final n = languageLabel(l);
+    if (n.isNotEmpty && !names.contains(n)) names.add(n);
+  }
+  if (names.isEmpty) return '';
+  final lower = [names.first, for (final n in names.skip(1)) n.toLowerCase()];
+  if (lower.length == 1) return lower.first;
+  final last = lower.last;
+  // "e" delante de "i" (e inglés, e italiano).
+  final y = _foldLang(last).startsWith('i') ? 'e' : 'y';
+  return '${lower.sublist(0, lower.length - 1).join(', ')} $y $last';
+}
+
+/// Lo mínimo de estrellas para el filtro (el catálogo acepta 1 a 5).
+const ratingOptions = [4.5, 4.0, 3.5];
+
+String ratingLabel(double r) => '${r.toStringAsFixed(1).replaceAll('.', ',')} o más';
 String goalLabel(String s) => goalLabels[s] ?? _human(s);
 
 String _human(String s) {
@@ -326,19 +376,34 @@ class CatalogQuery {
   final String? near;
   final double? minRating;
 
-  bool get isEmpty => q.trim().isEmpty && goal == null && specialty == null && modality == null && district == null && joint == null;
+  bool get isEmpty =>
+      q.trim().isEmpty && goal == null && specialty == null && modality == null && district == null && joint == null && minRating == null;
 
-  CatalogQuery copyWith({String? q, String? goal, String? specialty, String? modality, String? district, String? joint, String? near, bool clearGoal = false, bool clearModality = false, bool clearDistrict = false, bool clearJoint = false}) =>
-      CatalogQuery(
-        q: q ?? this.q,
-        goal: clearGoal ? null : goal ?? this.goal,
-        specialty: specialty ?? this.specialty,
-        modality: clearModality ? null : modality ?? this.modality,
-        district: clearDistrict ? null : district ?? this.district,
-        joint: clearJoint ? null : joint ?? this.joint,
-        near: near ?? this.near,
-        minRating: minRating,
-      );
+  CatalogQuery copyWith({
+    String? q,
+    String? goal,
+    String? specialty,
+    String? modality,
+    String? district,
+    String? joint,
+    String? near,
+    double? minRating,
+    bool clearGoal = false,
+    bool clearSpecialty = false,
+    bool clearModality = false,
+    bool clearDistrict = false,
+    bool clearJoint = false,
+    bool clearMinRating = false,
+  }) => CatalogQuery(
+    q: q ?? this.q,
+    goal: clearGoal ? null : goal ?? this.goal,
+    specialty: clearSpecialty ? null : specialty ?? this.specialty,
+    modality: clearModality ? null : modality ?? this.modality,
+    district: clearDistrict ? null : district ?? this.district,
+    joint: clearJoint ? null : joint ?? this.joint,
+    near: near ?? this.near,
+    minRating: clearMinRating ? null : minRating ?? this.minRating,
+  );
 
   Map<String, dynamic> toQuery() => {
     if (q.trim().isNotEmpty) 'q': q.trim(),
@@ -349,7 +414,6 @@ class CatalogQuery {
     'joint': joint,
     'near': near ?? district,
     'minRating': minRating,
-    'available': true,
   };
 
   @override

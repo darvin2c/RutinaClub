@@ -11,7 +11,7 @@ import '../../state/mode.dart';
 import '../../state/services.dart';
 import '../../state/session.dart';
 import '../catalog/catalog_common.dart';
-import '../catalog/profile_screen.dart' show ReviewTile;
+import '../catalog/profile_screen.dart' show ReviewTile, reportReview;
 import '../common.dart';
 import '../fx/brand_fx.dart';
 import '../fx/glass_sheet.dart';
@@ -60,6 +60,7 @@ class _EditorState extends ConsumerState<_Editor> {
   late final _disciplines = {...?p?.disciplines};
   late final _specialties = {...?p?.card.specialties};
   late final _goals = {...?p?.goals};
+  late final _languages = {for (final l in p?.languages ?? const ['es']) languageCode(l)};
   late final _modality = {...?p?.card.modality};
   late final _districts = [...?p?.card.districts];
   late String? _hireOrg = p?.hireOrgId;
@@ -115,7 +116,7 @@ class _EditorState extends ConsumerState<_Editor> {
       disciplines: _disciplines.toList(),
       bio: _bio.text.trim(),
       goals: _goals.toList(),
-      languages: p?.languages.isNotEmpty == true ? p!.languages : const ['es'],
+      languages: _languages.isEmpty ? const ['es'] : [for (final k in languageLabels.keys) if (_languages.contains(k)) k, for (final l in _languages) if (!languageLabels.containsKey(l)) l],
       acceptsClients: _accepts,
       hireOrgId: _hireOrg,
     );
@@ -231,6 +232,25 @@ class _EditorState extends ConsumerState<_Editor> {
           selected: _goals,
           onToggle: (s) => setState(() => _goals.contains(s) ? _goals.remove(s) : _goals.add(s)),
         ),
+        const SizedBox(height: 14),
+        const Muted('Idiomas en los que atiendes (hasta 5)', size: 14),
+        const SizedBox(height: 8),
+        _Multi(
+          key: const Key('pp-languages'),
+          options: [...languageLabels.keys, for (final l in _languages) if (!languageLabels.containsKey(l)) l],
+          label: languageLabel,
+          selected: _languages,
+          onToggle: (l) => setState(() {
+            // Al menos uno: el último no se quita.
+            if (_languages.contains(l)) {
+              if (_languages.length > 1) _languages.remove(l);
+            } else if (_languages.length < 5) {
+              _languages.add(l);
+            } else {
+              showToast(context, 'Hasta 5 idiomas: quita uno para sumar otro.');
+            }
+          }),
+        ),
         const SectionLabel('Dónde'),
         _Multi(
           options: const ['presencial', 'online'],
@@ -345,7 +365,7 @@ class _Field extends StatelessWidget {
 }
 
 class _Multi extends StatelessWidget {
-  const _Multi({required this.options, required this.label, required this.selected, required this.onToggle});
+  const _Multi({super.key, required this.options, required this.label, required this.selected, required this.onToggle});
   final List<String> options;
   final String Function(String) label;
   final Set<String> selected;
@@ -438,13 +458,24 @@ class _MyReviews extends ConsumerWidget {
                 if (i > 0) Divider(height: 1, color: g.border.withValues(alpha: 0.7)),
                 ReviewTile(
                   review: list[i],
-                  trailing: Align(
-                    alignment: Alignment.centerLeft,
-                    child: TextButton(
-                      key: Key('reply-${list[i].id}'),
-                      onPressed: () => _reply(context, ref, list[i]),
-                      child: Text(list[i].reply == null ? 'Responder' : 'Editar respuesta'),
-                    ),
+                  // Responder a la izquierda y reportar a la derecha; si no entran, uno bajo el otro.
+                  trailing: Wrap(
+                    alignment: WrapAlignment.spaceBetween,
+                    children: [
+                      TextButton(
+                        key: Key('reply-${list[i].id}'),
+                        onPressed: () => _reply(context, ref, list[i]),
+                        child: Text(list[i].reply == null ? 'Responder' : 'Editar respuesta'),
+                      ),
+                      if (!list[i].held)
+                        TextButton.icon(
+                          key: Key('review-report-${list[i].id}'),
+                          onPressed: () => reportReview(context, ref, list[i]),
+                          style: TextButton.styleFrom(foregroundColor: g.mutedForeground),
+                          icon: const Icon(Icons.outlined_flag_rounded, size: 18),
+                          label: const Text('Reportar', semanticsLabel: 'Reportar esta reseña'),
+                        ),
+                    ],
                   ),
                 ),
               ],

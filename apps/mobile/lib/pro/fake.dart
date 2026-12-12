@@ -1,7 +1,10 @@
 import 'dart:async';
 
 import '../core/api/api_client.dart' show ApiException;
+import '../models/diet.dart';
+import '../models/training.dart';
 import 'ai_thread.dart';
+import 'library.dart';
 import 'models.dart';
 import 'repository.dart';
 
@@ -184,6 +187,18 @@ class FakeProRepository implements ProRepository {
     LibraryItem(name: 'Curl femoral sentado', detail: 'Isquiotibiales · máquina · principiante'),
     LibraryItem(name: 'Zancada reversa con mancuernas', detail: 'Glúteos · mancuernas · intermedio'),
   ];
+
+  @override
+  Future<LibraryPage<Food>> foods(String q, {String? cursor}) async {
+    final words = _fold(q).split(RegExp(r'\s+')).where((w) => w.isNotEmpty);
+    return LibraryPage([
+      for (final f in sampleFoods)
+        if (words.every(_fold(f.name).contains)) f,
+    ]);
+  }
+
+  @override
+  Future<List<LibraryTemplate>> templates() async => sampleTemplates;
 
   @override
   Future<Proposal> proposal(String proposalId) async => proposals.firstWhere((p) => p.id == proposalId);
@@ -728,3 +743,154 @@ final milagrosSinLacteos = DraftVersion(
       ),
   ],
 );
+
+String _fold(String s) {
+  const from = 'áàäâéèëêíìïîóòöôúùüûñ';
+  const to = 'aaaaeeeeiiiioooouuuun';
+  final b = StringBuffer();
+  for (final ch in s.toLowerCase().split('')) {
+    final i = from.indexOf(ch);
+    b.write(i >= 0 ? to[i] : ch);
+  }
+  return b.toString();
+}
+
+const _tpca = 'INS/CENAN TPCA 2023';
+
+/// Alimentos de muestra, con los valores de las Tablas Peruanas.
+const sampleFoods = [
+  Food(
+    id: 'f-arroz-pollo',
+    name: 'Arroz con pollo',
+    group: 'carnes',
+    isDish: true,
+    per100g: Macros(kcal: 142, proteinG: 6.9, carbsG: 22, fatG: 2.3),
+    portions: [Portion(label: '1 plato', grams: 450), Portion(label: '1/2 plato', grams: 225)],
+    source: _tpca,
+  ),
+  Food(
+    id: 'f-ceviche',
+    name: 'Ceviche de pescado',
+    group: 'pescados',
+    isDish: true,
+    per100g: Macros(kcal: 94, proteinG: 15.6, carbsG: 4.4, fatG: 1.4),
+    portions: [Portion(label: '1 plato', grams: 300)],
+    source: _tpca,
+  ),
+  Food(
+    id: 'f-pollo',
+    name: 'Pollo, pechuga sin piel',
+    group: 'carnes',
+    per100g: Macros(kcal: 120, proteinG: 22.3, fatG: 3.3),
+    portions: [Portion(label: '1 filete', grams: 120), Portion(label: '1 palma', grams: 90)],
+    source: _tpca,
+  ),
+  Food(
+    id: 'f-quinua',
+    name: 'Quinua cocida',
+    group: 'cereales',
+    per100g: Macros(kcal: 120, proteinG: 4.4, carbsG: 21.3, fatG: 1.9),
+    portions: [Portion(label: '1 taza', grams: 185), Portion(label: '1/2 taza', grams: 92)],
+    source: _tpca,
+  ),
+  Food(
+    id: 'f-papa',
+    name: 'Papa amarilla sancochada',
+    group: 'tuberculos',
+    per100g: Macros(kcal: 97, proteinG: 2, carbsG: 21.7, fatG: 0.1),
+    portions: [Portion(label: '1 unidad mediana', grams: 150)],
+    source: _tpca,
+  ),
+  Food(
+    id: 'f-platano',
+    name: 'Plátano de seda',
+    group: 'frutas',
+    per100g: Macros(kcal: 89, proteinG: 1.1, carbsG: 22.8, fatG: 0.3),
+    portions: [Portion(label: '1 unidad', grams: 120)],
+    source: _tpca,
+  ),
+  Food(
+    id: 'f-avena-karla',
+    name: 'Avena con leche y plátano (receta de Karla)',
+    group: 'cereales',
+    isDish: true,
+    per100g: Macros(kcal: 104, proteinG: 4.1, carbsG: 17.9, fatG: 1.9),
+    portions: [Portion(label: '1 vaso', grams: 300)],
+    source: 'Receta propia',
+  ),
+];
+
+RoutineExercise _row(String id, String name, String muscle, String equipment, int sets, int min, int max, {String? notes}) =>
+    RoutineExercise(
+      id: 're-$id',
+      order: 0,
+      exercise: Exercise(id: 'ex-$id', name: name, primaryMuscle: muscle, equipment: equipment),
+      sets: sets,
+      repsMin: min,
+      repsMax: max,
+      restSeconds: 90,
+      notes: notes,
+    );
+
+/// Plantillas de muestra: dos rutinas y una dieta del espacio de Karla.
+final sampleTemplates = [
+  LibraryTemplate.routine(
+    Routine(
+      id: 'tpl-fullbody',
+      name: 'Full body 3 días',
+      description: 'Para empezar: todo el cuerpo, tres veces por semana, con máquinas y mancuernas.',
+      createdByName: 'Karla Mendoza',
+      days: [
+        RoutineDay(id: 'd1', name: 'Día A', order: 1, exercises: [
+          _row('prensa', 'Prensa de piernas', 'cuadriceps', 'maquina', 3, 10, 12),
+          _row('remo', 'Remo sentado en polea', 'espalda', 'polea', 3, 10, 12),
+          _row('press', 'Press de pecho en máquina', 'pecho', 'maquina', 3, 10, 12),
+        ]),
+        RoutineDay(id: 'd2', name: 'Día B', order: 2, exercises: [
+          _row('goblet', 'Sentadilla goblet con kettlebell', 'cuadriceps', 'kettlebell', 3, 8, 10, notes: 'Baja hasta donde la rodilla no moleste.'),
+          _row('jalon', 'Jalón al pecho', 'espalda', 'polea', 3, 10, 12),
+          _row('hip', 'Hip thrust en máquina', 'gluteos', 'maquina', 3, 10, 12),
+        ]),
+        RoutineDay(id: 'd3', name: 'Día C', order: 3, exercises: [
+          _row('rumano', 'Peso muerto rumano con mancuernas', 'isquiotibiales', 'mancuernas', 3, 8, 10),
+          _row('hombro', 'Press de hombro con mancuernas', 'hombros', 'mancuernas', 3, 10, 12),
+          _row('plancha', 'Plancha frontal', 'core', 'peso_corporal', 3, 1, 1),
+        ]),
+      ],
+    ),
+  ),
+  LibraryTemplate.routine(
+    Routine(
+      id: 'tpl-gluteo',
+      name: 'Glúteo y pierna 2 días',
+      createdByName: 'Karla Mendoza',
+      days: [
+        RoutineDay(id: 'g1', name: 'Pierna', order: 1, exercises: [
+          _row('hip2', 'Hip thrust en máquina', 'gluteos', 'maquina', 4, 8, 12),
+          _row('zancada', 'Zancada reversa con mancuernas', 'gluteos', 'mancuernas', 3, 10, 10),
+        ]),
+        RoutineDay(id: 'g2', name: 'Posterior', order: 2, exercises: [
+          _row('curl', 'Curl femoral sentado', 'isquiotibiales', 'maquina', 3, 10, 12),
+          _row('rumano2', 'Peso muerto rumano con mancuernas', 'isquiotibiales', 'mancuernas', 3, 8, 10),
+        ]),
+      ],
+    ),
+  ),
+  const LibraryTemplate.diet(
+    Diet(
+      id: 'tpl-deficit',
+      name: 'Déficit suave 1800 kcal',
+      kcalTarget: 1800,
+      proteinG: 120,
+      carbsG: 190,
+      fatG: 60,
+      notes: 'Para bajar grasa sin pasar hambre: proteína en cada comida.',
+      meals: [
+        Meal(id: 'm1', name: 'Desayuno', time: '07:30', order: 1, exampleMenu: 'Avena con leche y plátano'),
+        Meal(id: 'm2', name: 'Media mañana', time: '10:30', order: 2, exampleMenu: 'Yogur natural con fresas'),
+        Meal(id: 'm3', name: 'Almuerzo', time: '13:30', order: 3, exampleMenu: 'Pechuga a la plancha, quinua y ensalada'),
+        Meal(id: 'm4', name: 'Cena', time: '19:30', order: 4, exampleMenu: 'Tortilla de verduras con papa sancochada'),
+      ],
+    ),
+  ),
+];

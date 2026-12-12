@@ -155,6 +155,18 @@ class _Body extends ConsumerWidget {
                           for (final t in places) Tag(t),
                         ],
                       ),
+                      if (languagesLine(p.languages).isNotEmpty) ...[
+                        const SizedBox(height: 12),
+                        MergeSemantics(
+                          child: Row(
+                            children: [
+                              Icon(Icons.translate_rounded, size: 18, color: g.mutedForeground),
+                              const SizedBox(width: 8),
+                              Expanded(child: Muted('Habla ${languagesLine(p.languages).toLowerCase()}', key: const Key('profile-languages'), size: 15)),
+                            ],
+                          ),
+                        ),
+                      ],
                       if (p.reviews.isNotEmpty) ...[
                         _Label(
                           'Reseñas',
@@ -167,7 +179,7 @@ class _Body extends ConsumerWidget {
                             children: [
                               for (var i = 0; i < p.reviews.length; i++) ...[
                                 if (i > 0) Divider(height: 1, color: g.border.withValues(alpha: 0.7)),
-                                ReviewTile(review: p.reviews[i]),
+                                ReviewTile(review: p.reviews[i], onReport: () => reportReview(context, ref, p.reviews[i])),
                               ],
                             ],
                           ),
@@ -367,9 +379,12 @@ class _Label extends StatelessWidget {
 
 /// Una reseña: autor, estrellas, etiquetas, texto y la respuesta del profesional.
 class ReviewTile extends StatelessWidget {
-  const ReviewTile({super.key, required this.review, this.trailing});
+  const ReviewTile({super.key, required this.review, this.trailing, this.onReport});
   final Review review;
   final Widget? trailing;
+
+  /// "Reportar": una reseña ofensiva o falsa va a revisión de Rutina Club.
+  final VoidCallback? onReport;
 
   @override
   Widget build(BuildContext context) {
@@ -411,6 +426,103 @@ class ReviewTile extends StatelessWidget {
             ),
           ],
           ?trailing,
+          if (onReport != null && !r.held)
+            Align(
+              alignment: Alignment.centerRight,
+              child: TextButton.icon(
+                key: Key('review-report-${r.id}'),
+                onPressed: onReport,
+                style: TextButton.styleFrom(foregroundColor: g.mutedForeground, minimumSize: const Size(48, 44)),
+                icon: const Icon(Icons.outlined_flag_rounded, size: 18),
+                label: const Text('Reportar', semanticsLabel: 'Reportar esta reseña'),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+const reportReasons = {'ofensiva': 'Es ofensiva', 'falsa': 'Parece falsa', 'otra': 'Otra razón'};
+
+/// Reporta una reseña: el motivo, una nota opcional y "Enviar". La revisa el equipo de Rutina Club.
+Future<void> reportReview(BuildContext context, WidgetRef ref, Review review) async {
+  final sent = await showGlassSheet<(String, String?)>(
+    context,
+    barrierLabel: 'Cerrar reportar',
+    builder: (_) => Padding(padding: sheetPadding, child: _ReportSheet(review: review)),
+  );
+  if (sent == null || !context.mounted) return;
+  try {
+    await ref.read(servicesProvider).catalog.report(review.id, reason: sent.$1, note: sent.$2);
+    if (context.mounted) showToast(context, 'Gracias. La revisamos.');
+  } catch (e) {
+    if (context.mounted) showToast(context, ApiException.from(e).message, error: true);
+  }
+}
+
+class _ReportSheet extends StatefulWidget {
+  const _ReportSheet({required this.review});
+  final Review review;
+
+  @override
+  State<_ReportSheet> createState() => _ReportSheetState();
+}
+
+class _ReportSheetState extends State<_ReportSheet> {
+  String? _reason;
+  final _note = TextEditingController();
+
+  @override
+  void dispose() {
+    _note.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final g = context.grays;
+    return SingleChildScrollView(
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text('Reportar la reseña de ${widget.review.author}', style: RcFont.title(22, color: g.foreground)),
+          const SizedBox(height: 6),
+          const Muted(
+            'La revisa el equipo de Rutina Club. Si varias personas la reportan, se oculta mientras tanto.',
+            size: 14.5,
+          ),
+          const SizedBox(height: 16),
+          PillChoice<String>(
+            key: const Key('report-reasons'),
+            options: reportReasons.keys.toList(),
+            selected: _reason,
+            label: (r) => reportReasons[r]!,
+            onSelect: (r) => setState(() => _reason = r),
+          ),
+          const SizedBox(height: 14),
+          TextField(
+            key: const Key('report-note'),
+            controller: _note,
+            maxLength: 300,
+            minLines: 2,
+            maxLines: 4,
+            decoration: InputDecoration(
+              hintText: 'Cuéntanos qué pasa (opcional)',
+              filled: true,
+              fillColor: g.card,
+              border: OutlineInputBorder(borderRadius: BorderRadius.circular(16), borderSide: BorderSide(color: g.border)),
+            ),
+          ),
+          const SizedBox(height: 8),
+          BrandButton(
+            key: const Key('report-send'),
+            label: 'Enviar reporte',
+            onTap: _reason == null
+                ? null
+                : () => Navigator.of(context).pop((_reason!, _note.text.trim().isEmpty ? null : _note.text.trim())),
+          ),
         ],
       ),
     );
@@ -437,7 +549,7 @@ class _AllReviews extends ConsumerWidget {
               onRetry: () => ref.invalidate(proReviewsProvider(profile.userId)),
               builder: (p) => ListView(
                 shrinkWrap: true,
-                children: [for (final r in p.items) ReviewTile(review: r)],
+                children: [for (final r in p.items) ReviewTile(review: r, onReport: () => reportReview(context, ref, r))],
               ),
             ),
           ),

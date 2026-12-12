@@ -1,4 +1,6 @@
+import '../models/diet.dart';
 import 'ai_thread.dart';
+import 'library.dart';
 import 'models.dart';
 
 /// Lo del profesional que vive en la API (inicio, clientes, mensajes, biblioteca).
@@ -12,6 +14,13 @@ abstract interface class ProRepository {
   /// Con [suggestionId] si sale de la respuesta sugerida, y [suggestionEdited] si se cambió.
   Future<void> sendMessage(String clientId, String text, {String? suggestionId, bool suggestionEdited = false});
   Future<List<LibraryItem>> library();
+
+  /// Alimentos de las Tablas Peruanas (y las recetas del espacio): [q] sin importar tildes;
+  /// de a una página, con [cursor] para la siguiente.
+  Future<LibraryPage<Food>> foods(String q, {String? cursor});
+
+  /// Las plantillas del espacio: rutinas y dietas sin cliente, con todo su contenido.
+  Future<List<LibraryTemplate>> templates();
 
   /// Una propuesta entera: por qué, en qué se basa y qué cambia.
   Future<Proposal> proposal(String proposalId);
