@@ -1073,6 +1073,59 @@ void main() {
       expect(find.textContaining('Registrado en'), findsNothing, reason: 'el aviso se va solo');
     }));
 
+    testWidgets('corregir lo registrado: tocar, cambiar gramos y comida, o borrar', (tester) => withClock(Clock.fixed(DateTime(2026, 12, 8, 8)), () async {
+      const id = '01a256db-00db-70e9-b657-c81cb9d374dd';
+      final api = demoApi();
+      api.on('GET', '/api/foods/01a256da-fec2-7ed5-99ed-da12b39acc87', (_) => {
+            'id': '01a256da-fec2-7ed5-99ed-da12b39acc87',
+            'name': 'Pan francés fortificado con hierro',
+            'group': 'cereales',
+            'isDish': false,
+            'per100g': {'kcal': 277, 'proteinG': 8.4, 'carbsG': 60.5, 'fatG': 0.3},
+            'portions': [{'label': '1 unidad', 'grams': 44}],
+          });
+      api.on('PATCH', '/api/food-logs/$id', (r) => {
+            'id': id,
+            'date': '2026-12-08',
+            'mealName': r.json['mealName'] ?? 'Desayuno',
+            'food': {'id': '01a256da-fec2-7ed5-99ed-da12b39acc87', 'name': 'Pan francés fortificado con hierro'},
+            'grams': r.json['grams'] ?? 44,
+            'macros': {'kcal': 244, 'proteinG': 7.4, 'carbsG': 53.2, 'fatG': 0.3},
+            'source': 'manual',
+            'photoUrl': null,
+            'createdAt': '2026-12-08T07:00:00.000-05:00',
+          });
+      api.on('DELETE', '/api/food-logs/$id', (_) => const FakeResponse(204));
+      await pumpApp(tester, api);
+      await tapIn(tester, find.text('Comer').last);
+      await settle(tester);
+
+      await tapIn(tester, find.byKey(const Key('food-entry-$id')));
+      await settle(tester);
+      // Lo registrado es 1 unidad: la hoja lo muestra así, con el alimento fijo.
+      expect(find.text('Pan francés fortificado con hierro'), findsWidgets);
+      expect(find.byTooltip('Elegir otro alimento'), findsNothing);
+      expect(find.textContaining('1 unidad · 44 g', skipOffstage: false), findsOneWidget);
+      await tapIn(tester, find.byTooltip('Más'));
+      await tapIn(tester, find.byTooltip('Más'));
+      await settle(tester);
+      await tapIn(tester, find.byKey(const Key('food-save')));
+      await settle(tester);
+      expect(api.calls('PATCH', '/api/food-logs/$id').single.json, {'grams': 88.0});
+      expect(find.textContaining('Corregido en Desayuno'), findsOneWidget);
+      await tester.pump(const Duration(seconds: 5));
+      await settle(tester);
+
+      await tapIn(tester, find.byKey(const Key('food-entry-$id')));
+      await settle(tester);
+      await tapIn(tester, find.byKey(const Key('food-delete')));
+      await settle(tester);
+      expect(api.calls('DELETE', '/api/food-logs/$id'), hasLength(1));
+      expect(find.textContaining('Borrado de Desayuno'), findsOneWidget);
+      await tester.pump(const Duration(seconds: 5));
+      await settle(tester);
+    }));
+
     test('subtítulo: nombre de la dieta y la meta, sin repetir kcal', () {
       Diet d(String name) => Diet(id: 'd', name: name, kcalTarget: 1600, proteinG: 0, carbsG: 0, fatG: 0, meals: const []);
       expect(dietSubtitle(d('Déficit 1600 kcal')), 'Dieta déficit · meta 1.600 kcal al día');

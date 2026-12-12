@@ -309,6 +309,17 @@ export function nutritionRoutes(deps: Deps) {
     return c.json(rows.slice(0, q.limit).map(foodOut))
   })
 
+  /** Un alimento de la tabla (los generales o los del espacio): la hoja para corregir lo registrado lo necesita. */
+  r.get("/foods/:id", auth, org, async (c) => {
+    const ctx = c.get("ctx")
+    const [f] = await deps.db
+      .select()
+      .from(foods)
+      .where(and(eq(foods.id, c.req.param("id")), or(isNull(foods.orgId), eq(foods.orgId, ctx.org.id))))
+    if (!f) throw notFound("No encontramos ese alimento.")
+    return c.json(foodOut(f))
+  })
+
   r.post("/foods", auth, org, async (c) => {
     const ctx = c.get("ctx")
     await requireDietWriter(ctx)
@@ -567,6 +578,48 @@ export function nutritionRoutes(deps: Deps) {
       })
       .returning()
     return c.json(foodLogOut(ctx, row as typeof foodLogs.$inferSelect), 201)
+  })
+
+  /** Corregir lo registrado: los gramos (o la porción, en gramos) y la comida. Los macros salen otra vez de la tabla. */
+  r.patch("/food-logs/:id", auth, org, async (c) => {
+    const ctx = c.get("ctx")
+    if (ctx.role !== "client") throw forbidden("Solo el cliente corrige sus registros.")
+    const [row] = await deps.db
+      .select()
+      .from(foodLogs)
+      .where(
+        and(eq(foodLogs.id, c.req.param("id")), eq(foodLogs.orgId, ctx.org.id), eq(foodLogs.clientId, ctx.user.id)),
+      )
+    if (!row) throw notFound("No encontramos ese registro.")
+    const input = await body(
+      c,
+      z
+        .object({
+          grams: z.number().positive().max(5000).optional(),
+          mealName: z.string().trim().min(1).max(60).optional(),
+        })
+        .refine((x) => x.grams !== undefined || x.mealName !== undefined, { message: "Indica qué corregir." }),
+    )
+    const grams = input.grams ?? row.grams
+    // El alimento del registro, aunque venga de otro espacio (historial copiado); si ya no está, se escala lo guardado.
+    const [food] = await deps.db.select().from(foods).where(eq(foods.id, row.foodId))
+    const k = row.grams > 0 ? grams / row.grams : 1
+    const m = food
+      ? macrosOf(food, grams)
+      : {
+          kcal: Math.round(row.kcal * k),
+          proteinG: round1(row.proteinG * k),
+          carbsG: round1(row.carbsG * k),
+          fatG: round1(row.fatG * k),
+        }
+    const [updated] = await deps.db
+      .update(foodLogs)
+      .set({ grams, mealName: input.mealName ?? row.mealName, ...m })
+      .where(eq(foodLogs.id, row.id))
+      .returning()
+    if (input.mealName)
+      await deps.db.update(foodPhotos).set({ mealName: input.mealName }).where(eq(foodPhotos.foodLogId, row.id))
+    return c.json(foodLogOut(ctx, updated as typeof foodLogs.$inferSelect))
   })
 
   r.delete("/food-logs/:id", auth, org, async (c) => {

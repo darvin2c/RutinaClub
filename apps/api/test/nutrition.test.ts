@@ -131,6 +131,28 @@ describe("dieta → registrar comida → totales", () => {
     const mine = await env.request("GET", "/api/food-logs", C)
     expect(mine.data.date).toBe(date)
 
+    // Corregir lo registrado: los gramos (macros otra vez desde la tabla) y la comida.
+    const fixed = await env.request("PATCH", `/api/food-logs/${log2.data.id}`, { ...C, json: { grams: 150 } })
+    expect(fixed.status).toBe(200)
+    expect(fixed.data).toMatchObject({ id: log2.data.id, grams: 150, mealName: "Cena" })
+    expect(fixed.data.macros).toEqual({ kcal: 120, proteinG: 12, carbsG: 13.5, fatG: 1.8 })
+    const moved = await env.request("PATCH", `/api/food-logs/${log2.data.id}`, { ...C, json: { mealName: "Almuerzo" } })
+    expect(moved.data).toMatchObject({ grams: 150, mealName: "Almuerzo" })
+    const after = await env.request("GET", `/api/food-logs?clientId=${client.id}&date=${date}`, N)
+    expect(after.data.totals.kcal).toBe(log1.data.macros.kcal + 120)
+    expect((await env.request("PATCH", `/api/food-logs/${log2.data.id}`, { ...C, json: {} })).status).toBe(400)
+    expect((await env.request("PATCH", `/api/food-logs/${log2.data.id}`, { ...C, json: { grams: 0 } })).status).toBe(
+      400,
+    )
+    expect((await env.request("PATCH", `/api/food-logs/${log2.data.id}`, { ...N, json: { grams: 10 } })).status).toBe(
+      403,
+    )
+    // El alimento, para la hoja de corregir: los generales y los del espacio.
+    const one = await env.request("GET", `/api/foods/${own.data.id}`, C)
+    expect(one.status).toBe(200)
+    expect(one.data).toMatchObject({ id: own.data.id, per100g: { kcal: 80 } })
+    expect((await env.request("GET", "/api/foods/no-existe", C)).status).toBe(404)
+
     expect((await env.request("DELETE", `/api/food-logs/${log2.data.id}`, C)).status).toBe(204)
     expect((await env.request("GET", "/api/food-logs", C)).data.entries).toHaveLength(1)
 

@@ -171,6 +171,8 @@ type DietMealItem = { id: string; foodId: string; food: { name: string; group: s
 
 - `GET /api/food-logs?clientId=&date=YYYY-MM-DD` → `{ date, entries: FoodLog[], totals: Macros, targets: Macros | null }`
 - `POST /api/food-logs` `{ date, mealName, foodId, grams }` → `FoodLog` (cliente) · `DELETE /api/food-logs/:id` → 204
+- `PATCH /api/food-logs/:id` `{ grams?, mealName? }` → `FoodLog` (cliente, solo lo suyo): corrige la cantidad o la comida; los macros se recalculan desde la tabla (si el alimento ya no está, se escalan los guardados). Al menos un campo.
+- `GET /api/foods/:id` → `Food` (los generales o los del espacio; 404 si es de otro espacio)
 - `POST /api/food-photos` (multipart `image`, `mealName`) → `PhotoAnalysis` (cliente; 429 sobre el tope diario)
 - `POST /api/food-photos/:id/confirm` `{ foodId, portionFactor, mealName }` → `{ foodLog: FoodLog, totals: Macros, targets: Macros | null, message: string }` (`message` redactado por Luna, o por plantilla en modo simulado)
 

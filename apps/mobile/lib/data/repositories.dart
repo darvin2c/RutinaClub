@@ -243,6 +243,14 @@ class FoodRepository {
 
   Future<void> deleteLog(String id) => api.delete('/api/food-logs/$id');
 
+  /// Corregir lo registrado: los gramos y la comida (la API recalcula los macros desde la tabla).
+  Future<FoodLog> updateLog(String id, {double? grams, String? mealName}) async => FoodLog.fromJson(
+        asJson(await api.patch('/api/food-logs/$id', body: {'grams': ?grams, 'mealName': ?mealName})),
+      );
+
+  /// Un alimento de la tabla (para corregir lo registrado con sus porciones).
+  Future<Food> food(String id) async => Food.fromJson(asJson(await api.get('/api/foods/$id')));
+
   Future<PhotoAnalysis> analyzePhoto(UploadImage image, String mealName) async {
     final form = FormData.fromMap({'image': image.toMultipart(), 'mealName': mealName});
     return PhotoAnalysis.fromJson(asJson(await api.postMultipart('/api/food-photos', form)));
