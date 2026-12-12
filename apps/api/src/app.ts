@@ -41,6 +41,14 @@ export function createApp(deps: Deps) {
     }),
   )
 
+  // Las rutas que reciben fotos (multipart): check-in y chat hasta 3, el resto una.
+  const UPLOADS: [string, RegExp][] = [
+    ["POST", /^\/api\/checkins$/],
+    ["POST", /^\/api\/threads\/[^/]+\/messages$/],
+    ["POST", /^\/api\/food-photos$/],
+    ["PUT", /^\/api\/me\/photo$/],
+    ["POST", /^\/api\/orgs\/current\/logo$/],
+  ]
   // Tamaño máximo del cuerpo: JSON 1 MB; multipart hasta 3 imágenes de 10 MB.
   const tooLarge = (max: number) =>
     bodyLimit({
@@ -60,8 +68,9 @@ export function createApp(deps: Deps) {
   const formLimit = tooLarge(deps.config.maxUploadBytes * 3 + 1024 * 1024)
   app.use("/api/*", async (c, next) => {
     if (c.req.method === "GET" || c.req.method === "HEAD" || c.req.method === "OPTIONS") return next()
-    const multipart = (c.req.header("content-type") ?? "").includes("multipart/form-data")
-    return (multipart ? formLimit : jsonLimit)(c, next)
+    // El tope grande solo en las rutas que reciben fotos: en cualquier otra, declarar multipart no lo abre.
+    const upload = UPLOADS.some(([m, re]) => m === c.req.method && re.test(c.req.path))
+    return (upload ? formLimit : jsonLimit)(c, next)
   })
 
   app.route("/api/auth", authRoutes(deps))
