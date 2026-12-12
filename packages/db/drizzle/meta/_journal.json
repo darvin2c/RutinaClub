@@ -71,6 +71,13 @@
       "when": 1797040705269,
       "tag": "0009_cobro_por_uso",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1797047659530,
+      "tag": "0010_oficio_del_profesional",
+      "breakpoints": true
     }
   ]
 }

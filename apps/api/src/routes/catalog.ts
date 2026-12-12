@@ -48,6 +48,13 @@ const profileInput = z.object({
     .array(z.enum(["training", "nutrition"]))
     .min(1)
     .max(2),
+  title: z
+    .string()
+    .trim()
+    .max(40, "Tu oficio, en 40 caracteres como máximo.")
+    .nullable()
+    .optional()
+    .transform((v) => (v === undefined ? undefined : v || null)),
   headline: z.string().trim().max(120),
   bio: z.string().trim().max(600),
   specialties: z.array(z.string().trim().min(2).max(40)).max(12),

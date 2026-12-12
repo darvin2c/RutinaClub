@@ -989,6 +989,7 @@ type ProProfile = {
   userId: string; visible: boolean
   displayName: string; initials: string; color: string
   image: string | null                                          // la foto de su cuenta; null: iniciales sobre su color
+  title: string | null                                          // su oficio tal como quiere verse (máx. 40): «Entrenadora», «Entrenadora y nutricionista»; null: la app muestra «Entrenamiento personal» o «Nutrición» según disciplines. En PUT /api/me/pro-profile es opcional: sin el campo se conserva; vacío o null lo borra
   disciplines: ("training" | "nutrition")[]; headline: string    // "Entrenadora · Coach Karla · Gym Titan"
   bio: string (≤ 600); specialties: Specialty[]                  // "rodilla_espalda", "bajar_grasa", "principiantes", "sin_lactosa"…
   goals: ("bajar_grasa" | "ganar_musculo" | "rehabilitacion" | "rendimiento")[]
@@ -1017,7 +1018,7 @@ type ProStats = {                                                // de los últi
   - `near` es un distrito; las distancias salen de una tabla fija de centroides de los distritos de Lima.
 
 ```ts
-type ProCard = Pick<ProProfile, "userId" | "displayName" | "initials" | "color" | "image" | "disciplines" | "headline" | "specialties" | "modality" | "districts"> & { stats: ProStats; distanceKm: number | null }
+type ProCard = Pick<ProProfile, "userId" | "displayName" | "initials" | "color" | "image" | "disciplines" | "title" | "headline" | "specialties" | "modality" | "districts"> & { stats: ProStats; distanceKm: number | null }
 ```
 
 - `GET /api/catalog/professionals/:userId` → `ProProfile & { reviews: Review[] /* 3 últimas */ }` · `GET .../reviews?cursor=` → `Review[]`.

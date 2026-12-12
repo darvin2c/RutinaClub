@@ -179,6 +179,30 @@ describe("perfil público", () => {
     expect(ok.status).toBe(200)
     expect(ok.data).toMatchObject({ initials: "KM", districts: ["miraflores"], hireOrgId: karlaOrg })
     expect(ok.data.orgs).toEqual([expect.objectContaining({ id: karlaOrg, kind: "trainer" })])
+    expect(ok.data.title).toBeNull()
+
+    // Su oficio tal como quiere verse: máximo 40; sin el campo se conserva; vacío lo borra.
+    const long = await env.request("PUT", "/api/me/pro-profile", {
+      token: karla.token,
+      json: profile(karlaOrg, { title: "x".repeat(41) }),
+    })
+    expect(long.status).toBe(400)
+    const titled = await env.request("PUT", "/api/me/pro-profile", {
+      token: karla.token,
+      json: profile(karlaOrg, { title: "  Entrenadora  " }),
+    })
+    expect(titled.data.title).toBe("Entrenadora")
+    const kept = await env.request("PUT", "/api/me/pro-profile", { token: karla.token, json: profile(karlaOrg) })
+    expect(kept.data.title).toBe("Entrenadora")
+    const cleared = await env.request("PUT", "/api/me/pro-profile", {
+      token: karla.token,
+      json: profile(karlaOrg, { title: "" }),
+    })
+    expect(cleared.data.title).toBeNull()
+    await env.request("PUT", "/api/me/pro-profile", {
+      token: karla.token,
+      json: profile(karlaOrg, { title: "Entrenadora" }),
+    })
 
     // Pedro trabaja en un gym: hasta que el gym active el catálogo, no puede recibir clientes allí.
     const pedroProfile = profile(gym, { displayName: "Pedro Ruiz", districts: ["Ancón"], specialties: ["hombro"] })
@@ -200,12 +224,18 @@ describe("perfil público", () => {
     expect(JSON.stringify(all.data)).not.toMatch(/price|precio/i)
     // La tarjeta trae disciplinas y foto: sin foto, null (la app pinta las iniciales sobre `color`).
     const karlaCard = all.data[0]
-    expect(karlaCard).toMatchObject({ disciplines: ["training"], image: null, initials: "KM" })
+    expect(karlaCard).toMatchObject({ disciplines: ["training"], title: "Entrenadora", image: null, initials: "KM" })
+    // Sin oficio escrito, null (la app lo deduce de las disciplinas).
+    expect(all.data[1].title).toBeNull()
     await env.db.update(user).set({ image: "/api/files/avatars/karla.webp" }).where(eq(user.id, karlaCard.userId))
     const withPhoto = await env.request("GET", "/api/catalog/professionals?near=San%20Isidro", { token: andrea.token })
     expect(withPhoto.data[0].image).toBe("/api/files/avatars/karla.webp")
     const detail = await env.request("GET", `/api/catalog/professionals/${karlaCard.userId}`, { token: andrea.token })
-    expect(detail.data).toMatchObject({ image: "/api/files/avatars/karla.webp", disciplines: ["training"] })
+    expect(detail.data).toMatchObject({
+      image: "/api/files/avatars/karla.webp",
+      disciplines: ["training"],
+      title: "Entrenadora",
+    })
     await env.db.update(user).set({ image: null }).where(eq(user.id, karlaCard.userId))
     const knee = await env.request("GET", "/api/catalog/professionals?joint=rodilla", { token: andrea.token })
     expect(knee.data.map((p: { userId: string }) => p.userId)).toEqual([karla.id])
