@@ -6,9 +6,18 @@ import { createApp } from "./app"
 import { scheduleDailyJobs } from "./jobs/daily"
 import { scheduleReminders } from "./jobs/reminders"
 import { scheduleWatcher } from "./jobs/watcher"
+import { redactor } from "./lib/redact"
 import { depsFromEnv } from "./main"
 
 loadRootEnv()
+// Lo que revienta fuera de una ruta (al arrancar, una promesa suelta) también sale sin secretos.
+const redact = redactor(process.env, { production: process.env.NODE_ENV === "production" })
+const crash = (kind: string) => (err: unknown) => {
+  console.error(redact(`${kind}: ${(err as Error)?.stack ?? String(err)}`))
+  process.exit(1)
+}
+process.on("uncaughtException", crash("Error no atrapado"))
+process.on("unhandledRejection", crash("Promesa rechazada sin atender"))
 // Sin DATABASE_URL se usaría PGlite en un disco del contenedor: en producción es un error, no un respaldo.
 if (process.env.NODE_ENV === "production" && !process.env.DATABASE_URL)
   throw new Error("Falta DATABASE_URL: en producción la API usa Postgres (docs/DESPLIEGUE.md).")
