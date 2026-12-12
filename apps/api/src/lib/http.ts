@@ -13,6 +13,7 @@ export type ErrorCode =
   | "conflict"
   | "payload_too_large"
   | "limit_reached"
+  | "mail_failed"
 
 const STATUS: Record<ErrorCode, ContentfulStatusCode> = {
   invalid: 400,
@@ -22,6 +23,8 @@ const STATUS: Record<ErrorCode, ContentfulStatusCode> = {
   conflict: 409,
   payload_too_large: 413,
   limit_reached: 429,
+  // El correo no salió (el SMTP no respondió o lo rechazó): lo guardado queda, se puede reenviar.
+  mail_failed: 502,
 }
 
 export class HttpError extends Error {

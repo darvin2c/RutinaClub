@@ -48,6 +48,7 @@ export type ErrorCode =
   | "not_found"
   | "conflict"
   | "payload_too_large"
+  | "mail_failed"
   | "limit_reached"
 export type PersonRef = { id: string; name: string }
 /**

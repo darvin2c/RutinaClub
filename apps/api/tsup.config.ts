@@ -2,7 +2,7 @@ import { cpSync } from "node:fs"
 import { defineConfig } from "tsup"
 
 export default defineConfig({
-  entry: { index: "src/index.ts" },
+  entry: { index: "src/index.ts", "probar-correo": "src/probar-correo.ts" },
   format: "esm",
   target: "node24",
   platform: "node",
