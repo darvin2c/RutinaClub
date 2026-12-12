@@ -38,6 +38,14 @@ Diseño de datos y endpoints para el producto del 10 de diciembre de 2026 (`docs
   - La versión 1 queda con `cause: "template"`.
 - **Ejercicios y alimentos propios (§5.6):** `POST` y `PATCH /api/exercises` aceptan `safety: { pattern, jointLoad, impact, timed, stance, freeWeight? }` (en `jointLoad` las articulaciones que faltan valen 0). `POST /api/foods` y el nuevo `PATCH /api/foods/:id` (solo los del espacio) aceptan `safety: { allergens, planner, diet?, mealTypes?, defaultPortion? }`. `Exercise` y `Food` traen `safety` (`null` = `UNTAGGED`: la IA nunca lo elige). **Por ahora es opcional, no obligatorio**: se vuelve obligatorio cuando el panel y la app los manden, para no romper los formularios de hoy. Un ejercicio archivado queda sin datos para la IA.
 - Editar conversando (§4.5) tiene todas las operaciones de la tabla. Los números del pedido («4 días», «30 minutos», «1450 kcal», «a las 8 de la noche») y la letra del día («Día B») los lee una regla y se acotan: días de 2 a 6; minutos 20, 30, 40, 45, 50, 60, 75 o 90; kcal en pasos de 50 y nunca bajo `KCAL_FLOOR`. Si el número no viene, la IA pregunta y no cambia nada. `change_days` y `change_session_time` regeneran la rutina; `change_kcal`, `add_meal` y `remove_meal` vuelven a resolver las porciones con los mismos alimentos (§5.4).
+- **Cambiar un ejercicio (`replace_exercise`).** El decisor elige entre todo lo que le sirve al cliente, con los equivalentes (mismo músculo y movimiento) primero.
+  - Si el pedido nombra otro músculo u otro movimiento («cámbialo por remo»), se hace lo pedido. El texto dice que no es un reemplazo equivalente («trabaja espalda, no bíceps»), y el peso de partida es el del ejercicio nuevo.
+  - Si pide otra cosa sin que se sepa cuál («por uno de espalda»), no cambia nada. Pregunta con los 3 más probables (uno equivalente, si hay) como `suggest`, con chips «Cambia X del Día A por Y».
+  - Nunca se cambia por otra cosa en silencio.
+- **Lesiones en el pedido.** Una regla lee el pedido (`requestJoints`): «cuida su rodilla», «le duele el hombro» o «lesión de espalda baja» dan las articulaciones, y «sin lesiones» da ninguna.
+  - Si la ficha no respondió lesiones y el pedido lo dice, la rutina no pregunta por lesiones. La ficha lo muestra como `{ key: "injuries", label: "Cuidar rodilla", source: "pedido" }`.
+  - Las articulaciones del pedido se cuidan en ese borrador, sumadas a las de la ficha. No se guardan en la ficha: eso lo hace la respuesta a la pregunta.
+- **Minutos en el porqué.** `routine_generate` habla de lo que duran los días (`minMinutes` a `maxMinutes`, lo estimado), no del tiempo que tiene: «3 días de 35 a 37 min (le caben 45)».
 - Tope diario de generaciones por persona: `AI_DAILY_GENERATIONS` (por defecto 40). Al pasarse, 429 con `Retry-After`.
 - Variables: `AI_MODE=simulado`, `AI_SIM_DELAY_MS`, `AI_RUN_CONCURRENCY` (por defecto 2), `OPENAI_TEXT_MODEL`.
 

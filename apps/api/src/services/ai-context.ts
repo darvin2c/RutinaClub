@@ -301,6 +301,35 @@ export function ageOf(birthDate: string | null, today: string): number | null {
   return ty - y - (tm < m || (tm === m && td < d) ? 1 : 0)
 }
 
+const REQUEST_JOINTS: [Joint, RegExp][] = [
+  ["rodilla", /\brodillas?\b/],
+  ["espalda_baja", /\b(espalda baja|lumbar(es)?|zona lumbar)\b/],
+  ["hombro", /\bhombros?\b/],
+  ["codo", /\bcodos?\b/],
+  ["muneca", /\bmunecas?\b/],
+  ["cadera", /\bcaderas?\b/],
+  ["tobillo", /\btobillos?\b/],
+  ["cuello", /\b(cuello|cervical(es)?)\b/],
+]
+
+/**
+ * Lo que el pedido dice de lesiones, leído por una regla: `[]` si dice que no tiene («sin lesiones»), las
+ * articulaciones si pide cuidarlas o dice que duelen («cuida su rodilla», «le duele el hombro»), y null si no dice
+ * nada. Vale para este borrador: no se guarda en la ficha (eso lo hace la respuesta a la pregunta).
+ */
+export function requestJoints(request: string | null): Joint[] | null {
+  if (!request) return null
+  const t = fold(request)
+  if (/\b(sin|ninguna|no tiene)\s+(lesion(es)?|dolor(es)?|molestias?)\b/.test(t)) return []
+  if (!/\b(cuid\w*|lesion\w*|duel\w*|dolor\w*|molest\w*|operad\w*|evit\w*|protege\w*|lastim\w*|torc\w*)\b/.test(t))
+    return null
+  const joints = REQUEST_JOINTS.filter(([, re]) => re.test(t)).map(([j]) => j)
+  return joints.length ? joints : null
+}
+
+export const requestJointsLabel = (joints: Joint[]) =>
+  joints.length ? `Cuidar ${joints.map((j) => JOINT_LABEL[j]).join(", ")}` : "Sin lesiones"
+
 /** Articulaciones con lesión activa o con una señal de dolor abierta. */
 export function injuredJoints(p: ClientProfile): Joint[] {
   const out = new Set<Joint>()
@@ -346,7 +375,8 @@ export async function routineContextOf(
     daysPerWeek: p.daysPerWeek ?? 3,
     sessionMinutes: p.sessionMinutes ?? 45,
     equipment: { places: p.equipment.places.length ? p.equipment.places : ["gym"], items: p.equipment.items },
-    injuredJoints: injuredJoints(p),
+    // Las de la ficha y las que pide cuidar el pedido («cuida su rodilla»).
+    injuredJoints: [...new Set([...injuredJoints(p), ...(requestJoints(request) ?? [])])],
     parq: p.parq
       ? {
           heart: flags.has("heart"),

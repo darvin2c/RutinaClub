@@ -250,8 +250,12 @@ class _FakeThread {
 /// La IA de muestra: cuenta la historia del prototipo con los mismos eventos que la API real.
 class FakeAiRepository implements AiRepository {
   /// Entre palabra y palabra (cero en pruebas).
-  FakeAiRepository({this.pace = const Duration(milliseconds: 28)});
+  FakeAiRepository({this.pace = const Duration(milliseconds: 28), this.askNext = false});
   final Duration pace;
+
+  /// Como la API cuando falta más de un dato: respondida la primera pregunta, la corrida que iba a generar pregunta
+  /// lo que sigue (dónde entrena) en vez de armar.
+  final bool askNext;
   final _threads = <String, _FakeThread>{};
 
   /// Lo aprobado sin cliente: plantillas de la biblioteca.
@@ -475,12 +479,43 @@ class FakeAiRepository implements AiRepository {
     _emit(t, AiMessageEvent(mine));
     final run = _id('corrida');
     t.activeRun = run;
-    if (t.versions.isEmpty) {
+    if (t.versions.isEmpty && askNext && field == 'injuries') {
+      unawaited(_askEquipment(t, run));
+    } else if (t.versions.isEmpty) {
       unawaited(_generate(t, run));
     } else {
       unawaited(_revise(t, run, body));
     }
     return (message: mine, runId: run);
+  }
+
+  Future<void> _askEquipment(_FakeThread t, String run) async {
+    _emit(t, AiRun(run, running: true, purpose: 'generate'));
+    await _wait(2);
+    _emit(
+      t,
+      AiMessageEvent(
+        AiMsg(
+          id: _id('m'),
+          author: AiAuthor.ai,
+          body: 'Antes de armar la rutina, ¿dónde entrena y con qué equipo?',
+          runId: run,
+          parts: [
+            QuestionPart(
+              field: 'equipment',
+              prompt: 'Dónde entrena: Sin esto no sé qué equipo tiene.',
+              chips: const [
+                (label: 'Gym', value: {'places': ['gym'], 'items': <String>[]}),
+                (label: 'En casa', value: {'places': ['casa'], 'items': <String>[]}),
+              ],
+              canAskClient: true,
+            ),
+          ],
+        ),
+      ),
+    );
+    t.activeRun = null;
+    _emit(t, AiRun(run, running: false, purpose: 'generate'));
   }
 
   Future<void> _generate(_FakeThread t, String run) async {

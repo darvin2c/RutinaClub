@@ -217,6 +217,8 @@ export type RoutineResult = {
     split: string
     daysPerWeek: number
     sessionMinutes: number
+    minMinutes: number
+    maxMinutes: number
     usable: number
     total: number
     excluded: Partial<Record<FilterReason, number>>
@@ -400,6 +402,9 @@ export async function generateRoutine(
       split: split.name,
       daysPerWeek: draftDays.length,
       sessionMinutes: ctx.sessionMinutes,
+      // Lo que dura cada día de verdad (estimado): el texto habla de esto, no del tiempo que tiene.
+      minMinutes: Math.min(...draftDays.map((d) => d.estMinutes)),
+      maxMinutes: Math.max(...draftDays.map((d) => d.estMinutes)),
       usable,
       total: catalog.length,
       excluded,
