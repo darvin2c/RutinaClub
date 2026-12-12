@@ -1767,6 +1767,9 @@ class _InvitationScreenState extends ConsumerState<InvitationScreen> {
   InviteRef? _ref;
   InvitationBrand? _brand;
   bool _busy = false;
+
+  /// Ya estaba en otros espacios (aceptó desde la app): al terminar se le dice dónde quedan.
+  bool _hadSpaces = false;
   String? _codeError;
   String? _emailError;
   String? _nameError;
@@ -1875,8 +1878,10 @@ class _InvitationScreenState extends ConsumerState<InvitationScreen> {
 
   /// Unirse: con sesión acepta; sin sesión pide lo que falta para crear la cuenta.
   Future<void> _join() async {
-    final signedIn = ref.read(sessionProvider).status == SessionStatus.ready;
+    final session = ref.read(sessionProvider);
+    final signedIn = session.status == SessionStatus.ready;
     if (!signedIn) return _go(_Step.join);
+    _hadSpaces = session.memberships.isNotEmpty;
     await _attempt(() => ref.read(sessionProvider.notifier).acceptInvitation(_ref!));
   }
 
@@ -2094,24 +2099,29 @@ class _InvitationScreenState extends ConsumerState<InvitationScreen> {
         else
           _TonalButton(label: 'Volver', onTap: _back),
       ]);
-    } else if (inv.role != Role.client) {
-      children.addAll([
-        _SheetTitle('Te suman al equipo de ${inv.orgName}'),
-        const _Notice(
-          key: Key('invitation-status'),
-          icon: Icons.desktop_windows_rounded,
-          text: 'Es una invitación para el equipo: acéptala desde el panel web en la computadora.',
-        ),
-        const SizedBox(height: 18),
-        _TonalButton(label: 'Volver', onTap: _back),
-      ]);
     } else {
       final mismatch = !inv.isLink && signedIn && myEmail != null && myEmail != inv.email.toLowerCase();
-      children.addAll([
-        _SheetTitle(
+      // Al equipo también se entra desde la app: es donde se arman los planes.
+      final (title, subtitle) = switch (inv.role) {
+        Role.client => (
           'Entrena con ${inv.orgName}',
           'Tu rutina, tu plan de comidas y los mensajes con ${who ?? 'tu equipo'}, en la app.',
         ),
+        Role.trainer => (
+          'Súmate al equipo de ${inv.orgName}',
+          'Como entrenador: armas rutinas con la IA y acompañas a sus clientes, en la app.',
+        ),
+        Role.nutritionist => (
+          'Súmate al equipo de ${inv.orgName}',
+          'Como nutricionista: armas dietas con la IA y acompañas a sus clientes, en la app.',
+        ),
+        Role.owner || Role.admin => (
+          'Administra ${inv.orgName}',
+          'Su equipo y sus clientes, en la app; los reportes, también en el panel web.',
+        ),
+      };
+      children.addAll([
+        _SheetTitle(title, subtitle),
         Wrap(
           spacing: 8,
           runSpacing: 8,
@@ -2316,7 +2326,17 @@ class _InvitationScreenState extends ConsumerState<InvitationScreen> {
       key: const Key('invitation-joined'),
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Semantics(liveRegion: true, child: _SheetTitle('¡Ya eres parte de ${inv.orgName}!', 'Abriendo tu plan…')),
+        Semantics(
+          liveRegion: true,
+          child: _SheetTitle(
+            '¡Ya eres parte de ${inv.orgName}!',
+            _hadSpaces
+                ? 'Entras a ${inv.orgName}. Tus otros espacios siguen arriba, en el selector.'
+                : inv.role == Role.client
+                ? 'Abriendo tu plan…'
+                : 'Abriendo tu inicio…',
+          ),
+        ),
         Center(child: PulseDots(color: b.fill, size: 9)),
         const SizedBox(height: 12),
       ],

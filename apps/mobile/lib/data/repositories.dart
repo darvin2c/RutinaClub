@@ -107,6 +107,10 @@ class AccountRepository {
         asJson(await api.get('/api/public/invitations/by-code/${Uri.encodeComponent(code)}')),
       );
 
+  /// Las invitaciones por correo que esperan a esta cuenta (para aceptarlas sin abrir el correo).
+  Future<List<PublicInvitation>> myInvitations() async =>
+      listOf(await api.get('/api/me/invitations'), PublicInvitation.fromJson);
+
   Future<PublicInvitation> invitationOf(InviteRef ref) => ref.isLink ? invitationByCode(ref.code!) : invitation(ref.id!);
 
   /// Invita por enlace a un cliente del espacio activo (docs/API-IA.md §2.4). [phone] es opcional.

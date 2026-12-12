@@ -191,6 +191,80 @@ void main() {
       sem.dispose();
     });
 
+    testWidgets('equipo $tag', skip: !_on, (tester) async {
+      _keepGoingOnOverflow();
+      final sem = tester.ensureSemantics();
+      debugDisableShadows = false;
+      systemDark(tester);
+      Map<String, dynamic> invitation() => {
+        'id': 'inv-9',
+        'email': 'karla@demo.pe',
+        'role': 'trainer',
+        'status': 'pending',
+        'expiresAt': DateTime.now().add(const Duration(days: 5)).toUtc().toIso8601String(),
+        'org': {'name': 'Gym Fuerza', 'kind': 'gym', 'brand': {'color': '#2563eb', 'appTheme': dark ? 'dark' : 'light'}},
+        'invitedBy': {'name': 'Rosa Paredes', 'image': null},
+      };
+      final api = proApi(dark: dark)
+        ..on('GET', '/api/me/invitations', (_) => [invitation()])
+        ..on('GET', '/api/public/invitations/inv-9', (_) => invitation());
+      await pumpApp(tester, api, size: size, textScale: scale);
+      await _snap(tester, 'equipo-inicio-$tag');
+      await tap(tester, find.byKey(const Key('org-chip')));
+      await _snap(tester, 'equipo-selector-$tag');
+      debugDisableShadows = true;
+      sem.dispose();
+    });
+
+    testWidgets('equipo invitacion $tag', skip: !_on, (tester) async {
+      _keepGoingOnOverflow();
+      final sem = tester.ensureSemantics();
+      debugDisableShadows = false;
+      systemDark(tester);
+      final api = demoApi()
+        ..on('GET', '/api/public/invitations/inv-9', (_) => {
+          'id': 'inv-9',
+          'email': 'rosa@correo.pe',
+          'role': 'trainer',
+          'status': 'pending',
+          'expiresAt': DateTime.now().add(const Duration(days: 5)).toUtc().toIso8601String(),
+          'org': {'name': 'Gym Fuerza', 'kind': 'gym', 'brand': {'color': '#2563eb', 'appTheme': dark ? 'dark' : 'light'}},
+          'invitedBy': {'name': 'Rosa Paredes', 'image': null},
+        });
+      await pumpApp(tester, api, signedIn: false, size: size, textScale: scale);
+      await go(tester, '/invitacion/inv-9', push: false);
+      await _snap(tester, 'equipo-invitacion-$tag');
+      debugDisableShadows = true;
+      sem.dispose();
+    });
+
+    testWidgets('equipo sin espacio $tag', skip: !_on, (tester) async {
+      _keepGoingOnOverflow();
+      final sem = tester.ensureSemantics();
+      debugDisableShadows = false;
+      systemDark(tester);
+      final api = demoApi()
+        ..on('GET', '/api/me', (_) => {
+          'user': {'id': 'ana', 'name': 'Ana Torres', 'email': 'ana@correo.pe', 'phone': null, 'image': null},
+          'memberships': [],
+        })
+        ..on('GET', '/api/me/invitations', (_) => [
+          {
+            'id': 'inv-9',
+            'email': 'ana@correo.pe',
+            'role': 'client',
+            'status': 'pending',
+            'expiresAt': DateTime.now().add(const Duration(days: 5)).toUtc().toIso8601String(),
+            'org': {'name': 'Gym Fuerza', 'kind': 'gym', 'brand': {'color': '#2563eb', 'appTheme': dark ? 'dark' : 'light'}},
+            'invitedBy': {'name': 'Rosa Paredes', 'image': null},
+          },
+        ]);
+      await pumpApp(tester, api, size: size, textScale: scale);
+      await _snap(tester, 'equipo-sin-espacio-$tag');
+      debugDisableShadows = true;
+      sem.dispose();
+    });
+
     testWidgets('directo $tag', skip: !_on, (tester) async {
       _keepGoingOnOverflow();
       final sem = tester.ensureSemantics();
