@@ -617,6 +617,7 @@ type Alternative = { exerciseId?: string; foodId?: string; name: string; detail:
   1. **Vuelve a validar la seguridad con la ficha de hoy.** Si apareció un bloqueo nuevo, por ejemplo una lesión anotada después de generar, responde 409 `{ reason: "SAFETY_BLOCK", warnings }`. Si hay una advertencia nueva sin aceptar, responde 409 `{ reason: "NEEDS_OVERRIDE", warnings }`.
   2. Convierte el borrador en el plan del cliente (D19):
      - hilo `routine` o `diet`: una copia nueva que reemplaza al plan activo anterior, como hace hoy `assign`;
+     - en una rutina nueva para un cliente, si los días son los por defecto (no los eligió el cliente en `preferredWeekdays` ni los movió el profesional), sus `weekday` se corren para que el Día A caiga en `startDate` con el mismo espaciado (lun/mié/vie que empieza un sábado → sáb/lun/mié). Se guarda así en la rutina **y en la versión aprobada** del borrador (mismo número de versión), para que el hilo y la app digan lo mismo;
      - hilo `adjust_*`: aplica los cambios **en el sitio** sobre el plan base. Si el plan ya no está en la versión del borrador (`draft.base.version`) → 409 `SUPERSEDED`.
   3. Guarda `approvedBy`, `approvedAt`, `threadId` y `draftVersionId` en el plan.
   4. Manda `routine_assigned` o `diet_assigned` con la nota.

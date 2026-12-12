@@ -422,7 +422,8 @@ describe("editar el borrador", () => {
     expect(again.data.plan.id).toBe(ok.data.plan.id)
     const plan = await env.request("GET", "/api/me/plan", as(sofia))
     expect(plan.data.routine.id).toBe(ok.data.plan.id)
-    expect(plan.data.routine.days[0].weekday).toBe(1)
+    // El Día A cae el día en que empieza (aquí, hoy).
+    expect(plan.data.routine.days[0].weekday).toBe(((new Date(`${today()}T12:00:00Z`).getUTCDay() + 6) % 7) + 1)
     const closed = await env.request("PATCH", `/api/ai/drafts/${draftId}/rows/x`, {
       ...as(trainer),
       json: { sets: 2 },

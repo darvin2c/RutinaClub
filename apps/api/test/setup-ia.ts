@@ -4,8 +4,6 @@ import { createTestEnv, type TestEnv } from "./helpers"
 export type Who = { token: string; id: string }
 export type IaWorld = { env: TestEnv; orgId: string; owner: Who; trainer: Who; nutri: Who; client: Who }
 
-const today = () => new Date().toISOString().slice(0, 10)
-
 /** Un espacio con dueño, entrenador, nutricionista y una clienta con la ficha completa y sin lesiones. */
 export async function iaWorld(prefix: string, opts: { env?: TestEnv } = {}): Promise<IaWorld> {
   const env = opts.env ?? (await createTestEnv())
@@ -42,6 +40,16 @@ const NO_INJURIES = [{ field: "injuries", label: "Lesiones", value: [], confiden
 const NO_ALLERGIES = [{ field: "allergies", label: "Alergias", value: [], confidence: 1, saveToProfile: true }]
 
 /** Genera y aprueba un plan con la IA (modo simulado). Devuelve el plan aprobado. */
+/**
+ * El próximo lunes (u hoy, si es lunes) según el reloj de la API: la rutina queda con los días de la semana del
+ * borrador (lun/mié/vie), sin importar qué día se corran las pruebas.
+ */
+export function nextMonday(w: IaWorld) {
+  const d = new Date(w.env.deps.now())
+  d.setUTCDate(d.getUTCDate() + ((8 - d.getUTCDay()) % 7))
+  return d.toISOString().slice(0, 10)
+}
+
 export async function approvedPlan(w: IaWorld, kind: "routine" | "diet") {
   const who = kind === "routine" ? w.trainer : w.nutri
   const res = await w.env.request("POST", "/api/ai/threads", {
@@ -56,7 +64,7 @@ export async function approvedPlan(w: IaWorld, kind: "routine" | "diet") {
   const ok = await w.env.request("POST", `/api/ai/threads/${t.id}/approve`, {
     token: who.token,
     org: w.orgId,
-    json: { version: t.version.number, startDate: today(), clientNote: "", idempotencyKey: `k-${t.id}` },
+    json: { version: t.version.number, startDate: nextMonday(w), clientNote: "", idempotencyKey: `k-${t.id}` },
   })
   expect(ok.status).toBe(200)
   await w.env.deps.notifier.idle()
