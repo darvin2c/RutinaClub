@@ -9,6 +9,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:easygym/core/theme/app_theme.dart';
 import 'package:easygym/models/json.dart';
 import 'package:easygym/models/training.dart';
+import 'package:easygym/state/services.dart' show servicesProvider;
+import 'package:easygym/state/session.dart' show activeOrgIdProvider;
 import 'package:dio/dio.dart' show FormData;
 import 'package:flutter/services.dart';
 import 'package:easygym/ui/fx/trend_chart.dart';
@@ -1060,6 +1062,12 @@ void main() {
       expect(sets.first, {'routineExerciseId': re, 'setNumber': 1, 'weightKg': 42.5, 'reps': 7, 'done': true});
       expect(sets.where((x) => x['routineExerciseId'] == re && x['setNumber'] == 2), isEmpty);
       expect(find.textContaining('Entrenamiento corregido'), findsOneWidget);
+      // Lo corregido queda como «la vez anterior» para entrenar sin red.
+      final scope = ProviderScope.containerOf(tester.element(find.byType(EasyGymApp)));
+      final last = await tester.runAsync(
+        () => scope.read(servicesProvider).workouts.lastValues(scope.read(activeOrgIdProvider)!),
+      );
+      expect(last?['$re:1']?.weightKg, 42.5);
       await tester.pump(const Duration(seconds: 5));
       await settle(tester);
 

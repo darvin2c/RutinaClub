@@ -176,6 +176,7 @@ class _WorkoutEditScreenState extends ConsumerState<WorkoutEditScreen> {
     try {
       final sets = [for (final g in _groups) for (final r in g.$3) r.value];
       await ref.read(servicesProvider).training.saveSets(widget.id, sets, replace: true);
+      await _forgetLocal(corrected: sets);
       _refresh();
       HapticFeedback.mediumImpact();
       if (mounted) {
@@ -190,6 +191,17 @@ class _WorkoutEditScreenState extends ConsumerState<WorkoutEditScreen> {
         });
       }
     }
+  }
+
+  /// Si este entrenamiento sigue guardado en el teléfono (esperando enviarse), se olvida: al reenviarlo pisaría lo
+  /// corregido. Lo corregido pasa a ser «la vez anterior» para cuando se entrena sin red.
+  Future<void> _forgetLocal({List<WorkoutSet>? corrected}) async {
+    final orgId = ref.read(activeOrgIdProvider);
+    if (orgId == null) return;
+    final store = ref.read(servicesProvider).workouts;
+    if ((await store.load(orgId))?.serverId == widget.id) await store.clear(orgId);
+    if (corrected != null) await store.rememberSets(orgId, corrected);
+    ref.invalidate(savedWorkoutProvider);
   }
 
   Future<void> _delete() async {
@@ -210,11 +222,7 @@ class _WorkoutEditScreenState extends ConsumerState<WorkoutEditScreen> {
     });
     try {
       await ref.read(servicesProvider).training.deleteWorkout(widget.id);
-      // Si era la sesión guardada en el teléfono (esperando enviarse), se olvida.
-      final orgId = ref.read(activeOrgIdProvider);
-      final store = ref.read(servicesProvider).workouts;
-      if (orgId != null && (await store.load(orgId))?.serverId == widget.id) await store.clear(orgId);
-      ref.invalidate(savedWorkoutProvider);
+      await _forgetLocal();
       _refresh();
       HapticFeedback.mediumImpact();
       if (mounted) {

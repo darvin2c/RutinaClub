@@ -1,4 +1,4 @@
-import { workouts } from "@easygym/db"
+import { routineExercises, workouts } from "@easygym/db"
 import { eq } from "drizzle-orm"
 import { beforeAll, describe, expect, it } from "vitest"
 import { createTestEnv, type TestEnv } from "./helpers"
@@ -141,6 +141,17 @@ describe("rutina → asignar → entrenar → récord", () => {
       json: { replace: true, sets: [{ routineExerciseId: reId, setNumber: 2, weightKg: 42.5, reps: 6, done: true }] },
     })
     expect(trimmed.data.sets.map((s: { setNumber: number }) => s.setNumber)).toEqual([2])
+    // La rutina cambia después (el ejercicio sale del día): lo ya entrenado se sigue corrigiendo, sin perder series.
+    const [reRow] = await env.db.select().from(routineExercises).where(eq(routineExercises.id, reId))
+    await env.db.delete(routineExercises).where(eq(routineExercises.id, reId))
+    const afterChange = await env.request("PUT", `/api/workouts/${w1.data.id}/sets`, {
+      ...C,
+      json: { replace: true, sets: [{ routineExerciseId: reId, setNumber: 2, weightKg: 42.5, reps: 7, done: true }] },
+    })
+    expect(afterChange.status).toBe(200)
+    expect(afterChange.data.sets).toHaveLength(1)
+    expect(afterChange.data.sets[0].exerciseName).toBe(bench.name)
+    if (reRow) await env.db.insert(routineExercises).values(reRow)
     await env.request("PUT", `/api/workouts/${w1.data.id}/sets`, {
       ...C,
       json: {
