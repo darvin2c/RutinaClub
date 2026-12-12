@@ -76,6 +76,7 @@ type ClientStatus = "active" | "inactive"
 - 🏢 `POST /api/invitations` `{ email, role }` → `{ invitation: Invitation, link: string | null }` (`link` solo fuera de producción). trainer/nutritionist solo pueden invitar `client`.
 - 🏢 `GET /api/invitations` → `Invitation[]` (pendientes)
 - 🏢 `DELETE /api/invitations/:id` → 204
+- `GET /api/me/invitations` (autenticado, sin espacio) → `PublicInvitation[]`: las invitaciones por correo pendientes y vigentes para el correo de esta cuenta (sin importar mayúsculas), la más reciente primero. La app las muestra para aceptarlas sin abrir el correo.
 - `POST /api/invitations/:id/accept` (autenticado; el correo de la cuenta debe coincidir) → `{ org: Org, role: Role }`
 - 🏢 `GET /api/team` → `[{ person: Person, role, clientsCount }]` (equipo: todos menos `client`)
 - 🏢 `PATCH /api/team/:userId` `{ role }` → 200 · `DELETE /api/team/:userId` → 204 (owner/admin; no al owner; desasigna sus clientes)

@@ -14,7 +14,7 @@ import {
   user,
 } from "@easygym/db"
 import type { Invitation, PublicInvitation, TeamMember } from "@easygym/shared/api-types"
-import { and, eq, gt, inArray, max, ne, or, sql } from "drizzle-orm"
+import { and, desc, eq, gt, inArray, max, ne, or, sql } from "drizzle-orm"
 import { Hono } from "hono"
 import { z } from "zod"
 import type { Deps } from "../deps"
@@ -205,14 +205,20 @@ export function teamRoutes(deps: Deps) {
 
   // Pública: quien abre el enlace aún no tiene cuenta. Mientras la invitación siga pendiente muestra
   // también quién invita (nombre y foto); aceptada, vencida o cancelada ya no dice nada de esa persona.
-  async function publicInvitation(where: ReturnType<typeof eq>) {
-    const [row] = await deps.db
+  const invitationRows = (where: ReturnType<typeof and>) =>
+    deps.db
       .select({ inv: invitations, org: orgs, inviter: { name: user.name, image: user.image } })
       .from(invitations)
       .innerJoin(orgs, eq(orgs.id, invitations.orgId))
       .leftJoin(user, eq(user.id, invitations.invitedBy))
       .where(where)
+      .orderBy(desc(invitations.createdAt))
+  async function publicInvitation(where: ReturnType<typeof eq>) {
+    const [row] = await invitationRows(where)
     if (!row) throw notFound("No encontramos la invitación.")
+    return publicOut(row)
+  }
+  function publicOut(row: Awaited<ReturnType<typeof invitationRows>>[number]) {
     const status = statusOf(row.inv)
     const out: PublicInvitation = {
       id: row.inv.id,
@@ -228,6 +234,19 @@ export function teamRoutes(deps: Deps) {
     }
     return out
   }
+
+  // Las invitaciones por correo que esperan a esta cuenta (para aceptarlas dentro de la app, sin abrir el correo).
+  r.get("/me/invitations", auth, async (c) => {
+    const u = c.get("user")
+    const rows = await invitationRows(
+      and(
+        eq(invitations.channel, "email"),
+        eq(invitations.status, "pending"),
+        sql`lower(${invitations.email}) = ${u.email.toLowerCase()}`,
+      ),
+    )
+    return c.json(rows.map(publicOut).filter((i) => i.status === "pending"))
+  })
 
   r.get("/public/invitations/by-code/:code", async (c) =>
     c.json(await publicInvitation(eq(invitations.code, c.req.param("code")))),

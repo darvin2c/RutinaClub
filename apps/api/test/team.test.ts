@@ -156,6 +156,46 @@ describe("invitaciones", () => {
   })
 })
 
+describe("mis invitaciones (aceptar dentro de la app)", () => {
+  it("lista solo las pendientes por correo de esta cuenta, sin importar mayúsculas; aceptada o vencida, sale", async () => {
+    const owner = await env.signUp("mi-dueno@test.pe", "Karla Mendoza")
+    const org = await env.createOrg(owner.token, "Gym Mis")
+    const other = await env.createOrg(owner.token, "Gym Otro")
+    const invite = async (orgId: string, email: string, role: string) =>
+      (await env.request("POST", "/api/invitations", { token: owner.token, org: orgId, json: { email, role } })).data
+        .invitation.id as string
+    const toMe = await invite(org.id, "Mia@Test.pe", "trainer")
+    const old = await invite(other.id, "mia@test.pe", "client")
+    await invite(org.id, "otra@test.pe", "client")
+    await env.db
+      .update(invitations)
+      .set({ expiresAt: new Date(Date.now() - 1000) })
+      .where(eq(invitations.id, old))
+    const link = await env.request("POST", "/api/invitations", {
+      token: owner.token,
+      org: org.id,
+      json: { channel: "link", name: "Mia", role: "client" },
+    })
+    expect(link.status).toBe(201)
+
+    const mia = await env.signUp("mia@test.pe")
+    expect((await env.request("GET", "/api/me/invitations")).status).toBe(401)
+    const mine = await env.request("GET", "/api/me/invitations", { token: mia.token })
+    expect(mine.status).toBe(200)
+    expect(mine.data).toHaveLength(1)
+    expect(mine.data[0]).toMatchObject({
+      id: toMe,
+      role: "trainer",
+      status: "pending",
+      org: { name: "Gym Mis", kind: "gym" },
+      invitedBy: { name: "Karla Mendoza" },
+    })
+
+    expect((await env.request("POST", `/api/invitations/${toMe}/accept`, { token: mia.token })).status).toBe(200)
+    expect((await env.request("GET", "/api/me/invitations", { token: mia.token })).data).toEqual([])
+  })
+})
+
 describe("quién invita en el enlace público", () => {
   const pub = (id: string) => env.request("GET", `/api/public/invitations/${id}`)
   const photoPath = (url: string) => url.slice(url.indexOf("/api/"))
