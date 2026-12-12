@@ -6,6 +6,7 @@ import 'package:clock/clock.dart';
 import 'package:easygym/app.dart';
 import 'package:easygym/pro/fake.dart';
 import 'package:easygym/pro/library.dart';
+import 'package:easygym/pro/models.dart';
 import 'package:easygym/state/services.dart';
 import 'package:easygym/ui/direct/subscription_screen.dart' show mySubscriptionProvider;
 import 'package:flutter/rendering.dart' show OffsetLayer;
@@ -850,6 +851,111 @@ void main() {
       await _snap(tester, 'cliente-mensajes-$tag');
       debugDisableShadows = true;
       sem.dispose();
+    });
+
+    // Editar a mano, sin la IA (docs/app-ia/capturas/edicion-directa/).
+    testWidgets('edicion directa $tag', skip: !_on, (tester) async {
+      await withClock(Clock.fixed(DateTime(2026, 12, 12, 10, 24)), () async {
+        _keepGoingOnOverflow();
+        final sem = tester.ensureSemantics();
+        debugDisableShadows = false;
+        systemDark(tester);
+        await pumpApp(tester, proApi(role: 'trainer', dark: dark), withServices: demo4, size: size, textScale: scale);
+        Future<void> show(Finder f, [double alignment = 0.2]) async {
+          await reveal(tester, f);
+          await Scrollable.ensureVisible(tester.element(f), alignment: alignment);
+          await settle(tester);
+        }
+
+        // La ficha: «Editar» junto a la rutina que ya tiene.
+        await go(tester, '/pro/cliente/lucia?nombre=Lucía Fernández');
+        await show(find.byKey(const Key('client-edit-routine')), 0.5);
+        await _snap(tester, 'ed-01-ficha-$tag');
+
+        // El ajuste abre en la mesa de trabajo.
+        await tap(tester, find.byKey(const Key('client-edit-routine')));
+        await settle(tester, 30);
+        await _snap(tester, 'ed-02-mesa-$tag');
+        await show(find.byKey(const Key('row-a3')), 0.35);
+        await _snap(tester, 'ed-03-filas-$tag');
+
+        // Deslizar para quitar: el aviso con «Deshacer».
+        await tester.drag(find.byKey(const Key('row-a2')), const Offset(-500, 0));
+        await settle(tester, 20);
+        await _snap(tester, 'ed-04-deshacer-$tag');
+        await tap(tester, find.byKey(const Key('undo-snack-action')));
+
+        // La fila abierta: peso, nota, cambiar por otro, quitar, listo.
+        await tap(tester, find.byKey(const Key('row-a1')));
+        await tap(tester, find.bySemanticsLabel('Más Peso'));
+        await tap(tester, find.bySemanticsLabel('Más Peso'));
+        await tester.enterText(find.byKey(const Key('editor-note')), 'Baja lento, 3 segundos');
+        FocusManager.instance.primaryFocus?.unfocus();
+        await show(find.byKey(const Key('editor-a1')), 0.05);
+        await _snap(tester, 'ed-05-fila-abierta-$tag');
+        await show(find.byKey(const Key('editor-done')), 0.7);
+        await _snap(tester, 'ed-06-fila-abierta-pie-$tag');
+
+        // Cambiar por cualquiera del catálogo: lo que no le conviene dice por qué.
+        await tap(tester, find.byKey(const Key('editor-search')));
+        await tester.enterText(find.byKey(const Key('catalog-search')), 'sentadilla');
+        await settle(tester, 20);
+        FocusManager.instance.primaryFocus?.unfocus();
+        await settle(tester);
+        await _snap(tester, 'ed-07-catalogo-$tag');
+        Navigator.of(tester.element(find.byKey(const Key('catalog-picker')))).pop();
+        await settle(tester);
+        await tap(tester, find.byKey(const Key('editor-done')));
+
+        // Agregar al Día B uno que carga la rodilla: la advertencia, como con la IA.
+        await tap(tester, find.byKey(const Key('add-row-B')));
+        await tester.enterText(find.byKey(const Key('catalog-search')), 'barra');
+        await settle(tester, 20);
+        await tap(tester, find.byKey(const Key('pick-Sentadilla con barra')));
+        await settle(tester, 20);
+        await show(find.byKey(const Key('draft-safety')), 0.15);
+        await _snap(tester, 'ed-08-advertencia-$tag');
+        // Pide un motivo para aprobar: mejor deshacerlo.
+        await tap(tester, find.byKey(const Key('undo-snack-action')));
+
+        // Un día: nombre y día de la semana (se intercambia con el que lo tenía).
+        await tap(tester, find.byKey(const Key('section-edit-B')));
+        await tester.enterText(find.byKey(const Key('section-name')), 'Piernas');
+        await tap(tester, find.byKey(const Key('weekday-1')));
+        FocusManager.instance.primaryFocus?.unfocus();
+        await settle(tester);
+        await _snap(tester, 'ed-09-dia-$tag');
+        await tap(tester, find.byKey(const Key('section-save')));
+        await tester.pump(const Duration(seconds: 7));
+        await settle(tester);
+        await show(find.byKey(const Key('add-section')), 0.6);
+        await _snap(tester, 'ed-10-agregar-dia-$tag');
+
+        // Ya hay cambios: aprobar y, aprobado, volver a editar sin el chat.
+        await show(find.byKey(const Key('draft-edit')), 0.1);
+        await tap(tester, find.byKey(const Key('draft-edit')));
+        await _snap(tester, 'ed-11-listo-$tag');
+        await tap(tester, find.byKey(const Key('to-assign')));
+        await settle(tester, 30);
+        await tester.drag(find.byKey(const Key('swipe-knob')), const Offset(500, 0));
+        await settle(tester, 40);
+        await show(find.byKey(const Key('edit-plan')), 0.9);
+        await _snap(tester, 'ed-12-aprobado-$tag');
+
+        // La dieta en la mesa de trabajo.
+        final ai = ProviderScope.containerOf(tester.element(find.byType(EasyGymApp))).read(servicesProvider).ai;
+        final diet = await ai.editPlan('milagros', DraftKind.diet);
+        await go(tester, '/pro/hilo?id=$diet&editar=1');
+        await settle(tester, 30);
+        await show(find.byKey(const Key('add-row-desayuno')), 0.5);
+        await _snap(tester, 'ed-13-dieta-$tag');
+        await tap(tester, find.byKey(const Key('section-edit-cena')));
+        await _snap(tester, 'ed-14-comida-$tag');
+        debugDisableShadows = true;
+        sem.dispose();
+        await tester.pumpWidget(const SizedBox());
+        await tester.pump(const Duration(seconds: 7));
+      });
     });
   }
 }

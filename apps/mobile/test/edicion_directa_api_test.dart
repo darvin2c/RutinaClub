@@ -144,11 +144,13 @@ void main() {
         // 4) Arrastrar la sentadilla al final del Día A (por el asa).
         final rowsA = ((((ed('add')! as Map)['content'] as Map)['days'] as List).cast<Map>().firstWhere((d) => d['key'] == dayA)['rows'] as List);
         final lastRow = (rowsA.last as Map)['rowId'] as String;
-        await reveal(tester, find.byKey(Key('row-$lastRow')));
         await reveal(tester, find.byKey(Key('row-$row0')));
+        await tester.ensureVisible(find.byKey(Key('row-$row0')));
+        await settle(tester, 4);
         final handle = find.descendant(of: find.byKey(Key('row-$row0')), matching: find.byType(DragHandle));
         final from = tester.getCenter(handle);
-        final to = tester.getBottomLeft(find.byKey(Key('row-$lastRow')));
+        // Hasta el borde de abajo de la última (la distancia en el orden, se vea o no en pantallas chicas).
+        final to = from + Offset(0, tester.getBottomLeft(find.byKey(Key('row-$lastRow'))).dy - tester.getCenter(find.byKey(Key('row-$row0'))).dy);
         final g = await tester.startGesture(from);
         await tester.pump(const Duration(milliseconds: 100));
         for (var i = 1; i <= 10; i++) {
@@ -195,7 +197,8 @@ void main() {
         await settle(tester, 30);
         final note = (ed('note')! as Map)['text'] as String;
         expect(note, contains('agregué el Día D'));
-        expect(find.text(note), findsOneWidget);
+        await reveal(tester, find.byKey(const Key('assign-note')));
+        expect(tester.widget<TextField>(find.byKey(const Key('assign-note'))).controller!.text, note);
         await tester.drag(find.byKey(const Key('swipe-knob')), const Offset(500, 0));
         await settle(tester, 40);
         final approve = api.calls('POST', '/api/ai/threads/$thread/approve').single;

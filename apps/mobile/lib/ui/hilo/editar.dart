@@ -53,6 +53,7 @@ class EditToggle extends StatelessWidget {
       button: true,
       toggled: on,
       label: on ? 'Listo, dejar de editar' : 'Editar el borrador a mano',
+      onTap: onTap,
       excludeSemantics: true,
       child: Material(
         color: on ? b.fill : b.soft.withValues(alpha: b.dark ? 0.35 : 0.8),
@@ -310,6 +311,7 @@ class _CatalogPickerState extends State<_CatalogPicker> {
     return Semantics(
       button: true,
       label: [a.name, a.detail, if (caution != null) 'Ojo: $caution'].whereType<String>().join('. '),
+      onTap: () => Navigator.of(context).pop(a),
       excludeSemantics: true,
       child: InkWell(
         key: Key('pick-${a.name}'),
@@ -452,8 +454,6 @@ class _SectionSheetState extends State<_SectionSheet> {
             ),
             const SizedBox(height: 16),
             if (widget.diet) ...[
-              Muted('Hora', size: 14),
-              const SizedBox(height: 6),
               Align(
                 alignment: Alignment.centerLeft,
                 child: SizedBox(

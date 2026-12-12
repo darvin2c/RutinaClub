@@ -322,8 +322,11 @@ class QuestionCard extends StatelessWidget {
 }
 
 class _Choice extends StatelessWidget {
-  const _Choice({super.key, required this.label, required this.selected, required this.dimmed, this.onTap, required this.background});
+  const _Choice({super.key, required this.label, required this.selected, required this.dimmed, this.onTap, required this.background, this.icon});
   final String label;
+
+  /// Antes del texto (⇄ en los parecidos: el carácter no está en la fuente de la app).
+  final IconData? icon;
   final bool selected;
   final bool dimmed;
   final VoidCallback? onTap;
@@ -351,8 +354,20 @@ class _Choice extends StatelessWidget {
               borderRadius: BorderRadius.circular(999),
               border: Border.all(color: selected ? ink : g.border),
             ),
-            child: Text(
-              label,
+            child: Text.rich(
+              TextSpan(
+                children: [
+                  if (icon != null)
+                    WidgetSpan(
+                      alignment: PlaceholderAlignment.middle,
+                      child: Padding(
+                        padding: const EdgeInsets.only(right: 8),
+                        child: Icon(icon, size: 18, color: selected ? Colors.white : g.mutedForeground),
+                      ),
+                    ),
+                  TextSpan(text: label),
+                ],
+              ),
               style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: selected ? Colors.white : g.foreground),
             ),
           ),
@@ -1438,7 +1453,8 @@ class _RowEditorState extends State<RowEditor> {
                 for (final a in chips)
                   _Choice(
                     key: Key('swap-${a.name}'),
-                    label: '⇄  ${a.name}',
+                    label: a.name,
+                    icon: Icons.swap_horiz_rounded,
                     selected: _name == a.name,
                     dimmed: false,
                     background: g.card,
@@ -1447,32 +1463,47 @@ class _RowEditorState extends State<RowEditor> {
               ],
             ),
           ],
-          if (widget.onSearch != null || widget.onRemove != null) ...[
-            const SizedBox(height: 8),
-            Wrap(
-              spacing: 4,
-              runSpacing: 0,
-              children: [
-                if (widget.onSearch != null)
-                  TextButton.icon(
-                    key: const Key('editor-search'),
-                    onPressed: _search,
-                    icon: Icon(Icons.search_rounded, color: b.primary, size: 20),
-                    label: Text(
-                      widget.diet ? 'Cambiar por otro alimento' : 'Cambiar por otro ejercicio',
-                      style: TextStyle(fontWeight: FontWeight.w800, color: b.primary),
-                    ),
-                  ),
-                if (widget.onRemove != null)
-                  TextButton.icon(
-                    key: const Key('editor-remove'),
-                    onPressed: widget.onRemove,
-                    icon: Icon(Icons.delete_outline_rounded, color: b.danger, size: 20),
-                    label: Text('Quitar', style: TextStyle(fontWeight: FontWeight.w800, color: b.danger)),
-                  ),
-              ],
-            ),
-          ],
+          // Al pie, para no volver arriba a la ✕ (con la letra grande el editor no entra entero).
+          const SizedBox(height: 8),
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.end,
+            children: [
+              Expanded(
+                child: Wrap(
+                  spacing: 4,
+                  runSpacing: 0,
+                  children: [
+                    if (widget.onSearch != null)
+                      TextButton.icon(
+                        key: const Key('editor-search'),
+                        onPressed: _search,
+                        icon: Icon(Icons.search_rounded, color: b.primary, size: 20),
+                        label: Text(
+                          widget.diet ? 'Cambiar por otro alimento' : 'Cambiar por otro ejercicio',
+                          style: TextStyle(fontWeight: FontWeight.w800, color: b.primary),
+                        ),
+                      ),
+                    if (widget.onRemove != null)
+                      TextButton.icon(
+                        key: const Key('editor-remove'),
+                        onPressed: widget.onRemove,
+                        icon: Icon(Icons.delete_outline_rounded, color: b.danger, size: 20),
+                        label: Text('Quitar', style: TextStyle(fontWeight: FontWeight.w800, color: b.danger)),
+                      ),
+                  ],
+                ),
+              ),
+              Padding(
+                padding: const EdgeInsets.only(right: 4, bottom: 2),
+                child: FilledButton(
+                  key: const Key('editor-done'),
+                  onPressed: () => widget.onClose(_result),
+                  style: FilledButton.styleFrom(backgroundColor: b.fill, foregroundColor: Colors.white, minimumSize: const Size(0, 44)),
+                  child: const Text('Listo', style: TextStyle(fontWeight: FontWeight.w800)),
+                ),
+              ),
+            ],
+          ),
         ],
       ),
     );
@@ -1490,17 +1521,22 @@ class Stepper extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final g = context.grays;
-    Widget btn(String s, VoidCallback? on, String tip) => Semantics(
+    Widget btn(String s, VoidCallback? on, String tip) {
+      final tap = on == null
+          ? null
+          : () {
+              HapticFeedback.selectionClick();
+              on();
+            };
+      // El toque va en el Semantics: con excludeSemantics, el del InkResponse no llega a TalkBack.
+      return Semantics(
       button: true,
+      enabled: on != null,
       label: '$tip $label',
+      onTap: tap,
       excludeSemantics: true,
       child: InkResponse(
-        onTap: on == null
-            ? null
-            : () {
-                HapticFeedback.selectionClick();
-                on();
-              },
+        onTap: tap,
         radius: 20,
         child: SizedBox(
           width: 30,
@@ -1514,6 +1550,8 @@ class Stepper extends StatelessWidget {
         ),
       ),
     );
+    }
+
     return Container(
       padding: const EdgeInsets.fromLTRB(2, 7, 2, 4),
       decoration: BoxDecoration(

@@ -33,7 +33,7 @@ void main() {
 
   /// El ajuste de la rutina (o la dieta) que el cliente ya tiene, abierto en la mesa de trabajo.
   Future<String> editing(WidgetTester tester, {String client = 'sofia', DraftKind kind = DraftKind.routine, bool edit = true}) async {
-    await pumpApp(tester, proApi(), size: const Size(412, 915));
+    await pumpApp(tester, proApi());
     final id = await fakeAi(tester).editPlan(client, kind);
     router(tester).push(edit ? editPlanPath(id) : '/pro/hilo?id=$id');
     await settle(tester, 30);
@@ -119,15 +119,17 @@ void main() {
         expect(find.byKey(const Key('editor-a1')), findsOneWidget);
         expect(find.text('Sin peso'), findsOneWidget);
         await tapIn(tester, find.bySemanticsLabel('Más Peso'));
-        await tester.tap(find.bySemanticsLabel('Más Peso'));
+        await tapIn(tester, find.bySemanticsLabel('Más Peso'));
         await tester.pump();
         expect(find.text('5 kg'), findsOneWidget);
-        await tester.tap(find.bySemanticsLabel('Más Peso'));
+        await tapIn(tester, find.bySemanticsLabel('Más Peso'));
         await tester.pump();
         expect(find.text('7,5 kg'), findsOneWidget);
         await tapIn(tester, find.byKey(const Key('editor-note')));
         await tester.enterText(find.byKey(const Key('editor-note')), 'Baja lento, 3 segundos');
-        await open(tester, find.byKey(const Key('editor-close')));
+        // «Listo» al pie, junto a la nota (la ✕ de arriba puede haber quedado fuera de la pantalla).
+        await settle(tester); // el campo con foco desplaza la lista para quedar a la vista
+        await open(tester, find.byKey(const Key('editor-done')));
         expect(find.byKey(const Key('editor-a1')), findsNothing);
         await reveal(tester, find.byKey(const Key('row-a1')));
         expect(find.descendant(of: find.byKey(const Key('row-a1')), matching: find.text('7,5 kg · Baja lento, 3 segundos')), findsOneWidget);
@@ -150,14 +152,18 @@ void main() {
         await open(tester, find.byKey(const Key('row-a1')));
         await tapIn(tester, find.bySemanticsLabel('Más Peso'));
         await tester.pump();
+        await tapIn(tester, find.byKey(const Key('editor-note')));
         await tester.enterText(find.byKey(const Key('editor-note')), 'Nota');
-        await open(tester, find.byKey(const Key('editor-close')));
+        await settle(tester);
+        await open(tester, find.byKey(const Key('editor-done')));
         await open(tester, find.byKey(const Key('row-a1')));
         await tapIn(tester, find.bySemanticsLabel('Menos Peso'));
         await tester.pump();
         expect(find.text('Sin peso'), findsOneWidget);
+        await tapIn(tester, find.byKey(const Key('editor-note')));
         await tester.enterText(find.byKey(const Key('editor-note')), '');
-        await open(tester, find.byKey(const Key('editor-close')));
+        await settle(tester);
+        await open(tester, find.byKey(const Key('editor-done')));
         final row = tester.widget<DraftRowTile>(find.ancestor(of: find.byKey(const Key('row-a1')), matching: find.byType(DraftRowTile))).row;
         expect(row.targetWeightKg, isNull);
         expect(row.notes, isNull);
@@ -189,7 +195,7 @@ void main() {
         expect(find.byKey(const Key('catalog-picker')), findsNothing);
         // Elegido como un chip, y se aplica al cerrar.
         expect(find.byKey(Key('swap-$name')), findsOneWidget);
-        await open(tester, find.byKey(const Key('editor-close')));
+        await open(tester, find.byKey(const Key('editor-done')));
         await reveal(tester, find.byKey(const Key('row-a1')));
         expect(find.descendant(of: find.byKey(const Key('row-a1')), matching: find.text(name)), findsOneWidget);
         expect(find.descendant(of: find.byKey(const Key('row-a1')), matching: find.text('Sentadilla goblet con kettlebell')), findsOneWidget, reason: 'lo de antes, tachado');
@@ -239,11 +245,13 @@ void main() {
     testWidgets('arrastrar por el asa reordena dentro del día', (tester) async {
       await withClock(Clock.fixed(today), () async {
         await editing(tester);
-        await reveal(tester, find.byKey(const Key('row-a3')));
+        await reveal(tester, find.byKey(const Key('row-a1')));
+        await tester.ensureVisible(find.byKey(const Key('row-a1')));
+        await settle(tester, 4);
         final handle = find.descendant(of: find.byKey(const Key('row-a1')), matching: find.byType(DragHandle));
         final from = tester.getCenter(handle);
-        // Hasta el centro de la tercera (y un poco más): queda tercera.
-        final to = tester.getCenter(find.byKey(const Key('row-a3'))) + const Offset(0, 6);
+        // Hasta el centro de la tercera (y un poco más): queda tercera. La distancia es la del orden, se vea o no.
+        final to = from + Offset(0, tester.getCenter(find.byKey(const Key('row-a3'))).dy - tester.getCenter(find.byKey(const Key('row-a1'))).dy + 6);
         final g = await tester.startGesture(from);
         await tester.pump(const Duration(milliseconds: 100));
         for (var i = 1; i <= 10; i++) {
@@ -342,7 +350,7 @@ void main() {
   group('El plan que ya tiene', () {
     testWidgets('en la ficha, «Editar» la rutina abre el ajuste en la mesa de trabajo; dos veces, el mismo', (tester) async {
       await withClock(Clock.fixed(today), () async {
-        await pumpApp(tester, proApi(), withServices: demo4, size: const Size(412, 915));
+        await pumpApp(tester, proApi(), withServices: demo4);
         router(tester).push('/pro/cliente/lucia?nombre=Lucía Fernández');
         await settle(tester);
         expect(find.byKey(const Key('client-edit-routine')), findsOneWidget);

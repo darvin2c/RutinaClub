@@ -1418,7 +1418,7 @@ class _ThreadScreenState extends ConsumerState<ThreadScreen> {
                     if (_c.ready && _c.editing == null && _c.unchangedAdjust) ...[
                       const SizedBox(height: 10),
                       Muted(
-                        'Cambia algo (tocando o pidiéndolo) y luego lo apruebas: a ${_c.clientName.split(' ').first} le llega con aviso.',
+                        'Cambia algo y apruébalo: a ${_c.clientName.split(' ').first} le llega con aviso.',
                         key: const Key('adjust-hint'),
                         size: 14,
                         align: TextAlign.center,
