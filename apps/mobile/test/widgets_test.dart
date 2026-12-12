@@ -434,9 +434,12 @@ void main() {
       expect(find.text('Al menos 8 caracteres'), findsOneWidget);
       await tester.enterText(find.byKey(const Key('signup-password')), 'abc');
       await settle(tester, 4);
-      expect(find.text('Muy corta: faltan 5'), findsOneWidget);
+      expect(find.text('Al menos 8 caracteres (faltan 5)'), findsOneWidget, reason: 'completo, sin cortar');
+      expect(find.byIcon(Icons.check_circle_rounded), findsNothing);
       await tester.enterText(find.byKey(const Key('signup-password')), 'Pesas2026!x!');
       await settle(tester, 4);
+      expect(find.text('Al menos 8 caracteres'), findsOneWidget);
+      expect(find.byIcon(Icons.check_circle_rounded), findsOneWidget, reason: 'cumplido: check verde');
       expect(find.text('Fuerte'), findsOneWidget);
 
       await tester.enterText(find.byKey(const Key('signup-name')), 'Lucía Fernández');

@@ -840,12 +840,11 @@ class _SetCardState extends State<_SetCard> with SingleTickerProviderStateMixin 
                               child: Row(
                                 children: [
                                   Flexible(
-                                    child: Text(
+                                    child: FittedBox(fit: BoxFit.scaleDown, child: Text(
                                       maxLines: 1,
-                                      overflow: TextOverflow.ellipsis,
                                       '${s.weightKg == null ? '–' : decimal(s.weightKg)} kg × ${s.reps ?? '–'}',
                                       style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: b.softForeground),
-                                    ),
+                                    )),
                                   ),
                                   if (record) ...[
                                     const SizedBox(width: 8),
