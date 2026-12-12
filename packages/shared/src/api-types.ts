@@ -50,6 +50,11 @@ export type ErrorCode =
   | "payload_too_large"
   | "limit_reached"
 export type PersonRef = { id: string; name: string }
+/**
+ * Quién armó el plan. `ai`: lo armó el entrenador IA para la persona que entrena por su cuenta (el
+ * directo: `createdBy` es ella misma); `person`: un profesional (con o sin la IA, lo aprobó él).
+ */
+export type PlanAuthor = PersonRef & { kind: "person" | "ai" }
 /** Persona con su foto de perfil (`/api/avatars/…`), para mostrar su avatar. */
 export type PersonFace = PersonRef & { image: string | null }
 
@@ -321,7 +326,7 @@ export type Routine = {
   isTemplate: boolean
   clientId: string | null
   startDate: string | null
-  createdBy: PersonRef
+  createdBy: PlanAuthor
   days: RoutineDay[]
   source?: PlanSource
   version?: number
@@ -412,6 +417,7 @@ export type Diet = Omit<DietInput, "meals"> & {
   id: string
   clientId: string | null
   startDate: string | null
+  createdBy: PlanAuthor
   /** Dietas con IA: `items` por comida y `totals` (suma de los alimentos). Las `legado` traen intercambios. */
   meals: (DietMealInput & { id: string; order: number; items?: DietMealItem[]; totals?: Macros | null })[]
   source?: PlanSource

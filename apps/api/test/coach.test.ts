@@ -4,6 +4,7 @@ import {
   clientInjuries,
   clients,
   diets,
+  exercises,
   orgs,
   planOverrides,
   proposals,
@@ -13,12 +14,13 @@ import {
 } from "@easygym/db"
 import { type Decider, SimulatedDecider } from "@easygym/shared/ai/decider"
 import type { DietDraft, RoutineDraft } from "@easygym/shared/api-ia-types"
-import { and, eq } from "drizzle-orm"
+import { and, eq, inArray } from "drizzle-orm"
 import { beforeAll, describe, expect, it } from "vitest"
 import { coachApply } from "../src/services/coach"
 import { withinDirectLimits } from "../src/services/coach-limits"
 import { planDraftOf } from "../src/services/plan-draft"
 import { orgRow } from "../src/services/proposals"
+import { planAuthor } from "../src/services/routines"
 import { createTestEnv, type TestEnv } from "./helpers"
 
 const NO_PARQ = {
@@ -143,6 +145,67 @@ describe("plan inicial", () => {
     const again = await req("POST", "/api/me/coach/plan", andrea)
     expect(again.status).toBe(409)
     expect(again.data.error.details.reason).toBe("PLAN_EXISTS")
+  })
+
+  it("primer plan: «Empiezo de cero» y «Algo» salen con ejercicios de principiante; el plan dice que lo armó la IA", async () => {
+    for (const [email, level] of [
+      ["coach-cero@test.pe", "principiante"],
+      ["coach-algo@test.pe", "intermedio"],
+    ] as const) {
+      const p = await env.signUp(email, "Rocío Vargas")
+      const res = await env.request("POST", "/api/onboarding/direct", {
+        token: p.token,
+        json: {
+          profile: {
+            goal: "bajar_grasa",
+            level,
+            equipment: { places: ["casa"], items: ["mancuernas", "banda"], notes: null },
+            daysPerWeek: 3,
+            sessionMinutes: 40,
+            activity: "de_pie",
+            allergies: [],
+            heightCm: 162,
+            weightKg: 68,
+            birthDate: "1996-05-01",
+            sex: "f",
+            injuries: [],
+          },
+          parq: NO_PARQ,
+        },
+      })
+      const who = { ...p, org: res.data.org.id as string }
+      expect((await req("POST", "/api/me/coach/plan", who)).status).toBe(202)
+      await env.deps.aiRuns.idle()
+      const plan = (await req("GET", "/api/me/plan", who)).data
+      const ids = plan.routine.days.flatMap((d: { exercises: { exercise: { id: string } }[] }) =>
+        d.exercises.map((e) => e.exercise.id),
+      )
+      const rows = await env.db
+        .select({ level: exercises.level, name: exercises.name })
+        .from(exercises)
+        .where(inArray(exercises.id, ids))
+      expect(rows.length, level).toBeGreaterThan(0)
+      expect(
+        rows.filter((r) => r.level !== "principiante").map((r) => r.name),
+        level,
+      ).toEqual([])
+      expect(plan.routine.createdBy).toMatchObject({ kind: "ai", id: p.id })
+      expect(plan.diet.createdBy).toMatchObject({ kind: "ai", id: p.id })
+    }
+  })
+
+  it("autor del plan: la IA solo si es del directo; si lo armó (o aprobó) un profesional, la persona", () => {
+    const names = new Map([
+      ["karla", "Karla Mendoza"],
+      ["lu", "Lucía"],
+    ])
+    expect(planAuthor({ createdBy: "lu", clientId: "lu", source: "ia" }, names)).toEqual({
+      id: "lu",
+      name: "Lucía",
+      kind: "ai",
+    })
+    expect(planAuthor({ createdBy: "karla", clientId: "lu", source: "ia" }, names).kind).toBe("person")
+    expect(planAuthor({ createdBy: "karla", clientId: "lu", source: "manual" }, names).kind).toBe("person")
   })
   it("si la dieta falla, la rutina queda, el mensaje dice qué faltó y «Reintentar» arma solo la dieta", async () => {
     const sim = new SimulatedDecider()

@@ -23,7 +23,7 @@ import {
 import { estimateDayMinutes, INJURY_LOAD_MIN, KCAL_FLOOR } from "@easygym/shared/ai/clinical"
 import { ranked } from "@easygym/shared/ai/decider"
 import { generateDiet } from "@easygym/shared/ai/diet"
-import { generateRoutine } from "@easygym/shared/ai/routine"
+import { generateRoutine, type RoutineContext } from "@easygym/shared/ai/routine"
 import type {
   AiPart,
   CoachIntent,
@@ -269,7 +269,7 @@ export function coachPlanJob(deps: Deps, ctx: OrgCtx, threadId: string, wanted: 
       // al volver a pedir el plan solo se arma lo que falta (`missingPlans`).
       try {
         const world = await planWorld(deps, org, "routine", userId, null, "directo")
-        const r = await generateRoutine(world.exerciseList, world.routineCtx, decider, newRowId)
+        const r = await generateRoutine(world.exerciseList, firstPlanContext(world.routineCtx), decider, newRowId)
         run.check()
         const { draft, cut } = cutBlocked("routine", r.draft, world)
         if (draft) {
@@ -376,6 +376,16 @@ export function coachPlanJob(deps: Deps, ctx: OrgCtx, threadId: string, wanted: 
     // Si algo falló, el texto va tal cual: la app y la persona tienen que leer qué faltó.
     await reply(deps, run, org, threadId, meta, { base, parts, fixed: !made.length || failed.length > 0 })
   }
+}
+
+/**
+ * El primer plan del directo empieza un nivel más abajo de lo que declaró («Algo» → ejercicios de
+ * principiante; avanzado → intermedio): nadie lo revisa antes de que entrene, y lo que falte de carga
+ * lo pone la progresión del plan. Con un profesional, el nivel es el de la ficha.
+ */
+export function firstPlanContext(ctx: RoutineContext): RoutineContext {
+  const level = ctx.level === "avanzado" ? "intermedio" : "principiante"
+  return { ...ctx, level }
 }
 
 /** Guarda el plan como vigente (aprobado solo: el directo no pasa por nadie). */

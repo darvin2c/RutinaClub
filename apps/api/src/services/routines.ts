@@ -1,11 +1,23 @@
 import { exercises, routineDays, routineExercises, type routines, user } from "@easygym/db"
 import { demo3dPath } from "@easygym/db/seed"
 import type { MovementPattern } from "@easygym/shared/api-ia-types"
-import type { Demo3d, Exercise, Routine, RoutineInput } from "@easygym/shared/api-types"
+import type { Demo3d, Exercise, PlanAuthor, Routine, RoutineInput } from "@easygym/shared/api-types"
 import { and, asc, eq, inArray, isNull, notInArray, or } from "drizzle-orm"
 import type { Config } from "../config"
 import type { Deps } from "../deps"
 import { invalid } from "../lib/http"
+
+/** Quién armó el plan: la IA si es del directo (lo armó para sí con el entrenador IA), si no la persona. */
+export function planAuthor(
+  r: { createdBy: string; clientId: string | null; source: string },
+  names: Map<string, string>,
+): PlanAuthor {
+  return {
+    id: r.createdBy,
+    name: names.get(r.createdBy) ?? "",
+    kind: r.source === "ia" && r.clientId === r.createdBy ? "ai" : "person",
+  }
+}
 
 type ExerciseRow = typeof exercises.$inferSelect
 type RoutineRow = typeof routines.$inferSelect
@@ -120,7 +132,7 @@ export async function routinesOut(deps: Deps, rows: RoutineRow[]): Promise<Routi
     isTemplate: r.isTemplate,
     clientId: r.clientId,
     startDate: r.startDate,
-    createdBy: { id: r.createdBy, name: names.get(r.createdBy) ?? "" },
+    createdBy: planAuthor(r, names),
     source: r.source,
     version: r.version,
     approvedAt: r.approvedAt ? r.approvedAt.toISOString() : null,
