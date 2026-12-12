@@ -984,7 +984,16 @@ async function seedReportsHistory(
 
 // ── Seed de demostración ────────────────────────────────────────────────────
 
+/** La demo borra personas y crea cuentas con contraseña conocida: nunca en producción. */
+export function assertNotProduction(env: NodeJS.ProcessEnv = process.env) {
+  if (env.NODE_ENV === "production")
+    throw new Error(
+      "La semilla demo no corre en producción (NODE_ENV=production): borraría personas y crearía cuentas demo.",
+    )
+}
+
 export async function seedDemo(db: Db, options: { log?: (msg: string) => void; now?: Date } = {}) {
+  assertNotProduction()
   const log = options.log ?? (() => {})
   const now = options.now ?? new Date()
   const today = todayInZone(DEFAULT_TZ, now)

@@ -27,3 +27,23 @@ describe("IP de quien pide", () => {
     expect(await ipWith(null, { "cf-connecting-ip": "190.12.3.4", "x-forwarded-for": "1.1.1.1" })).toBe("local")
   })
 })
+
+describe("configuración de producción", () => {
+  const ok = {
+    NODE_ENV: "production",
+    BETTER_AUTH_SECRET: "x".repeat(32),
+    WEB_ORIGIN: "https://app.rutinaclub.com",
+    PUBLIC_API_URL: "https://api.rutinaclub.com",
+  }
+  it("arranca con lo de infra/prod/.env.example y se niega sin origen ni dirección pública", () => {
+    expect(configFromEnv(ok)).toMatchObject({ production: true, webOrigin: "https://app.rutinaclub.com" })
+    expect(() => configFromEnv({ ...ok, BETTER_AUTH_SECRET: "corta" })).toThrow(/BETTER_AUTH_SECRET/)
+    expect(() => configFromEnv({ ...ok, WEB_ORIGIN: "" })).toThrow(/WEB_ORIGIN/)
+    expect(() => configFromEnv({ ...ok, PUBLIC_API_URL: "" })).toThrow(/PUBLIC_API_URL/)
+    expect(configFromEnv({ ...ok, PUBLIC_API_URL: "", BETTER_AUTH_URL: "https://api.rutinaclub.com/" }).publicUrl).toBe(
+      "https://api.rutinaclub.com",
+    )
+    // En desarrollo, todo tiene su valor de fábrica.
+    expect(configFromEnv({}).webOrigin).toBe("http://localhost:3000")
+  })
+})
