@@ -9,6 +9,7 @@ import {
   aiThreads,
   clientInjuries,
   clients,
+  isoInZone,
   mondayOf,
   planOverrides,
   proposals,
@@ -31,6 +32,7 @@ import type {
   RoutineDraft,
   RoutineRow,
   RunStep,
+  Subscription,
 } from "@easygym/shared/api-ia-types"
 import { and, desc, eq, gt, gte, inArray, isNotNull, isNull } from "drizzle-orm"
 import { trackDecider, type UsageMeta } from "../ai/decider"
@@ -76,6 +78,14 @@ const norm = (s: string) => s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCa
 // ─── Acceso y el hilo ───────────────────────────────────────────────────────────────────────────
 
 /** Solo la persona en su espacio `personal`, y si no está en pausa por una contratación. */
+/** La suscripción del espacio personal: pagada, en prueba, vencida o sin empezar (sin montos). */
+export function subscriptionOf(org: OrgRow, now: Date): Subscription {
+  const trialEndsAt = org.trialEndsAt ? isoInZone(org.trialEndsAt, org.timezone) : null
+  if (org.paidUntil && org.paidUntil > now) return { status: "active", trialEndsAt }
+  if (!org.trialEndsAt) return { status: "none", trialEndsAt: null }
+  return { status: org.trialEndsAt > now ? "trial" : "lapsed", trialEndsAt }
+}
+
 export async function requireCoach(deps: Deps, ctx: OrgCtx) {
   if (ctx.org.kind !== "personal") throw forbidden("El entrenador IA está en tu espacio personal.")
   if (ctx.role !== "client") throw forbidden()
@@ -1037,6 +1047,8 @@ export async function coachApply(deps: Deps, org: OrgRow, userId: string, drafts
   const blocked = (await riskOpen(deps, org, userId)) || drafts.some(isRisk)
   // §2.4: con un embarazo marcado (en el filtro de salud o contado en el chat), la dieta no se ajusta sola.
   const pregnant = await pregnancyOpen(deps, userId)
+  // Prueba vencida sin suscripción: el entrenador IA no ajusta nada (lo de riesgo sí se registra y pausa).
+  const lapsed = subscriptionOf(org, deps.now()).status === "lapsed"
   for (const d of drafts) {
     if (isRisk(d)) {
       const joint = d.target.startsWith("joint:") ? (d.target.slice(6) as Joint) : null
@@ -1051,7 +1063,7 @@ export async function coachApply(deps: Deps, org: OrgRow, userId: string, drafts
       })
       continue
     }
-    if (blocked) continue
+    if (blocked || lapsed) continue
     const kind = d.base.kind
     if (kind === "diet" && pregnant) continue
     const world = await planWorld(deps, org, kind, userId, null, "directo")

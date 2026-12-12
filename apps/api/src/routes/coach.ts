@@ -14,7 +14,15 @@ import { decodeCursor, encodeCursor, setNextCursor, timeCursor, zLimit } from ".
 import { threadSse } from "../lib/thread-sse"
 import { startRun } from "../services/ai-generate"
 import { activeRun, addMessage, messagesOut } from "../services/ai-threads"
-import { coachChatJob, coachPlanJob, coachState, coachThread, missingPlans, requireCoach } from "../services/coach"
+import {
+  coachChatJob,
+  coachPlanJob,
+  coachState,
+  coachThread,
+  missingPlans,
+  requireCoach,
+  subscriptionOf,
+} from "../services/coach"
 import { latestParq } from "../services/profile"
 import { requireGenerationQuota } from "./ai"
 
@@ -36,11 +44,17 @@ async function requireChatQuota(deps: Deps, ctx: OrgCtx) {
   }
 }
 
-export function subscriptionOf(org: typeof orgs.$inferSelect, now: Date): Subscription {
-  const trialEndsAt = org.trialEndsAt ? isoInZone(org.trialEndsAt, org.timezone) : null
-  if (org.paidUntil && org.paidUntil > now) return { status: "active", trialEndsAt }
-  if (!org.trialEndsAt) return { status: "none", trialEndsAt: null }
-  return { status: org.trialEndsAt > now ? "trial" : "lapsed", trialEndsAt }
+/**
+ * Prueba vencida sin suscripción (PRODUCTO.md, «Modelo de negocio»): el plan sigue visible y se puede entrenar, pero
+ * el entrenador IA queda en pausa (sin chat nuevo, sin plan nuevo, sin ajustes) hasta suscribirse. No se borra nada.
+ */
+function requireSubscription(deps: Deps, ctx: OrgCtx) {
+  if (subscriptionOf(ctx.org, deps.now()).status === "lapsed")
+    throw new HttpError(
+      "conflict",
+      "Tu prueba terminó. Tu plan sigue aquí y puedes seguir entrenándolo; para que vuelva a conversar contigo y a ajustarlo, sigue con tu entrenador IA.",
+      { reason: "SUBSCRIPTION_LAPSED" },
+    )
 }
 
 export function coachRoutes(deps: Deps) {
@@ -57,6 +71,7 @@ export function coachRoutes(deps: Deps) {
   r.post("/me/coach/plan", auth, org, async (c) => {
     const ctx = c.get("ctx")
     await requireCoach(deps, ctx)
+    requireSubscription(deps, ctx)
     // §2.4: con algún «sí» en el filtro de salud y sin visto bueno, la IA no arma el plan sola.
     if ((await latestParq(deps.db, ctx.user.id))?.status === "needs_clearance")
       throw new HttpError(
@@ -88,6 +103,7 @@ export function coachRoutes(deps: Deps) {
   r.post("/me/coach/messages", auth, org, async (c) => {
     const ctx = c.get("ctx")
     await requireCoach(deps, ctx)
+    requireSubscription(deps, ctx)
     const input = await body(c, z.object({ body: z.string().trim().min(1).max(2000) }))
     const thread = await coachThread(deps, ctx.org, ctx.user.id)
     if (await activeRun(deps, thread.id))
