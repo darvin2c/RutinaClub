@@ -203,7 +203,7 @@ class ProCardTile extends StatelessWidget {
                                 if (response != null)
                                   // Sin espacios que corten: «Responde en 6 h» baja entero a la línea siguiente, no «6» arriba y «h» abajo.
                                   TextSpan(
-                                    text: '  ·  ${'Responde en $response'.replaceAll(' ', '\u00A0')}',
+                                    text: '  ${'·  Responde en $response'.replaceAll(' ', '\u00A0')}',
                                     style: const TextStyle(fontSize: 12.5),
                                   ),
                               ],
