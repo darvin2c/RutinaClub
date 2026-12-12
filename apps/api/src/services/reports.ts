@@ -8,7 +8,9 @@ import {
   clients,
   clientUseDays,
   dayInZone,
+  diets,
   diffDays,
+  foodLogs,
   isoInZone,
   memberships,
   mondayOf,
@@ -129,6 +131,69 @@ async function sessionsByClient(deps: Deps, org: OrgRow, r: Range, ids?: string[
   return out
 }
 
+/**
+ * Cumplimiento de la dieta por cliente en un rango: días con al menos una comida registrada sobre los días con su
+ * dieta vigente (desde que la tiene, hasta hoy), tope 100. Sin dieta, no entra al promedio.
+ */
+async function dietComplianceByClient(deps: Deps, org: OrgRow, r: Range) {
+  const today = todayInZone(org.timezone, deps.now())
+  const out = new Map<string, number>()
+  if (r.from > today) return out
+  const end = r.to < today ? r.to : today
+  const plans = await deps.db
+    .select({ clientId: diets.clientId, startDate: diets.startDate, createdAt: diets.createdAt })
+    .from(diets)
+    .innerJoin(clients, and(eq(clients.orgId, diets.orgId), eq(clients.userId, diets.clientId)))
+    .where(
+      and(eq(diets.orgId, org.id), eq(diets.active, true), eq(diets.isTemplate, false), eq(clients.status, "active")),
+    )
+  if (!plans.length) return out
+  const logged = await deps.db
+    .selectDistinct({ clientId: foodLogs.clientId, date: foodLogs.date })
+    .from(foodLogs)
+    .where(
+      and(
+        eq(foodLogs.orgId, org.id),
+        gte(foodLogs.date, r.from),
+        lte(foodLogs.date, end),
+        inArray(
+          foodLogs.clientId,
+          plans.map((p) => p.clientId as string),
+        ),
+      ),
+    )
+  for (const p of plans) {
+    const since = p.startDate ?? dayInZone(p.createdAt, org.timezone)
+    const start = since > r.from ? since : r.from
+    if (start > end) continue
+    const days = diffDays(start, end) + 1
+    const n = logged.filter((l) => l.clientId === p.clientId && l.date >= start).length
+    out.set(p.clientId as string, Math.min(100, Math.round((n / days) * 100)))
+  }
+  return out
+}
+
+async function usersIn(deps: Deps, org: OrgRow, r: Range) {
+  const rows = await deps.db
+    .selectDistinct({ id: clientUseDays.clientUserId })
+    .from(clientUseDays)
+    .where(and(eq(clientUseDays.orgId, org.id), gte(clientUseDays.date, r.from), lte(clientUseDays.date, r.to)))
+  return new Set(rows.map((x) => x.id))
+}
+
+/** Retención: de quienes usaron la app en todo el período anterior, cuántos la siguen usando en este (hasta hoy). */
+async function retention(
+  deps: Deps,
+  org: OrgRow,
+  previous: Range,
+  current: Range,
+): Promise<ReportsOverview["retention"]> {
+  const before = await usersIn(deps, org, previous)
+  const now = await usersIn(deps, org, current)
+  const kept = [...before].filter((id) => now.has(id)).length
+  return { value: before.size ? Math.round((kept / before.size) * 100) : null, kept, of: before.size }
+}
+
 async function activeUsers(deps: Deps, org: OrgRow, r: Range) {
   const [row] = await deps.db
     .select({ n: countDistinct(clientUseDays.clientUserId) })
@@ -193,6 +258,8 @@ export async function reportsOverview(deps: Deps, org: OrgRow, period: Period, d
   const compPrev = avg([...(await complianceByClient(deps, org, previous)).values()])
   const props = await decided(deps, org, current)
   const propsPrev = await decided(deps, org, previous)
+  const dietNow = avg([...(await dietComplianceByClient(deps, org, current)).values()])
+  const dietPrev = avg([...(await dietComplianceByClient(deps, org, previous)).values()])
   const ttaNow = minutesToApprove(props)
   const ttaPrev = minutesToApprove(propsPrev)
 
@@ -231,6 +298,11 @@ export async function reportsOverview(deps: Deps, org: OrgRow, period: Period, d
     previous,
     activeUsers: { value: usersNow, delta: usersNow - usersPrev },
     compliance: { value: compNow, deltaPoints: compNow !== null && compPrev !== null ? compNow - compPrev : null },
+    dietCompliance: {
+      value: dietNow,
+      deltaPoints: dietNow !== null && dietPrev !== null ? dietNow - dietPrev : null,
+    },
+    retention: await retention(deps, org, rangeOf(period, day).previous, current),
     proposals: {
       reviewed: props.filter((p) => p.status !== "auto_applied").length,
       approved: props.filter((p) => p.status === "approved").length,
@@ -321,6 +393,7 @@ export async function reportsProfessionals(
     .from(clients)
     .where(and(eq(clients.orgId, org.id), eq(clients.status, "active")))
   const comp = await complianceByClient(deps, org, range)
+  const dietComp = await dietComplianceByClient(deps, org, range)
   const since = startOfDayInZone(addDays(todayInZone(org.timezone, deps.now()), -6), org.timezone)
   const recent = await deps.db
     .selectDistinct({ clientId: workouts.clientId })
@@ -342,13 +415,20 @@ export async function reportsProfessionals(
 
   return staff.map(({ u, role }) => {
     const mine = assigned.filter((a) => a.trainerId === u.id || a.nutritionistId === u.id).map((a) => a.userId)
+    // Cada cumplimiento con los clientes que atiende en esa parte: el entrenamiento de los que entrena, la dieta de
+    // los que alimenta.
+    const trains = assigned.filter((a) => a.trainerId === u.id).map((a) => a.userId)
+    const feeds = assigned.filter((a) => a.nutritionistId === u.id).map((a) => a.userId)
+    const of = (m: Map<string, number>, ids: string[]) =>
+      avg(ids.flatMap((id) => (m.has(id) ? [m.get(id) as number] : [])))
     const own = props.filter((p) => p.decidedBy === u.id)
     return {
       person: { id: u.id, name: u.name, image: u.image, email: u.email },
       role: role as Role,
       title: titles.find((t) => t.userId === u.id)?.title ?? null,
       clients: mine.length,
-      compliance: avg(mine.flatMap((id) => (comp.has(id) ? [comp.get(id) as number] : []))),
+      compliance: of(comp, trains),
+      dietCompliance: of(dietComp, feeds),
       proposals: {
         approved: own.filter((p) => p.status === "approved").length,
         edited: own.filter((p) => p.status === "edited_approved").length,
@@ -390,6 +470,15 @@ export function reportFacts(o: ReportsOverview, pros: ReportsProfessional[], per
     bullets.push(
       `Cumplimiento de entrenamiento: ${o.compliance.value} %` +
         (o.compliance.deltaPoints ? ` (${signed(o.compliance.deltaPoints)} puntos frente al ${vs}).` : "."),
+    )
+  if (o.dietCompliance.value !== null)
+    bullets.push(
+      `Cumplimiento de la dieta: ${o.dietCompliance.value} %` +
+        (o.dietCompliance.deltaPoints ? ` (${signed(o.dietCompliance.deltaPoints)} puntos frente al ${vs}).` : "."),
+    )
+  if (o.retention.value !== null)
+    bullets.push(
+      `${o.retention.kept} de ${o.retention.of} ${o.retention.of === 1 ? "persona" : "personas"} del período anterior siguen usando la app (${o.retention.value} %).`,
     )
   const p = o.proposals
   if (p.reviewed)

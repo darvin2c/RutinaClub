@@ -5,6 +5,7 @@ import {
   ChevronRightIcon,
   ClockIcon,
   type LucideIcon,
+  RepeatIcon,
   SparklesIcon,
   UserPlusIcon,
   UsersRoundIcon,
@@ -187,7 +188,12 @@ export function FirstSteps({ team, invitations }: { team: TeamMember[]; invitati
 
 const PREVIEW: { icon: LucideIcon; label: string; text: string }[] = [
   { icon: UsersRoundIcon, label: "Usuarios activos", text: "Quiénes usaron la app en el período." },
-  { icon: ChartColumnIcon, label: "Cumplimiento", text: "Qué parte de las sesiones planeadas se hizo." },
+  {
+    icon: ChartColumnIcon,
+    label: "Cumplimiento",
+    text: "Qué parte de las sesiones y de los días de dieta se cumplió.",
+  },
+  { icon: RepeatIcon, label: "Retención", text: "Quiénes siguen usando la app del período anterior." },
   { icon: SparklesIcon, label: "Propuestas de la IA", text: "Cuántas revisó tu equipo y qué hizo con ellas." },
   { icon: ClockIcon, label: "Tiempo hasta aprobar", text: "Cuánto tarda tu equipo en responder." },
 ]

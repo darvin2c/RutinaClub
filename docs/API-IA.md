@@ -1231,7 +1231,9 @@ Solo para espacios `gym`. Owner y admin; el resto → 403.
 type ReportsOverview = {
   range: { from: string; to: string }; previous: { from: string; to: string }
   activeUsers: { value: number; delta: number }                   // cobrables del período (D4)
-  compliance: { value: number | null; deltaPoints: number | null }
+  compliance: { value: number | null; deltaPoints: number | null }      // entrenamiento
+  dietCompliance: { value: number | null; deltaPoints: number | null }  // días con comidas registradas / días con dieta vigente
+  retention: { value: number | null; kept: number; of: number }         // de quienes usaron la app en todo el período anterior, cuántos la usan en este
   proposals: { reviewed: number; approved: number; edited: number; discarded: number; autoApplied: number }
   timeToApprove: { medianMinutes: number | null; deltaMinutes: number | null }
   weeklyCompliance: { weekStart: string; pct: number | null }[]   // 8 semanas
@@ -1240,11 +1242,12 @@ type ReportsOverview = {
 }
 ```
 
-- `GET /api/reports/professionals?period=` → `[{ person: Person, role, clients, compliance, proposals: { approved, edited, discarded }, timeToApproveMedianMinutes, inactive7d }]`.
+- `GET /api/reports/professionals?period=` → `[{ person: Person, role, clients, compliance /* entrenamiento de los que entrena */, dietCompliance /* dieta de los que alimenta */, proposals: { approved, edited, discarded }, timeToApproveMedianMinutes, inactive7d }]`.
 - Los datos salen de:
   - `ai_proposals`: `createdAt` y `decidedAt`;
   - `workouts` contra las sesiones planeadas;
-  - `client_active_month`.
+  - `food_logs` contra los días con dieta vigente (`diets.startDate`);
+  - `client_use_days` (usuarios activos y retención).
 
   El resumen se guarda por período. Luna solo redacta los hechos que calculó el código.
 
