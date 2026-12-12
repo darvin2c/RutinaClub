@@ -1,5 +1,5 @@
-import { messages } from "@easygym/db"
-import { eq } from "drizzle-orm"
+import { foodLogs, foods, messages, proposals, routineDays, routines, workouts } from "@easygym/db"
+import { and, eq } from "drizzle-orm"
 import { beforeAll, describe, expect, it } from "vitest"
 import type { UserEvent } from "../src/realtime"
 import { ALARM_REPLY } from "../src/services/ai-summaries"
@@ -147,6 +147,86 @@ describe("«Por aprobar»: rutinas y dietas nuevas (§6.4)", () => {
     })
     expect(ok.status).toBe(200)
     expect((await drafts(x.trainer)).total).toBe(0)
+  })
+})
+
+describe("estado en la lista de clientes (GET /api/clients)", () => {
+  it("sin plan → atención → al día → propuesta, según quién mira; con filtro ?state=", async () => {
+    const x = await iaWorld("bjst", { env: w.env })
+    const as = (who: { token: string }) => ({ token: who.token, org: x.orgId })
+    const row = async (who: { token: string }) => {
+      const res = await x.env.request("GET", "/api/clients?status=active", as(who))
+      return res.data.find((r: { person: { id: string } }) => r.person.id === x.client.id)
+    }
+
+    // El entrenador no arma la dieta (tiene nutricionista): a él solo le falta la rutina. A la dueña, las dos.
+    expect(await row(x.trainer)).toMatchObject({ state: "sin_plan", stateDetail: "No tiene rutina" })
+    expect(await row(x.owner)).toMatchObject({ state: "sin_plan", stateDetail: "No tiene rutina ni dieta" })
+
+    await approvedPlan(x, "routine")
+    await approvedPlan(x, "diet")
+    expect(await row(x.trainer)).toMatchObject({ state: "atencion", stateDetail: "No entrena hace 7 días o más" })
+
+    const [rt] = await x.env.db
+      .select()
+      .from(routines)
+      .where(and(eq(routines.clientId, x.client.id), eq(routines.active, true)))
+    const [d1] = await x.env.db
+      .select()
+      .from(routineDays)
+      .where(eq(routineDays.routineId, rt?.id as string))
+    const at = new Date(Date.now() - 3_600_000)
+    await x.env.db.insert(workouts).values({
+      orgId: x.orgId,
+      clientId: x.client.id,
+      routineDayId: d1?.id as string,
+      dayName: d1?.name as string,
+      startedAt: at,
+      finishedAt: new Date(at.getTime() + 1_800_000),
+    })
+    // Entrenó; falta que registre comidas.
+    expect(await row(x.trainer)).toMatchObject({ state: "atencion", stateDetail: "No registra comidas hace 3 días" })
+    const [food] = await x.env.db.select().from(foods).limit(1)
+    await x.env.db.insert(foodLogs).values({
+      orgId: x.orgId,
+      clientId: x.client.id,
+      date: day(0),
+      mealName: "Almuerzo",
+      foodId: food?.id as string,
+      foodName: "Arroz",
+      grams: 100,
+      kcal: 130,
+      proteinG: 3,
+      carbsG: 28,
+      fatG: 0,
+    })
+    expect(await row(x.trainer)).toMatchObject({ state: "al_dia", stateDetail: null })
+    expect(await row(x.owner)).toMatchObject({ state: "al_dia", stateDetail: null })
+
+    await x.env.db.insert(proposals).values({
+      orgId: x.orgId,
+      clientId: x.client.id,
+      kind: "routine_adjust",
+      source: "watcher",
+      rule: "easy_completion",
+      title: "Subir el peso en sentadilla",
+      reason: "Lo completa fácil",
+      planKind: "routine",
+      planId: rt?.id as string,
+      planVersion: 1,
+      before: {},
+      after: {},
+      target: "t1",
+      dedupeKey: "bjst-1",
+      expiresAt: new Date(Date.now() + 7 * 86_400_000),
+    })
+    expect(await row(x.trainer)).toMatchObject({ state: "propuesta", stateDetail: "Subir el peso en sentadilla" })
+
+    const only = await x.env.request("GET", "/api/clients?state=propuesta", as(x.trainer))
+    expect(only.data.map((r: { person: { id: string } }) => r.person.id)).toEqual([x.client.id])
+    expect(only.headers.get("X-Total-Count")).toBe("1")
+    expect((await x.env.request("GET", "/api/clients?state=al_dia", as(x.trainer))).data).toEqual([])
+    expect((await x.env.request("GET", "/api/clients?state=otro", as(x.trainer))).status).toBe(400)
   })
 })
 

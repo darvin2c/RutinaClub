@@ -11,7 +11,7 @@ import {
   todayInZone,
   user,
 } from "@easygym/db"
-import type { Dashboard } from "@easygym/shared/api-types"
+import type { ClientRow, Dashboard } from "@easygym/shared/api-types"
 import { and, count, eq, gt, gte, ilike, inArray, isNotNull, isNull, lte, or, type SQL, sql } from "drizzle-orm"
 import { Hono } from "hono"
 import { z } from "zod"
@@ -29,9 +29,17 @@ import {
   workoutCompliance,
 } from "../services/clients"
 import { returnToPersonal } from "../services/hire"
+import { clientStates } from "../services/inbox"
 import { patchProfile } from "../services/profile"
 import { forgetUseOf } from "../services/usage"
 import { CAN_NUTRI, CAN_TRAIN } from "./team"
+
+const withStates = (rows: ClientRow[], states: Awaited<ReturnType<typeof clientStates>>) =>
+  rows.map((r) => ({
+    ...r,
+    state: states.get(r.person.id)?.state ?? null,
+    stateDetail: states.get(r.person.id)?.detail ?? null,
+  }))
 
 export function clientRoutes(deps: Deps) {
   const r = new Hono<AppEnv>()
@@ -48,6 +56,7 @@ export function clientRoutes(deps: Deps) {
         staffId: z.string().optional(),
         /** Para asignar en el panel: los que no tienen entrenador, o no tienen nutricionista. */
         missing: z.enum(["trainer", "nutritionist"]).optional(),
+        state: z.enum(["al_dia", "atencion", "sin_plan", "propuesta"]).optional(),
         limit: zLimit(100, 500),
         cursor: z.string().optional(),
       }),
@@ -76,6 +85,33 @@ export function clientRoutes(deps: Deps) {
       conds.push(or(ilike(user.name, term), ilike(user.email, term)))
     }
     const where = and(...conds)
+    if (q.state) {
+      // Por estado: se calcula para todos los que entran en el filtro y se pagina lo que queda.
+      const all = await deps.db
+        .select({ id: clients.userId })
+        .from(clients)
+        .innerJoin(user, eq(user.id, clients.userId))
+        .innerJoin(memberships, and(eq(memberships.orgId, clients.orgId), eq(memberships.userId, clients.userId)))
+        .where(where)
+        .orderBy(user.name, user.id)
+      const states = await clientStates(
+        deps,
+        ctx,
+        all.map((x) => x.id),
+      )
+      const match = all.filter((x) => states.get(x.id)?.state === q.state).map((x) => x.id)
+      const ids = match.slice(offset, offset + q.limit)
+      c.header("X-Total-Count", String(match.length))
+      setNextCursor(c, offset + ids.length < match.length ? encodeCursor({ o: offset + ids.length }) : null)
+      const page = ids.length
+        ? await deps.db
+            .select()
+            .from(clients)
+            .where(and(eq(clients.orgId, ctx.org.id), inArray(clients.userId, ids)))
+        : []
+      const sorted = ids.map((id) => page.find((p) => p.userId === id)).filter((x): x is (typeof page)[number] => !!x)
+      return c.json(withStates(await buildClientRows(deps, ctx.org, sorted), states))
+    }
     const [total] = await deps.db
       .select({ n: count() })
       .from(clients)
@@ -94,11 +130,19 @@ export function clientRoutes(deps: Deps) {
     const n = total?.n ?? 0
     c.header("X-Total-Count", String(n))
     setNextCursor(c, offset + rows.length < n ? encodeCursor({ o: offset + rows.length }) : null)
+    const out = await buildClientRows(
+      deps,
+      ctx.org,
+      rows.map((x) => x.client),
+    )
     return c.json(
-      await buildClientRows(
-        deps,
-        ctx.org,
-        rows.map((x) => x.client),
+      withStates(
+        out,
+        await clientStates(
+          deps,
+          ctx,
+          out.map((r) => r.person.id),
+        ),
       ),
     )
   })

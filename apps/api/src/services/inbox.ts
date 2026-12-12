@@ -22,7 +22,7 @@ import {
   workoutSets,
   workouts,
 } from "@easygym/db"
-import type { DayItem, Inbox } from "@easygym/shared/api-ia-types"
+import type { ClientListState, DayItem, Inbox } from "@easygym/shared/api-ia-types"
 import { and, desc, eq, gt, gte, inArray, isNull, like, ne } from "drizzle-orm"
 import type { Deps } from "../deps"
 import { visibleClientsWhere } from "../lib/access"
@@ -54,25 +54,37 @@ const toMin = (hhmm: string) => {
   return (h ?? 0) * 60 + (m ?? 0)
 }
 
-export async function inboxFor(deps: Deps, ctx: OrgCtx): Promise<Inbox> {
+type People = { c: typeof clients.$inferSelect; name: string; image: string | null }[]
+
+/** Los clientes activos que esta persona ve, con su nombre y foto. */
+export async function visiblePeople(deps: Deps, ctx: OrgCtx, only?: string[]): Promise<People> {
+  return deps.db
+    .select({ c: clients, name: user.name, image: user.image })
+    .from(clients)
+    .innerJoin(user, eq(user.id, clients.userId))
+    .where(
+      and(
+        visibleClientsWhere(ctx),
+        eq(clients.status, "active"),
+        ...(only ? [inArray(clients.userId, only.length ? only : [""])] : []),
+      ),
+    )
+}
+
+/**
+ * «Necesitan atención» (§6.4) de estos clientes, con lo que se leyó para calcularlo (la bandeja lo reusa para «Tu
+ * día»). Las mismas reglas dan el estado de la lista de clientes (`GET /api/clients`).
+ */
+export async function attentionOf(deps: Deps, ctx: OrgCtx, people: People) {
   const tz = ctx.org.timezone
   const now = deps.now()
   const today = todayInZone(tz, now)
   const startToday = startOfDayInZone(today, tz)
-  const weekday = localClock(now, tz).weekday
-  const nowMin = localClock(now, tz).minutes
-
-  const people = await deps.db
-    .select({ c: clients, name: user.name, image: user.image })
-    .from(clients)
-    .innerJoin(user, eq(user.id, clients.userId))
-    .where(and(visibleClientsWhere(ctx), eq(clients.status, "active")))
   const ids = people.map((p) => p.c.userId)
   const face = (id: string) => {
     const p = people.find((x) => x.c.userId === id)
     return { id, name: p?.name ?? "Cliente", image: p?.image ?? null }
   }
-
   const [rs, ds, recent, todayWs, logs, pendingCheckins, profiles, prefs, painMarks] = ids.length
     ? await Promise.all([
         deps.db
@@ -227,6 +239,76 @@ export async function inboxFor(deps: Deps, ctx: OrgCtx): Promise<Inbox> {
       })
   }
 
+  return { attention, rs, days, todayWs, liveSets, pendingCheckins, profiles, prefs }
+}
+
+/** Qué pesa más cuando un cliente tiene varias cosas. */
+const ATTENTION_ORDER: Inbox["attention"][number]["kind"][] = [
+  "pain_mentioned",
+  "checkin_pending",
+  "no_workout",
+  "no_food_log",
+  "membership_expiring",
+  "profile_incomplete",
+]
+
+/**
+ * Estado de cada cliente en la lista (§6.5), con las reglas de «Necesitan atención» y las propuestas pendientes:
+ * `propuesta` (hay una por aprobar), `atencion` (dolor, check-in sin revisar, no entrena, no registra comidas,
+ * membresía por vencer o ficha incompleta), `sin_plan` (le falta la rutina o la dieta que esta persona arma) o
+ * `al_dia`. Solo clientes activos que esta persona ve; los demás no salen en el mapa.
+ */
+export async function clientStates(deps: Deps, ctx: OrgCtx, ids: string[]) {
+  const out = new Map<string, { state: ClientListState; detail: string | null }>()
+  if (!ids.length) return out
+  const people = await visiblePeople(deps, ctx, ids)
+  if (!people.length) return out
+  const { attention } = await attentionOf(deps, ctx, people)
+  const pending = await visibleProposals(deps, ctx, [
+    inArray(proposals.status, ["pending", "blocked_risk"]),
+    inArray(
+      proposals.clientId,
+      people.map((p) => p.c.userId),
+    ),
+  ])
+  for (const p of people) {
+    const id = p.c.userId
+    const proposal = pending.filter((x) => x.clientId === id).sort(deckOrder)[0]
+    const mine = attention.filter((a) => a.client.id === id)
+    const urgent = mine
+      .filter((a) => a.kind !== "no_plan")
+      .sort((a, b) => ATTENTION_ORDER.indexOf(a.kind) - ATTENTION_ORDER.indexOf(b.kind))[0]
+    const missing = mine.filter((a) => a.kind === "no_plan")
+    if (proposal) out.set(id, { state: "propuesta", detail: proposal.title })
+    else if (urgent) out.set(id, { state: "atencion", detail: urgent.detail })
+    else if (missing.length)
+      out.set(id, {
+        state: "sin_plan",
+        detail: missing.length > 1 ? "No tiene rutina ni dieta" : (missing[0]?.detail ?? null),
+      })
+    else out.set(id, { state: "al_dia", detail: null })
+  }
+  return out
+}
+
+export async function inboxFor(deps: Deps, ctx: OrgCtx): Promise<Inbox> {
+  const tz = ctx.org.timezone
+  const now = deps.now()
+  const today = todayInZone(tz, now)
+  const weekday = localClock(now, tz).weekday
+  const nowMin = localClock(now, tz).minutes
+
+  const people = await visiblePeople(deps, ctx)
+  const face = (id: string) => {
+    const p = people.find((x) => x.c.userId === id)
+    return { id, name: p?.name ?? "Cliente", image: p?.image ?? null }
+  }
+  const { attention, rs, days, todayWs, liveSets, pendingCheckins, profiles, prefs } = await attentionOf(
+    deps,
+    ctx,
+    people,
+  )
+
   // ─── Tu día ───────────────────────────────────────────────────────────────────────────────────
   const day: DayItem[] = []
   for (const r of rs) {
@@ -295,7 +377,11 @@ export async function inboxFor(deps: Deps, ctx: OrgCtx): Promise<Inbox> {
   const training = day.filter((d) => d.kind !== "checkin_review").length
   const facts = { training, clients: people.length, proposals: pending.length, attention: attention.length }
   const summary = people.length ? await daySummary(deps, ctx, facts) : null
-  const drafts = await readyDrafts(deps, ctx, ids)
+  const drafts = await readyDrafts(
+    deps,
+    ctx,
+    people.map((p) => p.c.userId),
+  )
   // Solicitudes del catálogo (§9.3): a quien van, o al owner/admin del espacio que las recibe.
   const hires = await orgHireRequests(deps, { userId: ctx.user.id, orgId: ctx.org.id, role: ctx.role }, "pending")
   return {

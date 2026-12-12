@@ -144,6 +144,12 @@ export type ClientRow = {
   compliance: { workout: number | null; diet: number | null }
   lastWorkoutAt: string | null
   lastFoodLogAt: string | null
+  /**
+   * Solo en `GET /api/clients`, según quién mira: propuesta por aprobar, atención, sin plan o al día; null si el
+   * cliente no está activo. `stateDetail`: el porqué («No entrena hace 7 días o más»).
+   */
+  state?: "al_dia" | "atencion" | "sin_plan" | "propuesta" | null
+  stateDetail?: string | null
 }
 export type ClientDetail = ClientRow & {
   goal: string | null
@@ -159,6 +165,7 @@ export type ClientsQuery = {
   staffId?: string
   /** Sin entrenador o sin nutricionista (para asignar en el panel). */
   missing?: "trainer" | "nutritionist"
+  state?: "al_dia" | "atencion" | "sin_plan" | "propuesta"
 }
 export type ClientPatch = {
   status?: ClientStatus
