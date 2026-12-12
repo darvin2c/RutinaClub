@@ -25,9 +25,14 @@ test.describe("con sesión", () => {
     await page.getByRole("link", { name: "Marca", exact: true }).click()
     await expect(page.getByRole("heading", { level: 1, name: "Marca" })).toBeVisible()
     await context.clearCookies()
-    // Lo que haga a continuación (o una consulta de fondo) recibe 401 y lo lleva a entrar.
+    // Lo que haga a continuación y pida datos recibe 401 y lo lleva a entrar. Equipo puede abrir con lo que Reportes
+    // ya trajo (mismo equipo e invitaciones): la lista de usuarios del mes sí se pide en ese momento.
     await page
       .getByRole("link", { name: "Equipo", exact: true })
+      .click({ timeout: 3_000 })
+      .catch(() => undefined)
+    await page
+      .getByRole("button", { name: "Ver usuarios del mes" })
       .click({ timeout: 3_000 })
       .catch(() => undefined)
     await expect(page).toHaveURL(/\/entrar\?redirect=/)
