@@ -836,130 +836,142 @@ class _CheckinTile extends StatelessWidget {
           Expanded(
             child: Padding(
               padding: const EdgeInsets.only(bottom: 12),
-              child: Surface(
-                radius: 24,
-                padding: const EdgeInsets.fromLTRB(16, 14, 14, 14),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    Row(
+              // Tocarlo abre el mismo formulario para corregirlo o borrarlo.
+              child: Semantics(
+                button: true,
+                label: 'Corregir el check-in del ${weekdayDate(c.date)}',
+                child: Pressable(
+                  key: Key('checkin-edit-${c.id}'),
+                  scale: 0.98,
+                  onTap: () => context.push('/progreso/checkin', extra: c),
+                  child: Surface(
+                    radius: 24,
+                    padding: const EdgeInsets.fromLTRB(16, 14, 14, 14),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
-                        Expanded(
-                          child: Text(weekdayDate(c.date), style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
-                        ),
-                        Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                          decoration: BoxDecoration(
-                            color: reviewed ? context.brand.successSoft : context.brand.warningSoft,
-                            borderRadius: BorderRadius.circular(9),
-                          ),
-                          child: Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              Icon(
-                                reviewed ? Icons.done_all_rounded : Icons.schedule_rounded,
-                                size: 13,
-                                color: reviewed ? context.brand.success : context.brand.warning,
+                        Row(
+                          children: [
+                            Expanded(
+                              child: Text(weekdayDate(c.date), style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
+                            ),
+                            Container(
+                              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                              decoration: BoxDecoration(
+                                color: reviewed ? context.brand.successSoft : context.brand.warningSoft,
+                                borderRadius: BorderRadius.circular(9),
                               ),
-                              const SizedBox(width: 4),
-                              Text(
-                                reviewed ? 'Revisado' : 'En revisión',
-                                style: TextStyle(
-                                  fontSize: 11.5,
-                                  fontWeight: FontWeight.w800,
-                                  color: reviewed ? context.brand.success : context.brand.warning,
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Icon(
+                                    reviewed ? Icons.done_all_rounded : Icons.schedule_rounded,
+                                    size: 13,
+                                    color: reviewed ? context.brand.success : context.brand.warning,
+                                  ),
+                                  const SizedBox(width: 4),
+                                  Text(
+                                    reviewed ? 'Revisado' : 'En revisión',
+                                    style: TextStyle(
+                                      fontSize: 11.5,
+                                      fontWeight: FontWeight.w800,
+                                      color: reviewed ? context.brand.success : context.brand.warning,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                            const SizedBox(width: 6),
+                            Icon(Icons.edit_outlined, size: 17, color: g.mutedForeground),
+                          ],
+                        ),
+                        if (chips.isNotEmpty) ...[
+                          const SizedBox(height: 10),
+                          Wrap(
+                            spacing: 6,
+                            runSpacing: 6,
+                            children: [
+                              for (final t in chips)
+                                Container(
+                                  padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
+                                  decoration: BoxDecoration(color: g.secondary, borderRadius: BorderRadius.circular(10)),
+                                  child: Text(
+                                    t,
+                                    style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: g.mutedForeground),
+                                  ),
+                                ),
+                            ],
+                          ),
+                        ],
+                        if ((c.note ?? '').isNotEmpty) ...[
+                          const SizedBox(height: 10),
+                          Text('“${c.note!}”', style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600, height: 1.35)),
+                        ],
+                        if (c.photoUrls.isNotEmpty) ...[
+                          const SizedBox(height: 10),
+                          SizedBox(
+                            height: 74,
+                            child: Row(
+                              children: [
+                                for (final u in c.photoUrls)
+                                  Padding(
+                                    padding: const EdgeInsets.only(right: 6),
+                                    child: ClipRRect(
+                                      borderRadius: BorderRadius.circular(12),
+                                      child: SizedBox(width: 58, child: ApiImage(u)),
+                                    ),
+                                  ),
+                              ],
+                            ),
+                          ),
+                        ],
+                        if (reviewed) ...[
+                          const SizedBox(height: 12),
+                          Row(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Container(
+                                width: 30,
+                                height: 30,
+                                alignment: Alignment.center,
+                                decoration: BoxDecoration(shape: BoxShape.circle, gradient: b.heroGradient),
+                                child: Text(
+                                  initials(c.review!.byName),
+                                  style: TextStyle(fontSize: 11, fontWeight: FontWeight.w800, color: b.fillForeground),
+                                ),
+                              ),
+                              const SizedBox(width: 8),
+                              Expanded(
+                                child: Container(
+                                  padding: const EdgeInsets.fromLTRB(12, 9, 12, 10),
+                                  decoration: BoxDecoration(
+                                    color: b.soft,
+                                    borderRadius: const BorderRadius.only(
+                                      topRight: Radius.circular(16),
+                                      bottomLeft: Radius.circular(16),
+                                      bottomRight: Radius.circular(16),
+                                      topLeft: Radius.circular(4),
+                                    ),
+                                  ),
+                                  child: Column(
+                                    crossAxisAlignment: CrossAxisAlignment.start,
+                                    children: [
+                                      Text(
+                                        c.review!.byName,
+                                        style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w800, color: b.softForeground),
+                                      ),
+                                      const SizedBox(height: 2),
+                                      Text(c.review!.comment, style: TextStyle(fontSize: 14, height: 1.35, color: g.foreground)),
+                                    ],
+                                  ),
                                 ),
                               ),
                             ],
                           ),
-                        ),
+                        ],
                       ],
                     ),
-                    if (chips.isNotEmpty) ...[
-                      const SizedBox(height: 10),
-                      Wrap(
-                        spacing: 6,
-                        runSpacing: 6,
-                        children: [
-                          for (final t in chips)
-                            Container(
-                              padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
-                              decoration: BoxDecoration(color: g.secondary, borderRadius: BorderRadius.circular(10)),
-                              child: Text(
-                                t,
-                                style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: g.mutedForeground),
-                              ),
-                            ),
-                        ],
-                      ),
-                    ],
-                    if ((c.note ?? '').isNotEmpty) ...[
-                      const SizedBox(height: 10),
-                      Text('“${c.note!}”', style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600, height: 1.35)),
-                    ],
-                    if (c.photoUrls.isNotEmpty) ...[
-                      const SizedBox(height: 10),
-                      SizedBox(
-                        height: 74,
-                        child: Row(
-                          children: [
-                            for (final u in c.photoUrls)
-                              Padding(
-                                padding: const EdgeInsets.only(right: 6),
-                                child: ClipRRect(
-                                  borderRadius: BorderRadius.circular(12),
-                                  child: SizedBox(width: 58, child: ApiImage(u)),
-                                ),
-                              ),
-                          ],
-                        ),
-                      ),
-                    ],
-                    if (reviewed) ...[
-                      const SizedBox(height: 12),
-                      Row(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Container(
-                            width: 30,
-                            height: 30,
-                            alignment: Alignment.center,
-                            decoration: BoxDecoration(shape: BoxShape.circle, gradient: b.heroGradient),
-                            child: Text(
-                              initials(c.review!.byName),
-                              style: TextStyle(fontSize: 11, fontWeight: FontWeight.w800, color: b.fillForeground),
-                            ),
-                          ),
-                          const SizedBox(width: 8),
-                          Expanded(
-                            child: Container(
-                              padding: const EdgeInsets.fromLTRB(12, 9, 12, 10),
-                              decoration: BoxDecoration(
-                                color: b.soft,
-                                borderRadius: const BorderRadius.only(
-                                  topRight: Radius.circular(16),
-                                  bottomLeft: Radius.circular(16),
-                                  bottomRight: Radius.circular(16),
-                                  topLeft: Radius.circular(4),
-                                ),
-                              ),
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Text(
-                                    c.review!.byName,
-                                    style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w800, color: b.softForeground),
-                                  ),
-                                  const SizedBox(height: 2),
-                                  Text(c.review!.comment, style: TextStyle(fontSize: 14, height: 1.35, color: g.foreground)),
-                                ],
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ],
-                  ],
+                  ),
                 ),
               ),
             ),

@@ -25,9 +25,12 @@ import 'progress_tab.dart' show latestMeasures;
 
 /// Nuevo check-in: el peso con una regla (o escribiéndolo), % de grasa, medidas con la anterior
 /// a la vista, hasta 3 fotos y una nota. El peso arranca en el último registrado, apagado: solo se
-/// envía si lo tocas.
+/// envía si lo tocas. Con [editing], el mismo formulario corrige un check-in ya enviado (o lo borra).
 class CheckinScreen extends ConsumerStatefulWidget {
-  const CheckinScreen({super.key});
+  const CheckinScreen({super.key, this.editing});
+
+  /// El check-in que se corrige: sus datos y fotos vienen puestos.
+  final Checkin? editing;
 
   @override
   ConsumerState<CheckinScreen> createState() => _CheckinScreenState();
@@ -50,14 +53,27 @@ class _CheckinScreenState extends ConsumerState<CheckinScreen> {
   final _note = TextEditingController();
   final _measures = {for (final k in measurementNames.keys) k: TextEditingController()};
   final List<UploadImage> _photos = [];
+
+  /// Al corregir: las fotos que ya estaban y siguen (sus URL).
+  late final List<String> _kept = [...?widget.editing?.photoUrls];
   double? _suggested;
   bool _busy = false;
+  bool _deleting = false;
   String? _error;
+
+  Checkin? get _editing => widget.editing;
 
   @override
   void initState() {
     super.initState();
     _weightFocus.addListener(() => setState(() {}));
+    final c = _editing;
+    if (c == null) return;
+    String t(double? v) => v == null ? '' : decimal(v);
+    _weight.text = t(c.weightKg);
+    _fat.text = t(c.bodyFatPct);
+    _note.text = c.note ?? '';
+    _measures.forEach((k, ctl) => ctl.text = t(c.measurements[k]));
   }
 
   @override
@@ -73,7 +89,9 @@ class _CheckinScreenState extends ConsumerState<CheckinScreen> {
     super.dispose();
   }
 
-  bool get _dirty =>
+  bool get _dirty => _editing != null ? _changes().isNotEmpty || _photos.isNotEmpty : _dirtyNew;
+
+  bool get _dirtyNew =>
       _weight.text.isNotEmpty ||
       _fat.text.isNotEmpty ||
       _note.text.trim().isNotEmpty ||
@@ -86,8 +104,8 @@ class _CheckinScreenState extends ConsumerState<CheckinScreen> {
     if (_dirty && !_busy) {
       final ok = await showConfirmSheet(
         context,
-        title: '¿Descartar el check-in?',
-        message: 'Lo que escribiste no se enviará.',
+        title: _editing != null ? '¿Descartar los cambios?' : '¿Descartar el check-in?',
+        message: _editing != null ? 'El check-in queda como estaba.' : 'Lo que escribiste no se enviará.',
         confirm: 'Descartar',
         cancel: 'Seguir editando',
         icon: Icons.delete_outline_rounded,
@@ -122,7 +140,108 @@ class _CheckinScreenState extends ConsumerState<CheckinScreen> {
     }
   }
 
+  /// Lo que cambió respecto del check-in que se corrige (vacío si nada): lo que se borra va en `null`.
+  Json _changes() {
+    final c = _editing!;
+    final out = <String, dynamic>{};
+    final w = _num(_weight);
+    if (w != c.weightKg) out['weightKg'] = w;
+    final f = _num(_fat);
+    if (f != c.bodyFatPct) out['bodyFatPct'] = f;
+    final m = <String, double>{};
+    _measures.forEach((k, ctl) {
+      final v = _num(ctl);
+      if (v != null) m[k] = v;
+    });
+    final same = m.length == c.measurements.length && m.entries.every((e) => c.measurements[e.key] == e.value);
+    if (!same) out['measurements'] = m;
+    final note = _note.text.trim();
+    if (note != (c.note ?? '').trim()) out['note'] = note.isEmpty ? null : note;
+    if (_kept.length != c.photoUrls.length) out['keepPhotos'] = _kept;
+    return out;
+  }
+
+  Future<void> _saveEdit() async {
+    FocusManager.instance.primaryFocus?.unfocus();
+    final c = _editing!;
+    final changes = _changes();
+    if (changes.isEmpty && _photos.isEmpty) {
+      _exit();
+      return;
+    }
+    final empty = _num(_weight) == null &&
+        _measures.values.every((x) => _num(x) == null) &&
+        _num(_fat) == null &&
+        _kept.isEmpty &&
+        _photos.isEmpty &&
+        _note.text.trim().isEmpty;
+    if (empty) {
+      HapticFeedback.heavyImpact();
+      setState(() => _error = 'Así quedaría vacío. Si ya no lo quieres, bórralo abajo.');
+      return;
+    }
+    setState(() {
+      _busy = true;
+      _error = null;
+    });
+    try {
+      // Las nuevas se suman a las que quedan: la API necesita saber cuáles quedan.
+      if (_photos.isNotEmpty) changes['keepPhotos'] = _kept;
+      await ref.read(servicesProvider).tracking.updateCheckin(c.id, changes, _photos);
+      ref.invalidate(checkinsProvider);
+      ref.invalidate(progressProvider);
+      HapticFeedback.mediumImpact();
+      if (mounted) {
+        context.toast('Check-in corregido');
+        _exit();
+      }
+    } catch (e) {
+      if (mounted) {
+        setState(() {
+          _busy = false;
+          _error = ApiException.from(e).message;
+        });
+      }
+    }
+  }
+
+  Future<void> _delete() async {
+    FocusManager.instance.primaryFocus?.unfocus();
+    final ok = await showConfirmSheet(
+      context,
+      title: '¿Borrar check-in?',
+      message: 'Se borran el peso, las medidas, la nota y las fotos de este día, y tu progreso se recalcula. No se puede deshacer.',
+      confirm: 'Borrar',
+      cancel: 'Cancelar',
+      icon: Icons.delete_outline_rounded,
+      danger: true,
+    );
+    if (!ok || !mounted) return;
+    setState(() {
+      _deleting = true;
+      _error = null;
+    });
+    try {
+      await ref.read(servicesProvider).tracking.deleteCheckin(_editing!.id);
+      ref.invalidate(checkinsProvider);
+      ref.invalidate(progressProvider);
+      HapticFeedback.mediumImpact();
+      if (mounted) {
+        context.toast('Check-in borrado');
+        _exit();
+      }
+    } catch (e) {
+      if (mounted) {
+        setState(() {
+          _deleting = false;
+          _error = ApiException.from(e).message;
+        });
+      }
+    }
+  }
+
   Future<void> _save() async {
+    if (_editing != null) return _saveEdit();
     FocusManager.instance.primaryFocus?.unfocus();
     final measurements = <String, double>{};
     _measures.forEach((k, c) {
@@ -181,11 +300,17 @@ class _CheckinScreenState extends ConsumerState<CheckinScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final inactive = ref.watch(activeMembershipProvider)?.inactive ?? false;
+    final editing = _editing;
+    // Corregir lo ya enviado se puede aunque la membresía esté inactiva.
+    final inactive = editing == null && (ref.watch(activeMembershipProvider)?.inactive ?? false);
     final progress = ref.watch(progressProvider).value;
     final b = context.brand;
     final g = b.grays;
-    _suggested ??= progress?.weight.lastOrNull?.kg;
+    // Al corregir, "antes" es el registro anterior a este, no este mismo.
+    _suggested ??= editing == null
+        ? progress?.weight.lastOrNull?.kg
+        : progress?.weight.where((w) => w.date.compareTo(editing.date) < 0).lastOrNull?.kg;
+    final photoCount = _kept.length + _photos.length;
     final lastMeasures = latestMeasures(progress?.measurements ?? const []);
     final typed = _num(_weight);
     final rulerValue = typed ?? _suggested ?? 70;
@@ -220,9 +345,11 @@ class _CheckinScreenState extends ConsumerState<CheckinScreen> {
                       Entrance(
                         index: i++,
                         child: ScreenTitle(
-                          eyebrow: longDay(DateTime.now()),
-                          title: 'Check-in',
-                          subtitle: !_direct
+                          eyebrow: editing != null ? weekdayDate(editing.date) : longDay(DateTime.now()),
+                          title: editing != null ? 'Corregir check-in' : 'Check-in',
+                          subtitle: editing != null
+                              ? 'Cambia lo que haga falta o bórralo. Tu progreso se recalcula.'
+                              : !_direct
                               ? 'Cómo vas esta semana. Tu equipo lo revisa.'
                               : ref.watch(coachSubscriptionProvider).value?.status == 'lapsed'
                                   ? 'Cómo vas esta semana. Lo verás en tu progreso.'
@@ -355,7 +482,7 @@ class _CheckinScreenState extends ConsumerState<CheckinScreen> {
                                       style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800, letterSpacing: -0.3),
                                     ),
                                   ),
-                                  Muted('${_photos.length} de 3', size: 12.5),
+                                  Muted('$photoCount de 3', size: 12.5),
                                 ],
                               ),
                               const SizedBox(height: 12),
@@ -366,16 +493,24 @@ class _CheckinScreenState extends ConsumerState<CheckinScreen> {
                                     Expanded(
                                       child: AspectRatio(
                                         aspectRatio: 3 / 4,
-                                        child: k < _photos.length
-                                            ? PopIn(
-                                                key: ValueKey(_photos[k]),
-                                                index: 0,
-                                                child: _PhotoSlot(
-                                                  image: _photos[k],
-                                                  onRemove: () => setState(() => _photos.removeAt(k)),
-                                                ),
+                                        child: k < _kept.length
+                                            ? _PhotoSlot(
+                                                key: ValueKey(_kept[k]),
+                                                index: k,
+                                                url: _kept[k],
+                                                onRemove: () => setState(() => _kept.removeAt(k)),
                                               )
-                                            : _EmptySlot(enabled: k == _photos.length, onTap: _addPhoto),
+                                            : k < photoCount
+                                                ? PopIn(
+                                                    key: ValueKey(_photos[k - _kept.length]),
+                                                    index: 0,
+                                                    child: _PhotoSlot(
+                                                      index: k,
+                                                      image: _photos[k - _kept.length],
+                                                      onRemove: () => setState(() => _photos.removeAt(k - _kept.length)),
+                                                    ),
+                                                  )
+                                                : _EmptySlot(enabled: k == photoCount, onTap: _addPhoto),
                                       ),
                                     ),
                                   ],
@@ -434,11 +569,22 @@ class _CheckinScreenState extends ConsumerState<CheckinScreen> {
                       const SizedBox(height: 18),
                       BrandButton(
                         key: const Key('checkin-save'),
-                        icon: Icons.send_rounded,
-                        label: 'Enviar check-in',
+                        icon: editing != null ? Icons.check_rounded : Icons.send_rounded,
+                        label: editing != null ? 'Guardar cambios' : 'Enviar check-in',
                         busy: _busy,
-                        onTap: inactive ? null : _save,
+                        onTap: inactive || _deleting ? null : _save,
                       ),
+                      if (editing != null) ...[
+                        const SizedBox(height: 10),
+                        BrandButton(
+                          key: const Key('checkin-delete'),
+                          icon: Icons.delete_outline_rounded,
+                          label: 'Borrar check-in',
+                          secondary: true,
+                          busy: _deleting,
+                          onTap: _busy ? null : _delete,
+                        ),
+                      ],
                     ],
                   ),
                 ),
@@ -537,8 +683,14 @@ class _MeasureField extends StatelessWidget {
 }
 
 class _PhotoSlot extends StatelessWidget {
-  const _PhotoSlot({required this.image, required this.onRemove});
-  final UploadImage image;
+  const _PhotoSlot({super.key, required this.index, this.image, this.url, required this.onRemove});
+
+  /// Su lugar (0–2), para la llave del botón de quitar.
+  final int index;
+
+  /// Una foto nueva (aún en el teléfono) o una ya enviada ([url]).
+  final UploadImage? image;
+  final String? url;
   final VoidCallback onRemove;
 
   @override
@@ -547,7 +699,7 @@ class _PhotoSlot extends StatelessWidget {
     children: [
       ClipRRect(
         borderRadius: BorderRadius.circular(18),
-        child: Image.memory(image.bytes, fit: BoxFit.cover),
+        child: image != null ? Image.memory(image!.bytes, fit: BoxFit.cover) : ApiImage(url!),
       ),
       Positioned(
         right: 0,
@@ -556,6 +708,7 @@ class _PhotoSlot extends StatelessWidget {
           button: true,
           label: 'Quitar foto',
           child: Pressable(
+            key: Key('checkin-photo-remove-$index'),
             onTap: onRemove,
             child: Container(
               width: 48,

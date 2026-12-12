@@ -1208,6 +1208,58 @@ void main() {
       await settle(tester);
     });
 
+    testWidgets('corregir un check-in: viene lleno, manda solo lo que cambió; y se puede borrar', (tester) async {
+      final api = demoApi();
+      final first = Map<String, dynamic>.from((fixture('checkins') as List).first as Map);
+      final id = first['id'] as String;
+      first['photoUrls'] = ['/api/files/checkins/a.jpg', '/api/files/checkins/b.jpg'];
+      final list = [first, ...(fixture('checkins') as List).skip(1)];
+      api.on('GET', '/api/checkins', (_) => list);
+      api.on('PATCH', '/api/checkins/$id', (r) => {...first, ...(r.body as Map).cast<String, dynamic>()});
+      api.on('DELETE', '/api/checkins/$id', (_) => const FakeResponse(204));
+      await pumpApp(tester, api);
+      await tester.tap(find.text('Progreso').last);
+      await settle(tester);
+      await scrollTo(tester, find.byKey(Key('checkin-edit-$id')), const Key('progress-list'));
+      await tester.tap(find.byKey(Key('checkin-edit-$id')));
+      await settle(tester);
+      expect(find.text('Corregir check-in'), findsOneWidget);
+      // Su peso y sus fotos ya están; "antes" es el check-in anterior, no este.
+      expect(find.text('66.5'), findsWidgets);
+      expect(find.textContaining('Antes: 66.5'), findsNothing);
+
+      await tester.enterText(find.byKey(const Key('checkin-weight')), '66.2');
+      await settle(tester);
+      await scrollTo(tester, find.byKey(const Key('checkin-photo-remove-0')), const Key('checkin-list'));
+      expect(find.text('2 de 3', skipOffstage: false), findsOneWidget);
+      await tester.tap(find.byKey(const Key('checkin-photo-remove-0')));
+      await settle(tester);
+      expect(find.text('1 de 3', skipOffstage: false), findsOneWidget);
+      await scrollTo(tester, find.byKey(const Key('checkin-save')), const Key('checkin-list'));
+      await tester.tap(find.byKey(const Key('checkin-save')));
+      await settle(tester);
+      expect(api.calls('PATCH', '/api/checkins/$id').single.json, {
+        'weightKg': 66.2,
+        'keepPhotos': ['/api/files/checkins/b.jpg'],
+      });
+      expect(find.textContaining('Check-in corregido'), findsOneWidget);
+      await tester.pump(const Duration(seconds: 5));
+      await settle(tester);
+
+      await scrollTo(tester, find.byKey(Key('checkin-edit-$id')), const Key('progress-list'));
+      await tester.tap(find.byKey(Key('checkin-edit-$id')));
+      await settle(tester);
+      await scrollTo(tester, find.byKey(const Key('checkin-delete')), const Key('checkin-list'));
+      await tester.tap(find.byKey(const Key('checkin-delete')));
+      await settle(tester);
+      await tester.tap(find.text('Borrar').last);
+      await settle(tester);
+      expect(api.calls('DELETE', '/api/checkins/$id'), hasLength(1));
+      expect(find.textContaining('Check-in borrado'), findsOneWidget);
+      await tester.pump(const Duration(seconds: 5));
+      await settle(tester);
+    });
+
     testWidgets('fotos de dos fechas: comparador antes/ahora y visor', (tester) async {
       final api = demoApi();
       final progress = Map<String, dynamic>.from(fixture('progress') as Map);
