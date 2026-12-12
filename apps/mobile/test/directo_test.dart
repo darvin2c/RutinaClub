@@ -117,5 +117,22 @@ void main() {
       expect(api.calls('POST', '/api/me/coach/plan'), hasLength(1));
       expect(find.byType(CoachScreen), findsOneWidget);
     });
+
+    testWidgets('check-in y Progreso: su entrenador IA, no «tu equipo»; vencida, no promete ajustes', (tester) async {
+      final api = _api()..on('GET', '/api/checkins', (_) => <Object>[]);
+      await pumpApp(tester, api);
+      await tester.tap(find.byKey(const Key('tab-/progreso')));
+      await settle(tester, 8);
+      await tester.scrollUntilVisible(find.textContaining('Tu entrenador IA ajusta tu plan con eso'), 300, scrollable: find.byType(Scrollable).first);
+      expect(find.textContaining('Tu equipo'), findsNothing);
+      await _go(tester, '/progreso/checkin');
+      expect(find.text('Cómo vas esta semana. Tu entrenador IA ajusta tu plan con esto.'), findsOneWidget);
+    });
+
+    testWidgets('check-in con la prueba vencida: lo verá en su progreso', (tester) async {
+      await pumpApp(tester, _api(status: 'lapsed', ends: DateTime.now().subtract(const Duration(days: 2))));
+      await _go(tester, '/progreso/checkin');
+      expect(find.text('Cómo vas esta semana. Lo verás en tu progreso.'), findsOneWidget);
+    });
   });
 }

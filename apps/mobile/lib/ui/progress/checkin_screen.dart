@@ -10,6 +10,7 @@ import '../../models/tracking.dart';
 import '../../state/data.dart';
 import '../../state/services.dart';
 import '../../state/mode.dart';
+import '../direct/coach_screen.dart' show coachSubscriptionProvider;
 import '../../state/session.dart';
 import '../common.dart';
 import '../notifications/notifications_screen.dart' show askPushInContext;
@@ -35,6 +36,12 @@ class CheckinScreen extends ConsumerStatefulWidget {
 class _CheckinScreenState extends ConsumerState<CheckinScreen> {
   /// Por su cuenta no hay equipo que lo revise: lo usa su entrenador IA.
   bool get _direct => ref.read(modeProvider) == AppMode.direct;
+
+  /// Su entrenador IA ajusta el plan con esto (no con la prueba vencida: queda en pausa).
+  bool get _adjusts => ref.read(coachSubscriptionProvider).value?.status != 'lapsed';
+
+  String get _directSaved =>
+      _adjusts ? 'Check-in guardado. Tu entrenador IA lo usa para ajustar tu plan.' : 'Check-in guardado. Lo ves en Progreso.';
 
   final _weight = TextEditingController();
   final _weightFocus = FocusNode();
@@ -144,19 +151,23 @@ class _CheckinScreenState extends ConsumerState<CheckinScreen> {
       ref.invalidate(progressProvider);
       HapticFeedback.mediumImpact();
       if (mounted) {
-        context.toast(_direct ? 'Check-in guardado. Tu entrenador IA lo usa para ajustar tu plan.' : 'Check-in enviado. Tu equipo lo revisará.');
+        final direct = _direct;
+        context.toast(direct ? _directSaved : 'Check-in enviado. Tu equipo lo revisará.');
         final root = Navigator.of(context, rootNavigator: true).context;
         _exit();
         // Al cerrar: ofrecer el aviso de cuando lo revisen (una vez, si Android aún no preguntó).
-        Future<void>.delayed(const Duration(milliseconds: 900), () async {
-          if (!root.mounted) return;
-          await askPushInContext(
-            root,
-            reason: 'checkin',
-            title: '¿Te avisamos cuando lo revisen?',
-            message: 'Te llega un aviso cuando tu entrenador revise tu check-in, aunque la app esté cerrada.',
-          );
-        }).ignore();
+        // Por su cuenta nadie lo revisa: no hay aviso que ofrecer.
+        if (!direct) {
+          Future<void>.delayed(const Duration(milliseconds: 900), () async {
+            if (!root.mounted) return;
+            await askPushInContext(
+              root,
+              reason: 'checkin',
+              title: '¿Te avisamos cuando lo revisen?',
+              message: 'Te llega un aviso cuando tu entrenador revise tu check-in, aunque la app esté cerrada.',
+            );
+          }).ignore();
+        }
       }
     } catch (e) {
       if (mounted) {
@@ -211,7 +222,11 @@ class _CheckinScreenState extends ConsumerState<CheckinScreen> {
                         child: ScreenTitle(
                           eyebrow: longDay(DateTime.now()),
                           title: 'Check-in',
-                          subtitle: _direct ? 'Cómo vas esta semana. Tu entrenador IA ajusta tu plan con esto.' : 'Cómo vas esta semana. Tu equipo lo revisa.',
+                          subtitle: !_direct
+                              ? 'Cómo vas esta semana. Tu equipo lo revisa.'
+                              : ref.watch(coachSubscriptionProvider).value?.status == 'lapsed'
+                                  ? 'Cómo vas esta semana. Lo verás en tu progreso.'
+                                  : 'Cómo vas esta semana. Tu entrenador IA ajusta tu plan con esto.',
                         ),
                       ),
                       const SizedBox(height: 18),

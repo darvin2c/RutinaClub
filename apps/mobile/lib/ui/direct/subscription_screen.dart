@@ -37,7 +37,7 @@ String subscriptionSummary(Subscription s, DateTime now) {
     },
     'active' => 'Activa',
     'lapsed' => 'Tu entrenador IA está en pausa',
-    _ => 'Tu prueba empieza con tu plan',
+    _ => 'Tu prueba empieza cuando uses a tu entrenador IA',
   };
 }
 
@@ -90,10 +90,11 @@ class _Body extends StatelessWidget {
         'Tu prueba terminó',
         '${date == null ? 'Terminó' : 'Terminó el $date'}. Tu plan sigue aquí y puedes seguir entrenándolo.',
       ),
+      // La API la arranca al crear el espacio o, en los de antes, la primera vez que lo usa.
       _ => (
         'Sin empezar',
-        'Tu prueba empieza con tu plan',
-        'Cuando tu entrenador IA arme tu plan, empieza tu prueba gratis.',
+        'Tu prueba gratis te espera',
+        'Empieza la primera vez que le escribes a tu entrenador IA o le pides tu plan.',
       ),
     };
     return Column(
