@@ -3,7 +3,9 @@ import { render, screen, waitFor, within } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import { describe, expect, it, vi } from "vitest"
 import { InviteDialog } from "@/components/invite-dialog"
+import { TeamClients } from "@/components/team-clients"
 import { SidebarProvider } from "@/components/ui/sidebar"
+import { useTeam } from "@/lib/queries"
 import { SettingsContent } from "@/routes/_app/ajustes"
 import { SignInForm } from "@/routes/entrar"
 import { renderWithOrg } from "@/test/render"
@@ -106,5 +108,41 @@ describe("Ajustes", () => {
     )
     expect(screen.getByRole("switch", { name: /Reemplazos simples de equipo/ })).toBeInTheDocument()
     expect(screen.queryByRole("switch", { name: /Recibir clientes del catálogo/ })).toBeNull()
+  })
+})
+
+describe("Asignar clientes (Equipo)", () => {
+  function Harness() {
+    const team = useTeam()
+    return team.data ? <TeamClients team={team.data} /> : null
+  }
+
+  it("filtra los que no tienen nutricionista, asigna uno y sale del filtro; quitarlo lo deja sin asignar", async () => {
+    const { user } = await renderWithOrg(<Harness />)
+    await user.selectOptions(await screen.findByLabelText("Mostrar"), "missing:nutritionist")
+    const select = (await screen.findAllByLabelText(/^Nutricionista de /))[0] as HTMLSelectElement
+    const name = select.getAttribute("aria-label")?.replace("Nutricionista de ", "") as string
+    const row = () =>
+      mock.ref.db.members.find(
+        (m) => m.role === "client" && mock.ref.db.users.find((u) => u.id === m.userId)?.name === name,
+      )
+    expect(row()?.nutritionistId).toBeNull()
+    await user.selectOptions(select, "u_luis")
+    await waitFor(() => expect(row()?.nutritionistId).toBe("u_luis"))
+    await waitFor(() => expect(screen.queryByLabelText(`Nutricionista de ${name}`)).toBeNull())
+
+    await user.selectOptions(screen.getByLabelText("Mostrar"), "all")
+    const trainer = (await screen.findAllByLabelText(`Entrenador de ${name}`))[0] as HTMLSelectElement
+    await user.selectOptions(trainer, "")
+    await waitFor(() => expect(row()?.trainerId).toBeNull())
+  })
+
+  it("solo ofrece a quien puede atender esa parte", async () => {
+    const { user } = await renderWithOrg(<Harness />)
+    await user.selectOptions(await screen.findByLabelText("Mostrar"), "all")
+    const trainer = (await screen.findAllByLabelText(/^Entrenador de /))[0] as HTMLSelectElement
+    const values = [...trainer.options].map((o) => o.value)
+    expect(values).toContain("u_diego")
+    expect(values).not.toContain("u_luis")
   })
 })

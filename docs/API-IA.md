@@ -1257,6 +1257,7 @@ Se conserva:
 - `DELETE /api/team/:userId`;
 - `/api/invitations` (correo y enlace) y `.../resend`;
 - `PATCH /api/clients/:userId` `{ trainerId, nutritionistId }` para asignar, que ahora escribe además en `client_assignments`.
+- `GET /api/clients?status=active&missing=trainer|nutritionist&staffId=&q=`: la lista para asignar en Equipo («Clientes»); `missing` trae a los que no tienen entrenador o nutricionista.
 
 Marca y ajustes: `PATCH /api/orgs/current`, que agrega:
 

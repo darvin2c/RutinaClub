@@ -5,6 +5,7 @@ import { HttpResponse, http } from "msw"
 import type {
   BillingSummary,
   BillingUser,
+  ClientRow,
   Invitation,
   Me,
   ReportsOverview,
@@ -76,6 +77,23 @@ export function createHandlers(db: Db, session: MockSession, base = "http://loca
   const user = () => db.users.find((x) => x.id === session.userId) ?? null
   const personOf = (x: UserRow) => ({ id: x.id, name: x.name, email: x.email, phone: x.phone, image: x.image })
   const userById = (i: string | null) => (i ? (db.users.find((x) => x.id === i) ?? null) : null)
+  const staffRef = (i: string | null) => {
+    const x = userById(i)
+    return x ? { id: x.id, name: x.name, phone: x.phone } : null
+  }
+  const clientRowOut = (m: MemberRow): ClientRow => ({
+    person: personOf(userById(m.userId) as UserRow),
+    status: m.clientStatus ?? "active",
+    endsAt: null,
+    membershipEndsAt: null,
+    trainer: staffRef(m.trainerId),
+    nutritionist: staffRef(m.nutritionistId),
+    routine: null,
+    diet: null,
+    compliance: { workout: null, diet: null },
+    lastWorkoutAt: null,
+    lastFoodLogAt: null,
+  })
   /** Persona con su foto, como la manda la API en los avisos. */
   const faceOf = (uid: string) => {
     const x = userById(uid)
@@ -534,6 +552,41 @@ export function createHandlers(db: Db, session: MockSession, base = "http://loca
         org: orgOut(db.orgs.find((o) => o.id === inv.orgId) as Db["orgs"][number]),
         role: inv.role,
       })
+    }),
+    http.get(u("/api/clients"), ({ request }) => {
+      const c = ctx(request)
+      if ("error" in c) return c.error
+      if (c.member.role === "client") return err(403, "forbidden", "No tienes permiso para esto.")
+      const url = new URL(request.url)
+      const q = (url.searchParams.get("q") ?? "").toLowerCase()
+      const missing = url.searchParams.get("missing")
+      const staffId = url.searchParams.get("staffId")
+      const rows = db.members
+        .filter((m) => m.orgId === c.org.id && m.role === "client" && m.clientStatus === "active")
+        .filter((m) => missing !== "trainer" || !m.trainerId)
+        .filter((m) => missing !== "nutritionist" || !m.nutritionistId)
+        .filter((m) => !staffId || m.trainerId === staffId || m.nutritionistId === staffId)
+        .map(clientRowOut)
+        .filter((r) => !q || r.person.name.toLowerCase().includes(q) || r.person.email.toLowerCase().includes(q))
+        .sort((a, b) => a.person.name.localeCompare(b.person.name))
+      return paged(request, rows)
+    }),
+    http.patch(u("/api/clients/:userId"), async ({ request, params }) => {
+      const c = ctx(request)
+      if ("error" in c) return c.error
+      if (!manager(c.member)) return err(403, "forbidden", "Solo el dueño o un administrador cambia la asignación.")
+      const row = db.members.find((m) => m.orgId === c.org.id && m.userId === params.userId && m.role === "client")
+      if (!row) return err(404, "not_found", "No encontramos a ese cliente.")
+      const body = (await request.json()) as { trainerId?: string | null; nutritionistId?: string | null }
+      const can = { trainerId: ["trainer", "owner", "admin"], nutritionistId: ["nutritionist", "owner", "admin"] }
+      for (const k of ["trainerId", "nutritionistId"] as const) {
+        const v = body[k]
+        if (v === undefined) continue
+        if (v !== null && !db.members.some((m) => m.orgId === c.org.id && m.userId === v && can[k].includes(m.role)))
+          return err(400, "invalid", "Esa persona no puede atender a este cliente.")
+        row[k] = v
+      }
+      return HttpResponse.json(clientRowOut(row))
     }),
     http.get(u("/api/team"), ({ request }) => {
       const c = ctx(request)

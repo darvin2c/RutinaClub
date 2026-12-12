@@ -7,6 +7,7 @@ import { AccountUsersCard } from "@/components/account-users"
 import { CopyLink, InviteDialog } from "@/components/invite-dialog"
 import { EmptyState, ErrorState, Forbidden, LoadingRows, PageHeader, PageShell, Pill } from "@/components/page"
 import { PersonAvatar } from "@/components/person-avatar"
+import { TeamClients } from "@/components/team-clients"
 import {
   AlertDialog,
   AlertDialogCancel,
@@ -118,6 +119,7 @@ function TeamContent() {
         </section>
         <AccountUsersCard className="flex-[1.3_1_300px] p-5" />
       </div>
+      {team.data ? <TeamClients team={team.data} /> : null}
       <InviteDialog open={inviting} onOpenChange={setInviting} defaultRole="trainer" title="Invitar profesional" />
     </PageShell>
   )
@@ -312,8 +314,8 @@ function MemberActions({
           <AlertDialogHeader>
             <AlertDialogTitle>¿Quitar a {name} del equipo?</AlertDialogTitle>
             <AlertDialogDescription>
-              Pierde el acceso. Sus clientes quedan sin asignar hasta que alguien los tome desde la app; sus rutinas y
-              dietas se quedan.
+              Pierde el acceso. Sus clientes quedan sin asignar: pásalos a otra persona en «Clientes», más abajo. Sus
+              rutinas y dietas se quedan.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>

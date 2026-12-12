@@ -153,7 +153,13 @@ export type ClientDetail = ClientRow & {
   notes: string | null
   latestCheckin: Checkin | null
 }
-export type ClientsQuery = { status?: "active" | "inactive" | "expiring" | "all"; q?: string; staffId?: string }
+export type ClientsQuery = {
+  status?: "active" | "inactive" | "expiring" | "all"
+  q?: string
+  staffId?: string
+  /** Sin entrenador o sin nutricionista (para asignar en el panel). */
+  missing?: "trainer" | "nutritionist"
+}
 export type ClientPatch = {
   status?: ClientStatus
   endsAt?: string | null

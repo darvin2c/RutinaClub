@@ -46,6 +46,8 @@ export function clientRoutes(deps: Deps) {
         status: z.enum(["active", "inactive", "expiring", "all"]).optional().default("all"),
         q: z.string().max(200).optional(),
         staffId: z.string().optional(),
+        /** Para asignar en el panel: los que no tienen entrenador, o no tienen nutricionista. */
+        missing: z.enum(["trainer", "nutritionist"]).optional(),
         limit: zLimit(100, 500),
         cursor: z.string().optional(),
       }),
@@ -67,6 +69,8 @@ export function clientRoutes(deps: Deps) {
         ),
       )
     if (q.staffId) conds.push(or(eq(clients.trainerId, q.staffId), eq(clients.nutritionistId, q.staffId)))
+    if (q.missing === "trainer") conds.push(isNull(clients.trainerId))
+    if (q.missing === "nutritionist") conds.push(isNull(clients.nutritionistId))
     if (q.q?.trim()) {
       const term = `%${likeEscape(q.q.trim())}%`
       conds.push(or(ilike(user.name, term), ilike(user.email, term)))
