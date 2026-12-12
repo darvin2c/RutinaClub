@@ -29,10 +29,15 @@ export function configFromEnv(env: NodeJS.ProcessEnv = process.env): Config {
   if (production && !env.WEB_ORIGIN) throw new Error("Falta WEB_ORIGIN (el origen del panel, infra/prod/.env.example).")
   if (production && !env.PUBLIC_API_URL && !env.BETTER_AUTH_URL)
     throw new Error("Falta PUBLIC_API_URL o BETTER_AUTH_URL (la dirección pública de la API).")
+  const webOrigin = (env.WEB_ORIGIN || "http://localhost:3000").replace(/\/$/, "")
+  if (production) {
+    checkUrl("WEB_ORIGIN", webOrigin, { originOnly: true })
+    checkUrl(env.PUBLIC_API_URL ? "PUBLIC_API_URL" : "BETTER_AUTH_URL", publicUrl, { originOnly: false })
+  }
   return {
     port,
     publicUrl,
-    webOrigin: (env.WEB_ORIGIN || "http://localhost:3000").replace(/\/$/, ""),
+    webOrigin,
     production,
     authSecret: authSecret || "easygym-solo-desarrollo-no-usar-en-produccion-0000",
     maxUploadBytes: 10 * 1024 * 1024,
@@ -42,4 +47,23 @@ export function configFromEnv(env: NodeJS.ProcessEnv = process.env): Config {
       (env.TRUST_PROXY === "1" || env.TRUST_PROXY === "true" ? "x-forwarded-for" : null),
     sseHeartbeatMs: 25_000,
   }
+}
+
+/**
+ * En producción el origen del panel decide CORS y los orígenes de confianza de la sesión: tiene que ser un
+ * origen exacto (esquema y dominio, sin ruta ni comodín) y con https, salvo localhost (el ensayo en local).
+ */
+function checkUrl(name: string, value: string, opts: { originOnly: boolean }) {
+  let url: URL
+  try {
+    url = new URL(value)
+  } catch {
+    throw new Error(`${name} no es una URL válida: «${value}».`)
+  }
+  const local = ["localhost", "127.0.0.1", "[::1]"].includes(url.hostname)
+  if (url.protocol !== "https:" && !(local && url.protocol === "http:"))
+    throw new Error(`${name} debe usar https (fuera de localhost): «${value}».`)
+  if (value.includes("*")) throw new Error(`${name} no admite comodines: «${value}».`)
+  if (opts.originOnly && url.origin !== value)
+    throw new Error(`${name} es un origen, sin ruta ni barra final: «${url.origin}» en vez de «${value}».`)
 }
