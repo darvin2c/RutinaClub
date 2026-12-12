@@ -12,7 +12,7 @@ import type { AuthorPurpose } from "../ai/author"
 import { trackDecider, type UsageMeta, type UsageRecorder } from "../ai/decider"
 import type { Deps } from "../deps"
 import type { OrgCtx } from "../lib/context"
-import { aiContext } from "./ai-context"
+import { aiContext, requestJoints, requestJointsLabel } from "./ai-context"
 import type { RunHandle } from "./ai-runs"
 import { findDietTemplate, findRoutineTemplate, routineFromTemplate } from "./ai-template"
 import {
@@ -148,6 +148,15 @@ export function generateJob(deps: Deps, ctx: OrgCtx, threadId: string, input: Ge
     const world = await threadWorld(deps, ctx, thread, input.request ?? thread.request)
     const today = deps.now().toISOString().slice(0, 10)
     const context = world.subject ? aiContext(world.subject, kind, today) : { uses: [], missing: [] }
+    // Si el pedido ya dice qué cuidar («cuida su rodilla», «sin lesiones»), no se pregunta por lesiones.
+    const asked = kind === "routine" ? requestJoints(input.request ?? thread.request) : null
+    if (asked && context.missing.some((m) => m.field === "injuries")) {
+      context.missing = context.missing.filter((m) => m.field !== "injuries")
+      context.uses = [
+        ...context.uses.filter((u) => u.key !== "injuries"),
+        { key: "injuries", label: requestJointsLabel(asked), source: "pedido" },
+      ]
+    }
     const required = context.missing.filter((m) => m.required)
     if (kind === "diet" && !thread.clientId && !world.dietCtx) {
       // Una plantilla de dieta (D12) sin meta todavía: se pregunta para unas cuántas kcal la arma.

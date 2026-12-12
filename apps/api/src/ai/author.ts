@@ -44,6 +44,16 @@ const str = (v: unknown) => (typeof v === "string" ? v : "")
 const num = (v: unknown) => (typeof v === "number" ? v : 0)
 const strs = (v: unknown) => (Array.isArray(v) ? v.filter((x): x is string => typeof x === "string") : [])
 
+/** «35 a 37 min (le caben 45)»: lo que dura cada día, no el tiempo que tiene. Sin estimado, el tiempo pedido. */
+function minutesText(f: Record<string, unknown>) {
+  const session = num(f.sessionMinutes)
+  const lo = num(f.minMinutes)
+  const hi = num(f.maxMinutes)
+  if (!hi) return `unos ${session} min`
+  const range = hi - lo <= 2 ? `unos ${hi} min` : `${lo} a ${hi} min`
+  return session - hi >= 5 ? `${range} (le caben ${session})` : range
+}
+
 const JOINT_NAMES: Record<string, string> = {
   rodilla: "la rodilla",
   espalda_baja: "la espalda baja",
@@ -79,7 +89,7 @@ export const TEMPLATES: Record<AuthorPurpose, (f: Record<string, unknown>) => st
       return out.join(" ")
     }
     const parts = [
-      `${str(f.split)}: ${num(f.daysPerWeek)} días de unos ${num(f.sessionMinutes)} min, nivel ${str(f.level)}.`,
+      `${str(f.split)}: ${num(f.daysPerWeek)} días de ${minutesText(f)}, nivel ${str(f.level)}.`,
       `Usé ${num(f.usable)} de los ${num(f.total)} ejercicios del catálogo que le sirven.`,
     ]
     if (joints.length) parts.push(`Dejé fuera lo que carga ${list(joints)}.`)
@@ -230,11 +240,11 @@ export function validateAuthored(text: string, facts: Record<string, unknown>, m
 
 const INSTRUCTIONS: Record<AuthorPurpose, string> = {
   routine_generate:
-    "Explica al profesional, en 2 o 3 oraciones, por qué la rutina quedó así: división, días, tiempo, lo que se evitó por lesiones y lo que se quitó por tiempo.",
+    "Explica al profesional, en 2 o 3 oraciones, por qué la rutina quedó así: división, días, tiempo, lo que se evitó por lesiones y lo que se quitó por tiempo. La duración de los días es la de `minMinutes` a `maxMinutes` (lo estimado), no `sessionMinutes` (el tiempo que tiene): nunca digas que duran `sessionMinutes` si no es así.",
   diet_generate:
     "Explica al profesional, en 2 o 3 oraciones, cómo se armó la dieta: gasto, meta de kcal y proteína, comidas, lo que se evitó. Si es una plantilla de referencia (sin cliente), no hables de gasto ni de una persona. Si partió de una plantilla, di a qué meta se llevó y qué alimentos se cambiaron.",
   chat_edit:
-    "Cuenta al profesional, en 1 o 2 oraciones, qué se cambió en el borrador. Si `plan` es «dieta», di cómo quedan las kcal y la proteína. Si es «rutina», habla solo de ejercicios, series, días o tiempo: nunca de kcal, calorías ni proteína.",
+    "Cuenta al profesional, en 1 o 2 oraciones, qué se cambió en el borrador. Si `plan` es «dieta», di cómo quedan las kcal y la proteína. Si es «rutina», habla solo de ejercicios, series, días o tiempo: nunca de kcal, calorías ni proteína. Si el cambio no es un reemplazo equivalente, dilo tal cual.",
   proposal_reason:
     "Explica al profesional, en 1 o 2 oraciones, por qué se propone este cambio. Parte del texto base y conserva sus ejercicios. Si hay `request`, empieza por lo que pidió el cliente y di cómo lo resuelve el cambio. Nunca digas que faltan datos ni hables de datos numéricos.",
   proposal_note:

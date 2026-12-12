@@ -247,8 +247,10 @@ class ThreadController extends ChangeNotifier {
     return p == 'generate' || p == 'regenerate';
   }
 
-  /// El mensaje con que la IA entrega el borrador: su texto es el "por qué", que va en la tarjeta.
-  bool _isDraftMessage(AiMsg m) => m.author == AiAuthor.ai && (m.part<StepsPart>() != null || _isGenerationRun(m.runId));
+  /// El mensaje con que la IA entrega el borrador: su texto es el "por qué", que va en la tarjeta. Una pregunta
+  /// nunca lo es, aunque venga de una corrida que iba a generar (respondida una, la API pregunta lo que sigue).
+  bool _isDraftMessage(AiMsg m) =>
+      m.author == AiAuthor.ai && m.part<QuestionPart>() == null && (m.part<StepsPart>() != null || _isGenerationRun(m.runId));
 
   List<ThreadItem> _itemsOf(AiMsg m, int index) {
     if (m.author == AiAuthor.person) return [MineItem(m.body)];

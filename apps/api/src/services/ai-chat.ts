@@ -513,11 +513,18 @@ async function routineEdit(
 
   // replace_exercise
   const inDay = new Set(day.rows.map((x) => x.exerciseId))
-  const candidates = alternativesFor(row, inDay, w)
-  // Sin un par del mismo músculo y movimiento no se inventa: se ofrece quitarlo.
-  if (!candidates.length)
+  // Primero los equivalentes (mismo músculo y movimiento); después todo lo demás que le sirve, por si pide otra
+  // cosa («cámbialo por remo», «por uno de espalda»). Nunca se cambia por otra cosa sin decirlo.
+  const same = alternativesFor(row, inDay, w)
+  const sameIds = new Set(same.map((ex) => ex.id))
+  const rest = w.exerciseList.filter(
+    (ex) => !inDay.has(ex.id) && !sameIds.has(ex.id) && excludedBecause(ex, w.routineCtx) === null,
+  )
+  const pool = [...same, ...rest].slice(0, 255)
+  // Sin nada que le sirva no se inventa: se ofrece quitarlo.
+  if (!pool.length)
     return {
-      ask: `No hay otro ejercicio de ${MUSCLE_LABEL[row.exercise.primaryMuscle] ?? row.exercise.primaryMuscle} con el mismo movimiento que ${row.exercise.name} y que le sirva. ¿Lo quito del ${day.name}?`,
+      ask: `No hay otro ejercicio que le sirva en lugar de ${row.exercise.name}. ¿Lo quito del ${day.name}?`,
       parts: [
         {
           type: "suggest",
@@ -532,20 +539,65 @@ async function routineEdit(
     questions: {
       replacement: {
         type: "choice",
-        instructions: `¿Por cuál ejercicio cambia ${row.exercise.name}? Todos trabajan el mismo músculo con el mismo movimiento.`,
+        instructions:
+          `¿Por cuál ejercicio pide cambiar ${row.exercise.name}? Los ${same.length} primeros trabajan el mismo músculo ` +
+          "con el mismo movimiento; si el pedido nombra otro ejercicio, otro músculo u otro movimiento, elige ese.",
         options: Object.fromEntries(
-          candidates.map((ex) => [ex.id, `${ex.name} (${EQUIPMENT_LABEL[ex.equipment] ?? ex.equipment})`]),
+          pool.map((ex) => [
+            ex.id,
+            `${ex.name} (${MUSCLE_LABEL[ex.primaryMuscle] ?? ex.primaryMuscle}, ${EQUIPMENT_LABEL[ex.equipment] ?? ex.equipment})`,
+          ]),
         ),
       } satisfies ChoiceQuestion,
     },
   })
-  const ex = w.exercises.get(pick.answers.replacement.choice) as CatalogExercise
+  const answer = pick.answers.replacement
+  const ex = w.exercises.get(answer.choice) as CatalogExercise
+  const equivalent = sameIds.has(ex.id)
+  // Otra cosa, sin estar seguro de cuál: se pregunta con lo más probable (y el mejor equivalente).
+  if (!equivalent && (answer.probabilities[ex.id] ?? 0) < CONFIDENCE_MIN) {
+    const options = [
+      ...new Set([...ranked(answer).slice(0, 2), ...(same[0] ? [same[0].id] : []), ...ranked(answer).slice(2, 3)]),
+    ]
+      .slice(0, 3)
+      .map((id) => w.exercises.get(id))
+      .filter((x): x is CatalogExercise => !!x)
+    return {
+      ask: `¿Por cuál cambio ${row.exercise.name} del ${day.name}?`,
+      parts: [
+        {
+          type: "suggest",
+          prompt: "Elige el ejercicio",
+          chips: options.map((o) => ({
+            label: sameIds.has(o.id) ? `${o.name} (equivalente)` : o.name,
+            request: `Cambia ${row.exercise.name} del ${day.name} por ${o.name}`,
+          })),
+        },
+      ],
+    }
+  }
   const oldName = row.exercise.name
+  const oldMuscle = row.exercise.primaryMuscle
   replaceRow(row, ex, w, {
     by: decider.provider === "jev" ? "jev" : "simulado",
-    confidence: pick.answers.replacement.probabilities[ex.id] ?? null,
-    slot: row.exercise.pattern,
+    confidence: answer.probabilities[ex.id] ?? null,
+    slot: equivalent ? row.exercise.pattern : null,
   })
+  if (!equivalent) {
+    // Otro ejercicio: su peso de partida, no el del que se fue.
+    row.targetWeightKg = startWeight(ex, w.routineCtx)
+    day.estMinutes = estimateDayMinutes(day.rows)
+    const muscle = (m: string) => MUSCLE_LABEL[m] ?? m
+    const why =
+      ex.primaryMuscle === oldMuscle
+        ? `es otro movimiento para ${muscle(oldMuscle)}`
+        : `trabaja ${muscle(ex.primaryMuscle)}, no ${muscle(oldMuscle)}`
+    return {
+      content: d,
+      summary: `Cambié ${oldName} por ${ex.name} en el ${day.name}, como pediste. No es un reemplazo equivalente: ${why}`,
+      parts: [],
+    }
+  }
   // «¿La cambio también?»: otras filas del mismo patrón con el mismo equipo que el que se cambió.
   const others = d.days.flatMap((dd) =>
     dd.rows
