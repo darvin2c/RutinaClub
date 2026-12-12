@@ -1,0 +1,9 @@
+{
+  "error": {
+    "code": "forbidden",
+    "message": "Esta la confirmó tu profesional: cuéntale que ya no te molesta.",
+    "details": {
+      "reason": "INJURY_CONFIRMED"
+    }
+  }
+}

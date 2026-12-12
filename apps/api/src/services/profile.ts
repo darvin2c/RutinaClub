@@ -451,8 +451,8 @@ const GOAL_OPTIONS = [
 ]
 const LEVEL_OPTIONS = [
   { value: "principiante", label: "Empiezo de cero", hint: "O hace más de un año que no entreno" },
-  { value: "intermedio", label: "Algo", hint: "Entreno a ratos, sin un plan fijo" },
-  { value: "avanzado", label: "Bastante", hint: "Más de un año con un plan, conozco la técnica" },
+  { value: "intermedio", label: "Entreno a veces", hint: "A ratos, sin un plan fijo" },
+  { value: "avanzado", label: "Entreno hace años", hint: "Más de un año con un plan, conozco la técnica" },
 ]
 const INJURY_OPTIONS = [
   { value: "ninguna", label: "Ninguna" },

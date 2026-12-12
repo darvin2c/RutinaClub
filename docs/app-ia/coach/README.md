@@ -4,7 +4,7 @@
 
 `recorrido-directo.mp4` (4:40), contra la API local con modelos reales y una cuenta nueva:
 
-1. Crear la cuenta y llenar la ficha. Objetivo: bajar grasa. Nivel: «Algo». En casa, con mancuernas y banda; 3 días de 40 minutos.
+1. Crear la cuenta y llenar la ficha. Objetivo: bajar grasa. Nivel: «Entreno a veces». En casa, con mancuernas y banda; 3 días de 40 minutos.
 2. El PAR-Q («Antes de empezar, tu salud»), con todo en No.
 3. «Armar mi plan»: los pasos en vivo y, unos 3 s después, «Tu plan está listo» con la rutina y la dieta.
 4. Ver en Entreno.
