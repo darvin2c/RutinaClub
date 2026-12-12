@@ -1286,6 +1286,8 @@ export const proProfiles = pgTable("pro_profiles", {
   displayName: text("display_name").notNull(),
   color: text("color").notNull(),
   disciplines: jsonb("disciplines").$type<Discipline[]>().notNull().default([]),
+  /** Su oficio tal como quiere verse («Entrenadora», «Entrenadora y nutricionista»); null: la app lo deduce. */
+  title: text("title"),
   headline: text("headline").notNull().default(""),
   bio: text("bio").notNull().default(""),
   specialties: jsonb("specialties").$type<string[]>().notNull().default([]),

@@ -87,6 +87,7 @@ export async function profileOut(deps: Deps, row: ProProfileRow, tz: string): Pr
     color: row.color,
     image: u?.image ?? null,
     disciplines: row.disciplines,
+    title: row.title ?? null,
     headline: row.headline,
     bio: row.bio,
     specialties: row.specialties,
@@ -108,6 +109,7 @@ export type ProfileInput = {
   displayName: string
   color: string
   disciplines: Discipline[]
+  title?: string | null
   headline: string
   bio: string
   specialties: string[]
@@ -248,6 +250,7 @@ export async function searchProfessionals(
       color: l.row.color,
       image: l.image,
       disciplines: l.row.disciplines,
+      title: l.row.title ?? null,
       headline: l.row.headline,
       specialties: l.row.specialties,
       modality: l.row.modality,

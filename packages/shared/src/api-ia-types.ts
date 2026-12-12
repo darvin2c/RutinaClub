@@ -646,6 +646,8 @@ export type ProProfile = {
   /** Foto del perfil público (la de su cuenta); null: se muestran las iniciales sobre `color`. */
   image: string | null
   disciplines: Discipline[]
+  /** Su oficio tal como quiere verse (máx. 40). null: la app muestra «Entrenamiento personal» o «Nutrición». */
+  title: string | null
   headline: string
   bio: string
   specialties: string[]
@@ -658,7 +660,10 @@ export type ProProfile = {
   orgs: { id: string; name: string; kind: OrgKind }[]
   stats: ProStats
 }
-export type ProProfileInput = Omit<ProProfile, "userId" | "initials" | "image" | "orgs" | "stats">
+export type ProProfileInput = Omit<ProProfile, "userId" | "initials" | "image" | "orgs" | "stats" | "title"> & {
+  /** Opcional: si no viene, se conserva el que tenía. `null` o vacío lo borra. */
+  title?: string | null
+}
 export type ProCard = Pick<
   ProProfile,
   | "userId"
@@ -667,6 +672,7 @@ export type ProCard = Pick<
   | "color"
   | "image"
   | "disciplines"
+  | "title"
   | "headline"
   | "specialties"
   | "modality"

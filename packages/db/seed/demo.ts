@@ -51,6 +51,8 @@ const STAFF: Record<string, PersonSeed> = {
   diego: { email: "diego@demo.pe", name: "Diego Ramos", phone: "+51912345678" },
   karla: { email: "karla@demo.pe", name: "Karla Mendoza", phone: "+51998877665" },
   nutri: { email: "nutri@demo.pe", name: "Valeria Torres", phone: "+51955443322" },
+  // Independiente, solo en el catálogo (sin gym).
+  rocio: { email: "rocio@demo.pe", name: "Rocío Paredes", phone: "+51944556677" },
 }
 
 type ClientPlan = {
@@ -1165,8 +1167,17 @@ export async function seedDemo(db: Db, options: { log?: (msg: string) => void; n
           .insert(clientAssignments)
           .values({ orgId: c.orgId, clientId: c.userId, staffId, discipline, from: c.createdAt })
   }
-  // Catálogo (§9): el gym aparece; Diego y Karla publicados, Valeria con su perfil oculto. La nota sale de las
-  // reseñas (la pasada diaria la recalcula), así que aquí no se inventa ninguna.
+  // Rocío: entrenadora independiente con su propio espacio, para que el catálogo tenga a alguien fuera del gym.
+  const rocioId = staff.rocio as string
+  const rocioOrgId = uuidv7()
+  await db
+    .insert(orgs)
+    .values({ id: rocioOrgId, name: "Rocío Paredes", kind: "trainer", brandColor: "#0891b2", district: "Miraflores" })
+  await addMember(db, rocioOrgId, rocioId, "owner")
+
+  // Catálogo (§9): el gym aparece; Diego, Karla y Rocío publicados, Valeria con su perfil oculto. `title` es el oficio
+  // tal como quieren verse; `headline`, la promesa en sus palabras. La nota sale de las reseñas (la pasada diaria la
+  // recalcula), así que aquí no se inventa ninguna.
   await db.update(orgs).set({ catalogEnabled: true, district: "Santiago de Surco" }).where(eq(orgs.id, gymId))
   const pro = (userId: string, displayName: string, color: string, disciplines: ("training" | "nutrition")[]) => ({
     userId,
@@ -1174,7 +1185,7 @@ export async function seedDemo(db: Db, options: { log?: (msg: string) => void; n
     color,
     disciplines,
     modality: ["presencial", "online"] as ("presencial" | "online")[],
-    districts: ["santiago de surco"],
+    districts: ["santiago_de_surco"],
     languages: ["es"],
   })
   await db
@@ -1183,26 +1194,44 @@ export async function seedDemo(db: Db, options: { log?: (msg: string) => void; n
       {
         ...pro(diegoId, "Diego Ramos", "#2563eb", ["training"]),
         visible: true,
-        headline: "Fuerza e hipertrofia",
+        title: "Entrenador",
+        headline: "Gana fuerza y músculo con un plan que sí puedes cumplir",
+        bio: "Entreno a gente que trabaja todo el día: rutinas de 45 minutos, progresión semana a semana y técnica primero.",
         specialties: ["hipertrofia", "fuerza"],
-        goals: ["ganar_musculo"],
+        goals: ["ganar_musculo", "rendimiento"],
         hireOrgId: gymId,
       },
       {
         ...pro(karlaId, "Karla Mendoza", "#9333ea", ["training"]),
         visible: true,
-        headline: "Bajar grasa con cardio y fuerza",
-        specialties: ["perdida_de_grasa"],
-        goals: ["bajar_grasa"],
+        title: "Entrenadora",
+        headline: "Vuelve a entrenar sin dolor de rodilla ni espalda",
+        bio: "Acompaño a quienes dejaron de entrenar por una molestia: empezamos suave, cuidamos la zona y subimos cuando el cuerpo responde.",
+        specialties: ["rodilla_espalda", "rehabilitacion", "perdida_de_grasa"],
+        goals: ["rehabilitacion", "bajar_grasa"],
         hireOrgId: coachId,
       },
       {
         ...pro(nutriId, "Valeria Torres", "#059669", ["nutrition"]),
         visible: false,
-        headline: "Nutrición deportiva",
+        title: "Nutricionista",
+        headline: "Come rico y llega a tu peso sin dietas de hambre",
+        bio: "Planes con comida peruana de todos los días, ajustados a tu entrenamiento y a tu horario.",
         specialties: ["nutricion_deportiva"],
         goals: ["bajar_grasa", "ganar_musculo"],
         hireOrgId: gymId,
+      },
+      {
+        ...pro(rocioId, "Rocío Paredes", "#0891b2", ["training"]),
+        modality: ["online"],
+        districts: ["miraflores"],
+        visible: true,
+        title: "Entrenadora",
+        headline: "Fuerza y movilidad en casa, 30 minutos al día",
+        bio: "Rutinas cortas con poco equipo para entrenar en casa sin perder constancia.",
+        specialties: ["movilidad", "fuerza"],
+        goals: ["bajar_grasa", "rendimiento"],
+        hireOrgId: rocioOrgId,
       },
     ])
     .onConflictDoNothing()
