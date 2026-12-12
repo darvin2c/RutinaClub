@@ -827,7 +827,7 @@ class DraftRowTile extends StatelessWidget {
                           children: [
                             Text(
                               old.name != row.name ? old.name : old.amount,
-                              maxLines: 1,
+                              maxLines: 2,
                               overflow: TextOverflow.ellipsis,
                               style: TextStyle(fontSize: 14, color: g.mutedForeground),
                             ),

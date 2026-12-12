@@ -209,12 +209,11 @@ class _InviteClientSheetState extends ConsumerState<InviteClientSheet> {
                               Icon(Icons.chat_rounded, color: Colors.white, size: 22),
                               SizedBox(width: 10),
                               Flexible(
-                                child: Text(
+                                child: FittedBox(fit: BoxFit.scaleDown, child: Text(
                                   'Enviar por WhatsApp',
                                   maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
                                   style: TextStyle(color: Colors.white, fontSize: 17, fontWeight: FontWeight.w800),
-                                ),
+                                )),
                               ),
                             ],
                           ),

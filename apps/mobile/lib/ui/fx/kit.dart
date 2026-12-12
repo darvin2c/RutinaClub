@@ -47,12 +47,11 @@ class BrandButton extends StatelessWidget {
         else ...[
           if (icon != null) ...[Icon(icon, color: fg, size: 21), const SizedBox(width: 9)],
           Flexible(
-            child: Text(
+            child: FittedBox(fit: BoxFit.scaleDown, child: Text(
               label,
               maxLines: 1,
-              overflow: TextOverflow.ellipsis,
               style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: fg, letterSpacing: -0.1),
-            ),
+            )),
           ),
         ],
       ],
@@ -242,12 +241,11 @@ class Pill extends StatelessWidget {
                   const SizedBox(width: 6),
                 ],
                 Flexible(
-                  child: Text(
+                  child: FittedBox(fit: BoxFit.scaleDown, child: Text(
                     label,
                     maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
                     style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: fg),
-                  ),
+                  )),
                 ),
               ],
             ),

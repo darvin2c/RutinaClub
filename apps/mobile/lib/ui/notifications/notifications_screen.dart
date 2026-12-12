@@ -344,12 +344,11 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
                                 Icon(Icons.done_all_rounded, size: 18, color: b.softForeground),
                                 const SizedBox(width: 6),
                                 Flexible(
-                                  child: Text(
+                                  child: FittedBox(fit: BoxFit.scaleDown, child: Text(
                                     'Marcar leídos',
                                     maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
                                     style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w800, color: b.softForeground),
-                                  ),
+                                  )),
                                 ),
                               ],
                             ),

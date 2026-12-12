@@ -583,12 +583,11 @@ class _WorkoutHero extends ConsumerWidget {
                               Icon(Icons.swap_horiz_rounded, color: fg, size: 20),
                               const SizedBox(width: 8),
                               Flexible(
-                                child: Text(
+                                child: FittedBox(fit: BoxFit.scaleDown, child: Text(
                                   'Pedir un cambio',
                                   maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
                                   style: TextStyle(fontSize: 15.5, fontWeight: FontWeight.w800, color: fg),
-                                ),
+                                )),
                               ),
                             ],
                           ),
@@ -709,12 +708,11 @@ class _FirstStep extends ConsumerWidget {
                   Icon(Icons.insights_rounded, color: b.fill, size: 21),
                   const SizedBox(width: 9),
                   Flexible(
-                    child: Text(
+                    child: FittedBox(fit: BoxFit.scaleDown, child: Text(
                       'Hacer mi primer check-in',
                       maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
                       style: TextStyle(fontSize: 15.5, fontWeight: FontWeight.w800, color: b.fill),
-                    ),
+                    )),
                   ),
                 ],
               ),
