@@ -424,42 +424,10 @@ export type HandoverInput = {
 }
 
 /**
- * El traspaso (§9.5) dentro de la transacción de quien acepta. Con `shareHistory: false` solo se hace lo marcado
- * con †: la membresía y el cliente en el destino, pausar el personal y quitar su mes en curso del cobro.
+ * Pausa el espacio personal de quien pasa a trabajar con un profesional (por el catálogo o por su invitación): su mes
+ * en curso sale del cobro, lo que esperaba decisión se cierra y lo de hoy en adelante ya no aplica (D4).
  */
-export async function handover(tx: Tx, h: HandoverInput): Promise<{ plans: PlanRef[]; deletedKeys: string[] }> {
-  const { dest, personal, clientId, now } = h
-  // † Membresía y cliente en el destino (un cliente que vuelve reusa su fila).
-  await tx
-    .insert(memberships)
-    .values({ orgId: dest.id, userId: clientId, role: "client" })
-    .onConflictDoNothing({ target: [memberships.orgId, memberships.userId] })
-  const assign = {
-    trainerId: h.disciplines.includes("training") ? h.proId : null,
-    nutritionistId: h.disciplines.includes("nutrition") ? h.proId : null,
-  }
-  const [existing] = await tx
-    .select()
-    .from(clients)
-    .where(and(eq(clients.orgId, dest.id), eq(clients.userId, clientId)))
-  const keepOther = {
-    trainerId: assign.trainerId ?? existing?.trainerId ?? null,
-    nutritionistId: assign.nutritionistId ?? existing?.nutritionistId ?? null,
-  }
-  await tx
-    .insert(clients)
-    .values({ orgId: dest.id, userId: clientId, status: "active", origin: "catalog", ...assign })
-    .onConflictDoUpdate({
-      target: [clients.orgId, clients.userId],
-      set: { status: "active", endsAt: null, pausedAt: null, origin: "catalog", ...keepOther },
-    })
-  for (const d of h.disciplines) await recordAssignment(tx, dest.id, clientId, d, h.proId, now)
-  forgetUseOf(dest.id, clientId)
-
-  const out = { plans: [] as PlanRef[], deletedKeys: [] as string[] }
-  if (!personal) return out
-
-  // † El espacio personal queda en pausa; su mes en curso sale del cobro (D4).
+export async function pausePersonal(tx: Tx, personal: OrgRow, clientId: string, now: Date) {
   await tx
     .update(clients)
     .set({ status: "inactive", pausedAt: now })
@@ -508,6 +476,46 @@ export async function handover(tx: Tx, h: HandoverInput): Promise<{ plans: PlanR
         gte(planOverrides.date, todayInZone(personal.timezone, now)),
       ),
     )
+}
+
+/**
+ * El traspaso (§9.5) dentro de la transacción de quien acepta. Con `shareHistory: false` solo se hace lo marcado
+ * con †: la membresía y el cliente en el destino, pausar el personal y quitar su mes en curso del cobro.
+ */
+export async function handover(tx: Tx, h: HandoverInput): Promise<{ plans: PlanRef[]; deletedKeys: string[] }> {
+  const { dest, personal, clientId, now } = h
+  // † Membresía y cliente en el destino (un cliente que vuelve reusa su fila).
+  await tx
+    .insert(memberships)
+    .values({ orgId: dest.id, userId: clientId, role: "client" })
+    .onConflictDoNothing({ target: [memberships.orgId, memberships.userId] })
+  const assign = {
+    trainerId: h.disciplines.includes("training") ? h.proId : null,
+    nutritionistId: h.disciplines.includes("nutrition") ? h.proId : null,
+  }
+  const [existing] = await tx
+    .select()
+    .from(clients)
+    .where(and(eq(clients.orgId, dest.id), eq(clients.userId, clientId)))
+  const keepOther = {
+    trainerId: assign.trainerId ?? existing?.trainerId ?? null,
+    nutritionistId: assign.nutritionistId ?? existing?.nutritionistId ?? null,
+  }
+  await tx
+    .insert(clients)
+    .values({ orgId: dest.id, userId: clientId, status: "active", origin: "catalog", ...assign })
+    .onConflictDoUpdate({
+      target: [clients.orgId, clients.userId],
+      set: { status: "active", endsAt: null, pausedAt: null, origin: "catalog", ...keepOther },
+    })
+  for (const d of h.disciplines) await recordAssignment(tx, dest.id, clientId, d, h.proId, now)
+  forgetUseOf(dest.id, clientId)
+
+  const out = { plans: [] as PlanRef[], deletedKeys: [] as string[] }
+  if (!personal) return out
+
+  // † El espacio personal queda en pausa; su mes en curso sale del cobro (D4).
+  await pausePersonal(tx, personal, clientId, now)
   if (!h.shareHistory) return out
 
   // Copias que vinieron de este mismo destino (al dejarlo antes): el original sigue allá, la copia se borra.

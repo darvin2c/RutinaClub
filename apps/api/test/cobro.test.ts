@@ -139,6 +139,51 @@ describe("uso que cuenta (§10.1)", () => {
     const after = await env.db.select().from(clientUseDays).where(eq(clientUseDays.orgId, personal))
     expect(after.map((d) => d.date)).not.toContain(todayInZone(TZ, later))
   })
+
+  it("un directo que acepta la invitación de un profesional: su personal se pausa y ese mes lo paga solo el profesional", async () => {
+    const p = await env.signUp("uso-invitada@test.pe", "Inés Invitada")
+    const res = await env.request("POST", "/api/onboarding/direct", {
+      token: p.token,
+      json: {
+        profile: {
+          goal: "ganar_musculo",
+          level: "principiante",
+          equipment: { places: ["gym"], items: [], notes: null },
+          daysPerWeek: 3,
+          sessionMinutes: 45,
+          activity: "de_pie",
+          allergies: [],
+          heightCm: 160,
+          weightKg: 58,
+          sex: "f",
+          birthDate: "1996-05-10",
+          injuries: [],
+        },
+        parq: NO_PARQ,
+      },
+    })
+    const personal = res.data.org.id as string
+    expect(await usedIn(personal)).toEqual([p.id])
+
+    const pro = await env.signUp("uso-profe@test.pe", "Profe Ruiz")
+    const space = await env.createOrg(pro.token, "Ruiz Coaching", "trainer")
+    await env.join(pro.token, space.id, p.email, "client", p)
+    forgetUse()
+    await env.request("GET", "/api/me/plan", { token: p.token, org: space.id })
+    await env.request("GET", "/api/me", { token: p.token })
+
+    // Cuenta en el espacio del profesional y ya no en su personal (ni este mes ni con nuevos pedidos).
+    expect(await usedIn(space.id)).toEqual([p.id])
+    expect(await usedIn(personal)).toEqual([])
+    const [row] = await env.db
+      .select()
+      .from(clients)
+      .where(and(eq(clients.orgId, personal), eq(clients.userId, p.id)))
+    expect(row?.status).toBe("inactive")
+    // Su entrenador IA queda en pausa mientras entrena con su profesional.
+    const coach = await env.request("POST", "/api/me/coach/plan", { token: p.token, org: personal })
+    expect(coach.data.error.details).toMatchObject({ reason: "PAUSED" })
+  })
 })
 
 describe("GET /api/billing/summary y /users (§10.2)", () => {
