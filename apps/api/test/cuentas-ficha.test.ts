@@ -43,6 +43,7 @@ describe("registro por camino", () => {
     const martin = await env.signUp("gym-martin@test.pe", "Martín Salazar")
     const res = await env.request("POST", "/api/onboarding/gym", {
       token: martin.token,
+      // Una app vieja todavía manda teamSize: se acepta y se ignora.
       json: { name: "Gym Titan", district: "Santiago de Surco", teamSize: "4-10" },
     })
     expect(res.status).toBe(201)
@@ -55,19 +56,19 @@ describe("registro por camino", () => {
     const rosa = await env.signUp("gym-rosa@test.pe", "Rosa Lima")
     const res = await env.request("POST", "/api/onboarding/gym", {
       token: rosa.token,
-      json: { name: "Fuerza Norte", district: "sjl", teamSize: "1-3", brandColor: "#0891B2" },
+      json: { name: "Fuerza Norte", district: "sjl", brandColor: "#0891B2" },
     })
     expect(res.status).toBe(201)
     expect(res.data.org).toMatchObject({ district: "San Juan de Lurigancho", brand: { color: "#0891b2" } })
     // Otra ciudad: tal cual la escribió.
     const otra = await env.request("POST", "/api/onboarding/gym", {
       token: rosa.token,
-      json: { name: "Fuerza Arequipa", district: "Cayma, Arequipa", teamSize: "1-3" },
+      json: { name: "Fuerza Arequipa", district: "Cayma, Arequipa" },
     })
     expect(otra.data.org.district).toBe("Cayma, Arequipa")
     const bad = await env.request("POST", "/api/onboarding/gym", {
       token: rosa.token,
-      json: { name: "Gym Rojo", district: "Lince", teamSize: "1-3", brandColor: "rojo" },
+      json: { name: "Gym Rojo", district: "Lince", brandColor: "rojo" },
     })
     expect(bad.status).toBe(400)
     const old = await env.request("POST", "/api/orgs", { token: rosa.token, json: { name: "Viejo", kind: "gym" } })

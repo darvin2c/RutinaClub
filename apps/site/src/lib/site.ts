@@ -213,7 +213,7 @@ export const PREGUNTAS: Grupo[] = [
     preguntas: [
       {
         q: "¿Para qué sirve el panel web?",
-        a: "Es solo para organizaciones: ahí ves los reportes (clientes activos, cumplimiento, retención y el rendimiento de cada entrenador) y manejas tu equipo. Las rutinas y las dietas se crean en la app, con la IA.",
+        a: "Es solo para organizaciones: ahí ves los reportes (usuarios activos, cumplimiento, las propuestas de la IA que revisa tu equipo y cómo le va a cada profesional), manejas tu equipo y pones tu marca. Las rutinas y las dietas se crean en la app, con la IA.",
       },
       {
         q: "¿Cada entrenador ve a todos los clientes?",

@@ -113,7 +113,6 @@ test("capturas: alta de la organización", async ({ browser }) => {
       full: false,
       open: async (page) => {
         await page.getByLabel("Nombre del gym").fill("Fuerza Sur")
-        await page.getByText("4 a 10", { exact: true }).click()
         await page.getByRole("combobox", { name: "Distrito" }).fill("sur")
         await expect(page.getByRole("listbox")).toBeVisible()
       },
@@ -125,7 +124,6 @@ test("capturas: alta de la organización", async ({ browser }) => {
       open: async (page) => {
         await page.getByLabel("Nombre del gym").fill("Fuerza Sur")
         await page.getByRole("combobox", { name: "Distrito" }).fill("surco")
-        await page.getByText("4 a 10", { exact: true }).click()
       },
     },
     {
@@ -134,7 +132,6 @@ test("capturas: alta de la organización", async ({ browser }) => {
       full: false,
       open: async (page) => {
         await page.getByRole("button", { name: /Crear mi gym/ }).click()
-        await expect(page.getByText("Elige cuántos son.")).toBeVisible()
       },
     },
     {
@@ -166,8 +163,7 @@ test("capturas: alta de la organización", async ({ browser }) => {
   const diana = await account("alta.diana", "Diana Ríos")
   expect(diana.email).toBe(dianaEmail)
   await call(diana.ctx, "POST", `/api/invitations/${inv.invitation.id}/accept`, null)
-  const flow = `/crear-organizacion?paso=2&tipo=gym&org=${gym}&equipo=4-10`
-  let sent = 0
+  const flow = `/crear-organizacion?paso=2&tipo=gym&org=${gym}`
   await shoot(browser, await duena.storage(), gym, [
     { name: "06-marca", path: flow },
     {
@@ -182,16 +178,17 @@ test("capturas: alta de la organización", async ({ browser }) => {
       // Se envían dos invitaciones en la pantalla (así se ven los enlaces para copiar); antes se cancelan las de la
       // captura anterior.
       name: "08-equipo-enviadas",
-      path: `/crear-organizacion?paso=3&tipo=gym&org=${gym}&equipo=4-10`,
+      path: `/crear-organizacion?paso=3&tipo=gym&org=${gym}`,
       open: async (page) => {
         const list = await call<{ id: string; status: string }[]>(page.request, "GET", `${API}/api/invitations`, gym)
         for (const i of list.filter((x) => x.status === "pending"))
           await call(page.request, "DELETE", `${API}/api/invitations/${i.id}`, gym)
         await page.reload()
         await page.waitForLoadState("networkidle")
-        sent++
-        await page.getByLabel("Correo de la persona 1").fill(`jorge.${sent}.${RUN}@revision.pe`)
-        await page.getByLabel("Correo de la persona 2").fill(`valeria.${sent}.${RUN}@revision.pe`)
+        // Correos que se leen como los de verdad: las invitaciones pendientes de la vuelta anterior ya se cancelaron.
+        await page.getByLabel("Correo de la persona 1").fill("jorge.paz@fuerzasur.pe")
+        await page.getByRole("button", { name: "Agregar otra persona" }).click()
+        await page.getByLabel("Correo de la persona 2").fill("valeria.rojas@fuerzasur.pe")
         await page.getByRole("button", { name: /Enviar invitaciones/ }).click()
         await expect(page.getByRole("list", { name: "Invitaciones enviadas" }).getByRole("listitem")).toHaveCount(3)
         await page.waitForTimeout(4500) // que se vaya el aviso
@@ -219,7 +216,7 @@ test("capturas: alta de la organización", async ({ browser }) => {
     })
   ).org.id
   await shoot(browser, await solo.storage(), fresh, [
-    { name: "12-equipo-por-invitar", path: `/crear-organizacion?paso=3&tipo=gym&org=${fresh}&equipo=1-3` },
+    { name: "12-equipo-por-invitar", path: `/crear-organizacion?paso=3&tipo=gym&org=${fresh}` },
     { name: "13-reportes-recien-creado", path: "/" },
   ])
 

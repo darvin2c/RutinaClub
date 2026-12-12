@@ -146,7 +146,7 @@ export async function createTestEnv(options: { production?: boolean; ipFactor?: 
       kind === "gym"
         ? await request("POST", "/api/onboarding/gym", {
             token,
-            json: { name, district: "Miraflores", teamSize: "1-3" },
+            json: { name, district: "Miraflores" },
           })
         : await request("POST", "/api/onboarding/professional", {
             token,

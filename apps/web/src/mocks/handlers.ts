@@ -366,9 +366,8 @@ export function createHandlers(db: Db, session: MockSession, base = "http://loca
     http.post(u("/api/onboarding/gym"), async ({ request }) => {
       const x = user()
       if (!x) return err(401, "unauthenticated", "Tu sesión terminó.")
-      const body = (await request.json()) as { name: string; district: string; teamSize: string; brandColor?: string }
-      if (!body.name?.trim() || !body.district?.trim() || !["1-3", "4-10", "10+"].includes(body.teamSize))
-        return err(400, "invalid", "Revisa los datos.")
+      const body = (await request.json()) as { name: string; district: string; brandColor?: string }
+      if (!body.name?.trim() || !body.district?.trim()) return err(400, "invalid", "Revisa los datos.")
       const key = districtKey(body.district)
       return HttpResponse.json(
         { org: orgOut(createOrg(x.id, "gym", body.name.trim(), key ? DISTRICTS[key].name : body.district.trim())) },

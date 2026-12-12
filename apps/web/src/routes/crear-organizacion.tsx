@@ -31,14 +31,11 @@ import { meQueryOptions, OrgProvider, refreshMe, staffMemberships, storeOrg, use
 import { cn } from "@/lib/utils"
 import { DeleteAccountDialog } from "./_app/cuenta"
 
-const TEAM_SIZES = ["1-3", "4-10", "10+"] as const
-type TeamSize = (typeof TEAM_SIZES)[number]
 type Path = "gym" | "profesional"
 
 export const gymSchema = z.object({
   name: z.string().trim().min(2, "Escribe el nombre de tu gym.").max(120, "Usa menos de 120 letras."),
   district: z.string().trim().min(2, "Escribe el distrito.").max(80, "Usa menos de 80 letras."),
-  teamSize: z.enum(TEAM_SIZES, "Elige cuántos son."),
 })
 
 export const professionalSchema = z.object({
@@ -54,8 +51,6 @@ const searchSchema = z.object({
   tipo: z.enum(["gym", "profesional"]).optional().catch(undefined),
   /** La organización ya creada en el paso 1: los pasos siguientes trabajan sobre ella. */
   org: z.string().optional().catch(undefined),
-  /** El tamaño del equipo que contó (la API no lo guarda): cuántas filas para invitar. */
-  equipo: z.enum(TEAM_SIZES).optional().catch(undefined),
 })
 type Search = z.infer<typeof searchSchema>
 
@@ -292,8 +287,6 @@ function useAfterCreate() {
   }
 }
 
-const SIZE_LABEL: Record<TeamSize, string> = { "1-3": "1 a 3", "4-10": "4 a 10", "10+": "Más de 10" }
-
 function GymDetails({ me, created, search }: { me: Me; created: Membership | null; search: Search }) {
   const uid = useId()
   const after = useAfterCreate()
@@ -306,7 +299,7 @@ function GymDetails({ me, created, search }: { me: Me; created: Membership | nul
       }
       const res = await api<{ org: Org }>("/api/onboarding/gym", {
         method: "POST",
-        body: { name: v.name.trim(), district, teamSize: v.teamSize },
+        body: { name: v.name.trim(), district },
         org: false,
       })
       return res.org
@@ -316,12 +309,11 @@ function GymDetails({ me, created, search }: { me: Me; created: Membership | nul
     defaultValues: {
       name: created?.org.name ?? "",
       district: created?.org.district ?? "",
-      teamSize: (search.equipo ?? (created ? "1-3" : "")) as TeamSize,
     },
     validators: { onSubmit: gymSchema },
     onSubmit: async ({ value }) => {
       const org = await save.mutateAsync(value).catch(() => null)
-      if (org) await after(org, { equipo: value.teamSize })
+      if (org) await after(org)
     },
   })
 
@@ -405,57 +397,6 @@ function GymDetails({ me, created, search }: { me: Me; created: Membership | nul
               )}
             </form.Field>
             <form.Field name="district">{(field) => <DistrictField field={field} />}</form.Field>
-            {created ? null : (
-              <form.Field name="teamSize">
-                {(field) => {
-                  const error = fieldError(field)
-                  return (
-                    <fieldset
-                      className="flex flex-col gap-2"
-                      aria-describedby={error ? `${uid}-teamSize-error` : undefined}
-                    >
-                      <legend className="mb-1.5 font-semibold text-sm">¿Cuántos profesionales trabajan contigo?</legend>
-                      <div className="grid grid-cols-3 gap-2">
-                        {TEAM_SIZES.map((size) => {
-                          const on = field.state.value === size
-                          return (
-                            <label
-                              key={size}
-                              className={cn(
-                                "flex h-11 cursor-pointer items-center justify-center gap-1.5 rounded-xl border bg-card font-bold text-sm transition-colors has-focus-visible:ring-3 has-focus-visible:ring-ring/50",
-                                on
-                                  ? "border-primary bg-primary-soft text-primary-soft-foreground"
-                                  : "border-input hover:border-input-border",
-                              )}
-                            >
-                              <input
-                                type="radio"
-                                name="teamSize"
-                                value={size}
-                                checked={on}
-                                onChange={() => field.handleChange(size)}
-                                className="sr-only"
-                              />
-                              {on ? <CheckIcon className="size-4" strokeWidth={3} aria-hidden /> : null}
-                              {SIZE_LABEL[size]}
-                            </label>
-                          )
-                        })}
-                      </div>
-                      {error ? (
-                        <p id={`${uid}-teamSize-error`} role="alert" className="text-danger text-xs">
-                          {error}
-                        </p>
-                      ) : (
-                        <p className="text-muted-foreground text-xs">
-                          Entrenadores y nutricionistas, sin contarte a ti.
-                        </p>
-                      )}
-                    </fieldset>
-                  )
-                }}
-              </form.Field>
-            )}
             <FormError message={save.isError ? errorMessage(save.error) : null} />
           </form>
         </WizardLayout>
@@ -697,7 +638,7 @@ function BrandStep({ search }: { search: Search }) {
 
   function next() {
     if (last) navigate({ to: "/" })
-    else navigate({ search: { paso: 3, tipo: path, org: org.id, equipo: search.equipo } })
+    else navigate({ search: { paso: 3, tipo: path, org: org.id } })
   }
 
   function saveAndNext() {
@@ -734,7 +675,7 @@ function BrandStep({ search }: { search: Search }) {
         <>
           <Link
             to="/crear-organizacion"
-            search={{ paso: 1, tipo: path, org: org.id, equipo: search.equipo }}
+            search={{ paso: 1, tipo: path, org: org.id }}
             className={cn(buttonVariants({ variant: "ghost", size: "lg" }), "sm:-ml-3")}
           >
             <ArrowLeftIcon />
@@ -811,7 +752,7 @@ function TeamStep({ search }: { search: Search }) {
         <>
           <Link
             to="/crear-organizacion"
-            search={{ paso: 2, tipo: "gym", org: org.id, equipo: search.equipo }}
+            search={{ paso: 2, tipo: "gym", org: org.id }}
             className={cn(buttonVariants({ variant: "ghost", size: "lg" }), "sm:-ml-3")}
           >
             <ArrowLeftIcon />
@@ -821,7 +762,7 @@ function TeamStep({ search }: { search: Search }) {
         </>
       }
     >
-      <TeamInvites teamSize={search.equipo} />
+      <TeamInvites />
     </WizardLayout>
   )
 }

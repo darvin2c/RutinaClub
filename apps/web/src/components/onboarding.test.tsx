@@ -5,7 +5,7 @@ import userEvent from "@testing-library/user-event"
 import { describe, expect, it } from "vitest"
 import { brandReady, FirstSteps, firstSteps, isFreshOrg } from "@/components/first-steps"
 import { districtSuggestions, recognizedDistrict } from "@/components/onboarding/district-input"
-import { initialRows, rowProblems } from "@/components/onboarding/team-invites"
+import { rowProblems } from "@/components/onboarding/team-invites"
 import type { BillingSummary, Invitation, Org, TeamMember } from "@/lib/api-types"
 import { DEFAULT_BRAND_COLOR } from "@/lib/brand"
 import { orgOut } from "@/mocks/db"
@@ -42,12 +42,6 @@ describe("invitar en el alta", () => {
       "Este correo ya está en la lista.",
     ])
     expect(rowProblems([{ email: "luis@x.pe" }], ["Luis@x.pe"])).toEqual(["Ya le enviaste una invitación."])
-  })
-  it("filas según el tamaño del equipo", () => {
-    expect(initialRows(undefined)).toBe(1)
-    expect(initialRows("1-3")).toBe(1)
-    expect(initialRows("4-10")).toBe(2)
-    expect(initialRows("10+")).toBe(3)
   })
 })
 
@@ -197,31 +191,33 @@ describe("alta de la organización", () => {
     // Sin datos no avanza.
     await user.click(screen.getByRole("button", { name: /Crear mi gym/ }))
     expect(await screen.findByText("Escribe el nombre de tu gym.")).toBeInTheDocument()
-    expect(screen.getByText("Elige cuántos son.")).toBeInTheDocument()
 
     await user.type(screen.getByLabelText("Nombre del gym"), "Gym Lucía")
     await user.type(screen.getByRole("combobox", { name: "Distrito" }), "surco")
     await user.click(await screen.findByRole("option", { name: /Santiago de Surco/ }))
     expect(screen.getByRole("combobox", { name: "Distrito" })).toHaveValue("Santiago de Surco")
-    await user.click(screen.getByRole("radio", { name: "4 a 10" }))
     await user.click(screen.getByRole("button", { name: /Crear mi gym/ }))
 
     expect(await screen.findByRole("heading", { level: 1, name: "Ponle tu marca" })).toBeInTheDocument()
     const org = mock.ref.db.orgs.at(-1) as (typeof mock.ref.db.orgs)[number]
     expect(org).toMatchObject({ name: "Gym Lucía", kind: "gym", district: "Santiago de Surco" })
-    expect(router.state.location.search).toMatchObject({ paso: 2, org: org.id, equipo: "4-10" })
+    expect(router.state.location.search).toMatchObject({ paso: 2, org: org.id })
+    expect(router.state.location.search).not.toHaveProperty("equipo")
     await user.click(screen.getByRole("button", { name: "Azul" }))
     await user.click(screen.getByRole("button", { name: /Guardar y seguir/ }))
 
     expect(await screen.findByRole("heading", { level: 1, name: "Invita a tu equipo" })).toBeInTheDocument()
     expect(org.brandColor).toBe("#2563eb")
-    // Dos filas por el tamaño del equipo; la segunda, nutricionista.
     await user.type(screen.getByLabelText("Correo de la persona 1"), "diego@gym.pe")
+    // Arranca con una fila; la segunda se agrega.
+    expect(screen.queryByLabelText("Correo de la persona 2")).not.toBeInTheDocument()
+    await user.click(screen.getByRole("button", { name: "Agregar otra persona" }))
     await user.type(screen.getByLabelText("Correo de la persona 2"), "diego@gym.pe")
     await user.click(screen.getByRole("button", { name: /Enviar invitaciones/ }))
     expect(await screen.findByText("Este correo ya está en la lista.")).toBeInTheDocument()
     await user.clear(screen.getByLabelText("Correo de la persona 2"))
     await user.type(screen.getByLabelText("Correo de la persona 2"), "vale@gym.pe")
+    await user.click(within(screen.getByRole("group", { name: "Rol de la persona 2" })).getByText("Nutricionista"))
     await user.click(screen.getByRole("button", { name: /Enviar invitaciones/ }))
     const sent = await screen.findByRole("list", { name: "Invitaciones enviadas" })
     await waitFor(() => expect(within(sent).getAllByRole("listitem")).toHaveLength(2))
@@ -242,7 +238,6 @@ describe("alta de la organización", () => {
     const { user } = await renderApp("/crear-organizacion?paso=1&tipo=gym")
     await user.type(await screen.findByLabelText("Nombre del gym"), "Gym Rosa")
     await user.type(screen.getByRole("combobox", { name: "Distrito" }), "Arequipa")
-    await user.click(screen.getByRole("radio", { name: "1 a 3" }))
     await user.click(screen.getByRole("button", { name: /Crear mi gym/ }))
     await screen.findByRole("heading", { level: 1, name: "Ponle tu marca" })
     const count = mock.ref.db.orgs.length
