@@ -68,6 +68,9 @@ async function shoot(browser: Browser, storage: Storage, orgId: string | null, s
 
 test("capturas: panel reducido a Reportes y Equipo", async ({ browser }) => {
   test.setTimeout(20 * 60_000)
+  // Diego y Karla entran primero: así Equipo muestra su último uso y no «—» recién sembrada la base.
+  const diego = await signIn("diego@demo.pe")
+  const karla = await signIn("karla@demo.pe")
   const owner = await signIn("dueno@demo.pe")
   const gym = owner.me.memberships.find((m: { role: string }) => m.role === "owner").org.id as string
   await shoot(browser, owner.storage, gym, [
@@ -113,16 +116,26 @@ test("capturas: panel reducido a Reportes y Equipo", async ({ browser }) => {
         await page.waitForTimeout(600)
       },
     },
+    {
+      // Un mes sin datos: barras fantasma, sin promedio, sin resumen y sin con qué comparar.
+      name: "13-reportes-sin-datos",
+      path: "/?period=month&from=2026-06-01",
+      full: false,
+      open: async (page) => {
+        const bar = page.getByRole("list", { name: "Cumplimiento por semana" }).getByRole("button").nth(3)
+        await bar.scrollIntoViewIfNeeded()
+        await bar.hover()
+        await expect(page.getByRole("tooltip")).toBeVisible()
+      },
+    },
     { name: "07-marca", path: "/marca" },
     { name: "08-ajustes", path: "/ajustes" },
   ])
 
   // Un entrenador del gym: su trabajo con clientes está en la app.
-  const diego = await signIn("diego@demo.pe")
   await shoot(browser, diego.storage, gym, [{ name: "09-entrenador", path: "/" }])
 
   // La dueña de un espacio de profesional: la app y, además, los usuarios de su cuenta.
-  const karla = await signIn("karla@demo.pe")
   const own = karla.me.memberships.find((m: { role: string; org: { kind: string } }) => m.org.kind === "trainer")
   await shoot(browser, karla.storage, own?.org.id ?? null, [{ name: "10-profesional-independiente", path: "/" }])
 })

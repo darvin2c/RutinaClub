@@ -377,7 +377,7 @@ export function WeeklyChart({ weeks, className }: { weeks: Week[]; className?: s
                           "absolute z-30 flex w-max max-w-48 flex-col rounded-lg border bg-popover px-2.5 py-1.5 text-left text-popover-foreground text-xs shadow-md",
                           tooltipAlign(i, weeks.length),
                         )}
-                        style={{ bottom: `calc(${pct ?? 100}% + 26px)` }}
+                        style={{ bottom: pct === null ? "55%" : `calc(${pct}% + 26px)` }}
                       >
                         <span className="font-bold">Semana del {shortDay(w.weekStart)}</span>
                         <span className="text-muted-foreground">{weekDetail(w).split(" · ").slice(1).join(" · ")}</span>
