@@ -25,6 +25,10 @@ export function configFromEnv(env: NodeJS.ProcessEnv = process.env): Config {
   const production = env.NODE_ENV === "production"
   const authSecret = env.BETTER_AUTH_SECRET || ""
   if (production && authSecret.length < 32) throw new Error("BETTER_AUTH_SECRET debe tener al menos 32 caracteres.")
+  // En producción sin estas dos, la API arrancaría con localhost: CORS, enlaces de correo y archivos rotos sin aviso.
+  if (production && !env.WEB_ORIGIN) throw new Error("Falta WEB_ORIGIN (el origen del panel, infra/prod/.env.example).")
+  if (production && !env.PUBLIC_API_URL && !env.BETTER_AUTH_URL)
+    throw new Error("Falta PUBLIC_API_URL o BETTER_AUTH_URL (la dirección pública de la API).")
   return {
     port,
     publicUrl,

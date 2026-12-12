@@ -132,6 +132,18 @@ jobs:
           done
           curl -fsS http://127.0.0.1:3301/api/health
           docker compose --env-file infra/prod/.env -f compose.prod.yaml logs api | grep -q "base de datos: postgres"
+      - name: Producción sin demo
+        run: |
+          C="docker compose --env-file infra/prod/.env -f compose.prod.yaml"
+          # Migraciones 0000 en adelante sobre la base vacía, catálogo cargado y nadie más: ni personas ni organizaciones.
+          $C exec -T postgres psql -U rutinaclub -d rutinaclub -tAc "select count(*) from drizzle.__drizzle_migrations" | grep -qx "$(ls packages/db/drizzle/*.sql | wc -l)"
+          $C exec -T postgres psql -U rutinaclub -d rutinaclub -tAc "select count(*) from exercises" | grep -qvx 0
+          $C exec -T postgres psql -U rutinaclub -d rutinaclub -tAc "select (select count(*) from \"user\") + (select count(*) from orgs)" | grep -qx 0
+          # La semilla demo se niega en la imagen de producción (NODE_ENV=production) antes de tocar la base.
+          if $C run --rm --no-deps migrate ./node_modules/.bin/tsx seed/cli.ts --demo; then
+            echo "La semilla demo corrió en producción" && exit 1
+          fi
+          $C exec -T postgres psql -U rutinaclub -d rutinaclub -tAc "select count(*) from \"user\"" | grep -qx 0
       - if: always()
         name: Registros del stack
         run: |

@@ -1,4 +1,4 @@
-import { DEMO_PASSWORD, seedDemo } from "@easygym/db/seed"
+import { assertNotProduction, DEMO_PASSWORD, seedDemo } from "@easygym/db/seed"
 import sharp from "sharp"
 import { beforeAll, describe, expect, it } from "vitest"
 import { PORTION_OPTIONS } from "../src/ai/classifier"
@@ -75,6 +75,18 @@ describe("seed de demostración", () => {
     const coachClients = await env.request("GET", "/api/clients", { token: karla, org: coach.id })
     expect(coachClients.data.map((c: { person: { email: string } }) => c.person.email)).toEqual(["lucia@demo.pe"])
     expect((await env.request("GET", "/api/clients", { token: karla, org: gym.id })).data).toHaveLength(4)
+  })
+
+  it("nunca en producción: falla antes de tocar la base", async () => {
+    expect(() => assertNotProduction({ NODE_ENV: "production" })).toThrow(/no corre en producción/)
+    expect(() => assertNotProduction({ NODE_ENV: "test" })).not.toThrow()
+    const before = process.env.NODE_ENV
+    process.env.NODE_ENV = "production"
+    try {
+      await expect(seedDemo(env.db)).rejects.toThrow(/no corre en producción/)
+    } finally {
+      process.env.NODE_ENV = before
+    }
   })
 
   it("se puede volver a correr (idempotente)", async () => {
