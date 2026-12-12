@@ -39,7 +39,9 @@ class ApiAiRepository implements AiRepository {
     return ParsedRequest(
       clientId: best.id,
       clientName: best.name,
-      kind: kind != null && kind.contains('diet') ? DraftKind.diet : (kind?.startsWith('adjust') == true ? DraftKind.adjustment : DraftKind.routine),
+      // adjust_diet es un ajuste de la dieta (antes se leía como una dieta nueva).
+      kind: kind != null && kind.contains('diet') ? DraftKind.diet : DraftKind.routine,
+      adjust: kind?.startsWith('adjust_') == true,
       kindKnown: kind != null && kind.isNotEmpty,
       text: text,
       days: labelOf('daysPerWeek'),
@@ -58,7 +60,7 @@ class ApiAiRepository implements AiRepository {
       final res = await api.dio.post<dynamic>(
         '/api/ai/threads',
         data: {
-          'kind': request.kind == DraftKind.diet ? 'diet' : 'routine',
+          'kind': request.apiKind,
           'clientId': request.clientId,
           'request': request.text,
           if (request.facts.isNotEmpty) 'facts': request.facts,

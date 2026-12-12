@@ -49,6 +49,11 @@ Prueba: `test/invitaciones_test.dart`.
 después (`retomar-inicio`), y la lista completa en `/pro/hilos` (`retomar-lista`). Prueba:
 `test/hilos_abiertos_test.dart`.
 
+`crear-con-ia/`: Crear con IA completo (ítem 6 de la cola). Ajustar el plan que ya tiene (`ajuste-rutina`): el
+borrador parte de su rutina tal cual; antes la app respondía «Ajustar un plan que ya tiene llega pronto».
+Sin plan que ajustar (`ajuste-sin-plan`), ofrece armar uno nuevo con el mismo pedido. Prueba:
+`test/crear_con_ia_test.dart`.
+
 `antes-despues/`: cada pantalla con el antes (commit d39b42a) a la izquierda y el después a la derecha,
 en tres condiciones:
 

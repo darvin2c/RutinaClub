@@ -481,12 +481,10 @@ class ThreadController extends ChangeNotifier {
       );
       return _notify();
     }
-    if (!p.kindKnown || p.kind == DraftKind.adjustment) {
+    if (!p.kindKnown) {
       _local.add(
         _Local.ai(
-          p.kind == DraftKind.adjustment
-              ? 'Ajustar un plan que ya tiene llega pronto. Mientras, ¿le armo uno nuevo?'
-              : '¿Qué le armo a ${p.clientName.split(' ').first}?',
+          '¿Qué le armo a ${p.clientName.split(' ').first}?',
           options: const ['Una rutina', 'Una dieta'],
           onOption: (o) => _decide(p.pick(kind: o == 'Una dieta' ? DraftKind.diet : DraftKind.routine)),
         ),
@@ -500,6 +498,25 @@ class ThreadController extends ChangeNotifier {
       final snap = await ai.create(p);
       _ingest(snap);
       _listen(snap.thread.id);
+    } on ApiException catch (e) {
+      if (!p.adjust || e.reason != 'NO_PLAN') {
+        _fail(e);
+        _pending = false;
+        return _notify();
+      }
+      // Pidió ajustar y no tiene ese plan: se ofrece armar uno nuevo con el mismo pedido.
+      request = null;
+      final diet = p.kind == DraftKind.diet;
+      final first = p.clientName.split(' ').first;
+      _local.add(
+        _Local.ai(
+          diet
+              ? '$first no tiene una dieta por alimentos que ajustar. ¿Le armo una nueva con lo que pediste?'
+              : '$first no tiene una rutina vigente que ajustar. ¿Le armo una nueva con lo que pediste?',
+          options: [diet ? 'Armar una dieta nueva' : 'Armar una rutina nueva'],
+          onOption: (_) => _decide(p.pick(adjust: false)),
+        ),
+      );
     } catch (e) {
       _fail(e);
     }

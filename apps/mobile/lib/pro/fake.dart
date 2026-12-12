@@ -254,11 +254,14 @@ class FakeAiRepository implements AiRepository {
   @override
   Future<ParsedRequest?> parse(String text) async {
     final t = text.toLowerCase();
+    // «Ajusta la rutina de Sofía»: el plan que ya tiene.
+    final adjust = t.contains('ajust');
     if (t.contains('milagros') || (t.contains('dieta') && !t.contains('sof'))) {
       return ParsedRequest(
         clientId: 'milagros',
         clientName: 'Milagros Chávez',
         kind: DraftKind.diet,
+        adjust: adjust,
         text: text,
         context: 'Desayuno rápido · almuerzo de táper',
       );
@@ -268,6 +271,7 @@ class FakeAiRepository implements AiRepository {
         clientId: 'sofia',
         clientName: 'Sofía Rojas',
         kind: DraftKind.routine,
+        adjust: adjust,
         text: text,
         days: '3 · lun, mié, vie',
         context: 'De pie todo el día · prefiere máquinas',
@@ -318,19 +322,38 @@ class FakeAiRepository implements AiRepository {
   Future<AiSnapshot> create(ParsedRequest request) async {
     final diet = request.kind == DraftKind.diet;
     final first = request.clientName.split(' ').first;
+    // Milagros todavía no tiene dieta: no hay nada que ajustar (como la API).
+    if (request.adjust && diet) {
+      throw const ApiException('invalid', 'No tiene una dieta por alimentos que ajustar. Crea una nueva.', status: 400, reason: 'NO_PLAN');
+    }
     final id = _id('hilo');
     final t = _FakeThread(
       AiThreadInfo(
         id: id,
         kind: diet ? DraftKind.diet : DraftKind.routine,
-        title: diet ? 'Dieta para $first' : 'Rutina para $first',
+        title: request.adjust ? 'Ajuste de la rutina de $first' : (diet ? 'Dieta para $first' : 'Rutina para $first'),
         clientId: request.clientId,
         clientName: request.clientName,
         draftId: 'borrador-$id',
+        adjust: request.adjust,
       ),
       request,
     );
     _threads[id] = t;
+    if (request.adjust) {
+      // Como la API: el borrador v1 es la rutina que ya tiene, tal cual; se cambia conversando o tocando.
+      t.versions.add(sofiaRoutine.stamped(1, const {}));
+      t.messages
+        ..add(AiMsg(id: _id('m'), author: AiAuthor.person, body: request.text))
+        ..add(
+          AiMsg(
+            id: _id('m'),
+            author: AiAuthor.ai,
+            body: 'Esta es la rutina que $first tiene hoy. Dime qué cambio o toca una fila; al aprobar, se cambia en su plan.',
+          ),
+        );
+      return _snap(t);
+    }
     t.messages
       ..add(AiMsg(id: _id('m'), author: AiAuthor.person, body: request.text))
       ..add(
