@@ -1,4 +1,4 @@
-import { DEMO_PASSWORD, seedDemo } from "@easygym/db/seed"
+import { assertNotProduction, DEMO_PASSWORD, seedDemo } from "@easygym/db/seed"
 import sharp from "sharp"
 import { beforeAll, describe, expect, it } from "vitest"
 import { PORTION_OPTIONS } from "../src/ai/classifier"
@@ -37,11 +37,14 @@ describe("seed de demostración", () => {
     const owner = await login("dueno@demo.pe")
     const me = await env.request("GET", "/api/me", { token: owner })
     const gym = me.data.memberships[0].org
-    expect(gym).toMatchObject({ name: "Gym Titan", kind: "gym", brand: { color: "#2563eb" } })
+    expect(gym).toMatchObject({ name: "Gym Titan", kind: "gym", brand: { color: "#ff5a1f" } })
     const clients = await env.request("GET", "/api/clients", { token: owner, org: gym.id })
     expect(clients.data).toHaveLength(8)
     const dash = await env.request("GET", "/api/dashboard", { token: owner, org: gym.id })
-    expect(dash.data.activeClientsThisMonth).toBe(7)
+    // El cliente pausado usó la app hasta hace 10 días: cuenta este mes si ese día cae en este mes (zona de Lima).
+    const limaMonth = (d: Date) => new Date(d.getTime() - 5 * 3600_000).toISOString().slice(0, 7)
+    const pausedThisMonth = limaMonth(new Date(Date.now() - 10 * 86400_000)) === limaMonth(new Date())
+    expect(dash.data.activeClientsThisMonth).toBe(pausedThisMonth ? 8 : 7)
     expect(dash.data.team).toMatchObject({ trainers: 2, nutritionists: 1 })
     const kinds = new Set(dash.data.attention.map((a: { kind: string }) => a.kind))
     for (const k of ["no_workout", "no_food_log", "membership_expiring", "checkin_pending"]) expect(kinds).toContain(k)
@@ -72,6 +75,18 @@ describe("seed de demostración", () => {
     const coachClients = await env.request("GET", "/api/clients", { token: karla, org: coach.id })
     expect(coachClients.data.map((c: { person: { email: string } }) => c.person.email)).toEqual(["lucia@demo.pe"])
     expect((await env.request("GET", "/api/clients", { token: karla, org: gym.id })).data).toHaveLength(4)
+  })
+
+  it("nunca en producción: falla antes de tocar la base", async () => {
+    expect(() => assertNotProduction({ NODE_ENV: "production" })).toThrow(/no corre en producción/)
+    expect(() => assertNotProduction({ NODE_ENV: "test" })).not.toThrow()
+    const before = process.env.NODE_ENV
+    process.env.NODE_ENV = "production"
+    try {
+      await expect(seedDemo(env.db)).rejects.toThrow(/no corre en producción/)
+    } finally {
+      process.env.NODE_ENV = before
+    }
   })
 
   it("se puede volver a correr (idempotente)", async () => {

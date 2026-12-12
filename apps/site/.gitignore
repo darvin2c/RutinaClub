@@ -1,3 +1,16 @@
 .hallmark/shots/
 .hallmark/before/
 .capturas/
+.taste-skill/
+dist/
+.astro/
+# íconos de la marca: los copia scripts/marca.mjs desde @easygym/brand
+public/favicon.svg
+public/favicon.ico
+public/apple-touch-icon.png
+public/icon-192.png
+public/icon-512.png
+public/icon-maskable-512.png
+public/site.webmanifest
+public/og-base.png
+.lighthouseci/

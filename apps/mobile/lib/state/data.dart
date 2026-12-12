@@ -6,6 +6,7 @@ import '../models/json.dart';
 import '../models/org.dart';
 import '../models/tracking.dart';
 import '../models/training.dart';
+import 'notifications.dart';
 import 'services.dart';
 import 'session.dart';
 
@@ -47,6 +48,31 @@ final foodDayProvider = FutureProvider.family<FoodDay, String>((ref, date) async
   }
 });
 
+/// El pedido de cambio de hoy que importa mostrar: el abierto o el último decidido hoy.
+final todayChangeProvider = FutureProvider<ChangeRequest?>((ref) async {
+  final orgId = ref.watch(activeOrgIdProvider);
+  if (orgId == null) return null;
+  // Llega la decisión (o vence): el pedido y el plan de hoy cambian.
+  final live = ref.watch(notificationsLiveProvider);
+  final sub = live?.events.listen((n) {
+    if (n.kind.startsWith('change_request')) {
+      ref
+        ..invalidateSelf()
+        ..invalidate(planProvider);
+    }
+  });
+  ref.onDispose(() => sub?.cancel());
+  final today = ref.watch(todayProvider);
+  try {
+    final all = await ref.read(servicesProvider).training.changeRequests();
+    final mine = all.where((r) => r.date == today && r.status != 'canceled').toList();
+    return mine.where((r) => r.open).firstOrNull ?? mine.firstOrNull;
+  } catch (_) {
+    // Sin pedidos (o sin red): Hoy sigue igual.
+    return null;
+  }
+});
+
 final exchangeGroupsProvider = FutureProvider<Map<String, String>>((ref) async {
   ref.watch(activeOrgIdProvider);
   ref.watch(offlineProvider);
@@ -56,6 +82,14 @@ final exchangeGroupsProvider = FutureProvider<Map<String, String>>((ref) async {
   } on ApiException {
     return {};
   }
+});
+
+/// Los últimos entrenamientos terminados (para corregirlos o borrarlos desde Entreno).
+final recentWorkoutsProvider = FutureProvider<List<Workout>>((ref) async {
+  ref.watch(activeOrgIdProvider);
+  ref.watch(offlineProvider);
+  final list = await ref.read(servicesProvider).training.workouts(limit: 10);
+  return [for (final w in list) if (w.finishedAt != null) w];
 });
 
 final progressProvider = FutureProvider<Progress>((ref) async {
@@ -83,4 +117,14 @@ final teamProvider = FutureProvider<ClientTeam>((ref) async {
   } on ApiException {
     return const ClientTeam();
   }
+});
+
+/// Quién armó su plan, para mostrarlo. Si lo armó su entrenador IA (`createdBy.kind: 'ai'`, o
+/// cualquier plan de su espacio personal con una API sin ese campo), no la persona que figure
+/// como autora («Con Ana Torres» siendo ella Ana).
+final planAuthorProvider = Provider<({String name, bool ai})>((ref) {
+  final routine = ref.watch(planProvider).value?.routine;
+  final personal = ref.watch(sessionProvider).active?.org.kind == 'personal';
+  if (personal || (routine?.byAi ?? false)) return (name: 'tu entrenador IA', ai: true);
+  return (name: routine?.createdByName ?? '', ai: false);
 });

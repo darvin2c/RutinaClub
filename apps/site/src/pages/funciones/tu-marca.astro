@@ -1,0 +1,79 @@
+---
+// Personalización: la única página donde salen capturas con colores propios (Coach Rosa en azul, Coach Karla en rosado).
+import Bloque from "../../components/Bloque.astro"
+import Closing from "../../components/Closing.astro"
+import Faq from "../../components/Faq.astro"
+import Nav from "../../components/Nav.astro"
+import PageHero from "../../components/PageHero.astro"
+import Phone from "../../components/Phone.astro"
+import Base from "../../layouts/Base.astro"
+import { faq } from "../../lib/schema"
+import { preguntas } from "../../lib/site"
+
+const migas = [
+  { nombre: "Funciones", href: "/funciones" },
+  { nombre: "Tu marca", href: "/funciones/tu-marca" },
+]
+const lasPreguntas = preguntas("¿Qué pasa si mi cliente entrena en dos lugares?", "¿Cómo entran mis clientes a la app?")
+---
+
+<Base
+  title="Tu nombre y tu color en la app de tus clientes | Rutina Club"
+  description="Cada espacio de Rutina Club lleva su nombre y su color: tus clientes ven tu marca en la invitación, en su inicio y en cada pantalla. Sin color elegido, va el naranja."
+  path="/funciones/tu-marca"
+  migas={migas}
+  schema={[faq(lasPreguntas)]}
+>
+  <Nav current="/funciones" />
+  <main id="top">
+    <PageHero
+      titulo="Tu espacio, con tu nombre y tu color"
+      lead="Al crear tu espacio eliges su nombre y su color. Tus clientes ven tu marca desde la invitación, y tu equipo trabaja con ella en la app."
+      migas={migas}
+    >
+      <div class="duo">
+        <Phone shot="marca-espacio" alt="Crear el espacio Coach Rosa: rutinas, dietas o las dos, y el color azul elegido" eager sizes="(min-width: 1024px) 290px, 150px" />
+        <Phone shot="marca-invitacion" alt="La invitación de Coach Rosa en azul: «Entrena con Coach Rosa»" eager sizes="(min-width: 1024px) 290px, 150px" />
+      </div>
+    </PageHero>
+
+    <Bloque
+      id="color"
+      titulo="Eliges el color una vez y se usa en todo"
+      respuesta="Botones, el inicio, la invitación y los avisos toman tu color. Si no eliges uno, tu espacio usa el naranja de Rutina Club. Sobre los colores fuertes la letra va en blanco, para que se lea bien."
+    >
+      <div slot="visual" class="phones phones--3">
+        <Phone shot="marca-inicio" alt="El inicio de Coach Rosa en azul: la caja para pedirle a la IA y el resumen del día" sizes="(min-width: 1024px) 200px, 30vw" />
+        <Phone shot="marca-clientes" alt="La lista de clientes de Coach Rosa en azul: por aprobar, necesitan atención y sin plan" sizes="(min-width: 1024px) 200px, 30vw" />
+        <Phone shot="marca-biblioteca" alt="La biblioteca de ejercicios de Coach Rosa en azul" sizes="(min-width: 1024px) 200px, 30vw" />
+      </div>
+    </Bloque>
+
+    <Bloque
+      id="cliente"
+      titulo="Tu cliente entra por tu invitación"
+      respuesta="Le mandas un enlace por WhatsApp desde la app. Lo abre y ve tu nombre y tu color; al aceptar responde sus preguntas guiadas, también con tu marca."
+      fondo="surface"
+      invertir
+    >
+      <div slot="visual" class="phones">
+        <Phone shot="marca-invitacion" alt="«Entrena con Coach Rosa»: la invitación con el correo verificado del cliente, que vence en 5 días" sizes="(min-width: 1024px) 270px, 45vw" />
+        <Phone shot="marca-ficha" alt="La pregunta «¿Te duele algo o tuviste alguna lesión?» con los botones en el azul de Coach Rosa" sizes="(min-width: 1024px) 270px, 45vw" />
+      </div>
+    </Bloque>
+
+    <Bloque
+      id="espacios"
+      titulo="Varios espacios en la misma app"
+      respuesta="Una persona puede estar en varios espacios: entrenar en un gym y tener su espacio propio, o ser cliente de dos profesionales. Arriba elige el espacio y cada uno se ve con su marca."
+    >
+      <div slot="visual" class="phones">
+        <Phone shot="hoy-oscuro" alt="La app de Coach Karla en rosado y fondo oscuro: Lucía con Torso 2 y una racha de 6 días" sizes="(min-width: 1024px) 270px, 45vw" />
+        <Phone shot="organizaciones" alt="«Tus espacios»: Coach Karla en rosado, el elegido, y Gym Titan en naranja" sizes="(min-width: 1024px) 270px, 45vw" />
+      </div>
+    </Bloque>
+
+    <Faq preguntas={lasPreguntas} titulo="Preguntas sobre tu marca" fondo="surface" />
+  </main>
+  <Closing />
+</Base>

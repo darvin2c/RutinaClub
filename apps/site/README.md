@@ -1,52 +1,36 @@
 # Rutina Club: web de marketing
 
-Sitio estático (HTML, CSS y un poco de JS) para `rutinaclub.com`. No tiene build ni dependencias.
+Sitio estático en Astro para `rutinaclub.com`: 26 páginas para vender la app con IA (ver `docs/PRODUCTO.md`) a entrenadores, nutricionistas, gimnasios y a quien entrena por su cuenta, con la marca Check (`@easygym/brand`, ver `docs/MARCA.md`: letra blanca en negrita sobre el naranja), SEO, JSON-LD, `llms.txt` y una imagen para compartir por página. Sin montos: se cobra por usuario de la app.
 
-## Archivos
+## Comandos (desde `apps/site`)
 
-- `index.html`: la página principal (hero, cómo funciona, panel, app, foto del plato, marca, "Empieza", preguntas).
-- `terminos.html`, `privacidad.html`: páginas legales **en borrador** (faltan razón social, RUC y ley aplicable, marcados en el texto).
-- `style.css` (página), `legal.css` (páginas legales), `tokens.css` (colores, tipos y escala; claro y oscuro), `base.css` (base de Hallmark).
-- `site.js`: modo claro/oscuro (recuerda la elección en `localStorage`), pestañas del panel y la foto del plato fija al costado. Sin JS la página se ve completa.
-- `img/`: capturas reales del producto, todas del 9 de diciembre de 2026 con la semilla demo (`pnpm db:seed --demo`). Panel: `node apps/site/scripts/capturas-panel.mjs` con la API (8787) y el panel (3000) levantados. App: APK `--profile` en el emulador, entrando como lucia@demo.pe; las pantallas con barra inferior se recortan por encima de la barra para que nada asome debajo.
-- `scripts/check.mjs`: revisa enlaces, anclas, imágenes y fuentes rotas (corre en CI, job `site`).
-- `fonts/`: Saira Condensed 800 y Albert Sans (Google Fonts, licencia SIL Open Font License 1.1), autoalojadas.
-- `docs/`: capturas de la web a 1440 y 390 px, en claro y oscuro.
-- `.hallmark/`: registro del skill Hallmark con el que se diseñó (tema Sport, marca, pre-vuelo).
+- `pnpm dev`: servidor de desarrollo. No uses el puerto 4321 si hay procesos viejos: `pnpm dev --port 4400`.
+- `pnpm build`: genera `dist/` (antes corre `scripts/marca.mjs`, que copia los recursos de la marca).
+- `pnpm check:links`: enlaces, anclas, imágenes y fuentes rotas del build (corre en CI, job `site`).
+- `pnpm og`: regenera las imágenes para compartir (`public/og`).
 
-## Ver en local
+En CI, Lighthouse móvil (`lighthouserc.json`) corre 3 veces cada página y toma la mediana: rendimiento ≥ 0,9; accesibilidad, buenas prácticas y SEO ≥ 0,95.
 
-```sh
-cd apps/site
-python -m http.server 4173   # o: npx serve .
-```
+## Capturas del producto
 
-Abre http://localhost:4173. Con `file://` el navegador bloquea las fuentes; usa un servidor.
+- **App con IA** (`src/assets/ia`): recortes de `docs/app-ia/capturas`, solo la mitad de la **app real** (sin el marco del prototipo): la mitad derecha en `fase2` y `fase3` (646 × 1400) y la izquierda en la fase 1 (415 × 900). Las de Gym Titan van en naranja en todo el sitio. Las de colores propios van **solo** en `/funciones/tu-marca`: `marca-*` (Coach Rosa en azul) y `hoy-oscuro`/`organizaciones` (Lucía con Coach Karla en rosado). Esas ocho salen de `docs/app-ia/capturas/marca` (1080 × 2399, la prueba `marca` de `capturas_test.dart`; ver su README), recortadas al centro a 1080 × 2340, la proporción del marco.
+- No hay capturas del panel: el panel quedó solo para reportes y equipo y la web lo cuenta con texto. Tampoco del catálogo de profesionales (abre en la fase 4): la página usa fotos y texto, sin pantallas inventadas.
+- **App del cliente** (`src/assets/app`): APK `--profile` en el emulador, entrando como lucia@demo.pe (foto del plato, sesión, progreso).
+- **Fotos** (`src/assets/fotos`): con licencia libre, créditos en `CREDITOS.md` y en `/creditos`.
+
+## Capturas de la web
+
+`node scripts/capturas-web.mjs [puerto]` (después de `pnpm build`) levanta `astro preview` y graba cada página a 1440 y 390 de ancho, en claro y oscuro, en `docs/capturas`.
 
 ## Publicar en Cloudflare Pages
 
-- Proyecto conectado al repo, rama de producción la que corresponda.
-- **Directorio raíz:** `apps/site`
-- **Comando de build:** ninguno (vacío)
-- **Directorio de salida:** `.` (la raíz `apps/site`)
-- Dominio personalizado: `rutinaclub.com` (y `www` con redirección).
-
-## Créditos
-
-- Foto del plato que aparece en las capturas de la app: [Lomo Saltado](https://commons.wikimedia.org/wiki/File:Lomo_Saltado.JPG), de HugoMon, CC BY 3.0 (crédito en el pie de la web).
-
-## Enlaces
-
-- "Crear mi cuenta" → https://app.rutinaclub.com/crear-cuenta
-- "Entrar" → https://app.rutinaclub.com
-- "Hablemos" y contacto → mailto:hola@rutinaclub.com
+- Directorio raíz: `apps/site`. Build: `pnpm build`. Salida: `dist`.
+- Dominio: `rutinaclub.com` (y `www` con redirección).
 
 ## Pendiente
 
-- La app no está en Google Play todavía: la web solo dice "Android". Cuando esté publicada, agregar el botón de la tienda.
-- Precio: no se muestra a propósito; el plan se acuerda con cada gym.
-- Textos legales: revisión de un abogado y datos de la empresa.
-
-## Revisión de diseño
-
-`node <skill hallmark>/scripts/sloplint.mjs index.html terminos.html privacidad.html style.css legal.css --genre editorial --url http://localhost:4173/` → 0 FAIL.
+- Cabeceras: `scripts/cabeceras.mjs` corre después del build y escribe `dist/_headers` (Cloudflare Pages) con HSTS y una Content-Security-Policy sin `unsafe-inline` en scripts: los scripts en línea de `Base.astro` entran por su hash, calculado sobre el HTML armado. No escribas `public/_headers` a mano.
+- Las cifras del catálogo (ejercicios y alimentos) no se escriben a mano: se cuentan del seed de `@easygym/db` (`packages/db/seed/data`) en cada build. En las páginas usa `CATALOGO` (`src/lib/site.ts`); en las guías, `{{ejercicios}}` y `{{alimentos}}` (`scripts/catalogo.mjs`). `check.mjs` falla si alguna página dice otra cifra.
+- La app no está en Google Play todavía: las acciones llevan a `/contacto` para pedir el enlace. Cuando esté, pon el enlace en `PLAY` (`src/lib/site.ts`) y todas las acciones pasan a «Descarga la app».
+- El catálogo de profesionales dice «abre pronto»: cámbialo cuando esté en la app.
+- Textos legales: revisión de un abogado y datos de la empresa (por eso `terminos` y `privacidad` llevan `noindex`).

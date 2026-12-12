@@ -1,3 +1,4 @@
+import 'package:clock/clock.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -8,15 +9,19 @@ import '../../core/api/api_client.dart';
 import '../../core/device.dart';
 import '../../core/theme/app_theme.dart';
 import '../../models/org.dart';
+import '../../state/mode.dart';
 import '../../state/services.dart';
 import '../../state/session.dart';
 import '../auth/auth_screens.dart' show AuthField, authMessage;
+import '../brand/rc_logo.dart';
+import '../direct/subscription_screen.dart' show mySubscriptionProvider, subscriptionSummary;
 import '../common.dart';
 import '../food/photo_screen.dart' show pickImageProvider;
 import '../fx/brand_fx.dart';
 import '../fx/glass_sheet.dart';
 import '../fx/kit.dart';
 import '../fx/motion.dart';
+import '../pro/my_plan_screen.dart' show canSeePlan;
 
 /// Lo que acepta la API para el celular: números, espacios, paréntesis, guiones y un + al inicio.
 final _phoneRe = RegExp(r'^\+?[0-9 ()-]*$');
@@ -165,7 +170,12 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
         _Header(me: me, busy: _photoBusy, onPhoto: () => _photo(me)),
         if (me.emailVerified == false) ...[
           const SizedBox(height: 22),
-          _VerifyCard(email: me.email, busy: _verifyBusy, sent: _verifySent, onResend: () => _resendVerification(me.email)),
+          _VerifyCard(
+            email: me.email,
+            busy: _verifyBusy,
+            sent: _verifySent,
+            onResend: () => _resendVerification(me.email),
+          ),
         ],
       ],
       const SectionLabel('Tus datos'),
@@ -190,7 +200,10 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
               label: 'Celular',
               icon: Icons.phone_iphone_rounded,
               error: _phoneError,
-              helper: 'Tu entrenador lo usa para escribirte por WhatsApp.',
+              // Por su cuenta no hay quien le escriba: solo sirve para su cuenta.
+              helper: ref.watch(modeProvider) == AppMode.direct
+                  ? 'Para tu cuenta; no lo mostramos a nadie.'
+                  : 'Tu entrenador lo usa para escribirte por WhatsApp.',
               keyboardType: TextInputType.phone,
               autofillHints: const [AutofillHints.telephoneNumber],
               textInputAction: TextInputAction.done,
@@ -216,6 +229,71 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
           ],
         ),
       ),
+      if (ref.watch(modeProvider) != AppMode.professional) ...[
+        const SectionLabel('Tu plan'),
+        SettingsGroup(
+          children: [
+            SettingsRow(
+              key: const Key('go-ficha'),
+              icon: Icons.assignment_ind_outlined,
+              title: 'Mi ficha',
+              subtitle: 'Objetivo, lesiones, horarios y comidas',
+              onTap: () => context.push('/perfil/ficha'),
+            ),
+          ],
+        ),
+      ],
+      if (ref.watch(modeProvider) == AppMode.direct) ...[
+        const SectionLabel('Tu entrenador IA'),
+        SettingsGroup(
+          children: [
+            SettingsRow(
+              key: const Key('go-subscription'),
+              icon: Icons.auto_awesome_outlined,
+              title: 'Mi suscripción',
+              subtitle: ref.watch(mySubscriptionProvider).whenOrNull(data: (s) => subscriptionSummary(s, clock.now())) ??
+                  'Prueba, activa o en pausa',
+              onTap: () => context.push('/suscripcion'),
+            ),
+            SettingsRow(
+              key: const Key('go-catalog'),
+              icon: Icons.search_rounded,
+              title: 'Buscar un profesional',
+              subtitle: 'Un entrenador o nutricionista de verdad',
+              onTap: () => context.go('/profesionales'),
+            ),
+          ],
+        ),
+      ],
+      if (ref.watch(modeProvider) == AppMode.professional) ...[
+        const SectionLabel('Tu trabajo'),
+        SettingsGroup(
+          children: [
+            SettingsRow(
+              key: const Key('go-requests'),
+              icon: Icons.person_add_alt_rounded,
+              title: 'Solicitudes del catálogo',
+              subtitle: 'Gente que quiere entrenar contigo',
+              onTap: () => context.push('/pro/solicitudes'),
+            ),
+            SettingsRow(
+              key: const Key('go-public-profile'),
+              icon: Icons.storefront_outlined,
+              title: 'Tu perfil público',
+              subtitle: 'Aparecer en el catálogo, sin precios',
+              onTap: () => context.push('/pro/perfil-publico'),
+            ),
+            if (canSeePlan(ref))
+              SettingsRow(
+                key: const Key('go-my-plan'),
+                icon: Icons.groups_2_outlined,
+                title: 'Mi plan',
+                subtitle: 'Usuarios activos y los que se cobran este mes',
+                onTap: () => context.push('/pro/plan'),
+              ),
+          ],
+        ),
+      ],
       const SectionLabel('Seguridad'),
       SettingsGroup(
         children: [
@@ -257,7 +335,21 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
         ],
       ),
       const SizedBox(height: 26),
-      if (version != null) Center(child: Muted('Rutina Club $version', size: 12.5)),
+      // El pie de la plataforma (docs/MARCA.md): el logo de Rutina Club y la versión, también
+      // dentro de un gym.
+      if (version != null)
+        Semantics(
+          key: const Key('app-version'),
+          label: 'Rutina Club $version',
+          excludeSemantics: true,
+          child: Column(
+            children: [
+              RcLogo(capHeight: 12, ink: RcInk.of(context)),
+              const SizedBox(height: 8),
+              Muted('Versión $version', size: 12.5),
+            ],
+          ),
+        ),
     ];
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: b.dark ? SystemUiOverlayStyle.light : SystemUiOverlayStyle.dark,
@@ -288,7 +380,9 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                       key: const Key('profile-list'),
                       keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
                       padding: EdgeInsets.fromLTRB(20, 18, 20, 40 + MediaQuery.paddingOf(context).bottom),
-                      children: [for (var i = 0; i < children.length; i++) Entrance(index: i.clamp(0, 6), child: children[i])],
+                      children: [
+                        for (var i = 0; i < children.length; i++) Entrance(index: i.clamp(0, 6), child: children[i]),
+                      ],
                     ),
                   ),
                 ],
@@ -313,7 +407,7 @@ class _Header extends StatelessWidget {
     final b = context.brand;
     final g = b.grays;
     final verified = me.emailVerified;
-    final ok = b.dark ? const Color(0xff4ade80) : StatusColors.success;
+    final ok = b.dark ? const Color(0xff4ade80) : context.brand.success;
     final warn = b.dark ? const Color(0xfffbbf24) : const Color(0xffb45309);
     return Column(
       children: [
@@ -321,6 +415,7 @@ class _Header extends StatelessWidget {
           button: true,
           container: true,
           label: me.image == null ? 'Agregar foto de perfil' : 'Cambiar foto de perfil',
+          onTap: busy ? null : onPhoto, // excludeSemantics se lleva el del Pressable
           excludeSemantics: true,
           child: Pressable(
             key: const Key('profile-photo'),
@@ -336,7 +431,7 @@ class _Header extends StatelessWidget {
                     decoration: BoxDecoration(
                       shape: BoxShape.circle,
                       gradient: b.heroGradient,
-                      boxShadow: [BoxShadow(color: b.glow, blurRadius: 30, offset: const Offset(0, 12))],
+                      boxShadow: b.lift,
                     ),
                     child: Container(
                       padding: const EdgeInsets.all(3),
@@ -418,7 +513,11 @@ class _Header extends StatelessWidget {
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    Icon(verified ? Icons.verified_rounded : Icons.schedule_rounded, size: 15, color: verified ? ok : warn),
+                    Icon(
+                      verified ? Icons.verified_rounded : Icons.schedule_rounded,
+                      size: 15,
+                      color: verified ? ok : warn,
+                    ),
                     const SizedBox(width: 4),
                     Text(
                       verified ? 'Verificado' : 'Sin confirmar',
@@ -519,7 +618,12 @@ class SectionLabel extends StatelessWidget {
     padding: const EdgeInsets.fromLTRB(6, 28, 6, 10),
     child: Text(
       text.toUpperCase(),
-      style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800, letterSpacing: 1.4, color: context.grays.mutedForeground),
+      style: TextStyle(
+        fontSize: 12,
+        fontWeight: FontWeight.w800,
+        letterSpacing: 1.4,
+        color: context.grays.mutedForeground,
+      ),
     ),
   );
 }
@@ -568,11 +672,13 @@ class SettingsRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final b = context.brand;
     final g = b.grays;
-    final red = b.dark ? const Color(0xffff7a7a) : StatusColors.danger;
+    final red = b.dark ? const Color(0xffff7a7a) : context.brand.danger;
     final fg = danger ? red : b.softForeground;
     return Semantics(
       button: true,
       label: '$title. $subtitle',
+      // La acción va aquí: excludeSemantics se lleva la del InkWell y TalkBack no podría abrirla.
+      onTap: onTap,
       excludeSemantics: true,
       child: InkWell(
         onTap: onTap,
@@ -621,11 +727,12 @@ class _PhotoSheet extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final b = context.brand;
-    final red = b.dark ? const Color(0xffff7a7a) : StatusColors.danger;
+    final red = b.dark ? const Color(0xffff7a7a) : context.brand.danger;
     Widget tile(String value, IconData icon, String label, {Color? color}) => Expanded(
       child: Semantics(
         button: true,
         label: label,
+        onTap: () => Navigator.pop(context, value), // excludeSemantics se lleva el del Pressable
         excludeSemantics: true,
         child: Pressable(
           key: Key('photo-$value'),
@@ -669,7 +776,10 @@ class _PhotoSheet extends StatelessWidget {
               tile('camera', Icons.photo_camera_rounded, 'Tomar foto'),
               const SizedBox(width: 10),
               tile('gallery', Icons.photo_library_rounded, 'Galería'),
-              if (hasPhoto) ...[const SizedBox(width: 10), tile('remove', Icons.delete_outline_rounded, 'Quitar', color: red)],
+              if (hasPhoto) ...[
+                const SizedBox(width: 10),
+                tile('remove', Icons.delete_outline_rounded, 'Quitar', color: red),
+              ],
             ],
           ),
         ],

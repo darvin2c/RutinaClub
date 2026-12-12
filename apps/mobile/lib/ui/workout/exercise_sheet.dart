@@ -22,7 +22,7 @@ final exerciseRecordProvider = FutureProvider.autoDispose.family<ExerciseRecord?
 
 /// Ficha del ejercicio: qué músculos trabaja, lo que pide el plan, la nota del entrenador, los
 /// pasos, consejos y errores comunes.
-Future<void> showExerciseSheet(BuildContext context, RoutineExercise re) {
+Future<void> showExerciseSheet(BuildContext context, RoutineExercise re, {bool fromPlan = true}) {
   HapticFeedback.lightImpact();
   return showModalBottomSheet<void>(
     context: context,
@@ -37,7 +37,7 @@ Future<void> showExerciseSheet(BuildContext context, RoutineExercise re) {
       initialChildSize: 0.9,
       minChildSize: 0.5,
       maxChildSize: 1,
-      builder: (context, scroll) => ExerciseDetail(item: re, controller: scroll),
+      builder: (context, scroll) => ExerciseDetail(item: re, controller: scroll, fromPlan: fromPlan),
     ),
   );
 }
@@ -46,24 +46,35 @@ Future<void> showExerciseSheet(BuildContext context, RoutineExercise re) {
 bool isMistake(String tip) =>
     RegExp(r'(^|[\s,;(])(no|evita|evites|nunca|cuidado con)\s', caseSensitive: false).hasMatch(tip);
 
+/// La ficha desde la biblioteca del profesional: el ejercicio solo, sin lo del plan (series, marca, nota).
+Future<void> showLibraryExerciseSheet(BuildContext context, Exercise e) => showExerciseSheet(
+  context,
+  RoutineExercise(id: '', order: 0, exercise: e, sets: 0, repsMin: 0, repsMax: 0, restSeconds: 0),
+  fromPlan: false,
+);
+
 class ExerciseDetail extends ConsumerWidget {
-  const ExerciseDetail({super.key, required this.item, this.controller});
+  const ExerciseDetail({super.key, required this.item, this.controller, this.fromPlan = true});
   final RoutineExercise item;
   final ScrollController? controller;
+
+  /// false: se abre desde la biblioteca; no hay plan, ni marca ni nota del entrenador.
+  final bool fromPlan;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final b = context.brand;
     final g = b.grays;
     final e = item.exercise;
-    final coach = ref.watch(planProvider).value?.routine?.createdByName ?? '';
-    final record = ref.watch(exerciseRecordProvider(e.id)).value;
+    final author = ref.watch(planAuthorProvider);
+    final coach = !fromPlan ? '' : (author.ai ? 'tu entrenador IA' : author.name.split(' ').first);
+    final record = fromPlan ? ref.watch(exerciseRecordProvider(e.id)).value : null;
     final tips = e.tips.where((t) => !isMistake(t)).toList();
     final mistakes = e.tips.where(isMistake).toList();
     final note = item.notes?.trim() ?? '';
 
     final sections = <Widget>[
-      _PlanStrip(item: item),
+      if (fromPlan) _PlanStrip(item: item),
       if (record != null && record.weightKg > 0) ...[const SizedBox(height: 10), _RecordRow(record: record)],
       if (note.isNotEmpty) ...[const SizedBox(height: 22), _CoachNote(note: note, coach: coach)],
       if (e.instructions.isNotEmpty) ...[
@@ -117,6 +128,8 @@ class _Hero extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final e = exercise;
+    // Sobre la malla, la letra de la marca: blanca en un color fuerte (el naranja incluido), grafito en uno claro.
+    final ink = context.brand.onMesh;
     return BrandMesh(
       child: Padding(
         padding: const EdgeInsets.fromLTRB(22, 12, 22, 24),
@@ -127,13 +140,13 @@ class _Hero extends StatelessWidget {
               child: Container(
                 width: 40,
                 height: 5,
-                decoration: BoxDecoration(color: Colors.white.withValues(alpha: 0.5), borderRadius: BorderRadius.circular(3)),
+                decoration: BoxDecoration(color: ink.withValues(alpha: 0.5), borderRadius: BorderRadius.circular(3)),
               ),
             ),
             const SizedBox(height: 20),
             Text(
               'MÚSCULOS QUE TRABAJAS',
-              style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w800, letterSpacing: 1.4, color: Colors.white.withValues(alpha: 0.75)),
+              style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w800, letterSpacing: 1.4, color: context.brand.meshInk(0.75)),
             ),
             const SizedBox(height: 10),
             Wrap(
@@ -147,11 +160,12 @@ class _Hero extends StatelessWidget {
             const SizedBox(height: 18),
             Text(
               e.name,
-              style: const TextStyle(fontSize: 30, height: 1.1, fontWeight: FontWeight.w800, letterSpacing: -1, color: Colors.white),
+              style: TextStyle(fontSize: 30, height: 1.1, fontWeight: FontWeight.w800, letterSpacing: -1, color: ink),
             ),
             const SizedBox(height: 10),
-            DefaultTextStyle(
-              style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700, color: Colors.white.withValues(alpha: 0.85)),
+            // merge: con `DefaultTextStyle` a secas se perdía la letra de la app.
+            DefaultTextStyle.merge(
+              style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700, color: context.brand.meshInk(0.85)),
               child: Wrap(
                 spacing: 16,
                 runSpacing: 6,
@@ -159,9 +173,9 @@ class _Hero extends StatelessWidget {
                   Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      Icon(Icons.fitness_center_rounded, size: 16, color: Colors.white.withValues(alpha: 0.85)),
+                      Icon(Icons.fitness_center_rounded, size: 16, color: context.brand.meshInk(0.85)),
                       const SizedBox(width: 6),
-                      Text(_cap(equipmentNames[e.equipment] ?? e.equipment)),
+                      Flexible(child: Text(_cap(equipmentNames[e.equipment] ?? e.equipment))),
                     ],
                   ),
                   Row(
@@ -186,20 +200,24 @@ class _MuscleChip extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final b = context.brand;
+    final ink = b.onMesh;
     return Container(
       padding: EdgeInsets.symmetric(horizontal: primary ? 12 : 11, vertical: 7),
       decoration: BoxDecoration(
-        color: primary ? Colors.white : Colors.white.withValues(alpha: 0.18),
+        color: primary ? ink : b.meshChip(0.18),
         borderRadius: BorderRadius.circular(20),
-        border: primary ? null : Border.all(color: Colors.white.withValues(alpha: 0.28)),
+        border: primary ? null : Border.all(color: ink.withValues(alpha: 0.28)),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
           if (primary) ...[Icon(Icons.bolt_rounded, size: 15, color: b.fill), const SizedBox(width: 3)],
-          Text(
-            primary ? '$text · principal' : text,
-            style: TextStyle(fontSize: 13, fontWeight: FontWeight.w800, color: primary ? b.fill : Colors.white),
+          // Un nombre largo («Isquiotibiales · principal») a 360 dp con letra grande pasa a dos renglones.
+          Flexible(
+            child: Text(
+              primary ? '$text · principal' : text,
+              style: TextStyle(fontSize: 13, fontWeight: FontWeight.w800, color: primary ? b.fill : ink),
+            ),
           ),
         ],
       ),
@@ -214,6 +232,7 @@ class _LevelBars extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final ink = context.brand.onMesh;
     final n = switch (level) { 'avanzado' => 3, 'intermedio' => 2, _ => 1 };
     return Row(
       crossAxisAlignment: CrossAxisAlignment.end,
@@ -224,7 +243,7 @@ class _LevelBars extends StatelessWidget {
             width: 4,
             height: 7.0 + i * 4,
             decoration: BoxDecoration(
-              color: Colors.white.withValues(alpha: i < n ? 0.95 : 0.3),
+              color: ink.withValues(alpha: i < n ? 0.95 : 0.3),
               borderRadius: BorderRadius.circular(2),
             ),
           ),
@@ -243,7 +262,7 @@ class _PlanStrip extends StatelessWidget {
     final w = item.targetWeightKg;
     final cells = [
       ('${item.sets}', 'series'),
-      (item.repsLabel, 'reps'),
+      (item.repsLabel, item.timed ? 'tiempo' : 'reps'),
       (restLabel(item.restSeconds), 'descanso'),
       if (w != null && w > 0) ('${decimal(w)} kg', 'peso'),
     ];
@@ -321,7 +340,6 @@ class _CoachNote extends StatelessWidget {
   Widget build(BuildContext context) {
     final b = context.brand;
     final g = b.grays;
-    final first = coach.split(' ').first;
     return Container(
       key: const Key('exercise-note'),
       padding: const EdgeInsets.fromLTRB(16, 16, 16, 14),
@@ -339,7 +357,7 @@ class _CoachNote extends StatelessWidget {
               Icon(Icons.format_quote_rounded, size: 22, color: b.fill),
               const SizedBox(width: 6),
               Text(
-                coach.isEmpty ? 'Nota de tu entrenador' : 'Nota de $first',
+                coach.isEmpty ? 'Nota de tu entrenador' : 'Nota de $coach',
                 style: TextStyle(fontSize: 13, fontWeight: FontWeight.w800, letterSpacing: 0.2, color: b.primary),
               ),
             ],
@@ -391,7 +409,7 @@ class _Step extends StatelessWidget {
                     decoration: BoxDecoration(
                       gradient: b.heroGradient,
                       shape: BoxShape.circle,
-                      boxShadow: [BoxShadow(color: b.glow, blurRadius: 10, offset: const Offset(0, 3))],
+                      boxShadow: b.lift,
                     ),
                     child: Text('$number', style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w900, color: b.fillForeground)),
                   ),

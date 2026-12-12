@@ -1,0 +1,304 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Rutina Club: opción de identidad</title>
+<script src="simbolos.js"></script>
+<script src="identidades.js"></script>
+<script>
+  const ID = IDENTIDADES[new URLSearchParams(location.search).get("i") || "1"]
+  document.write(`<link rel="stylesheet" href="https://fonts.googleapis.com/css2?${ID.fuentes}&display=block">`)
+</script>
+<style>
+  * { box-sizing: border-box; }
+  html, body { margin: 0; }
+  body { width: 1920px; background: #ECEDEF; color: #1b1d21; font: 16px/1.5 var(--texto); -webkit-font-smoothing: antialiased; }
+  .plate { padding: 72px 80px 88px; display: grid; gap: 40px; }
+  .t { font-family: var(--titulo); font-weight: var(--tpeso); letter-spacing: var(--ttrack); }
+  .card { background: #fff; border-radius: 20px; padding: 40px; }
+  .lbl { font: 500 15px/1.3 var(--texto); color: #5d626b; margin: 0 0 16px; }
+
+  /* 1. portada */
+  .top { display: grid; grid-template-columns: 1.55fr 1fr; gap: 40px; }
+  .cover { border-radius: 24px; min-height: 640px; padding: 64px; display: flex; flex-direction: column; justify-content: space-between; }
+  .lockup { display: flex; align-items: center; gap: 36px; }
+  .lockup .sym { width: 200px; height: 200px; flex: none; }
+  .lockup .word { font-size: 124px; line-height: .9; }
+  .cover .idea { font: 500 30px/1.35 var(--texto); max-width: 30ch; margin: 0; }
+  .cover .num { font: 500 18px/1 var(--texto); opacity: .8; margin: 0 0 16px; }
+  .sys { display: grid; gap: 24px; align-content: start; }
+  .sw { display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px; }
+  .sw > div { height: 92px; border-radius: 12px; padding: 10px 12px; display: flex; flex-direction: column; justify-content: flex-end; font: 500 13px/1.25 var(--texto); }
+  .sw > div b { font-weight: 600; display: block; }
+  .row-st { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-top: 10px; }
+  .row-st > div { height: 44px; border-radius: 10px; display: flex; align-items: center; padding: 0 12px; color: #fff; font: 600 13px/1 var(--texto); }
+  .neu { display: flex; height: 40px; border-radius: 10px; overflow: hidden; margin-top: 10px; }
+  .neu > i { flex: 1; }
+  .type .big { font-size: 64px; line-height: 1.02; margin: 0 0 18px; }
+  .type .body { font-size: 19px; line-height: 1.6; margin: 0; max-width: 46ch; }
+  .type .names { display: flex; gap: 32px; margin-top: 20px; font: 500 14px/1.4 var(--texto); color: #5d626b; }
+  .type .names b { display: block; color: #1b1d21; font-size: 17px; }
+
+  /* 2. aplicaciones */
+  .apps { display: grid; grid-template-columns: 352px 352px 1fr; gap: 40px; align-items: start; }
+  .phone { width: 352px; height: 748px; border-radius: 48px; background: #0c0e12; padding: 11px; box-shadow: 0 30px 60px -30px rgb(0 0 0 / .45); }
+  .screen { width: 100%; height: 100%; border-radius: 38px; overflow: hidden; position: relative; display: flex; flex-direction: column; }
+  .status { height: 34px; flex: none; display: flex; justify-content: space-between; align-items: center; padding: 0 22px; font: 600 13px/1 var(--texto); }
+  .status i { display: inline-block; width: 14px; height: 9px; border-radius: 2px; background: currentColor; margin-left: 4px; opacity: .85; }
+  /* inicio de Android */
+  .home { padding: 24px 18px; flex: 1; display: flex; flex-direction: column; }
+  .home .clock { font: 300 64px/1 var(--texto); margin: 12px 8px 2px; }
+  .home .date { font: 500 15px/1 var(--texto); margin: 0 8px; opacity: .9; }
+  .grid-apps { margin-top: auto; display: grid; grid-template-columns: repeat(4, 1fr); gap: 22px 8px; }
+  .ico { display: grid; justify-items: center; gap: 7px; font: 500 11.5px/1.1 var(--texto); text-align: center; }
+  .ico .sq { width: 58px; height: 58px; border-radius: 50%; display: grid; place-items: center; overflow: hidden; }
+  .ico .sq svg { width: 30px; height: 30px; }
+  .ico.me .sq svg { width: 38px; height: 38px; }
+  .dock { margin-top: 22px; display: flex; justify-content: space-between; padding: 10px 14px; border-radius: 999px; background: rgb(255 255 255 / .18); }
+  .dock .sq { width: 50px; height: 50px; border-radius: 50%; display: grid; place-items: center; }
+  .dock .sq svg { width: 26px; height: 26px; }
+  /* entrar */
+  .login { flex: 1; display: flex; flex-direction: column; padding: 28px 26px; }
+  .login .mark { display: flex; align-items: center; gap: 12px; margin-top: 28px; }
+  .login .mark .sym { width: 44px; height: 44px; }
+  .login .mark .word { font-size: 22px; }
+  .login h2 { font-size: 34px; line-height: 1.08; margin: 56px 0 10px; }
+  .login p { margin: 0 0 28px; font-size: 15px; }
+  .field { border: 1.5px solid; border-radius: var(--r); padding: 10px 14px; margin-bottom: 14px; }
+  .field small { display: block; font: 500 12px/1.2 var(--texto); }
+  .field span { font: 500 16px/1.5 var(--texto); }
+  .btn { display: inline-flex; align-items: center; justify-content: center; height: 52px; padding: 0 26px; border-radius: var(--btn); font: 600 16px/1 var(--texto); }
+  .login .btn { width: 100%; margin-top: 10px; }
+  .login .alt { text-align: center; margin-top: auto; font-size: 14px; }
+  /* web */
+  .browser { border-radius: 16px; overflow: hidden; box-shadow: 0 30px 60px -30px rgb(0 0 0 / .35); }
+  .bbar { height: 40px; background: #E3E5E8; display: flex; align-items: center; gap: 7px; padding: 0 16px; }
+  .bbar i { width: 11px; height: 11px; border-radius: 50%; background: #c4c7cc; }
+  .bbar span { margin-left: 18px; background: #fff; border-radius: 99px; padding: 4px 16px; font: 500 13px/1.2 var(--texto); color: #5d626b; }
+  .site { height: 708px; position: relative; overflow: hidden; }
+  .site nav { height: 72px; display: flex; align-items: center; gap: 28px; padding: 0 44px; font: 500 15px/1 var(--texto); }
+  .site nav .logo { display: flex; align-items: center; gap: 10px; margin-right: auto; }
+  .site nav .logo .sym { width: 30px; height: 30px; }
+  .site nav .logo .word { font-size: 20px; }
+  .site nav .btn { height: 42px; padding: 0 18px; font-size: 14px; }
+  .hero { display: grid; grid-template-columns: 1.05fr 1fr; gap: 24px; padding: 36px 44px 0; }
+  .hero h1 { font-size: var(--h1, 62px); line-height: 1.0; margin: 18px 0 20px; }
+  .hero p { font-size: 18px; line-height: 1.55; margin: 0 0 28px; max-width: 34ch; }
+  .hero .ctas { display: flex; gap: 12px; }
+  .hero .ctas .btn { height: 50px; font-size: 15px; }
+  .hero .note { margin-top: 18px; font-size: 14px; }
+  .hero .art { position: relative; height: 560px; border-radius: var(--rg); overflow: hidden; }
+
+  /* 3. panel, redes, favicons, instagram */
+  .bottom { display: grid; grid-template-columns: 640px 1fr 470px; gap: 40px; align-items: start; }
+  .panel { display: grid; grid-template-columns: 250px 1fr; height: 520px; border-radius: 16px; overflow: hidden; box-shadow: 0 30px 60px -34px rgb(0 0 0 / .35); }
+  .side { padding: 20px 14px; display: flex; flex-direction: column; gap: 3px; font: 500 14px/1 var(--texto); }
+  .side .logo { display: flex; align-items: center; gap: 9px; padding: 4px 8px 16px; }
+  .side .logo .sym { width: 26px; height: 26px; }
+  .side .logo .word { font-size: 17px; }
+  .org { display: flex; align-items: center; gap: 10px; padding: 9px; border: 1px solid; border-radius: var(--r); margin-bottom: 12px; }
+  .org b { display: block; font-size: 14px; }
+  .org small { font-size: 12px; }
+  .org .gt { width: 30px; height: 30px; border-radius: 50%; background: #2563eb; color: #fff; display: grid; place-items: center; font: 600 12px/1 var(--texto); }
+  .side a { display: flex; align-items: center; gap: 10px; padding: 9px 10px; border-radius: var(--r); }
+  .side a i { width: 16px; height: 16px; border: 1.8px solid currentColor; border-radius: 4px; opacity: .8; }
+  .side .badge { margin-left: auto; font: 600 11px/1 var(--texto); padding: 4px 7px; border-radius: 99px; }
+  .content { padding: 26px 28px; }
+  .content h3 { font-size: 26px; margin: 0 0 4px; }
+  .content .rowx { display: grid; grid-template-columns: 1.3fr 1fr .8fr; gap: 10px; padding: 12px 0; border-bottom: 1px solid; font-size: 13.5px; align-items: center; }
+  .pill { font: 600 11.5px/1 var(--texto); padding: 5px 9px; border-radius: 99px; justify-self: start; }
+  .marks { display: grid; gap: 24px; }
+  .social { display: flex; gap: 28px; align-items: center; }
+  .avatar { width: 150px; height: 150px; border-radius: 50%; display: grid; place-items: center; }
+  .avatar .sym { width: 84px; height: 84px; }
+  .profile b { font: 600 20px/1.2 var(--texto); display: block; }
+  .profile span { font-size: 15px; color: #5d626b; }
+  .favs { display: flex; gap: 16px; }
+  .tab { display: flex; align-items: center; gap: 9px; padding: 9px 14px; border-radius: 10px 10px 0 0; font: 500 13px/1 var(--texto); min-width: 210px; }
+  .tab .f16 { width: 16px; height: 16px; } .tab .f32 { width: 32px; height: 32px; }
+  .mono { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  .mono > div { height: 116px; border-radius: 14px; display: flex; align-items: center; justify-content: center; gap: 14px; }
+  .mono .sym { width: 44px; height: 44px; }
+  .mono .word { font-size: 28px; white-space: nowrap; }
+  .word { white-space: nowrap; }
+  .lockup .word { white-space: normal; }
+  .insta { width: 470px; }
+  .post { width: 470px; height: 470px; border-radius: 6px; position: relative; overflow: hidden; padding: 40px; display: flex; flex-direction: column; justify-content: space-between; }
+  .post h4 { font-size: 60px; line-height: .98; margin: 0; }
+  .post p { font-size: 20px; line-height: 1.4; margin: 0; max-width: 24ch; }
+  .post .foot { display: flex; align-items: center; gap: 10px; font: 600 16px/1 var(--texto); }
+  .post .foot .sym { width: 30px; height: 30px; }
+  .ig { display: flex; align-items: center; gap: 10px; margin-bottom: 12px; font: 600 15px/1 var(--texto); }
+  .ig .av { width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center; }
+  .ig .av .sym { width: 20px; height: 20px; }
+  .sym svg { width: 100%; height: 100%; display: block; }
+</style>
+</head>
+<body>
+<div class="plate" id="plate"></div>
+<script>
+const I = ID, C = I.claro, D = I.oscuro, S = (fg, ac) => SIMBOLOS[I.simbolo](fg, ac)
+const root = document.documentElement.style
+root.setProperty("--titulo", I.titulo); root.setProperty("--texto", I.texto)
+root.setProperty("--tpeso", I.tituloPeso); root.setProperty("--ttrack", I.tituloTrack)
+root.setProperty("--r", I.radio + "px"); root.setProperty("--rg", I.radioGrande + "px"); root.setProperty("--btn", I.boton); if (I.nombre === "Silbato") root.setProperty("--h1", "54px")
+const word = (cls = "") => `<span class="word t ${cls}" style="font-weight:${I.wordmarkPeso}">${I.wordmark}</span>`
+const sym = (fg, ac) => `<span class="sym">${S(fg, ac)}</span>`
+const n = new URLSearchParams(location.search).get("i") || "1"
+
+// fondo de la portada
+const cov = I.portada.suelo === "prim" ? C.prim : C.ink
+const covInk = I.portada.tinta, covAcc = I.portada.acento
+
+// íconos genéricos (glifos simples, ninguna marca real)
+const g = {
+  reloj: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/></svg>',
+  cal: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><rect x="4" y="5" width="16" height="15" rx="3"/><path d="M4 10h16M9 3v4M15 3v4"/></svg>',
+  cam: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M4 8h3l2-2.5h6L17 8h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>',
+  fotos: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><rect x="4" y="5" width="16" height="14" rx="3"/><path d="M4 16l5-5 4 4 2-2 5 5"/></svg>',
+  msj: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M4 6h16v10H9l-5 4z"/></svg>',
+  correo: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><rect x="3.5" y="6" width="17" height="12" rx="2"/><path d="M4 7l8 6 8-6"/></svg>',
+  mapa: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M12 21s6-6 6-11a6 6 0 0 0-12 0c0 5 6 11 6 11z"/><circle cx="12" cy="10" r="2"/></svg>',
+  ajustes: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M5.6 18.4l2.1-2.1M16.3 7.7l2.1-2.1"/></svg>',
+  tel: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M6 4h3l2 5-2 1.5a11 11 0 0 0 4.5 4.5L15 13l5 2v3a2 2 0 0 1-2 2A15 15 0 0 1 4 6a2 2 0 0 1 2-2z"/></svg>',
+  nav: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="8.5"/><path d="M15.5 8.5l-2 5-5 2 2-5z"/></svg>',
+}
+const neutral = ["#E8EAED", "#DDE6F0", "#EFE6DA", "#E3EEE6", "#ECE3EF", "#E6E9EE", "#F1E9D8", "#E0ECEC"]
+const app = (key, label, i) => `<div class="ico"><span class="sq" style="background:${neutral[i % neutral.length]};color:#3b4048">${g[key]}</span><span>${label}</span></div>`
+const iconBg = n === "1" ? C.prim : n === "2" ? C.prim : C.ink
+const iconFg = n === "1" ? "#1D2026" : "#FFFFFF"
+const iconAc = n === "1" ? "#FFFFFF" : n === "2" ? C.acc : C.acc
+const wallpaper = n === "1" ? "linear-gradient(160deg,#3a3f4a,#15171c)" : n === "2" ? "linear-gradient(160deg,#2f4a3f,#0c1813)" : "linear-gradient(160deg,#294a52,#0e1a1d)"
+
+const home = `<div class="phone"><div class="screen" style="background:${wallpaper};color:#fff">
+  <div class="status"><span>9:41</span><span><i></i><i></i></span></div>
+  <div class="home"><p class="clock">9:41</p><p class="date">jueves, 10 de diciembre</p>
+  <div class="grid-apps">
+    ${app("reloj", "Reloj", 0)}${app("cal", "Calendario", 1)}${app("cam", "Cámara", 2)}${app("fotos", "Fotos", 3)}
+    ${app("correo", "Correo", 4)}<div class="ico me"><span class="sq" style="background:${iconBg}">${S(iconFg, iconAc)}</span><span>Rutina Club</span></div>${app("mapa", "Mapas", 6)}${app("ajustes", "Ajustes", 7)}
+  </div>
+  <div class="dock">${["tel", "msj", "nav", "cam"].map((k, i) => `<span class="sq" style="background:${neutral[i + 2]};color:#3b4048">${g[k]}</span>`).join("")}</div>
+  </div></div></div>`
+
+const L = I.claro
+const login = `<div class="phone"><div class="screen" style="background:${n === "3" ? D.bg : C.bg};color:${n === "3" ? D.ink : C.ink}">
+  <div class="status"><span>9:41</span><span><i></i><i></i></span></div>
+  <div class="login">
+    <div class="mark">${sym(n === "3" ? D.ink : C.ink, n === "3" ? D.acc : n === "2" ? C.prim : C.prim)}${word()}</div>
+    <h2 class="t">Hola de nuevo.</h2>
+    <p style="color:${n === "3" ? D.muted : C.muted}">Entra con el correo que te dio tu gym.</p>
+    <div class="field" style="border-color:${n === "3" ? D.line : C.line};background:${n === "3" ? D.surf : C.surf}"><small style="color:${n === "3" ? D.muted : C.muted}">Correo</small><span>lucia@gymtitan.pe</span></div>
+    <div class="field" style="border-color:${n === "3" ? D.prim : C.prim};background:${n === "3" ? D.surf : C.surf}"><small style="color:${n === "3" ? D.primText : C.primText}">Contraseña</small><span>••••••••</span></div>
+    <span class="btn" style="background:${n === "3" ? D.prim : C.prim};color:${n === "3" ? D.onPrim : C.onPrim}">Entrar</span>
+    <p class="alt" style="color:${n === "3" ? D.muted : C.muted}">¿Tienes una invitación? <b style="color:${n === "3" ? D.primText : C.primText}">Úsala aquí</b></p>
+  </div></div></div>`
+
+// primera pantalla de la web: composición propia de cada identidad
+const art = {
+  1: `<div class="art" style="background:${C.prim}">
+        <div style="position:absolute;left:36px;top:36px;right:36px;background:#fff;border-radius:10px;padding:22px 24px;box-shadow:0 20px 40px -20px rgb(0 0 0/.35)">
+          <div style="font:600 13px/1 var(--texto);color:${C.muted}">Hoy, jueves 10</div>
+          <div class="t" style="font-size:32px;margin:8px 0 16px;color:${C.ink}">Torso 2</div>
+          ${["Press inclinado con mancuernas", "Jalón al pecho", "Elevaciones laterales", "Remo en máquina"].map((e, i) => `<div style="display:flex;align-items:center;gap:12px;padding:11px 0;border-top:1px solid ${C.line};font-size:15px;color:${C.ink}"><span style="width:24px;height:24px;border-radius:6px;display:grid;place-items:center;background:${i < 2 ? C.prim : C.bg};color:${C.ink};font-weight:700;font-size:14px">${i < 2 ? "✓" : ""}</span>${e}<span style="margin-left:auto;color:${C.muted};white-space:nowrap">3 × 10</span></div>`).join("")}
+        </div>
+        <div style="position:absolute;left:36px;bottom:36px;width:150px;height:150px">${S("#1D2026", "#FFFFFF")}</div>
+      </div>`,
+  2: `<div class="art" style="background:${C.prim}">
+        <div style="position:absolute;right:-60px;bottom:-60px;width:380px;height:380px;opacity:.16">${S("#FFFFFF", "#FFFFFF")}</div>
+        <div style="position:absolute;left:36px;top:44px;right:56px;display:grid;gap:14px">
+          <div style="justify-self:start;background:#fff;color:${C.ink};border-radius:22px 22px 22px 6px;padding:16px 20px;font-size:16px;max-width:330px"><b style="display:block;font-size:13px;color:${C.muted};margin-bottom:4px">Karla Mendoza</b>Hoy prueba 14 kg en el press si las 10 salen limpias.</div>
+          <div style="justify-self:end;background:${C.acc};color:${C.ink};border-radius:22px 22px 6px 22px;padding:16px 20px;font-size:16px;max-width:300px">¡Dale! Te cuento al terminar.</div>
+          <div style="justify-self:start;background:#fff;color:${C.ink};border-radius:22px 22px 22px 6px;padding:16px 20px;font-size:16px;max-width:330px"><b style="display:block;font-size:13px;color:${C.muted};margin-bottom:4px">Karla Mendoza</b>Vi tu almuerzo: buen plato.</div>
+        </div>
+      </div>`,
+  3: `<div class="art" style="background:${D.bg}">
+        <svg viewBox="0 0 400 560" style="position:absolute;inset:0;width:100%;height:100%">
+          <rect x="60" y="70" width="280" height="420" rx="140" fill="none" stroke="${D.line}" stroke-width="34"/>
+          <rect x="60" y="70" width="280" height="420" rx="140" fill="none" stroke="${D.prim}" stroke-width="10" stroke-dasharray="980 2000" stroke-linecap="round"/>
+          <circle cx="340" cy="210" r="18" fill="${D.acc}"/>
+        </svg>
+        <div style="position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);text-align:center;color:${D.ink}">
+          <div class="t" style="font-size:72px;line-height:1">4<span style="font-size:28px;color:${D.muted}"> / 12</span></div>
+          <div style="font:500 15px/1.3 var(--texto);color:${D.muted};margin-top:6px">semanas del plan</div>
+        </div>
+      </div>`,
+}
+const W = n === "3" ? C : C
+const web = `<div class="browser"><div class="bbar"><i></i><i></i><i></i><span>rutinaclub.com</span></div>
+  <div class="site" style="background:${W.bg};color:${W.ink}">
+    <nav><span class="logo">${sym(W.ink, n === "2" ? W.prim : n === "1" ? W.prim : W.acc)}${word()}</span><span>Funciones</span><span>Gimnasios</span><span>Entrenadores</span><span>Planes</span><span style="color:${W.muted}">Entrar</span><span class="btn" style="background:${W.prim};color:${W.onPrim}">Pide una demo</span></nav>
+    <div class="hero">
+      <div><h1 class="t">${I.web.h1}</h1><p style="color:${W.muted}">${I.web.sub}</p>
+        <div class="ctas"><span class="btn" style="background:${W.prim};color:${W.onPrim}">Crear mi cuenta</span><span class="btn" style="border:1.5px solid ${W.ink};color:${W.ink}">Pide una demo por WhatsApp</span></div>
+        <p class="note" style="color:${W.muted}">Para gimnasios y entrenadores personales.</p></div>
+      ${art[n]}
+    </div>
+  </div></div>`
+
+const P = n === "3" ? D : C
+const panel = `<div class="panel" style="background:${P.bg};color:${P.ink}">
+  <div class="side" style="background:${P.surf};border-right:1px solid ${P.line}">
+    <span class="logo">${sym(P.ink, n === "3" ? P.acc : P.prim)}${word()}</span>
+    <div class="org" style="border-color:${P.line}"><span class="gt">GT</span><span><b>Gym Titan</b><small style="color:${P.muted}">Gym</small></span></div>
+    ${["Inicio", "Clientes", "Rutinas", "Ejercicios", "Dietas", "Alimentos", "Mensajes", "Equipo"].map((t) => {
+      const on = t === "Clientes"
+      return `<a style="${on ? `background:${n === "2" ? P.acc : P.prim};color:${n === "2" ? P.ink : P.onPrim}` : `color:${P.ink}`}"><i></i>${t}${t === "Mensajes" ? `<span class="badge" style="background:${P.prim};color:${P.onPrim}">3</span>` : ""}</a>`
+    }).join("")}
+  </div>
+  <div class="content"><h3 class="t">Clientes</h3><p style="margin:0 0 14px;color:${P.muted};font-size:14px">8 clientes en esta vista</p>
+    ${[["Ana Paredes", "Karla Mendoza", "Activo"], ["Carlos Huamán", "Diego Ramos", "Activo"], ["Jorge Vásquez", "Diego Ramos", "Activo"], ["Lucía Fernández", "Karla Mendoza", "Activo"], ["Milagros Chávez", "Karla Mendoza", "Por vencer"], ["Piero Gutiérrez", "Diego Ramos", "Inactivo"]].map(([a, b, c]) => {
+      const col = c === "Activo" ? I.estados.ok : c === "Por vencer" ? I.estados.aviso : P.muted
+      return `<div class="rowx" style="border-color:${P.line}"><span style="font-weight:600">${a}</span><span style="color:${P.muted}">${b}</span><span class="pill" style="background:color-mix(in oklab, ${col} 16%, transparent);color:${n === "3" ? "#fff" : col}">${c}</span></div>`
+    }).join("")}
+  </div></div>`
+
+const marks = `<div class="marks">
+  <div class="card"><p class="lbl">Redes, favicon y una sola tinta</p>
+    <div class="social"><span class="avatar" style="background:${iconBg}">${sym(iconFg, iconAc)}</span>
+      <span class="profile"><b>@rutinaclub</b><span>La app de tu gym, con tu marca.</span></span></div>
+    <div class="favs" style="margin-top:28px">
+      <span class="tab" style="background:#E3E5E8">${`<span class="sym f16">${S(C.ink, n === "1" ? C.prim : n === "2" ? C.prim : C.prim)}</span>`}Rutina Club</span>
+      <span class="tab" style="background:#2a2d33;color:#fff">${`<span class="sym f16">${S("#fff", n === "1" ? D.prim : D.acc)}</span>`}Rutina Club</span>
+      <span class="sym f32" style="width:32px;height:32px;align-self:center">${S(C.ink, C.prim)}</span>
+    </div>
+    <div class="mono" style="margin-top:24px">
+      <div style="background:#fff;border:1px solid #e2e4e8;color:#000">${sym("#000", "#000")}${word()}</div>
+      <div style="background:#000;color:#fff">${sym("#fff", "#fff")}${word()}</div>
+    </div>
+  </div></div>`
+
+const postBg = n === "1" ? C.prim : n === "2" ? C.acc : D.bg
+const postInk = n === "1" ? C.ink : n === "2" ? C.ink : D.ink
+const insta = `<div class="insta"><div class="ig"><span class="av" style="background:${iconBg}">${sym(iconFg, iconAc)}</span>rutinaclub</div>
+  <div class="post" style="background:${postBg};color:${postInk}">
+    ${n === "3" ? `<svg viewBox="0 0 470 470" style="position:absolute;inset:0"><rect x="40" y="-150" width="390" height="330" rx="165" fill="none" stroke="${D.line}" stroke-width="28"/><rect x="40" y="-150" width="390" height="330" rx="165" fill="none" stroke="${D.prim}" stroke-width="8" stroke-dasharray="560 2000" stroke-dashoffset="-260"/><circle cx="430" cy="40" r="14" fill="${D.acc}"/></svg>` : ""}
+    ${n === "2" ? `<div style="position:absolute;right:-40px;top:-40px;width:260px;height:260px">${S(C.prim, C.prim)}</div>` : ""}
+    ${n === "1" ? `<div style="position:absolute;right:30px;top:30px;width:150px;height:150px">${S("#1D2026", "#FFFFFF")}</div>` : ""}
+    <div style="position:relative;margin-top:auto"><h4 class="t">${I.insta.titulo}</h4><p style="margin-top:16px">${I.insta.linea}</p></div>
+  </div></div>`
+
+const swatch = (bg, fg, name, hex) => `<div style="background:${bg};color:${fg};${bg.toUpperCase() === "#FFFFFF" || bg === C.bg ? "box-shadow:inset 0 0 0 1px #e2e4e8" : ""}"><b>${name}</b>${hex}</div>`
+document.getElementById("plate").innerHTML = `
+<div class="top">
+  <div class="cover" style="background:${cov};color:${covInk}">
+    <div><p class="num">Opción ${n}: ${I.nombre}</p><div class="lockup">${sym(covInk, covAcc)}${word()}</div></div>
+    <p class="idea">${I.idea}</p>
+  </div>
+  <div class="sys">
+    <div class="card"><p class="lbl">Paleta en claro y en oscuro</p>
+      <div class="sw">${swatch(C.prim, C.onPrim, "Primario", C.prim)}${swatch(C.acc, C.ink, "Acento", C.acc)}${swatch(C.ink, "#fff", "Tinta", C.ink)}${swatch(C.bg, C.ink, "Fondo", C.bg)}${swatch(C.surf, C.ink, "Superficie", C.surf)}</div>
+      <div class="sw" style="margin-top:10px">${swatch(D.prim, D.onPrim, "Primario", D.prim)}${swatch(D.acc, D.bg, "Acento", D.acc)}${swatch(D.ink, D.bg, "Tinta", D.ink)}${swatch(D.bg, D.ink, "Fondo", D.bg)}${swatch(D.surf, D.ink, "Superficie", D.surf)}</div>
+      <div class="row-st">${[["Listo", I.estados.ok], ["Aviso", I.estados.aviso], ["Error", I.estados.error], ["Info", I.estados.info]].map(([t, c]) => `<div style="background:${c}">${t}</div>`).join("")}</div>
+      <div class="neu">${I.neutros.map((c) => `<i style="background:${c}"></i>`).join("")}</div>
+    </div>
+    <div class="card type"><p class="lbl">Tipografía</p>
+      <p class="big t">${I.muestraTitulo}</p><p class="body">${I.muestraTexto}</p>
+      <div class="names"><span><b style="font-family:var(--titulo)">${I.titulo.split(",")[0].replace(/"/g, "")}</b>Títulos</span><span><b>${I.texto.split(",")[0].replace(/"/g, "")}</b>Texto</span></div>
+    </div>
+  </div>
+</div>
+<div class="apps">${home}${login}${web}</div>
+<div class="bottom">${panel}${marks}${insta}</div>`
+</script>
+</body>
+</html>

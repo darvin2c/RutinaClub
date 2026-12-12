@@ -8,6 +8,7 @@ import {
   notifications,
   orgs,
   threadReads,
+  todayInZone,
   user,
   workoutSets,
   workouts,
@@ -24,11 +25,16 @@ import { getAccessibleClient, requireActiveSelfClient, resolveClientId, visibleC
 import { type AppEnv, isManager, type OrgCtx, requireAuth, requireOrg } from "../lib/context"
 import { body, forbidden, invalid, notFound, parseWith, query, zBoolString, zDay } from "../lib/http"
 import { decodeCursor, encodeCursor, setNextCursor, timeCursor, zLimit } from "../lib/page"
+import { limited } from "../lib/rate-limit"
 import { fileUrl, iso } from "../lib/serialize"
 import { readImageFile } from "../lib/upload"
+import { screenText } from "../services/ai-pain"
+import { progressSummary, replySuggestion, summarizeCheckin } from "../services/ai-summaries"
 import { checkinOut } from "../services/checkins"
 import { snippet } from "../services/notify"
+import { inboxChangedFor, orgRow } from "../services/proposals"
 import { staffOfClient } from "../services/recipients"
+import { painReported, watchClient } from "../services/watcher"
 
 const checkinData = z.object({
   date: zDay,
@@ -47,9 +53,26 @@ const checkinData = z.object({
   note: z.string().max(2000).optional(),
 })
 
+/** Lo que se corrige de un check-in: `null` borra el dato; `measurements` reemplaza todas. */
+const checkinPatch = z
+  .object({
+    date: zDay.optional(),
+    weightKg: checkinData.shape.weightKg.unwrap().nullable().optional(),
+    bodyFatPct: checkinData.shape.bodyFatPct.unwrap().nullable().optional(),
+    measurements: checkinData.shape.measurements.unwrap().optional(),
+    note: z.string().max(2000).nullable().optional(),
+    keepPhotos: z.array(z.string()).max(3).optional(),
+  })
+  .strict()
+
 export function trackingRoutes(deps: Deps) {
   const r = new Hono<AppEnv>()
   const auth = requireAuth(deps)
+  const aiBurst = limited<AppEnv>(
+    [deps.authLimits.aiUser, (c) => c.get("user").id],
+    [deps.authLimits.aiUserHour, (c) => c.get("user").id],
+  )
+  const messageBurst = limited<AppEnv>([deps.authLimits.messageUser, (c) => c.get("user").id])
   const org = requireOrg(deps)
 
   // ── Check-ins ────────────────────────────────────────────────────────────
@@ -80,7 +103,7 @@ export function trackingRoutes(deps: Deps) {
       )
       .orderBy(desc(checkins.date), desc(checkins.createdAt))
       .limit(200)
-    return c.json(await checkinOut(deps, ctx.org, rows))
+    return c.json(await checkinOut(deps, ctx.org, rows, ctx.role !== "client"))
   })
 
   r.post("/checkins", auth, org, async (c) => {
@@ -127,6 +150,7 @@ export function trackingRoutes(deps: Deps) {
       })
       .returning()
     const created = row as typeof checkins.$inferSelect
+    afterCheckin(deps, ctx.org.id, ctx.user.id, created)
     deps.notifier.emit({
       userIds: await staffOfClient(deps.db, ctx.org.id, self),
       orgId: ctx.org.id,
@@ -140,6 +164,105 @@ export function trackingRoutes(deps: Deps) {
       data: { clientId: ctx.user.id, checkinId: created.id },
     })
     return c.json((await checkinOut(deps, ctx.org, [created]))[0], 201)
+  })
+
+  /** El check-in propio, para corregir o borrar (el cliente; también el de un espacio que ya no está activo). */
+  const ownCheckin = async (ctx: OrgCtx, id: string) => {
+    if (ctx.role !== "client") throw forbidden("Solo el cliente corrige sus check-ins.")
+    const [row] = await deps.db
+      .select()
+      .from(checkins)
+      .where(and(eq(checkins.id, id), eq(checkins.orgId, ctx.org.id), eq(checkins.clientId, ctx.user.id)))
+    if (!row) throw notFound("No encontramos el check-in.")
+    return row
+  }
+
+  /** Borra las fotos que ya nadie usa (una copia del historial puede compartir la misma). */
+  const dropPhotos = async (keys: string[]) => {
+    for (const key of keys) {
+      const [used] = await deps.db
+        .select({ id: checkins.id })
+        .from(checkins)
+        .where(sql`${checkins.photoKeys} @> ${JSON.stringify([key])}::jsonb`)
+        .limit(1)
+      if (used) continue
+      await deps.db.delete(files).where(eq(files.key, key))
+      await deps.storage.delete(key).catch(() => {})
+    }
+  }
+
+  /**
+   * Corregir un check-in: JSON con lo que cambia, o multipart (`data` + `photos` nuevas). `keepPhotos` son las
+   * `photoUrls` que se quedan (sin él, todas); entre las que quedan y las nuevas, hasta 3.
+   */
+  r.patch("/checkins/:id", auth, org, async (c) => {
+    const ctx = c.get("ctx")
+    const row = await ownCheckin(ctx, c.req.param("id"))
+    let json: unknown
+    let photos: File[] = []
+    if ((c.req.header("content-type") ?? "").includes("multipart/form-data")) {
+      const form = await c.req.formData().catch(() => null)
+      if (!form) throw invalid("Envía el check-in como multipart/form-data.")
+      try {
+        json = JSON.parse(String(form.get("data") ?? "{}"))
+      } catch {
+        throw invalid("El campo data debe ser JSON.", [{ path: "data", message: "JSON inválido" }])
+      }
+      photos = form.getAll("photos").filter((p): p is File => typeof p !== "string")
+    } else json = await c.req.json().catch(() => ({}))
+    const data = parseWith(checkinPatch, json)
+    const byUrl = new Map(row.photoKeys.map((k) => [fileUrl(deps.config, k), k]))
+    const kept = data.keepPhotos
+      ? data.keepPhotos.map((u) => byUrl.get(u)).filter((k): k is string => !!k)
+      : row.photoKeys
+    if (kept.length + photos.length > 3)
+      throw invalid("Máximo 3 fotos por check-in.", [{ path: "photos", message: "Máximo 3" }])
+    const changed =
+      Object.keys(data).some((k) => k !== "keepPhotos") || kept.length !== row.photoKeys.length || photos.length
+    if (!changed) throw invalid("Indica qué corregir.")
+    const added: string[] = []
+    for (const p of photos) {
+      const jpeg = await normalizeUpload(await readImageFile(p, deps.config.maxUploadBytes, "photos"))
+      const key = `checkins/${ctx.org.id}/${ctx.user.id}/${uuidv7()}.jpg`
+      await deps.storage.put(key, jpeg, "image/jpeg")
+      await deps.db.insert(files).values({
+        key,
+        orgId: ctx.org.id,
+        clientId: ctx.user.id,
+        kind: "checkin_photo",
+        contentType: "image/jpeg",
+        size: jpeg.length,
+      })
+      added.push(key)
+    }
+    const [updated] = await deps.db
+      .update(checkins)
+      .set({
+        ...(data.date !== undefined && { date: data.date }),
+        ...(data.weightKg !== undefined && { weightKg: data.weightKg }),
+        ...(data.bodyFatPct !== undefined && { bodyFatPct: data.bodyFatPct }),
+        ...(data.measurements !== undefined && { measurements: data.measurements as Record<string, number> }),
+        ...(data.note !== undefined && { note: data.note?.trim() ? data.note : null }),
+        photoKeys: [...kept, ...added],
+        // El resumen de la IA hablaba de lo de antes: se vuelve a escribir.
+        aiSummary: null,
+      })
+      .where(eq(checkins.id, row.id))
+      .returning()
+    const fresh = updated as typeof checkins.$inferSelect
+    await dropPhotos(row.photoKeys.filter((k) => !kept.includes(k)))
+    afterCheckin(deps, ctx.org.id, ctx.user.id, fresh)
+    return c.json((await checkinOut(deps, ctx.org, [fresh]))[0])
+  })
+
+  r.delete("/checkins/:id", auth, org, async (c) => {
+    const ctx = c.get("ctx")
+    const row = await ownCheckin(ctx, c.req.param("id"))
+    await deps.db.delete(checkins).where(eq(checkins.id, row.id))
+    await dropPhotos(row.photoKeys)
+    deps.watcher.poke(deps, ctx.org.id, ctx.user.id)
+    void inboxChangedFor(deps, ctx.org.id, ctx.user.id, ["attention", "day"]).catch(() => {})
+    return c.body(null, 204)
   })
 
   r.post("/checkins/:id/review", auth, org, async (c) => {
@@ -168,7 +291,7 @@ export function trackingRoutes(deps: Deps) {
       body: snippet(input.comment),
       data: { clientId: row.clientId, checkinId: row.id },
     })
-    return c.json((await checkinOut(deps, ctx.org, [updated as typeof checkins.$inferSelect]))[0])
+    return c.json((await checkinOut(deps, ctx.org, [updated as typeof checkins.$inferSelect], true))[0])
   })
 
   r.get("/progress", auth, org, async (c) => {
@@ -384,16 +507,20 @@ export function trackingRoutes(deps: Deps) {
   const messageInput = z
     .object({
       body: z.string().trim().max(4000, "El mensaje es muy largo (máximo 4000 caracteres).").default(""),
+      /** Respuesta sugerida usada (§11.1): para medir en reportes. Nunca se envía sola. */
+      suggestionId: z.string().max(100).optional(),
+      suggestionEdited: z.boolean().optional(),
     })
     .strict()
 
   /** Envía un mensaje: JSON `{ body }` o multipart con `body` y hasta 3 `photos`. */
-  r.post("/threads/:clientId/messages", auth, org, async (c) => {
+  r.post("/threads/:clientId/messages", auth, messageBurst, org, async (c) => {
     const ctx = c.get("ctx")
     const clientId = c.req.param("clientId")
     const client = await getAccessibleClient(deps, ctx, clientId)
     const isForm = (c.req.header("content-type") ?? "").includes("multipart/form-data")
     let text: string
+    let suggestion: { id: string; edited: boolean } | null = null
     const keys: string[] = []
     if (isForm) {
       const form = await c.req.formData().catch(() => null)
@@ -418,7 +545,10 @@ export function trackingRoutes(deps: Deps) {
         keys.push(key)
       }
     } else {
-      text = (await body(c, messageInput)).body
+      const input = await body(c, messageInput)
+      text = input.body
+      if (input.suggestionId && ctx.role !== "client")
+        suggestion = { id: input.suggestionId, edited: input.suggestionEdited ?? false }
     }
     if (!text && keys.length === 0)
       throw invalid("Escribe un mensaje o adjunta una foto.", [{ path: "body", message: "Mensaje vacío" }])
@@ -431,10 +561,13 @@ export function trackingRoutes(deps: Deps) {
         authorId: ctx.user.id,
         body: text,
         photoKeys: keys,
+        suggestionId: suggestion?.id ?? null,
+        suggestionEdited: suggestion?.edited ?? null,
         createdAt: new Date(),
       })
       .returning()
     const created = row as MessageRow
+    if (ctx.user.id === clientId) afterClientMessage(deps, ctx.org.id, clientId, created.id, text, ctx.org.timezone)
     await markRead(ctx.org.id, clientId, ctx.user.id, created.createdAt)
     const [out] = await messagesOut(ctx.org.id, ctx.org.timezone, [created])
     const message = out as Message
@@ -587,5 +720,79 @@ export function trackingRoutes(deps: Deps) {
     )
   }
 
+  // ─── Textos IA para el equipo (docs/API-IA.md §11) ─────────────────────────────────────────────
+
+  /** Respuesta sugerida: solo si el último mensaje es del cliente y sin respuesta; si no, null. */
+  r.get("/threads/:clientId/suggestion", auth, aiBurst, org, async (c) => {
+    const ctx = c.get("ctx")
+    if (ctx.role === "client") throw forbidden("Esto es del equipo.")
+    const clientId = c.req.param("clientId")
+    await getAccessibleClient(deps, ctx, clientId)
+    return c.json(await replySuggestion(deps, ctx, clientId))
+  })
+
+  r.post("/checkins/:id/summary/refresh", auth, aiBurst, org, async (c) => {
+    const ctx = c.get("ctx")
+    if (ctx.role === "client") throw forbidden("Esto es del equipo.")
+    const [row] = await deps.db
+      .select()
+      .from(checkins)
+      .where(and(eq(checkins.id, c.req.param("id")), eq(checkins.orgId, ctx.org.id)))
+    if (!row) throw notFound("No encontramos el check-in.")
+    await getAccessibleClient(deps, ctx, row.clientId).catch(() => {
+      throw notFound("No encontramos el check-in.")
+    })
+    return c.json(await summarizeCheckin(deps, ctx.org, row))
+  })
+
+  r.get("/clients/:userId/progress/summary", auth, aiBurst, org, async (c) => {
+    const ctx = c.get("ctx")
+    if (ctx.role === "client") throw forbidden("Esto es del equipo.")
+    const clientId = c.req.param("userId")
+    await getAccessibleClient(deps, ctx, clientId)
+    const q = query(c, z.object({ weeks: z.coerce.number().int().min(1).max(26).default(4) }))
+    return c.json(await progressSummary(deps, ctx.org, clientId, q.weeks))
+  })
+
   return r
+}
+
+/** Lo que dispara un check-in, sin bloquear la respuesta: detección de dolor en la nota (§6.3). */
+function afterCheckin(deps: Deps, orgId: string, clientId: string, c: typeof checkins.$inferSelect) {
+  deps.watcher.poke(deps, orgId, clientId)
+  void inboxChangedFor(deps, orgId, clientId, ["attention", "day"]).catch(() => {})
+  // Primero el dolor (el resumen lo usa), luego el resumen del check-in (§11.3).
+  deps.background.run("Resumen del check-in", async () => {
+    if (c.note?.trim())
+      await screenText(
+        deps,
+        orgId,
+        clientId,
+        c.note as string,
+        { type: "checkin", refId: c.id, date: c.date },
+        painNow(deps, orgId, clientId),
+      )
+    await summarizeCheckin(deps, await orgRow(deps, orgId), c)
+  })
+}
+
+/** Un mensaje del cliente: detección de dolor (§6.3). */
+function afterClientMessage(deps: Deps, orgId: string, clientId: string, id: string, text: string, tz: string) {
+  deps.watcher.poke(deps, orgId, clientId)
+  if (text.trim())
+    deps.background.run("Dolor en el mensaje", () =>
+      screenText(
+        deps,
+        orgId,
+        clientId,
+        text,
+        { type: "message", refId: id, date: todayInZone(tz, deps.now()) },
+        painNow(deps, orgId, clientId),
+      ),
+    )
+}
+
+/** Con dolor claro, la regla `pain_reported` corre en el momento (no espera la pasada). */
+const painNow = (deps: Deps, orgId: string, clientId: string) => async () => {
+  await watchClient(deps, await orgRow(deps, orgId), clientId, [painReported])
 }

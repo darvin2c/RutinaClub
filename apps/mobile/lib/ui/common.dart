@@ -187,9 +187,9 @@ class Notice extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final (bg, fg) = switch (kind) {
-      NoticeKind.warning => (StatusColors.warningSoft, StatusColors.warning),
-      NoticeKind.success => (StatusColors.successSoft, StatusColors.success),
-      NoticeKind.danger => (StatusColors.dangerSoft, StatusColors.danger),
+      NoticeKind.warning => (context.brand.warningSoft, context.brand.warning),
+      NoticeKind.success => (context.brand.successSoft, context.brand.success),
+      NoticeKind.danger => (context.brand.dangerSoft, context.brand.danger),
       NoticeKind.brand => (context.brand.soft, context.brand.softForeground),
     };
     return Container(
@@ -210,10 +210,16 @@ enum NoticeKind { warning, success, danger, brand }
 
 /// Anillo de calorías: la marca sobre la pista gris.
 class CalorieRing extends StatelessWidget {
-  const CalorieRing({super.key, required this.value, required this.target, this.size = 92});
+  const CalorieRing({super.key, required this.value, required this.target, this.size = 92, this.caption, this.figure});
   final double value;
   final double? target;
   final double size;
+
+  /// Lo que va bajo la cifra (por omisión, "de <meta>" o "kcal").
+  final String? caption;
+
+  /// La cifra tal cual se escribe al lado (p. ej. "1565", como en el título del plan).
+  final String? figure;
 
   @override
   Widget build(BuildContext context) {
@@ -231,8 +237,8 @@ class CalorieRing extends StatelessWidget {
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                Text(_n(value), style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
-                Muted(t > 0 ? 'de ${_n(t)}' : 'kcal', size: 11),
+                Text(figure ?? _n(value), style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
+                Muted(caption ?? (t > 0 ? 'de ${_n(t)}' : 'kcal'), size: 11),
               ],
             ),
           ),

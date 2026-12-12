@@ -8,23 +8,41 @@ import 'package:material_ui/material_ui.dart';
 
 import '../core/theme/app_theme.dart';
 import '../models/org.dart';
+import '../state/mode.dart';
 import '../state/notifications.dart';
 import '../state/services.dart';
 import '../state/session.dart';
 import 'auth/entry.dart' show markFlight, orgMarkTag;
+import 'brand/rc_logo.dart';
 import 'common.dart';
 import 'fx/brand_fx.dart';
 import 'food/nutrition.dart' show EmptyPlate;
 import 'fx/glass_sheet.dart';
 import 'fx/kit.dart';
 import 'fx/motion.dart';
+import 'pro/discipline_picker.dart';
+import 'team/invitations.dart';
 
-const tabs = [
+/// Una pestaña de la barra inferior.
+typedef NavTab = ({String path, String label, IconData icon, IconData selected});
+
+const tabs = <NavTab>[
   (path: '/hoy', label: 'Hoy', icon: Icons.home_outlined, selected: Icons.home_rounded),
   (path: '/entreno', label: 'Entreno', icon: Icons.fitness_center_outlined, selected: Icons.fitness_center_rounded),
   (path: '/comer', label: 'Comer', icon: Icons.restaurant_outlined, selected: Icons.restaurant_rounded),
   (path: '/progreso', label: 'Progreso', icon: Icons.insights_outlined, selected: Icons.insights_rounded),
   (path: '/mensajes', label: 'Mensajes', icon: Icons.chat_bubble_outline_rounded, selected: Icons.chat_bubble_rounded),
+];
+
+/// Las del usuario directo: sin Mensajes (no tiene un profesional), con su progreso y su
+/// entrenador IA. "Coach IA" abre el chat a pantalla completa. El catálogo de profesionales se
+/// abre desde Hoy y Mi cuenta (lo busca una vez; su progreso lo mira cada semana).
+const directTabs = <NavTab>[
+  (path: '/hoy', label: 'Hoy', icon: Icons.home_outlined, selected: Icons.home_rounded),
+  (path: '/entreno', label: 'Entreno', icon: Icons.fitness_center_outlined, selected: Icons.fitness_center_rounded),
+  (path: '/comer', label: 'Comer', icon: Icons.restaurant_outlined, selected: Icons.restaurant_rounded),
+  (path: '/progreso', label: 'Progreso', icon: Icons.insights_outlined, selected: Icons.insights_rounded),
+  (path: '/entrenador', label: 'Coach IA', icon: Icons.auto_awesome_outlined, selected: Icons.auto_awesome_rounded),
 ];
 
 class HomeShell extends ConsumerWidget {
@@ -33,7 +51,7 @@ class HomeShell extends ConsumerWidget {
   final Widget child;
 
   /// Pestañas ya rediseñadas: el contenido corre por detrás de la barra flotante.
-  static const _behindBar = ['/hoy', '/comer', '/progreso'];
+  static const _behindBar = ['/hoy', '/comer', '/progreso', '/pro', '/pro/clientes', '/pro/mensajes', '/pro/biblioteca'];
 
   /// Pintan su fondo bajo la barra de estado pero terminan sobre la barra inferior (Mensajes:
   /// su compositor va pegado encima).
@@ -47,7 +65,7 @@ class HomeShell extends ConsumerWidget {
   }
 
   /// Pintan su fondo de marca ([BrandBackdrop]); Entreno usa el del armazón.
-  static const _ownBackdrop = ['/hoy', '/comer', '/progreso', '/mensajes'];
+  static const _ownBackdrop = ['/hoy', '/comer', '/progreso', '/mensajes', '/pro', '/pro/clientes', '/pro/mensajes', '/pro/biblioteca'];
 
   /// Lo que la pestaña de [path] tiene detrás, opaco: va bajo ella mientras entra, para que la que
   /// sale no se vea a través.
@@ -57,15 +75,29 @@ class HomeShell extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final index = tabs.indexWhere((t) => location.startsWith(t.path));
     final session = ref.watch(sessionProvider);
+    final items = ref.watch(modeProvider) == AppMode.direct ? directTabs : tabs;
+    final index = items.indexWhere((t) => location.startsWith(t.path));
     final noOrg = session.memberships.isEmpty;
-    return Scaffold(
+    // Las pestañas son de fondo claro (u oscuro con el tema oscuro): la hora y la batería se leen
+    // aunque se venga de una pantalla naranja (la entrada) que las dejó blancas.
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: context.brand.dark ? SystemUiOverlayStyle.light : SystemUiOverlayStyle.dark,
+      child: Scaffold(
       // Siempre detrás de la barra; las pestañas que terminan sobre ella se apartan en [frame]
       // (con el teclado abierto Scaffold lo desactiva solo).
       extendBody: true,
       body: noOrg ? const NoOrgView() : child,
-      bottomNavigationBar: noOrg ? null : GlassNavBar(index: index < 0 ? 0 : index, onSelect: (i) => context.go(tabs[i].path)),
+      bottomNavigationBar: noOrg
+          ? null
+          : GlassNavBar(
+              items: items,
+              // Una pantalla que no es pestaña (el catálogo del directo): ninguna marcada.
+              index: index,
+              // El chat con el entrenador va encima de la pestaña en la que estaba.
+              onSelect: (i) => items[i].path == '/entrenador' ? context.push('/entrenador') : context.go(items[i].path),
+            ),
+      ),
     );
   }
 }
@@ -73,8 +105,13 @@ class HomeShell extends ConsumerWidget {
 /// Barra inferior flotante de vidrio: desenfoca lo que pasa por detrás y su indicador se
 /// desliza con resorte entre pestañas.
 class GlassNavBar extends StatelessWidget {
-  const GlassNavBar({super.key, required this.index, required this.onSelect});
+  const GlassNavBar({super.key, required this.index, required this.onSelect, this.items = tabs});
+
+  /// La pestaña marcada; -1 si la pantalla no es una de ellas.
   final int index;
+
+  /// Las del cliente por omisión; el profesional tiene las suyas.
+  final List<NavTab> items;
   final ValueChanged<int> onSelect;
 
   @override
@@ -100,9 +137,9 @@ class GlassNavBar extends StatelessWidget {
             borderRadius: BorderRadius.circular(30),
             boxShadow: [
               BoxShadow(
-                color: Colors.black.withValues(alpha: b.dark ? 0.5 : 0.10),
-                blurRadius: 30,
-                offset: const Offset(0, 12),
+                color: Colors.black.withValues(alpha: b.dark ? 0.5 : 0.08),
+                blurRadius: 24,
+                offset: const Offset(0, 4),
               ),
             ],
           ),
@@ -119,31 +156,35 @@ class GlassNavBar extends StatelessWidget {
                 ),
                 child: LayoutBuilder(
                   builder: (context, box) {
-                    final w = box.maxWidth / tabs.length;
+                    final w = box.maxWidth / items.length;
                     return Stack(
                       children: [
+                        // El indicador: una pastilla del alto del contenido de la pestaña, centrada
+                        // en ella (no más alta que el resto ni corrida).
                         AnimatedPositioned(
-                          duration: Motion.reduced(context) ? Duration.zero : const Duration(milliseconds: 620),
-                          curve: Motion.bouncyCurve,
-                          left: index * w + 6,
-                          width: w - 12,
-                          top: 7,
-                          bottom: 7,
-                          child: DecoratedBox(
-                            decoration: BoxDecoration(
-                              gradient: b.heroGradient,
-                              borderRadius: BorderRadius.circular(23),
-                              boxShadow: [BoxShadow(color: b.glow, blurRadius: 16, offset: const Offset(0, 6))],
+                          duration: Motion.reduced(context) ? Duration.zero : const Duration(milliseconds: 420),
+                          curve: Curves.easeOutCubic,
+                          left: (index < 0 ? 0 : index) * w + 4,
+                          width: w - 8,
+                          top: 8,
+                          bottom: 8,
+                          // Plana y sin sombra: contenida en la barra, no flota por encima.
+                          child: AnimatedOpacity(
+                            opacity: index < 0 ? 0 : 1,
+                            duration: const Duration(milliseconds: 200),
+                            child: DecoratedBox(
+                              decoration: BoxDecoration(color: b.fill, borderRadius: BorderRadius.circular(22)),
                             ),
                           ),
                         ),
                         Row(
                           children: [
-                            for (var i = 0; i < tabs.length; i++)
+                            for (var i = 0; i < items.length; i++)
                               Expanded(
                                 child: _NavItem(
-                                  label: tabs[i].label,
-                                  icon: i == index ? tabs[i].selected : tabs[i].icon,
+                                  key: Key('tab-${items[i].path}'),
+                                  label: items[i].label,
+                                  icon: i == index ? items[i].selected : items[i].icon,
                                   selected: i == index,
                                   onTap: () {
                                     if (i != index) HapticFeedback.selectionClick();
@@ -167,7 +208,7 @@ class GlassNavBar extends StatelessWidget {
 }
 
 class _NavItem extends StatelessWidget {
-  const _NavItem({required this.label, required this.icon, required this.selected, required this.onTap});
+  const _NavItem({super.key, required this.label, required this.icon, required this.selected, required this.onTap});
   final String label;
   final IconData icon;
   final bool selected;
@@ -176,7 +217,8 @@ class _NavItem extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final b = context.brand;
-    final color = selected ? b.fillForeground : b.grays.mutedForeground;
+    // Sobre el naranja, blanco en negrita; el resto, gris legible.
+    final color = selected ? Colors.white : b.grays.mutedForeground;
     return Semantics(
       button: true,
       selected: selected,
@@ -186,17 +228,24 @@ class _NavItem extends StatelessWidget {
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            AnimatedScale(
-              scale: selected ? 1.12 : 1,
-              duration: const Duration(milliseconds: 500),
-              curve: Motion.bouncyCurve,
-              child: Icon(icon, size: 23, color: color),
-            ),
-            const SizedBox(height: 3),
-            AnimatedDefaultTextStyle(
-              duration: const Duration(milliseconds: 250),
-              style: TextStyle(fontFamily: 'Manrope', fontSize: 11, fontWeight: selected ? FontWeight.w800 : FontWeight.w600, color: color),
-              child: Text(label, maxLines: 1),
+            Icon(icon, size: 22, color: color),
+            const SizedBox(height: 4),
+            // Con la letra del sistema grande, la etiqueta se achica dentro de su pestaña en vez
+            // de cortarse; a tamaño normal entra entera.
+            MediaQuery.withClampedTextScaling(
+              maxScaleFactor: 1.15,
+              // 10 a cada lado: la etiqueta queda dentro de la pastilla (que tiene 4 de margen).
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 10),
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Text(
+                    label,
+                    maxLines: 1,
+                    style: TextStyle(fontFamily: 'Manrope', fontSize: 12, fontWeight: selected ? FontWeight.w800 : FontWeight.w600, color: color),
+                  ),
+                ),
+              ),
             ),
           ],
         ),
@@ -215,10 +264,30 @@ class TopBar extends ConsumerWidget {
     final active = session.active;
     final me = session.me?.user;
     final g = context.grays;
+    // Por su cuenta, sin otro espacio: su espacio personal no es "una organización", es la app.
+    final personal = active?.org.kind == 'personal';
+    final soloPersonal = personal && session.memberships.length == 1;
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
       child: Row(
         children: [
+          if (soloPersonal)
+            Expanded(
+              child: Align(
+                alignment: Alignment.centerLeft,
+                child: Padding(
+                  key: const Key('app-logo'),
+                  padding: const EdgeInsets.only(left: 6),
+                  // Con el sobre de una invitación, a 360 dp con letra grande el logo se achica.
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    alignment: Alignment.centerLeft,
+                    child: RcLogo(capHeight: 21, ink: RcInk.of(context)),
+                  ),
+                ),
+              ),
+            )
+          else
           Expanded(
             child: Align(
               alignment: Alignment.centerLeft,
@@ -244,16 +313,14 @@ class TopBar extends ConsumerWidget {
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               Text(
-                                active?.org.name ?? 'Sin organización',
+                                personal ? 'Por mi cuenta' : active?.org.name ?? 'Sin organización',
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
                                 style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700),
                               ),
-                              Muted(
-                                session.memberships.length == 1 ? '1 organización' : '${session.memberships.length} organizaciones',
-                                size: 11,
-                                maxLines: 1,
-                              ),
+                              // Con un solo espacio no hay a dónde cambiar: solo el nombre.
+                              if (session.memberships.length > 1)
+                                Muted('${session.memberships.length} espacios', size: 11, maxLines: 1),
                             ],
                           ),
                         ),
@@ -275,6 +342,7 @@ class TopBar extends ConsumerWidget {
                 child: Icon(Icons.cloud_off_rounded, color: g.mutedForeground),
               ),
             ),
+          const InvitationsButton(),
           const BellButton(),
           const SizedBox(width: 8),
           Material(
@@ -338,6 +406,7 @@ class OrgAvatar extends ConsumerWidget {
 Future<void> showOrgPicker(BuildContext context, WidgetRef ref) async {
   final session = ref.read(sessionProvider);
   final unread = ref.read(unreadProvider);
+  final pending = ref.read(pendingInvitationsProvider).value ?? const <PublicInvitation>[];
   final picked = await showGlassSheet<String>(
     context,
     builder: (context) => Padding(
@@ -348,8 +417,14 @@ Future<void> showOrgPicker(BuildContext context, WidgetRef ref) async {
         children: [
           const Padding(
             padding: EdgeInsets.fromLTRB(6, 0, 6, 12),
-            child: Text('Tus organizaciones', style: TextStyle(fontSize: 22, fontWeight: FontWeight.w800, letterSpacing: -0.5)),
+            child: Text('Tus espacios', style: TextStyle(fontSize: 22, fontWeight: FontWeight.w800, letterSpacing: -0.5)),
           ),
+          // Las que esperan van primero: al aceptarla, ese espacio aparece en la lista de abajo.
+          for (final inv in pending)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 10),
+              child: InvitationCard(invitation: inv, onTap: () => Navigator.pop(context, '__inv__${inv.id}')),
+            ),
           for (var i = 0; i < session.memberships.length; i++)
             Entrance(
               index: i,
@@ -392,6 +467,8 @@ Future<void> showOrgPicker(BuildContext context, WidgetRef ref) async {
   if (picked == null || !context.mounted) return;
   if (picked == '__invite__') {
     context.push('/invitacion');
+  } else if (picked.startsWith('__inv__')) {
+    context.push('/invitacion/${Uri.encodeComponent(picked.substring(7))}');
   } else if (picked != session.activeOrgId) {
     HapticFeedback.mediumImpact();
     await ref.read(sessionProvider.notifier).selectOrg(picked);
@@ -438,7 +515,7 @@ class _OrgOption extends StatelessWidget {
                 decoration: BoxDecoration(
                   gradient: own.heroGradient,
                   borderRadius: BorderRadius.circular(20),
-                  boxShadow: [BoxShadow(color: own.glow, blurRadius: 14, offset: const Offset(0, 6))],
+                  boxShadow: own.lift,
                 ),
                 child: Center(child: OrgAvatar(org: m.org, size: 44)),
               ),
@@ -512,9 +589,13 @@ class _Tag extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         children: [
           if (icon != null) ...[Icon(icon, size: 12, color: fg), const SizedBox(width: 4)],
-          Text(
-            text,
-            style: TextStyle(fontSize: 11, fontWeight: color == null ? FontWeight.w700 : FontWeight.w800, color: fg),
+          Flexible(
+            child: Text(
+              text,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(fontSize: 11, fontWeight: color == null ? FontWeight.w700 : FontWeight.w800, color: fg),
+            ),
           ),
         ],
       ),
@@ -537,7 +618,9 @@ class _NoOrgViewState extends ConsumerState<NoOrgView> {
     setState(() => _busy = true);
     try {
       await ref.read(sessionProvider.notifier).refresh();
-      if (mounted && ref.read(sessionProvider).memberships.isEmpty) {
+      ref.invalidate(pendingInvitationsProvider);
+      final pending = await ref.read(pendingInvitationsProvider.future);
+      if (mounted && ref.read(sessionProvider).memberships.isEmpty && pending.isEmpty) {
         showToast(context, 'Todavía no estás en ningún gym.');
       }
     } catch (_) {
@@ -547,20 +630,71 @@ class _NoOrgViewState extends ConsumerState<NoOrgView> {
     }
   }
 
+  Future<void> _begin(Start start) async {
+    try {
+      await ref.read(sessionProvider.notifier).begin(start);
+    } catch (_) {
+      if (mounted) showToast(context, 'No se pudo. Revisa tu conexión e intenta de nuevo.', error: true);
+    }
+  }
+
+  Future<void> _beginHeld(Start start) async {
+    setState(() => _busy = true);
+    await _begin(start);
+    if (mounted) setState(() => _busy = false);
+  }
+
+  /// Profesional: solo falta qué arma (rutinas, dietas o las dos); el nombre del espacio sale del suyo.
+  Future<void> _beginPro() async {
+    var disciplines = const ['training'];
+    final go = await showModalBottomSheet<bool>(
+      context: context,
+      showDragHandle: true,
+      builder: (context) => StatefulBuilder(
+        builder: (context, set) => SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(20, 0, 20, 16),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                const Text('¿Qué armas para tus clientes?', style: TextStyle(fontSize: 22, fontWeight: FontWeight.w800)),
+                const SizedBox(height: 14),
+                DisciplinePicker(selected: disciplines, onChanged: (v) => set(() => disciplines = v)),
+                const SizedBox(height: 20),
+                BrandButton(
+                  key: const Key('noorg-pro-create'),
+                  label: 'Crear mi espacio',
+                  onTap: () => Navigator.of(context).pop(true),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+    if (go != true || !mounted) return;
+    final name = ref.read(meProvider)?.name ?? '';
+    await _begin(StartProfessional(spaceName: spaceNameFor(name, disciplines: disciplines), disciplines: disciplines));
+  }
+
   @override
   Widget build(BuildContext context) {
     final b = context.brand;
     final g = b.grays;
     final session = ref.watch(sessionProvider);
     final me = ref.watch(meProvider);
-    final staffOnly = (session.me?.memberships ?? const []).isNotEmpty;
     final email = session.me?.user.email ?? '';
+    final pending = ref.watch(pendingInvitationsProvider).value ?? const <PublicInvitation>[];
+    // Creó la cuenta por un camino (su espacio, su gym, por su cuenta) pero ya lo invitaron: primero
+    // las invitaciones, y su camino como alternativa, con lo que ya eligió.
+    final held = ref.watch(heldStartProvider);
     final items = <Widget>[
       Center(
         child: EmptyPlate(
           color: b.fill,
           track: b.soft,
-          icon: staffOnly ? Icons.desktop_windows_rounded : Icons.mark_email_unread_rounded,
+          icon: Icons.mark_email_unread_rounded,
         ),
       ),
       const SizedBox(height: 22),
@@ -571,14 +705,45 @@ class _NoOrgViewState extends ConsumerState<NoOrgView> {
       ),
       const SizedBox(height: 8),
       Text(
-        staffOnly
-            ? 'Esta app es para clientes. Para tu trabajo con el equipo usa el panel web en la computadora.'
-            : 'Tu cuenta está lista. Falta que tu gym o tu entrenador te invite para ver tu plan.',
+        held != null && pending.isNotEmpty
+            ? 'Ya te invitaron con este correo. Únete, o ${switch (held) {
+                StartProfessional() => 'crea tu propio espacio',
+                StartGym() => 'crea tu gym',
+                StartDirect() => 'entrena por tu cuenta',
+              }}.'
+            : pending.isEmpty
+            ? 'Tu cuenta está lista. Falta que tu gym o tu entrenador te invite para ver tu plan.'
+            : 'Tu cuenta está lista y ya te invitaron: únete y entras.',
         textAlign: TextAlign.center,
         style: TextStyle(fontSize: 15.5, height: 1.4, fontWeight: FontWeight.w500, color: g.mutedForeground),
       ),
       const SizedBox(height: 26),
-      if (!staffOnly) ...[
+      // Ya lo invitaron a este correo: la invitación está aquí, sin buscar el enlace.
+      if (pending.isNotEmpty) ...[
+        Padding(
+          padding: const EdgeInsets.fromLTRB(4, 0, 4, 10),
+          child: Text(
+            pending.length == 1 ? 'Te están esperando' : 'Te invitaron a ${pending.length} espacios',
+            style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800),
+          ),
+        ),
+        for (final inv in pending)
+          Padding(padding: const EdgeInsets.only(bottom: 10), child: InvitationCard(invitation: inv)),
+        const SizedBox(height: 16),
+      ],
+      if (held != null)
+        BrandButton(
+          key: const Key('noorg-held'),
+          label: switch (held) {
+            StartProfessional() => 'Crear mi propio espacio',
+            StartGym(:final name) => 'Crear $name',
+            StartDirect() => 'Entrenar por mi cuenta',
+          },
+          secondary: true,
+          busy: _busy,
+          onTap: () => _beginHeld(held),
+        )
+      else ...[
         Surface(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -600,6 +765,18 @@ class _NoOrgViewState extends ConsumerState<NoOrgView> {
         ),
         const SizedBox(height: 10),
         BrandButton(key: const Key('noorg-refresh'), label: 'Actualizar', secondary: true, busy: _busy, onTap: _refresh),
+        const SizedBox(height: 18),
+        // Sin invitación también se puede empezar: como profesional o por su cuenta.
+        _OtherPath(
+          key: const Key('noorg-pro'),
+          text: 'Soy entrenador o nutricionista',
+          onTap: _beginPro,
+        ),
+        _OtherPath(
+          key: const Key('noorg-direct'),
+          text: 'Quiero entrenar por mi cuenta',
+          onTap: () => _begin(const StartDirect()),
+        ),
       ],
       const SizedBox(height: 10),
       Center(
@@ -615,12 +792,32 @@ class _NoOrgViewState extends ConsumerState<NoOrgView> {
     return BrandBackdrop(
       child: SafeArea(
         child: ListView(
+          key: const Key('noorg-list'),
           padding: const EdgeInsets.fromLTRB(22, 40, 22, 24),
           children: [for (var i = 0; i < items.length; i++) Entrance(index: i < 8 ? i : 8, child: items[i])],
         ),
       ),
     );
   }
+}
+
+class _OtherPath extends StatelessWidget {
+  const _OtherPath({super.key, required this.text, required this.onTap});
+  final String text;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) => TextButton(
+    onPressed: onTap,
+    style: TextButton.styleFrom(minimumSize: const Size(48, 48)),
+    child: Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Flexible(child: Text(text, style: TextStyle(fontWeight: FontWeight.w800, color: context.brand.primary))),
+        Icon(Icons.chevron_right_rounded, size: 20, color: context.brand.primary),
+      ],
+    ),
+  );
 }
 
 class _Step extends StatelessWidget {
@@ -683,9 +880,11 @@ class BellButton extends ConsumerWidget {
     final g = b.grays;
     final unread = ref.watch(unreadProvider).total;
     final label = unread == 0 ? 'Avisos' : (unread == 1 ? 'Avisos, 1 sin leer' : 'Avisos, $unread sin leer');
+    void open() => context.push('/avisos');
     return Semantics(
       button: true,
       label: label,
+      onTap: open, // excludeSemantics se lleva el del InkWell
       excludeSemantics: true,
       child: Material(
         color: g.card.withValues(alpha: b.dark ? 0.55 : 0.8),
@@ -693,7 +892,7 @@ class BellButton extends ConsumerWidget {
         child: InkWell(
           key: const Key('bell-button'),
           customBorder: const CircleBorder(),
-          onTap: () => context.push('/avisos'),
+          onTap: open,
           child: SizedBox(
             width: 48,
             height: 48,

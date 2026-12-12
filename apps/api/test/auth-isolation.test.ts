@@ -52,7 +52,7 @@ describe("autenticación", () => {
 
   it("valida con zod: 400 invalid con details", async () => {
     const u = await env.signUp("dani@test.pe")
-    const res = await env.request("POST", "/api/orgs", { token: u.token, json: { name: "", kind: "spa" } })
+    const res = await env.request("POST", "/api/onboarding/gym", { token: u.token, json: { name: "", district: "" } })
     expect(res.status).toBe(400)
     expect(res.data.error.code).toBe("invalid")
     expect(res.data.error.details.length).toBeGreaterThan(0)
@@ -65,7 +65,8 @@ describe("aislamiento entre organizaciones", () => {
     const ownerB = await env.signUp("duenob@test.pe", "Dueño B")
     const orgA = await env.createOrg(ownerA.token, "Gym A")
     const orgB = await env.createOrg(ownerB.token, "Gym B")
-    expect(orgA.brand.color).toBe("#2563eb")
+    expect(orgA.brand.color).toBe("#ff5a1f")
+    expect(orgA.brand.palette.fillForeground).toBe("#ffffff")
     expect(orgA.brand.palette.fill).toMatch(/^#[0-9a-f]{6}$/)
 
     const clientB = await env.join(ownerB.token, orgB.id, "clienteb@test.pe", "client")

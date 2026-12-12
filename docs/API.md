@@ -47,7 +47,7 @@ El panel y la app usan los endpoints de Better Auth tal cual (el cliente oficial
 type Role = "owner" | "admin" | "trainer" | "nutritionist" | "client"
 type OrgKind = "gym" | "trainer"
 type Brand = {
-  color: string            // hex elegido, "#2563eb" por defecto
+  color: string            // hex elegido, "#ff5a1f" (naranja Rutina Club) por defecto
   appTheme: "light" | "dark"
   logoUrl: string | null
   palette: { primary: string; fill: string; fillForeground: string; fillHover: string; soft: string; softForeground: string }   // modo claro
@@ -64,7 +64,7 @@ type ClientStatus = "active" | "inactive"
 - `PATCH /api/me` `{ name?, phone? }` → `Person`
 - `PUT /api/me/photo` (multipart `file`, JPG/PNG/WebP/HEIC ≤ 10 MB) → `Person`. Se recorta cuadrada (512 px, JPEG) y reemplaza la anterior. `DELETE /api/me/photo` → `Person` con `image: null`.
 - `GET /api/avatars/:userId/:file` → la foto (`image/jpeg`, `Cache-Control: private, max-age=31536000, immutable`: cada foto nueva tiene otra URL). La ve la persona y quien comparte alguna organización con ella; si no, 404. `Person.image` trae esta URL. Se borra al eliminar la cuenta.
-- `POST /api/orgs` `{ name, kind }` → `Org` (quien la crea queda `owner`)
+- ~~`POST /api/orgs`~~ retirado (404): las organizaciones se crean con `POST /api/onboarding/gym` y `/professional` (docs/API-IA.md §2.2 y §13)
 - 🏢 `GET /api/orgs/current` → `Org`
 - 🏢 `PATCH /api/orgs/current` `{ name?, timezone?, staffSeesAllClients?, dailyPhotoLimit?, brandColor?, appTheme? }` → `Org` (owner/admin). `brandColor` inválido → 400.
 - 🏢 `POST /api/orgs/current/logo` (multipart `file`) → `Org`; `DELETE /api/orgs/current/logo` → `Org`
@@ -76,6 +76,7 @@ type ClientStatus = "active" | "inactive"
 - 🏢 `POST /api/invitations` `{ email, role }` → `{ invitation: Invitation, link: string | null }` (`link` solo fuera de producción). trainer/nutritionist solo pueden invitar `client`.
 - 🏢 `GET /api/invitations` → `Invitation[]` (pendientes)
 - 🏢 `DELETE /api/invitations/:id` → 204
+- `GET /api/me/invitations` (autenticado, sin espacio) → `PublicInvitation[]`: las invitaciones por correo pendientes y vigentes para el correo de esta cuenta (sin importar mayúsculas), la más reciente primero. La app las muestra para aceptarlas sin abrir el correo.
 - `POST /api/invitations/:id/accept` (autenticado; el correo de la cuenta debe coincidir) → `{ org: Org, role: Role }`
 - 🏢 `GET /api/team` → `[{ person: Person, role, clientsCount }]` (equipo: todos menos `client`)
 - 🏢 `PATCH /api/team/:userId` `{ role }` → 200 · `DELETE /api/team/:userId` → 204 (owner/admin; no al owner; desasigna sus clientes)
@@ -88,7 +89,7 @@ type Invitation = { id: string; email: string; role: Role; status: string; expir
 
 - `GET /api/clients?status=active|inactive|expiring|all&q=&staffId=&limit=100&cursor=` → `ClientRow[]` (solo los visibles para quien pide; `limit` 1–500, por defecto 100; paginado con `X-Next-Cursor`)
 - `GET /api/clients/:userId` → `ClientDetail` (el cliente puede pedir solo el suyo: así obtiene a su entrenador y nutricionista con teléfono para el botón de WhatsApp)
-- `PATCH /api/clients/:userId` `{ status?, endsAt?, membershipEndsAt?, trainerId?, nutritionistId?, goal?, heightCm?, birthDate?, sex?, notes? }` → `ClientDetail` (owner/admin; trainer/nutritionist solo `goal`/`notes`/datos físicos de sus clientes)
+- `PATCH /api/clients/:userId` `{ status?, endsAt?, membershipEndsAt?, trainerId?, nutritionistId?, goal?, heightCm?, birthDate?, sex?, notes? }` → `ClientDetail` (owner/admin; trainer/nutritionist solo `goal`/`notes`/datos físicos de sus clientes). `notes` son del equipo: en `GET /api/clients/:userId` el propio cliente las recibe como `null`
 
 ```ts
 type ClientRow = {
@@ -129,10 +130,11 @@ Músculos (`primaryMuscle`): `pecho, espalda, hombros, biceps, triceps, antebraz
 - `POST /api/routines/:id/assign` `{ clientId, startDate }` → `Routine` (copia del cliente; reemplaza la activa anterior)
 
 ```ts
-type RoutineInput = { name: string; description?: string; isTemplate: boolean; days: { name: string; exercises: { exerciseId: string; sets: number; repsMin: number; repsMax: number; restSeconds: number; targetWeightKg?: number | null; notes?: string | null }[] }[] }
+type RoutineInput = { name: string; description?: string; isTemplate: boolean; days: { name: string; exercises: { exerciseId: string; sets: number; repsMin: number; repsMax: number; restSeconds: number; targetWeightKg?: number | null; notes?: string | null; durationS?: number | null }[] }[] }
 type Routine = { id: string; name: string; description: string | null; isTemplate: boolean; clientId: string | null; startDate: string | null; createdBy: { id: string; name: string }
   days: { id: string; name: string; order: number; exercises: { id: string; order: number; exercise: Exercise; sets: number; repsMin: number; repsMax: number; restSeconds: number; targetWeightKg: number | null; notes: string | null }[] }[] }
 ```
+Rutinas hechas con IA (`docs/API-IA.md` §4–5) suman `source: "ia" | "manual" | "legado"`, `version`, `approvedAt`; por día, `weekday` (1 = lunes) y `estMinutes` (se calcula en cada lectura con `estimateDayMinutes` de `@easygym/shared/ai/clinical` sobre lo que se entrena: sin lo pausado y con las series vigentes; es el mismo número del borrador y del porqué de la IA, y también vale para las rutinas hechas a mano); y por ejercicio, `durationS` (por tiempo: entonces `repsMin` y `repsMax` vienen en 0; al editar a mano, `RoutineInput` acepta `durationS` con las repeticiones en 0). Cada `PUT` de una rutina o dieta de un cliente sube `version`; lo que la IA había preparado sobre la anterior queda superado.
 
 ## Plan del cliente y entrenamientos 🏢
 
@@ -140,12 +142,13 @@ type Routine = { id: string; name: string; description: string | null; isTemplat
 - `POST /api/workouts` `{ routineDayId }` → `Workout` (cliente)
 - `GET /api/workouts?clientId=&limit=20&cursor=` → `Workout[]` (del más nuevo al más antiguo; `limit` 1–100; paginado con `X-Next-Cursor`)
 - `GET /api/workouts/:id` → `Workout`
-- `PUT /api/workouts/:id/sets` `{ sets: [{ routineExerciseId, setNumber, weightKg, reps, done }] }` → `Workout` (cliente, sesión abierta)
+- `PUT /api/workouts/:id/sets` `{ sets: [{ routineExerciseId, setNumber, weightKg, reps, done }], replace? }` → `Workout` (cliente). Durante la sesión, o para corregir un entrenamiento ya terminado (aunque la membresía esté inactiva). Con `replace: true`, las series que no vienen se borran. Récords, racha y cumplimiento se calculan al leer, así que se recalculan solos.
+- `DELETE /api/workouts/:id` → 204 (cliente, solo lo suyo; terminado o a medias, con sus series)
 - `POST /api/workouts/:id/finish` → `Workout`
 
 ```ts
 type Workout = { id: string; clientId: string; routineDayId: string; dayName: string; startedAt: string; finishedAt: string | null
-  sets: { id: string; routineExerciseId: string; exerciseId: string; setNumber: number; weightKg: number | null; reps: number | null; done: boolean; previous: { weightKg: number|null; reps: number|null } | null }[] }
+  sets: { id: string; routineExerciseId: string; exerciseId: string; exerciseName: string; setNumber: number; weightKg: number | null; reps: number | null; done: boolean; previous: { weightKg: number|null; reps: number|null } | null }[] }
 ```
 
 ## Alimentos y dietas 🏢
@@ -157,13 +160,20 @@ type Workout = { id: string; clientId: string; routineDayId: string; dayName: st
 ```ts
 type Food = { id: string; orgId: string | null; name: string; group: string; isDish: boolean; per100g: { kcal: number; proteinG: number; carbsG: number; fatG: number; fiberG: number | null }; portions: { label: string; grams: number }[]; source: string }
 type DietInput = { name: string; isTemplate: boolean; kcalTarget: number; proteinG: number; carbsG: number; fatG: number; notes?: string; meals: { name: string; time: string /* "08:00" */; exchanges: Record<string, number>; exampleMenu?: string }[] }
-type Diet = DietInput & { id: string; clientId: string | null; startDate: string | null; meals: (DietInput["meals"][number] & { id: string; order: number })[] }
+type Diet = DietInput & { id: string; clientId: string | null; startDate: string | null; meals: (DietInput["meals"][number] & { id: string; order: number; items?: DietMealItem[]; totals?: Macros | null })[]
+  source?: "ia" | "manual" | "legado"; version?: number; approvedAt?: string | null
+  energy?: { method: string; bmr: number; tdee: number; adjustmentPct: number; label: string } | null
+  totals?: Macros | null }   // dietas con IA: suma de los alimentos de la tabla
+// Alimento de una comida (dietas con IA): macros guardados al aprobar (`gramos / 100 × tabla`). Las `legado` traen `exchanges` y `exampleMenu`.
+type DietMealItem = { id: string; foodId: string; food: { name: string; group: string }; portion: { label: string; grams: number; count: number }; macros: Macros }
 ```
 
 ## Registro de comidas y foto del plato 🏢
 
 - `GET /api/food-logs?clientId=&date=YYYY-MM-DD` → `{ date, entries: FoodLog[], totals: Macros, targets: Macros | null }`
 - `POST /api/food-logs` `{ date, mealName, foodId, grams }` → `FoodLog` (cliente) · `DELETE /api/food-logs/:id` → 204
+- `PATCH /api/food-logs/:id` `{ grams?, mealName? }` → `FoodLog` (cliente, solo lo suyo): corrige la cantidad o la comida; los macros se recalculan desde la tabla (si el alimento ya no está, se escalan los guardados). Al menos un campo.
+- `GET /api/foods/:id` → `Food` (los generales o los del espacio; 404 si es de otro espacio)
 - `POST /api/food-photos` (multipart `image`, `mealName`) → `PhotoAnalysis` (cliente; 429 sobre el tope diario)
 - `POST /api/food-photos/:id/confirm` `{ foodId, portionFactor, mealName }` → `{ foodLog: FoodLog, totals: Macros, targets: Macros | null, message: string }` (`message` redactado por Luna, o por plantilla en modo simulado)
 
@@ -182,6 +192,8 @@ type PhotoAnalysis = { id: string; provider: "jev" | "simulado"; imageUrl: strin
 - `GET /api/checkins?clientId=&pending=true` → `Checkin[]`
 - `POST /api/checkins` (multipart: campo `data` JSON `{ date, weightKg?, bodyFatPct?, measurements?: { waistCm?, hipCm?, chestCm?, armCm?, thighCm? }, note? }` y hasta 3 `photos`) → `Checkin` (cliente)
 - `POST /api/checkins/:id/review` `{ comment }` → `Checkin` (equipo con acceso)
+- `PATCH /api/checkins/:id` → `Checkin` (cliente, solo lo suyo): JSON `{ date?, weightKg?, bodyFatPct?, measurements?, note?, keepPhotos? }` (`null` borra el dato; `measurements` reemplaza todas; `keepPhotos` son las `photoUrls` que se quedan) o multipart (`data` con ese JSON + `photos` nuevas); hasta 3 fotos entre las que quedan y las nuevas. El resumen de la IA se vuelve a escribir.
+- `DELETE /api/checkins/:id` → 204 (cliente, solo lo suyo; borra también sus fotos)
 - `GET /api/progress?clientId=` → `{ weight: [{ date, kg }], measurements: [{ date, ...medidas }], records: [{ exercise: { id, name }, weightKg, reps, date }], photos: [{ date, url, checkinId }] }`
 
 ```ts
@@ -217,7 +229,7 @@ Sin 🏢: son de la persona en todas sus organizaciones (cada aviso trae su `org
 - `PUT /api/me/notification-prefs` `NotificationPrefs` (completo) → `NotificationPrefs`. Horas `HH:MM` en la zona de la organización; `weekday` 1 = lunes … 7 = domingo.
 - `GET /api/notifications?limit=30&cursor=&unread=true&orgId=` → `{ items: AppNotification[], unreadCount: number, nextCursor: string | null }` (del más nuevo al más antiguo; `limit` 1–100; `orgId` filtra para el panel).
 - `POST /api/notifications/read` `{ ids?: string[], orgId?: string }` → `{ unreadCount }` (sin `ids`: todos, o todos los de `orgId`).
-- `GET /api/notifications/stream` → SSE: `ready`, `notification` (`AppNotification`), `closed`; latido cada 25 s.
+- `GET /api/notifications/stream` → SSE: `ready`, `notification` (`AppNotification`), `inbox` (`{ changed: ("proposals" | "attention" | "day" | "hireRequests")[] }`, solo al equipo; `docs/API-IA.md` §6.4), `closed`; latido cada 25 s.
 
 Eventos que generan aviso (bandeja + push si `prefs.push` y la categoría está activa):
 
@@ -231,11 +243,20 @@ Eventos que generan aviso (bandeja + push si `prefs.push` y la categoría está 
 | `meal_reminder` | cliente activo con dieta y sin registros hoy, a su hora | `mealReminder` |
 | `checkin_reminder` | cliente activo, el día y la hora elegidos | `weeklyCheckin` |
 | `membership_expiring` | cliente y su equipo asignado + owner/admin, cuando faltan 7 días o menos para `membershipEndsAt` (entre 09:00 y 21:00) | `membership` |
+| `ai_handoff` | profesional que recibe un hilo de IA («¿le aviso a Valeria?», `docs/API-IA.md` §4.3) | `plan` |
+| `proposal_created` | equipo del cliente: el vigilante armó una propuesta (`data.proposalId`) | `plan` |
+| `change_request_submitted` | profesional del cliente: llegó un pedido de cambio (`data.requestId`, `data.proposalId`) | `plan` |
+| `change_request_decided` | cliente: su pedido se aprobó, se rechazó o venció (`data.status`) | `plan` |
+| `plan_auto_adjusted` | profesional: un pedido de equipo se aplicó solo (D6) | `plan` |
+| `risk_flag` | equipo del cliente: señal de alarma en lo que escribió. **No se puede apagar** | — |
+| `hire_request` | profesional: alguien del catálogo quiere que lo atienda (`data.hireRequestId`; `docs/API-IA.md` §9.3) | `messages` |
+| `hire_decided` | quien pidió: lo aceptaron o no (`data.status`, y `data.orgId` si aceptó) | `messages` |
+| `review_received` | profesional: una reseña nueva publicada (`data.reviewId`) | `messages` |
 
 Los recordatorios los revisa la API al iniciar y cada 5 minutos, en la zona horaria de cada organización; cada uno sale una sola vez por día (o por semana / por fecha de vencimiento). Push por FCM HTTP v1 con `FCM_SERVICE_ACCOUNT_JSON`; tokens que FCM da por muertos se borran. Sin esa variable los avisos quedan igual en la bandeja y el envío se escribe en el log.
 
 ```ts
-type NotificationKind = "message" | "checkin_reviewed" | "checkin_submitted" | "routine_assigned" | "routine_changed" | "diet_assigned" | "diet_changed" | "workout_reminder" | "meal_reminder" | "checkin_reminder" | "membership_expiring"
+type NotificationKind = "message" | "checkin_reviewed" | "checkin_submitted" | "routine_assigned" | "routine_changed" | "diet_assigned" | "diet_changed" | "workout_reminder" | "meal_reminder" | "checkin_reminder" | "membership_expiring" | "profile_requested" | "ai_handoff" | "proposal_created" | "change_request_submitted" | "change_request_decided" | "plan_auto_adjusted" | "risk_flag" | "hire_request" | "hire_decided" | "review_received"
 type AppNotification = { id: string; kind: NotificationKind; title: string; body: string
   data: Record<string, string>   // para abrir la pantalla: clientId, checkinId, routineId, dietId…
   org: { id: string; name: string } | null; createdAt: string; readAt: string | null
@@ -246,6 +267,14 @@ type NotificationPrefs = { push: boolean; messages: boolean; checkins: boolean; 
   weeklyCheckin: { enabled: boolean; weekday: number; time: string } }
 ```
 Push FCM: `notification { title, body }` y `data` = `AppNotification.data` + `{ notificationId, kind, orgId }`.
+
+## Catálogo de profesionales y reseñas
+
+Contrato completo en `docs/API-IA.md` §9 (hasta que ese documento se funda aquí). Sin 🏢 salvo lo marcado:
+
+- Perfil propio: `GET`/`PUT /api/me/pro-profile`. Buscar: `GET /api/catalog/professionals` (paginado), `GET /api/catalog/professionals/:userId` (con 3 reseñas), `GET …/:userId/reviews`.
+- Contratar: `POST /api/catalog/professionals/:userId/requests`, `GET /api/me/hire-requests`, `POST /api/me/hire-requests/:id/cancel`; 🏢 `GET /api/hire-requests`, `GET /api/hire-requests/:id`, `POST /api/hire-requests/:id/accept` y `/reject`. Dejar al profesional: `POST /api/me/leave`.
+- Reseñas: `GET /api/me/reviewable`, `POST /api/catalog/professionals/:userId/reviews`, `POST /api/reviews/:id/reply`, `POST /api/reviews/:id/report`. Plataforma (`user.platformRole = "staff"`): `GET /api/admin/reviews`, `POST /api/admin/reviews/:id/decide`.
 
 ## Matriz de permisos (resumen)
 

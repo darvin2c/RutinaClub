@@ -1,0 +1,149 @@
+---
+import Closing from "../components/Closing.astro"
+import Faq from "../components/Faq.astro"
+import Migas from "../components/Migas.astro"
+import Nav from "../components/Nav.astro"
+import Base from "../layouts/Base.astro"
+import { faq } from "../lib/schema"
+import { DEMO, escribir, PROBAR, PROBAR_TEXTO, preguntas } from "../lib/site"
+
+const migas = [{ nombre: "Planes", href: "/planes" }]
+const lasPreguntas = preguntas(
+  "¿Cómo se cobra Rutina Club?",
+  "¿Cobran a mis clientes?",
+  "¿Hay prueba gratis?",
+  "¿Cuánto cuesta?",
+  "¿El catálogo cobra comisión?",
+  "¿Qué pasa con los datos si un cliente se va?",
+)
+const planes = [
+  {
+    id: "gym",
+    quien: "Gimnasios",
+    paga: "El gym paga por los usuarios de su gym.",
+    incluye: [
+      "La app con IA para todo tu equipo",
+      "Panel web de reportes y equipo",
+      "Tu nombre y tu color en la app",
+      "Roles: dueño, administrador, entrenador y nutricionista",
+    ],
+    accion: "Pide una demo",
+    href: DEMO,
+  },
+  {
+    id: "profesional",
+    quien: "Entrenadores y nutricionistas",
+    paga: "Pagas por los usuarios de tu espacio. Tus clientes no pagan nada.",
+    incluye: [
+      "La app con IA: crear, ajustar y aprobar",
+      "Tus clientes en la app, con tu nombre y tu color",
+      "Mensajes con respuesta sugerida",
+      "Aparecer en el catálogo, sin comisión",
+    ],
+    accion: PROBAR_TEXTO,
+    href: PROBAR,
+    destacado: true,
+  },
+  {
+    id: "directo",
+    quien: "Entrena por tu cuenta",
+    paga: "Pagas tu propio cupo. Si contratas a un profesional, desde ahí lo paga él.",
+    incluye: [
+      "La IA como entrenador y nutricionista",
+      "Filtro de salud y límites prudentes",
+      "Sesión guiada y foto del plato",
+      "Acceso al catálogo de profesionales",
+    ],
+    accion: "Quiero la app",
+    href: escribir("Quiero entrenar con Rutina Club", "Hola, quiero entrenar por mi cuenta con Rutina Club."),
+  },
+]
+---
+
+<Base
+  title="Planes de Rutina Club: se cobra por usuario de la app"
+  description="Rutina Club se cobra por usuario de la app: el gym o el entrenador paga por sus usuarios y sus clientes no pagan nada. Quien entrena solo paga su cupo. Prueba gratis."
+  path="/planes"
+  migas={migas}
+  schema={[faq(lasPreguntas)]}
+>
+  <Nav current="/planes" />
+  <main id="top">
+    <section class="section pagina-texto" aria-labelledby="hero-h">
+      <div class="wrap">
+        <div class="grid grid--top">
+          <div class="span-7 stack-5">
+            <Migas migas={migas} />
+            <h1 id="hero-h">Pagas por usuario de la app, y solo el dueño de la cuenta</h1>
+            <p class="t-lead">
+              El gym paga por los usuarios de su gym y el entrenador independiente por los suyos. Tus clientes no le pagan
+              nada a Rutina Club. Tu primera prueba es gratis.
+            </p>
+          </div>
+        </div>
+        <div class="grid planes">
+          {
+            planes.map((p) => (
+              <article class:list={["span-4 plan", p.destacado && "plan--destacado"]} aria-labelledby={`plan-${p.id}`}>
+                <h2 id={`plan-${p.id}`}>{p.quien}</h2>
+                <p class="plan__paga">{p.paga}</p>
+                <ul class="lista-check">
+                  {p.incluye.map((i) => (
+                    <li>{i}</li>
+                  ))}
+                </ul>
+                <a class:list={["btn", p.destacado ? "btn--primary" : "btn--secondary"]} href={p.href}>
+                  {p.accion}
+                </a>
+              </article>
+            ))
+          }
+        </div>
+        <p class="muted planes__nota">
+          Los montos dependen de cuántos usuarios tiene tu cuenta. Escríbenos y te contamos los planes vigentes para tu caso.
+        </p>
+      </div>
+    </section>
+    <Faq preguntas={lasPreguntas} titulo="Preguntas sobre los planes" />
+  </main>
+  <Closing title="Pruébala gratis con tus clientes" line="Crea tu espacio, invita a tus clientes y deja que la IA arme tu primera rutina." segunda={{ href: "/preguntas#planes", texto: "Más preguntas" }} />
+</Base>
+
+<style is:global>
+  .planes {
+    margin-top: var(--s-8);
+    align-items: stretch;
+  }
+  .plan {
+    display: flex;
+    flex-direction: column;
+    gap: var(--s-5);
+    padding: var(--s-6);
+    border: 1px solid var(--line-strong);
+    border-radius: var(--r-lg);
+    background: var(--surface);
+  }
+  .plan--destacado {
+    border: 2px solid var(--rc-color-naranja);
+  }
+  .plan h2 {
+    font-size: var(--t-h3, 28px);
+  }
+  .plan__paga {
+    font-size: var(--t-lead);
+  }
+  .plan .lista-check {
+    flex: 1;
+  }
+  .plan .btn {
+    align-self: flex-start;
+  }
+  .planes__nota {
+    margin-top: var(--s-6);
+  }
+  @media (max-width: 1023px) {
+    .plan {
+      grid-column: 1 / -1;
+    }
+  }
+</style>

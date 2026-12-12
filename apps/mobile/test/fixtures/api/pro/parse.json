@@ -1,0 +1,77 @@
+{
+ "clients": [
+  {
+   "id": "01a26807-dd13-7640-a643-19d287e33d5e",
+   "name": "Sofía Rojas",
+   "image": null,
+   "confidence": 0.5
+  }
+ ],
+ "template": false,
+ "kind": "routine",
+ "kindConfidence": 1,
+ "facts": [
+  {
+   "field": "daysPerWeek",
+   "label": "3 días por semana",
+   "value": 3,
+   "confidence": 1,
+   "saveToProfile": true
+  },
+  {
+   "field": "activity",
+   "label": "De pie todo el día",
+   "value": "de_pie",
+   "confidence": 1,
+   "saveToProfile": true
+  },
+  {
+   "field": "equipment",
+   "label": "Entrena en gym",
+   "value": {
+    "places": [
+     "gym"
+    ],
+    "items": []
+   },
+   "confidence": 0.73,
+   "saveToProfile": true
+  },
+  {
+   "field": "trainingLikes",
+   "label": "Prefiere máquinas",
+   "value": [
+    "máquinas"
+   ],
+   "confidence": 1,
+   "saveToProfile": true
+  }
+ ],
+ "willUse": [
+  {
+   "key": "age",
+   "label": "29 años",
+   "source": "ficha"
+  },
+  {
+   "key": "weightKg",
+   "label": "60.1 kg (check-in del 11 dic)",
+   "source": "registro"
+  },
+  {
+   "key": "waistCm",
+   "label": "Cintura 76 cm (check-in del 11 dic)",
+   "source": "registro"
+  },
+  {
+   "key": "checkinNote",
+   "label": "Nota del check-in: «Me sentí con más energía esta semana.»",
+   "source": "registro"
+  },
+  {
+   "key": "weightTrend",
+   "label": "Peso estable en 4 semanas (60,1 kg)",
+   "source": "historial"
+  }
+ ]
+}

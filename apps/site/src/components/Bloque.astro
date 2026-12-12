@@ -1,0 +1,29 @@
+---
+// Una sección de contenido: el H2, una primera frase que responde directo (para buscadores y asistentes),
+// el detalle y, al lado, la imagen real (slot "visual"). Una idea por pantalla.
+export interface Props {
+  id: string
+  titulo: string
+  respuesta: string
+  invertir?: boolean
+  fondo?: "base" | "surface"
+  enlace?: { href: string; texto: string }
+}
+const { id, titulo, respuesta, invertir = false, fondo = "base", enlace } = Astro.props
+---
+
+<section class:list={["section bloque", fondo === "surface" && "ground-surface", invertir && "bloque--invertir"]} id={id} aria-labelledby={`${id}-h`}>
+  <div class="wrap">
+    <div class="grid grid--top bloque__grid">
+      <div class="span-4 stack-5 bloque__texto">
+        <h2 id={`${id}-h`}>{titulo}</h2>
+        <p class="t-lead">{respuesta}</p>
+        <slot />
+        {enlace && <a class="link" href={enlace.href}>{enlace.texto}</a>}
+      </div>
+      <div class="span-8 start-5 bloque__visual">
+        <slot name="visual" />
+      </div>
+    </div>
+  </div>
+</section>

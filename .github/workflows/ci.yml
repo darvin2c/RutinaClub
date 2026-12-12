@@ -16,7 +16,9 @@ jobs:
       - run: pnpm typecheck
       - run: pnpm test
   site:
-    # La web de marketing (apps/site): formato y lint de Biome, y enlaces, anclas e imágenes rotas.
+    # La web de marketing (apps/site, Astro): Biome, build, revisión del build (una H1, metadatos
+    # únicos, canonical, og:image, JSON-LD, enlaces, anclas e imágenes) y Lighthouse móvil en todas
+    # las páginas (apps/site/lighthouserc.json). Los reportes quedan como artefacto.
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -25,7 +27,17 @@ jobs:
         with: { node-version: 24, cache: pnpm }
       - run: pnpm install --frozen-lockfile
       - run: pnpm biome check apps/site
+      - run: pnpm --filter @easygym/site build
       - run: node apps/site/scripts/check.mjs
+      - name: Lighthouse
+        working-directory: apps/site
+        run: npx -y @lhci/cli@0.15 autorun
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: lighthouse
+          path: apps/site/.lighthouseci
+          retention-days: 14
   web-e2e:
     # El panel de punta a punta contra la API real (PGlite con la semilla demo).
     runs-on: ubuntu-latest
@@ -59,8 +71,14 @@ jobs:
           --health-interval 5s
           --health-timeout 5s
           --health-retries 10
+      # SMTP falso: test/correo-smtp.test.ts manda los correos de verdad y los lee por su API.
+      mailpit:
+        image: axllent/mailpit:latest
+        ports: ["1025:1025", "8025:8025"]
     env:
       TEST_DATABASE_URL: postgres://postgres:postgres@localhost:5432/postgres
+      MAILPIT_SMTP: smtp://localhost:1025
+      MAILPIT_URL: http://localhost:8025
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4
@@ -86,3 +104,166 @@ jobs:
       - if: steps.has.outputs.app == '1'
         working-directory: apps/mobile
         run: flutter pub get && flutter analyze && flutter test
+      # Sin desbordes a 360 dp con la letra al 130 % en todo lo que recorre la suite.
+      - if: steps.has.outputs.app == '1'
+        name: Barrido 360/130
+        working-directory: apps/mobile
+        run: bash tool/barrido.sh
+  docker:
+    # La imagen de producción (Dockerfile) y el stack de compose.prod.yaml sin el túnel:
+    # Postgres, migrate (catálogo) y la API respondiendo /api/health. Ver docs/DESPLIEGUE.md.
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      # Como en el VPS: las variables llegan por infra/prod/.env (aquí, valores de prueba).
+      - name: Entorno de prueba
+        run: |
+          mkdir -p .ci-secrets
+          cat > infra/prod/.env <<EOF
+          POSTGRES_DB=rutinaclub
+          POSTGRES_USER=rutinaclub
+          POSTGRES_PASSWORD=ci
+          DATABASE_URL=postgres://rutinaclub:ci@postgres:5432/rutinaclub
+          BETTER_AUTH_SECRET=solo-para-ci-0123456789abcdef0123456789
+          BETTER_AUTH_URL=http://127.0.0.1:3301
+          WEB_ORIGIN=http://localhost:3000
+          CLIENT_IP_HEADER=cf-connecting-ip
+          CLOUDFLARE_TUNNEL_TOKEN=solo-para-validar
+          RUTINACLUB_SECRETS_DIR=$GITHUB_WORKSPACE/.ci-secrets
+          EOF
+          sed -i 's/^ *//' infra/prod/.env
+      - run: docker compose --env-file infra/prod/.env -f compose.prod.yaml config --quiet
+      - run: docker compose --env-file infra/prod/.env -f compose.prod.yaml build
+      - name: Postgres, catálogo y API
+        run: |
+          docker compose --env-file infra/prod/.env -f compose.prod.yaml up -d postgres migrate api
+          for i in $(seq 1 60); do
+            if curl -fsS http://127.0.0.1:3301/api/health 2>/dev/null; then break; fi
+            sleep 2
+          done
+          curl -fsS http://127.0.0.1:3301/api/health
+          docker compose --env-file infra/prod/.env -f compose.prod.yaml logs api | grep -q "base de datos: postgres"
+      - name: Producción sin demo
+        run: |
+          C="docker compose --env-file infra/prod/.env -f compose.prod.yaml"
+          # Migraciones 0000 en adelante sobre la base vacía, catálogo cargado y nadie más: ni personas ni organizaciones.
+          $C exec -T postgres psql -U rutinaclub -d rutinaclub -tAc "select count(*) from drizzle.__drizzle_migrations" | grep -qx "$(ls packages/db/drizzle/*.sql | wc -l)"
+          $C exec -T postgres psql -U rutinaclub -d rutinaclub -tAc "select count(*) from exercises" | grep -qvx 0
+          $C exec -T postgres psql -U rutinaclub -d rutinaclub -tAc "select (select count(*) from \"user\") + (select count(*) from orgs)" | grep -qx 0
+          # La semilla demo se niega en la imagen de producción (NODE_ENV=production) antes de tocar la base.
+          if $C run --rm --no-deps migrate ./node_modules/.bin/tsx seed/cli.ts --demo; then
+            echo "La semilla demo corrió en producción" && exit 1
+          fi
+          $C exec -T postgres psql -U rutinaclub -d rutinaclub -tAc "select count(*) from \"user\"" | grep -qx 0
+      - if: always()
+        name: Registros del stack
+        run: |
+          docker compose --env-file infra/prod/.env -f compose.prod.yaml ps -a
+          docker compose --env-file infra/prod/.env -f compose.prod.yaml logs --no-color postgres migrate api | tail -80
+      - if: always()
+        run: docker compose --env-file infra/prod/.env -f compose.prod.yaml down -v
+
+  # Despliegue a producción: solo un push a main con todo en verde. Cada paso se salta solo si
+  # falta su configuración en GitHub (docs/DESPLIEGUE.md), así que sin ella no se publica nada.
+  # Primero la API (OpenShip) y después las pantallas: el panel nunca llega antes que su API.
+  deploy-api:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs: [web-api, web-e2e, api-postgres, docker]
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    concurrency:
+      group: deploy-production
+      cancel-in-progress: false
+    env:
+      OPENSHIP_URL: ${{ vars.OPENSHIP_URL }}
+      OPENSHIP_PROJECT_ID: ${{ vars.OPENSHIP_PROJECT_ID }}
+      OPENSHIP_DEPLOY_TOKEN: ${{ secrets.OPENSHIP_DEPLOY_TOKEN }}
+    steps:
+      - name: ¿Está configurado?
+        id: listo
+        run: |
+          if [ -n "$OPENSHIP_URL" ] && [ -n "$OPENSHIP_PROJECT_ID" ] && [ -n "$OPENSHIP_DEPLOY_TOKEN" ]; then
+            echo "si=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "Sin OPENSHIP_URL, OPENSHIP_PROJECT_ID u OPENSHIP_DEPLOY_TOKEN: no se despliega la API."
+          fi
+      # Solo la punta de main: si main ya avanzó, la corrida de ese commit desplegará.
+      - name: Comprobar que es la punta de main
+        id: punta
+        if: steps.listo.outputs.si == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          punta=$(gh api "repos/$GITHUB_REPOSITORY/commits/main" --jq .sha)
+          if [ "$punta" != "$GITHUB_SHA" ]; then echo "omitir=true" >> "$GITHUB_OUTPUT"; fi
+      - if: steps.listo.outputs.si == 'true' && steps.punta.outputs.omitir != 'true'
+        uses: actions/setup-node@v4
+        with: { node-version: 24 }
+      - if: steps.listo.outputs.si == 'true' && steps.punta.outputs.omitir != 'true'
+        name: Desplegar con el CLI de OpenShip
+        run: |
+          npm install --global openship@0.8.1
+          # `context add`, no `login`: un token acotado no puede listar tokens.
+          openship context add ci --api-url "$OPENSHIP_URL/api/proxy" --dashboard-url "$OPENSHIP_URL" --token "$OPENSHIP_DEPLOY_TOKEN" --use
+          openship deploy --project "$OPENSHIP_PROJECT_ID" --branch main --commit "$GITHUB_SHA" --env production --smart-route --watch --timeout 2400000
+
+  deploy-pages:
+    # El panel (app.rutinaclub.com) y la web (rutinaclub.com) en Cloudflare Pages.
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs: [deploy-api, site]
+    runs-on: ubuntu-latest
+    concurrency:
+      group: deploy-pages
+      cancel-in-progress: false
+    env:
+      CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+    steps:
+      - name: ¿Está configurado?
+        id: listo
+        run: |
+          if [ -n "$CLOUDFLARE_ACCOUNT_ID" ] && [ -n "$CLOUDFLARE_API_TOKEN" ]; then
+            echo "si=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "Sin CLOUDFLARE_ACCOUNT_ID o CLOUDFLARE_API_TOKEN: no se publican el panel ni la web."
+          fi
+      - if: steps.listo.outputs.si == 'true'
+        uses: actions/checkout@v4
+      - if: steps.listo.outputs.si == 'true'
+        uses: pnpm/action-setup@v4
+      - if: steps.listo.outputs.si == 'true'
+        uses: actions/setup-node@v4
+        with: { node-version: 24, cache: pnpm }
+      # La primera vez no existen: se crean con producción en main y SIN dominios propios (los conecta el dueño,
+      # docs/DESPLIEGUE.md §5.2). Si ya existen, no se toca nada.
+      - if: steps.listo.outputs.si == 'true'
+        name: Crear los proyectos de Pages si faltan
+        run: |
+          for p in rutinaclub-panel rutinaclub-site; do
+            if out=$(pnpm dlx wrangler@4 pages project create "$p" --production-branch main 2>&1); then
+              echo "Proyecto $p creado (sin dominios)."
+            elif echo "$out" | grep -qiE "already exists|8000002"; then
+              echo "Proyecto $p ya existe."
+            else
+              echo "$out"
+              exit 1
+            fi
+          done
+      - if: steps.listo.outputs.si == 'true'
+        name: Armar el panel contra la API de producción
+        env:
+          VITE_API_URL: https://api.rutinaclub.com
+        run: |
+          pnpm install --frozen-lockfile
+          pnpm --filter @easygym/web build
+          # La API simulada no se publica.
+          rm -f apps/web/dist/mockServiceWorker.js
+      - if: steps.listo.outputs.si == 'true'
+        name: Publicar el panel (rutinaclub-panel)
+        run: pnpm dlx wrangler@4 pages deploy apps/web/dist --project-name rutinaclub-panel --branch main --commit-hash "$GITHUB_SHA"
+      - if: steps.listo.outputs.si == 'true'
+        name: Publicar la web (rutinaclub-site)
+        # El build estático de Astro: apps/site/dist es exactamente lo que se sirve.
+        run: |
+          pnpm --filter @easygym/site build
+          pnpm dlx wrangler@4 pages deploy apps/site/dist --project-name rutinaclub-site --branch main --commit-hash "$GITHUB_SHA"

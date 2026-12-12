@@ -4,9 +4,12 @@ import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:dio/dio.dart';
+import 'package:easygym/catalog/repository.dart';
 import 'package:easygym/core/api/api_client.dart';
 import 'package:easygym/core/push.dart';
 import 'package:easygym/core/storage/stores.dart';
+import 'package:easygym/pro/fake.dart';
+import 'package:easygym/pro/insights.dart';
 import 'package:easygym/state/services.dart';
 
 /// Lee una respuesta real de la API guardada en `test/fixtures/api/`.
@@ -96,12 +99,24 @@ class FakeApi implements HttpClientAdapter {
   void close({bool force = false}) {}
 }
 
-Services fakeServices(FakeApi api, {KeyValueStore? local, KeyValueStore? secure, PushService? push}) => Services(
-      api: ApiClient(baseUrl: 'http://api.test', adapter: api),
-      secure: secure ?? MemoryStore(),
-      local: local ?? MemoryStore(),
-      push: push ?? const NoPush(),
-    );
+Services fakeServices(FakeApi api, {KeyValueStore? local, KeyValueStore? secure, PushService? push}) {
+  final client = ApiClient(baseUrl: 'http://api.test', adapter: api);
+  return Services(
+    api: client,
+    secure: secure ?? MemoryStore(),
+    local: local ?? MemoryStore(),
+    push: push ?? const NoPush(),
+    // Sin pausas: la IA "escribe" de inmediato y no deja timers pendientes.
+    ai: FakeAiRepository(pace: Duration.zero),
+    dictation: FakeDictation(pace: Duration.zero),
+    // Lo de la fase 4 va por la API simulada, como en la app: sin rutas registradas responde 404
+    // y la app no muestra nada de eso (ningún profesional inventado en Hoy).
+    insights: ApiInsightsRepository(client),
+    catalog: ApiCatalogRepository(client),
+    billing: ApiBillingRepository(client),
+    coach: ApiCoachRepository(client),
+  );
+}
 
 /// Push del sistema simulado: el permiso, lo que contesta el diálogo y los avisos tocados.
 class FakePush implements PushService {
@@ -160,6 +175,7 @@ FakeApi demoApi() {
     ..on('GET', '/api/me/plan', (_) => fixture('plan'))
     ..on('GET', '/api/food-logs', (_) => fixture('food_day'))
     ..on('GET', '/api/progress', (_) => fixture('progress'))
+    ..on('GET', '/api/workouts', (_) => fixture('workouts'))
     ..on('GET', '/api/checkins', (_) => fixture('checkins'))
     ..on('GET', '/api/clients/$userId', (_) => fixture('client'))
     ..on('GET', '/api/exchange-groups', (_) => fixture('exchange_groups'))

@@ -1,5 +1,5 @@
 import { expect, type Page, test } from "@playwright/test"
-import { invite, MOCK, signIn, uniqueEmail } from "./helpers"
+import { createGymInWizard, invite, MOCK, signIn, uniqueEmail } from "./helpers"
 
 const PASSWORD = "demo1234"
 
@@ -12,9 +12,7 @@ async function newOwner(page: Page, prefix: string) {
   await page.getByLabel("Correo").fill(email)
   await page.getByLabel("Contraseña").fill(PASSWORD)
   await page.getByRole("button", { name: "Crear cuenta" }).click()
-  await page.getByLabel("Nombre", { exact: true }).fill(org)
-  await page.getByRole("button", { name: "Crear" }).click()
-  await expect(page.getByRole("heading", { level: 1, name: "Inicio" })).toBeVisible({ timeout: 15_000 })
+  await createGymInWizard(page, org)
   return { email, org }
 }
 
@@ -67,7 +65,7 @@ test("Mi cuenta: cambia la contraseña y entra con la nueva", async ({ page }) =
   await expect(page.getByText("Correo o contraseña incorrectos.")).toBeVisible()
   await page.getByLabel("Contraseña").fill("nueva12345")
   await page.getByRole("button", { name: "Entrar" }).click()
-  await expect(page.getByRole("heading", { level: 1, name: "Inicio" })).toBeVisible()
+  await expect(page.getByRole("heading", { level: 1, name: "Reportes" })).toBeVisible()
 })
 
 test("Mi cuenta: ve sus sesiones y cierra las de otros dispositivos", async ({ page, browser }) => {
@@ -146,7 +144,7 @@ test("Ajustes: el dueño pasa la organización a alguien del equipo y queda como
   test.skip(MOCK, "Necesita dos navegadores.")
   await newOwner(page, "pasar")
   await page.getByRole("link", { name: "Equipo", exact: true }).click()
-  await page.getByRole("button", { name: "Invitar" }).click()
+  await page.locator("header").getByRole("button", { name: "Invitar profesional" }).click()
   const staffEmail = uniqueEmail("nuevo-dueno")
   const link = await invite(page, staffEmail, "Entrenador")
   await page.keyboard.press("Escape")
@@ -157,7 +155,7 @@ test("Ajustes: el dueño pasa la organización a alguien del equipo y queda como
   await staff.getByLabel("Nombre y apellido").fill("Nuevo Dueño")
   await staff.getByLabel("Contraseña").fill(PASSWORD)
   await staff.getByRole("button", { name: "Crear cuenta y aceptar" }).click()
-  await expect(staff.getByRole("heading", { level: 1, name: "Inicio" })).toBeVisible()
+  await expect(staff.getByText("Tu trabajo con clientes está en la app Rutina Club")).toBeVisible()
   await other.close()
 
   await page.goto("/ajustes")

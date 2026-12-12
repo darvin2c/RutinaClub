@@ -1,0 +1,22 @@
+{
+  "name": "@easygym/brand",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Marca de Rutina Club: logo, íconos, fuentes y tokens.",
+  "exports": {
+    ".": "./tokens/tokens.ts",
+    "./tokens.css": "./tokens/tokens.css",
+    "./tokens.json": "./tokens/tokens.json",
+    "./svg/*": "./svg/*",
+    "./png/*": "./png/*",
+    "./web/*": "./web/*",
+    "./fonts/*": "./fonts/*"
+  },
+  "scripts": {
+    "generar": "node scripts/generar.mjs"
+  },
+  "devDependencies": {
+    "playwright-core": "1.65.2"
+  }
+}

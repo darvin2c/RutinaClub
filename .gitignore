@@ -19,3 +19,4 @@ apps/mobile/**/GeneratedPluginRegistrant.*
 apps/mobile/android/.gradle/
 apps/mobile/android/local.properties
 apps/mobile/ios/Pods/
+.wrangler/

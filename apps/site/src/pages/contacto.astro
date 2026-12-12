@@ -1,0 +1,125 @@
+---
+import Closing from "../components/Closing.astro"
+import Migas from "../components/Migas.astro"
+import Nav from "../components/Nav.astro"
+import Phone from "../components/Phone.astro"
+import Base from "../layouts/Base.astro"
+import { CANAL, CORREO, DEMO, escribir, MAILTO, PLAY } from "../lib/site"
+
+const migas = [{ nombre: "Contacto", href: "/contacto" }]
+const caminos = [
+  {
+    titulo: "Soy entrenador o nutricionista",
+    texto: "Te mandamos la app para crear tu espacio y probar la IA con tus clientes.",
+    href: escribir(
+      "Quiero probar Rutina Club",
+      "Hola, soy entrenador(a) / nutricionista y quiero probar Rutina Club con mis clientes.",
+    ),
+    accion: "Quiero probarla",
+  },
+  {
+    titulo: "Tengo un gym",
+    texto: "Te mostramos la app y el panel de reportes y equipo con un gym de ejemplo.",
+    href: DEMO,
+    accion: "Pide una demo",
+  },
+  {
+    titulo: "Quiero entrenar por mi cuenta",
+    texto: "Te mandamos la app para que la IA te arme tu rutina y tu dieta.",
+    href: escribir("Quiero entrenar con Rutina Club", "Hola, quiero entrenar por mi cuenta con Rutina Club."),
+    accion: "Quiero la app",
+  },
+]
+---
+
+<Base
+  title="Contacto: prueba la app o pide una demo | Rutina Club"
+  description={`Escríbenos a ${CORREO} para probar la app con IA de Rutina Club, pedir una demo para tu gym o resolver dudas sobre los planes.`}
+  path="/contacto"
+  migas={migas}
+>
+  <Nav />
+  <main id="top">
+    <section class="hero hero--collage hero--interna" data-enter aria-labelledby="hero-h">
+      <div class="wrap">
+        <div class="hero-text grid hero__grid">
+          <div class="hero__text span-5">
+            <Migas migas={migas} />
+            <h1 id="hero-h">{PLAY ? "Escríbenos" : "Pide la app y pruébala gratis"}</h1>
+            <p class="hero__lead">
+              {
+                PLAY
+                  ? "Para pedir una demo, hablar de tu plan o resolver una duda, escríbenos."
+                  : `La app está en acceso anticipado para Android. Escríbenos por ${CANAL} y te mandamos el enlace de descarga.`
+              }
+            </p>
+            <p class="contacto__correo"><a href={MAILTO}>{CORREO}</a></p>
+            <ul class="caminos">
+              {
+                caminos.map((c) => (
+                  <li>
+                    <div>
+                      <h2>{c.titulo}</h2>
+                      <p class="muted">{c.texto}</p>
+                    </div>
+                    <a class="link" href={c.href}>
+                      {c.accion}
+                    </a>
+                  </li>
+                ))
+              }
+            </ul>
+          </div>
+          <div class="hero__art span-7 start-6">
+            <div class="duo">
+              <Phone shot="bienvenida" alt="La bienvenida de la app: «Tu plan, armado con IA», con Empezar y Ya tengo cuenta" eager sizes="(min-width: 1024px) 290px, 150px" />
+              <Phone shot="camino" alt="«¿Cómo vas a usar Rutina Club?»: tengo una invitación, soy entrenador o nutricionista, tengo un gym o quiero entrenar por mi cuenta" eager sizes="(min-width: 1024px) 290px, 150px" />
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+  <Closing title="¿Prefieres leer antes?" line="Mira cómo arma la IA una rutina, paso a paso, y por qué nada llega a tu cliente sin tu visto bueno." />
+</Base>
+
+<style is:global>
+  .contacto__correo {
+    font: var(--display-weight) clamp(24px, 2.4vw, 34px) / 1.1 var(--font-display);
+    letter-spacing: -0.02em;
+  }
+  .contacto__correo a {
+    color: var(--accent);
+    text-underline-offset: 0.15em;
+  }
+  .caminos {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    border-top: 1px solid var(--line);
+  }
+  .caminos li {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--s-5);
+    padding-block: var(--s-4);
+    border-bottom: 1px solid var(--line);
+  }
+  .caminos h2 {
+    font: 600 var(--t-body) / 1.3 var(--font-text);
+    letter-spacing: 0;
+  }
+  .caminos p {
+    font-size: var(--t-small);
+  }
+  .caminos .link {
+    flex: none;
+  }
+  @media (max-width: 1023px) {
+    main > .hero--interna:has(.caminos) {
+      height: auto;
+      min-height: 100svh;
+    }
+  }
+</style>

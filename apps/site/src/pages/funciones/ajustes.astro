@@ -1,0 +1,98 @@
+---
+import Bloque from "../../components/Bloque.astro"
+import Closing from "../../components/Closing.astro"
+import Faq from "../../components/Faq.astro"
+import Nav from "../../components/Nav.astro"
+import PageHero from "../../components/PageHero.astro"
+import Phone from "../../components/Phone.astro"
+import Base from "../../layouts/Base.astro"
+import { faq } from "../../lib/schema"
+import { preguntas } from "../../lib/site"
+
+const migas = [
+  { nombre: "Funciones", href: "/funciones" },
+  { nombre: "Ajustes y pedidos", href: "/funciones/ajustes" },
+]
+const lasPreguntas = preguntas(
+  "¿Qué hace la IA cuando no le pido nada?",
+  "¿Mi cliente puede pedir un cambio?",
+  "¿La IA da consejos médicos?",
+)
+---
+
+<Base
+  title="La IA vigila a tus clientes y te propone ajustes | Rutina Club"
+  description="La IA detecta series sin completar, pesos estancados, comidas fuera del plan y mensajes de dolor, y te deja el ajuste listo para aprobar. Tu cliente también pide cambios."
+  path="/funciones/ajustes"
+  migas={migas}
+  schema={[faq(lasPreguntas)]}
+>
+  <Nav current="/funciones" />
+  <main id="top">
+    <PageHero
+      titulo="La IA vigila y te deja el ajuste listo para aprobar"
+      lead="Tu inicio abre con «Por aprobar»: los ajustes que la IA detectó y los pedidos de tus clientes, cada uno con su motivo en una línea. Apruebas, editas o descartas."
+      migas={migas}
+    >
+      <div class="duo">
+        <Phone shot="por-aprobar" alt="Inicio con Por aprobar: el pedido de cambio de Sofía, con lo de ahora y la propuesta" eager sizes="(min-width: 1024px) 290px, 150px" />
+        <Phone shot="propuesta-ajuste" alt="Ajuste propuesto por la IA para Lucía, con el motivo" eager sizes="(min-width: 1024px) 290px, 150px" />
+      </div>
+    </PageHero>
+
+    <Bloque
+      id="vigila"
+      titulo="Lo que la IA mira por ti"
+      respuesta="Series que no se completan, pesos estancados, comidas fuera del plan, check-ins con cambios y mensajes de dolor. Con eso prepara una propuesta concreta, no una alarma."
+    >
+      <p class="muted">Ejemplo real: «Hace 3 semanas que su mejor serie de press inclinado con mancuernas es 12,5 kg × 10, con todas las series hechas. Cambiar el estímulo ayuda a destrabarlo.»</p>
+      <div slot="visual" class="phones">
+        <Phone shot="propuesta-ajuste" alt="La propuesta de la IA: cambiar press inclinado por aperturas planas, con el porqué" sizes="(min-width: 1024px) 270px, 45vw" />
+        <Phone shot="ajuste-conversando" alt="Editando el ajuste en el sitio: la fila cambiada en el borrador Torso / Pierna 4 días" sizes="(min-width: 1024px) 270px, 45vw" />
+      </div>
+    </Bloque>
+
+    <Bloque
+      id="aprobar"
+      titulo="Lo revisas, lo ajustas y lo apruebas"
+      respuesta="Puedes cambiar la propuesta conversando o tocando, igual que un plan nuevo. Si algo no corresponde al nivel del cliente, la app te lo advierte y te pide el motivo antes de aprobar."
+      fondo="surface"
+      invertir
+    >
+      <div slot="visual" class="phones">
+        <Phone shot="ajuste-advertencia" alt="Aprobar ajuste para Lucía: advertencias y el motivo para seguir" sizes="(min-width: 1024px) 270px, 45vw" />
+        <Phone shot="ajuste-aprobado" alt="Ajuste asignado: Lucía ya lo ve, con el cambio marcado" sizes="(min-width: 1024px) 270px, 45vw" />
+      </div>
+    </Bloque>
+
+    <Bloque
+      id="pedidos"
+      titulo="Tu cliente pide el cambio; la IA prepara la alternativa"
+      respuesta="«Hoy entreno en casa, no tengo máquinas, solo mancuernas de 6 kg.» La IA arma ese día con el equipo que tiene, mismo músculo y mismo patrón, y te lo deja para aprobar."
+    >
+      <p class="muted">Puedes aprobarlo solo por ese día: el plan vuelve a lo normal después.</p>
+      <div slot="visual" class="phones">
+        <Phone shot="propuesta-pedido" alt="Pedido de Sofía con la propuesta de la IA para el día C con mancuernas" sizes="(min-width: 1024px) 270px, 45vw" />
+        <Phone shot="pedido-aprobado" alt="Pedido aprobado por ti: solo el viernes 11, después vuelve su plan normal" sizes="(min-width: 1024px) 270px, 45vw" />
+      </div>
+    </Bloque>
+
+    <Bloque
+      id="cliente"
+      titulo="Mientras tanto, tu cliente ve que lo estás revisando"
+      respuesta="Tu cliente no ve la propuesta de la IA, solo «Esperando a Karla» y algo útil para hacer mientras tanto. Cuando apruebas, le llega tu versión con tu nota."
+      fondo="surface"
+      invertir
+      enlace={{ href: "/funciones/app-del-cliente", texto: "Ver la app del cliente" }}
+    >
+      <div slot="visual" class="phones phones--3">
+        <Phone shot="cliente-pedir" alt="«¿Qué cambiamos hoy?»: las opciones y el mensaje de Sofía" sizes="(min-width: 1024px) 200px, 30vw" />
+        <Phone shot="cliente-esperando" alt="«Esperando a Karla», con la sugerencia de calentar mientras tanto" sizes="(min-width: 1024px) 200px, 30vw" />
+        <Phone shot="cliente-aprobado" alt="«Karla aprobó tu cambio» y el Día C de hoy" sizes="(min-width: 1024px) 200px, 30vw" />
+      </div>
+    </Bloque>
+
+    <Faq preguntas={lasPreguntas} titulo="Preguntas sobre ajustes" fondo="base" />
+  </main>
+  <Closing />
+</Base>

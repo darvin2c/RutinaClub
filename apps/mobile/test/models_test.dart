@@ -1,12 +1,14 @@
+import 'package:dio/dio.dart';
+import 'package:easygym/core/api/api_client.dart';
 import 'package:easygym/core/format.dart';
 import 'package:easygym/models/account.dart';
 import 'package:easygym/models/diet.dart';
 import 'package:easygym/models/json.dart';
 import 'package:easygym/models/notification.dart';
 import 'package:easygym/models/org.dart';
+import 'package:easygym/models/profile.dart';
 import 'package:easygym/models/tracking.dart';
 import 'package:easygym/models/training.dart';
-import 'package:easygym/ui/auth/auth_screens.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'support/fake_api.dart';
@@ -47,7 +49,7 @@ void main() {
     expect(me.clientMemberships, hasLength(2));
     final gym = me.memberships.first;
     expect(gym.role, Role.client);
-    expect(gym.org.brand.color, '#2563eb');
+    expect(gym.org.brand.color, '#ff5a1f');
     expect(gym.org.initials, 'GT');
     final coach = me.memberships[1];
     expect(coach.org.brand.dark, isTrue);
@@ -117,12 +119,18 @@ void main() {
   });
 
   test('id de invitación desde enlace o código', () {
-    expect(invitationIdFrom('http://localhost:3000/invitacion/abc-123'), 'abc-123');
-    expect(invitationIdFrom('https://app.rutinaclub.com/invitacion/XYZ?x=1'), 'XYZ');
-    expect(invitationIdFrom('rutinaclub://invitacion/r-1'), 'r-1');
-    expect(invitationIdFrom('  abc123  '), 'abc123');
-    expect(invitationIdFrom('hola mundo'), isNull);
-    expect(invitationIdFrom(''), isNull);
+    expect(inviteRefFrom('http://localhost:3000/invitacion/abc-123'), const InviteRef.id('abc-123'));
+    expect(inviteRefFrom('https://app.rutinaclub.com/invitacion/XYZ?x=1'), const InviteRef.id('XYZ'));
+    expect(inviteRefFrom('rutinaclub://invitacion/r-1'), const InviteRef.id('r-1'));
+    expect(inviteRefFrom('  abc123  '), const InviteRef.id('abc123'), reason: 'el 1 no está en los códigos');
+    expect(inviteRefFrom('hola mundo'), isNull);
+    expect(inviteRefFrom(''), isNull);
+    // Por enlace (WhatsApp): /i/<código>.
+    expect(inviteRefFrom('http://localhost:3000/i/nnKRwiEx'), const InviteRef.code('nnKRwiEx'));
+    expect(inviteRefFrom('Entra aquí: https://rutinaclub.com/i/nnKRwiEx'), const InviteRef.code('nnKRwiEx'));
+    expect(inviteRefFrom('rutinaclub://i/nnKRwiEx'), const InviteRef.code('nnKRwiEx'));
+    expect(inviteRefFrom('nnKRwiEx'), const InviteRef.code('nnKRwiEx'));
+    expect(inviteRefFrom('01a262e8-feb3-7b09-bd98-3c8ee30c33a2'), const InviteRef.id('01a262e8-feb3-7b09-bd98-3c8ee30c33a2'));
   });
 
   test('invitación pública: quién invita solo si viene', () {
@@ -188,5 +196,62 @@ void main() {
     expect(n.person, (id: 'k', name: 'Karla Mendoza', image: null));
     expect(n.read().person?.name, 'Karla Mendoza');
     expect(AppNotification.fromJson({'id': 'n2', 'kind': 'membership_expiring', 'person': null}).person, isNull);
+  });
+
+  test('ejercicio por tiempo: "30 s", sin repeticiones en cero', () {
+    final timed = RoutineExercise.fromJson({
+      'id': 'x',
+      'order': 0,
+      'exercise': {'id': 'e', 'name': 'Plancha'},
+      'sets': 3,
+      'repsMin': 0,
+      'repsMax': 0,
+      'restSeconds': 45,
+      'durationS': 30,
+    });
+    expect(timed.timed, isTrue);
+    expect(timed.repsLabel, '30 s');
+    final reps = RoutineExercise.fromJson({'id': 'y', 'order': 1, 'exercise': {'id': 'f', 'name': 'Remo'}, 'sets': 3, 'repsMin': 10, 'repsMax': 15});
+    expect(reps.timed, isFalse);
+    expect(reps.repsLabel, '10–15');
+  });
+
+  test('un 409 de la IA trae el motivo en details.reason', () {
+    final e = ApiException.from(DioException(
+      requestOptions: RequestOptions(path: '/x'),
+      response: Response(
+        requestOptions: RequestOptions(path: '/x'),
+        statusCode: 409,
+        data: {
+          'error': {'code': 'conflict', 'message': 'El plan cambió.', 'details': {'reason': 'SUPERSEDED', 'current': 2}},
+        },
+      ),
+    ));
+    expect(e.reason, 'SUPERSEDED');
+    expect(e.details?['current'], 2);
+  });
+
+  group('minutos del día: un solo cálculo con la API', () {
+    Json ex(String id, int sets, int repsMax, int rest) => {
+      'id': id,
+      'order': 0,
+      'exercise': {'id': 'e$id', 'name': 'Ejercicio $id'},
+      'sets': sets,
+      'repsMin': 8,
+      'repsMax': repsMax,
+      'restSeconds': rest,
+    };
+    final rows = [ex('1', 3, 12, 90), ex('2', 4, 15, 60)];
+
+    test('usa los minutos que manda la API', () {
+      final day = RoutineDay.fromJson({'id': 'd', 'name': 'Día A', 'order': 1, 'estMinutes': 35, 'exercises': rows});
+      expect(day.estimatedMinutes, 35);
+      expect(RoutineDay.fromJson(day.toJson()).estimatedMinutes, 35);
+    });
+
+    test('sin ellos, la misma cuenta que estimateDayMinutes (apps/api/test/ai-aprobar.test.ts da 18)', () {
+      final day = RoutineDay.fromJson({'id': 'd', 'name': 'Día A', 'order': 1, 'exercises': rows});
+      expect(day.estimatedMinutes, 18);
+    });
   });
 }

@@ -5,6 +5,7 @@ import { toast } from "sonner"
 import { z } from "zod"
 import { FieldShell, FormError, TextField } from "@/components/form"
 import { NativeSelect } from "@/components/native-select"
+import { DistrictField, recognizedDistrict } from "@/components/onboarding/district-input"
 import { OrganizationZone } from "@/components/organization-zone"
 import { Forbidden, PageHeader, PageShell, Panel } from "@/components/page"
 import { Button } from "@/components/ui/button"
@@ -26,6 +27,9 @@ export const settingsSchema = z.object({
     .int("Sin decimales.")
     .min(1, "Mínimo 1 foto.")
     .max(30, "Máximo 30 fotos."),
+  district: z.string().trim().max(80, "Usa menos de 80 letras."),
+  autoApproveEquipmentSwaps: z.boolean(),
+  catalogEnabled: z.boolean(),
 })
 
 function timezones(current: string): string[] {
@@ -46,9 +50,12 @@ const valuesOf = (org: Org) => ({
   timezone: org.timezone,
   staffSeesAllClients: org.staffSeesAllClients,
   dailyPhotoLimit: org.dailyPhotoLimit,
+  district: org.district ?? "",
+  autoApproveEquipmentSwaps: org.autoApproveEquipmentSwaps,
+  catalogEnabled: org.catalogEnabled,
 })
 
-function SettingsContent() {
+export function SettingsContent() {
   const uid = useId()
   const { org, role } = useOrg()
   const update = useUpdateOrg()
@@ -56,7 +63,10 @@ function SettingsContent() {
     defaultValues: valuesOf(org),
     validators: { onSubmit: settingsSchema },
     onSubmit: async ({ value, formApi }) => {
-      const res = await update.mutateAsync(value).catch(() => null)
+      const district = value.district.trim()
+      const res = await update
+        .mutateAsync({ ...value, district: district ? (recognizedDistrict(district) ?? district) : null })
+        .catch(() => null)
       if (res) {
         toast.success("Ajustes guardados")
         formApi.reset(valuesOf(res))
@@ -92,26 +102,49 @@ function SettingsContent() {
               </FieldShell>
             )}
           </form.Field>
+          <form.Field name="district">{(f) => <DistrictField field={f} />}</form.Field>
         </Panel>
         <Panel title="Equipo">
           <form.Field name="staffSeesAllClients">
             {(f) => (
-              <label htmlFor={`${uid}-staffSeesAllClients`} className="flex items-start justify-between gap-4">
-                <span className="flex flex-col gap-0.5">
-                  <span className="font-semibold text-sm">Todo el equipo ve a todos los clientes</span>
-                  <span className="text-muted-foreground text-xs">
-                    Apagado: entrenadores y nutricionistas ven solo a sus clientes asignados.
-                  </span>
-                </span>
-                <Switch
-                  id={`${uid}-staffSeesAllClients`}
-                  checked={f.state.value}
-                  onCheckedChange={(v) => f.handleChange(v)}
-                />
-              </label>
+              <SwitchRow
+                id={`${uid}-staffSeesAllClients`}
+                title="Todo el equipo ve a todos los clientes"
+                text="Apagado: entrenadores y nutricionistas ven solo a sus clientes asignados."
+                checked={f.state.value}
+                onChange={(v) => f.handleChange(v)}
+              />
             )}
           </form.Field>
         </Panel>
+        <Panel title="Pedidos de cambio">
+          <form.Field name="autoApproveEquipmentSwaps">
+            {(f) => (
+              <SwitchRow
+                id={`${uid}-autoApproveEquipmentSwaps`}
+                title="Reemplazos simples de equipo, sin esperar"
+                text="Si a un cliente le falta un equipo hoy y la IA lo cambia por un ejercicio del mismo movimiento, se aplica solo por ese día y el profesional lo ve como «aplicado solo». Con dolor, una lesión o un cambio permanente siempre decide el profesional. Apagado: todo espera su aprobación."
+                checked={f.state.value}
+                onChange={(v) => f.handleChange(v)}
+              />
+            )}
+          </form.Field>
+        </Panel>
+        {org.kind === "gym" ? (
+          <Panel title="Catálogo de profesionales">
+            <form.Field name="catalogEnabled">
+              {(f) => (
+                <SwitchRow
+                  id={`${uid}-catalogEnabled`}
+                  title="Recibir clientes del catálogo"
+                  text="Tus entrenadores y nutricionistas pueden atender desde el gym a quien los contrate en el catálogo de la app. Esa persona entra como cliente del gym y cuenta como usuario del gym ese mes. Apagado: solo aceptan clientes en sus espacios propios."
+                  checked={f.state.value}
+                  onChange={(v) => f.handleChange(v)}
+                />
+              )}
+            </form.Field>
+          </Panel>
+        ) : null}
         <Panel title="Foto del plato">
           <form.Field name="dailyPhotoLimit">
             {(f) => (
@@ -141,5 +174,29 @@ function SettingsContent() {
       </form>
       {role === "owner" ? <OrganizationZone /> : null}
     </PageShell>
+  )
+}
+
+function SwitchRow({
+  id,
+  title,
+  text,
+  checked,
+  onChange,
+}: {
+  id: string
+  title: string
+  text: string
+  checked: boolean
+  onChange: (value: boolean) => void
+}) {
+  return (
+    <label htmlFor={id} className="flex items-start justify-between gap-4">
+      <span className="flex flex-col gap-0.5">
+        <span className="font-semibold text-sm">{title}</span>
+        <span className="text-muted-foreground text-xs">{text}</span>
+      </span>
+      <Switch id={id} checked={checked} onCheckedChange={onChange} />
+    </label>
   )
 }

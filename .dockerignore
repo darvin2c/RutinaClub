@@ -1,0 +1,22 @@
+.git
+node_modules
+**/node_modules
+**/dist
+**/.turbo
+**/.tanstack
+.data
+data
+uploads
+.playwright-mcp
+*.log
+# Ningún .env entra a la imagen (tampoco infra/prod/.env ni los secretos).
+**/.env
+.env.*
+infra/prod/secrets
+# No los usa la API.
+apps/mobile
+apps/site
+apps/web/test-results
+apps/web/playwright-report
+apps/web/docs
+docs

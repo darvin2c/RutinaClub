@@ -1,26 +1,22 @@
 import { useQueryClient } from "@tanstack/react-query"
 import { Link, useNavigate, useRouterState } from "@tanstack/react-router"
 import {
-  ActivityIcon,
-  AppleIcon,
-  BriefcaseIcon,
+  ChartColumnIcon,
   CheckIcon,
   ChevronsUpDownIcon,
-  DumbbellIcon,
   HomeIcon,
   LogOutIcon,
-  MessageSquareIcon,
   MonitorIcon,
   MoonIcon,
   PaletteIcon,
   PlusIcon,
-  SaladIcon,
   SettingsIcon,
   SunIcon,
   UserRoundIcon,
   UsersRoundIcon,
 } from "lucide-react"
 import type * as React from "react"
+import { RutinaClubLogo } from "@/components/brand/rutina-club-logo"
 import { PersonAvatar } from "@/components/person-avatar"
 import {
   DropdownMenu,
@@ -41,41 +37,37 @@ import {
   SidebarGroupContent,
   SidebarHeader,
   SidebarMenu,
-  SidebarMenuBadge,
   SidebarMenuButton,
   SidebarMenuItem,
   SidebarSeparator,
   useSidebar,
 } from "@/components/ui/sidebar"
 import { fileUrl } from "@/lib/api"
+import type { OrgKind, Role } from "@/lib/api-types"
 import { authClient } from "@/lib/auth-client"
 import { initials, ORG_KIND_LABEL, ROLE_LABEL } from "@/lib/format"
 import { canSee, type Section } from "@/lib/permissions"
-import { useThreads } from "@/lib/queries"
 import { useOrg } from "@/lib/session"
 import { THEME_LABEL, type ThemeChoice, useTheme } from "@/lib/theme"
 
-type NavItem = { section: Section; to: string; label: string; icon: React.ComponentType<{ className?: string }> }
+type NavItem = { to: string; label: string; icon: React.ComponentType<{ className?: string }> }
 
-const MAIN: NavItem[] = [
-  { section: "inicio", to: "/", label: "Inicio", icon: HomeIcon },
-  { section: "clientes", to: "/clientes", label: "Clientes", icon: UsersRoundIcon },
-  { section: "rutinas", to: "/rutinas", label: "Rutinas", icon: DumbbellIcon },
-  { section: "ejercicios", to: "/ejercicios", label: "Ejercicios", icon: ActivityIcon },
-  { section: "dietas", to: "/dietas", label: "Dietas", icon: SaladIcon },
-  { section: "alimentos", to: "/alimentos", label: "Alimentos", icon: AppleIcon },
-  { section: "mensajes", to: "/mensajes", label: "Mensajes", icon: MessageSquareIcon },
-  { section: "equipo", to: "/equipo", label: "Equipo", icon: BriefcaseIcon },
+const MAIN: (NavItem & { section: Section })[] = [
+  { section: "reportes", to: "/", label: "Reportes", icon: ChartColumnIcon },
+  { section: "equipo", to: "/equipo", label: "Equipo", icon: UsersRoundIcon },
 ]
-const BOTTOM: NavItem[] = [
+const BOTTOM: (NavItem & { section: Section })[] = [
   { section: "marca", to: "/marca", label: "Marca", icon: PaletteIcon },
   { section: "ajustes", to: "/ajustes", label: "Ajustes", icon: SettingsIcon },
 ]
+/** Quien no ve Reportes tiene en «/» la salida a la app. */
+const HOME: NavItem = { to: "/", label: "Inicio", icon: HomeIcon }
 
-export function navItemsFor(role: Parameters<typeof canSee>[0]) {
+export function navItemsFor(role: Role | null | undefined, kind: OrgKind | null | undefined) {
+  const main: NavItem[] = MAIN.filter((i) => canSee(role, kind, i.section))
   return {
-    main: MAIN.filter((i) => canSee(role, i.section)),
-    bottom: BOTTOM.filter((i) => canSee(role, i.section)),
+    main: canSee(role, kind, "reportes") ? main : [HOME, ...main],
+    bottom: BOTTOM.filter((i) => canSee(role, kind, i.section)),
   }
 }
 
@@ -146,7 +138,7 @@ function OrgSwitcher() {
   )
 }
 
-function NavList({ items, unread }: { items: NavItem[]; unread: number }) {
+function NavList({ items }: { items: NavItem[] }) {
   const pathname = useRouterState({ select: (s) => s.location.pathname })
   const { setOpenMobile } = useSidebar()
   return (
@@ -158,7 +150,7 @@ function NavList({ items, unread }: { items: NavItem[]; unread: number }) {
           <SidebarMenuItem key={item.to}>
             <SidebarMenuButton
               isActive={active}
-              className="h-9 rounded-full px-3 text-sm data-active:font-semibold"
+              className="h-9 rounded-full px-3 text-sm data-active:bg-primary-soft data-active:font-semibold data-active:text-primary-soft-foreground data-active:hover:bg-primary-soft data-active:hover:text-primary-soft-foreground"
               render={
                 <Link to={item.to} aria-current={active ? "page" : undefined} onClick={() => setOpenMobile(false)} />
               }
@@ -166,12 +158,6 @@ function NavList({ items, unread }: { items: NavItem[]; unread: number }) {
               <Icon className="size-4" />
               <span>{item.label}</span>
             </SidebarMenuButton>
-            {item.section === "mensajes" && unread > 0 ? (
-              <SidebarMenuBadge className="rounded-full bg-primary-fill px-1.5 text-primary-fill-foreground! peer-hover/menu-button:text-primary-fill-foreground peer-data-active/menu-button:text-primary-fill-foreground">
-                {unread > 99 ? "99+" : unread}
-                <span className="sr-only"> sin leer</span>
-              </SidebarMenuBadge>
-            ) : null}
           </SidebarMenuItem>
         )
       })}
@@ -180,11 +166,9 @@ function NavList({ items, unread }: { items: NavItem[]; unread: number }) {
 }
 
 export function AppSidebar() {
-  const { me, role } = useOrg()
+  const { me, role, org } = useOrg()
   const { setOpenMobile } = useSidebar()
-  const { main, bottom } = navItemsFor(role)
-  const threads = useThreads()
-  const unread = (threads.data ?? []).reduce((sum, t) => sum + (t.unread > 0 ? 1 : 0), 0)
+  const { main, bottom } = navItemsFor(role, org.kind)
   const queryClient = useQueryClient()
   const navigate = useNavigate()
 
@@ -197,9 +181,8 @@ export function AppSidebar() {
   return (
     <Sidebar>
       <SidebarHeader className="gap-3 px-2 pt-3">
-        <div className="flex h-9 items-center gap-2 px-2.5 font-extrabold text-[15px] tracking-tight">
-          <DumbbellIcon className="size-[18px]" aria-hidden />
-          Rutina Club
+        <div className="flex h-9 items-center px-2.5">
+          <RutinaClubLogo className="h-[22px]" />
         </div>
         <OrgSwitcher />
       </SidebarHeader>
@@ -207,13 +190,13 @@ export function AppSidebar() {
         <SidebarGroup>
           <SidebarGroupContent>
             <nav aria-label="Menú principal">
-              <NavList items={main} unread={unread} />
+              <NavList items={main} />
             </nav>
           </SidebarGroupContent>
         </SidebarGroup>
       </SidebarContent>
       <SidebarFooter className="gap-1 px-2 pb-3">
-        {bottom.length > 0 ? <NavList items={bottom} unread={0} /> : null}
+        {bottom.length > 0 ? <NavList items={bottom} /> : null}
         <SidebarSeparator className="mx-1 my-1.5" />
         <UserMenu
           name={me.user.name}

@@ -1,20 +1,32 @@
 import {
   checkins,
+  clientInjuries,
+  clientProfileChanges,
+  clientProfiles,
   clients,
   type Db,
   files,
   foodLogs,
   foodPhotos,
+  hireRequests,
   invitations,
   memberships,
   messages,
   orgs,
+  parqResponses,
+  proProfiles,
+  proStats,
+  reviewReports,
+  reviews,
+  riskSignals,
   user,
 } from "@easygym/db"
-import { and, eq, inArray, ne, sql } from "drizzle-orm"
+import { and, eq, inArray, ne, or, sql } from "drizzle-orm"
 import { uuidv7 } from "uuidv7"
 import { removeAvatar } from "../lib/avatar"
 import type { Storage } from "../storage"
+import { closeAllStaffAssignments } from "./assignments"
+import { refreshRating } from "./reviews"
 
 export const DELETED_NAME = "Cuenta eliminada"
 
@@ -60,7 +72,24 @@ export async function anonymizeBeforeDelete(
     .select({ key: files.key })
     .from(files)
     .where(and(eq(files.clientId, u.id), inArray(files.kind, ["checkin_photo", "food_photo"])))
-  const keys = [...new Set([...personal.map((f) => f.key), ...sentPhotos.flatMap((m) => m.keys)])]
+  // Su espacio `personal` (usuario directo) no tiene a nadie más: se borra entero, con sus archivos.
+  const personalOrgs = (
+    await db
+      .select({ id: orgs.id })
+      .from(memberships)
+      .innerJoin(orgs, eq(orgs.id, memberships.orgId))
+      .where(and(eq(memberships.userId, u.id), eq(orgs.kind, "personal")))
+  ).map((o) => o.id)
+  const personalFiles = personalOrgs.length
+    ? await db.select({ key: files.key }).from(files).where(inArray(files.orgId, personalOrgs))
+    : []
+  const keys = [
+    ...new Set([
+      ...personal.map((f) => f.key),
+      ...sentPhotos.flatMap((m) => m.keys),
+      ...personalFiles.map((f) => f.key),
+    ]),
+  ]
 
   // Columnas que apuntan a `user.id` (se leen del catálogo de Postgres para no olvidar tablas nuevas).
   const fkRows = await db.execute<{ tbl: string; col: string }>(sql`
@@ -72,9 +101,27 @@ export async function anonymizeBeforeDelete(
     .map((r) => ({ table: r.tbl.replace(/^"|"$/g, ""), column: r.col }))
     .filter((r) => !GOES_WITH_ACCOUNT.has(r.table))
 
+  // Catálogo (§17.3): las reseñas que escribió se borran y a quien las recibió se le recalcula el rating.
+  const rated = (await db.select({ id: reviews.professionalId }).from(reviews).where(eq(reviews.authorId, u.id))).map(
+    (r) => r.id,
+  )
   const ghostId = uuidv7()
   await db.transaction(async (tx) => {
-    // Equipo: sale de las organizaciones y sus clientes quedan sin asignar.
+    // Catálogo: solicitudes (enviadas o recibidas), reseñas escritas y recibidas, reportes y el perfil público.
+    await tx.delete(hireRequests).where(or(eq(hireRequests.fromUserId, u.id), eq(hireRequests.toUserId, u.id)))
+    await tx.delete(reviews).where(or(eq(reviews.authorId, u.id), eq(reviews.professionalId, u.id)))
+    await tx.delete(reviewReports).where(eq(reviewReports.reporterId, u.id))
+    await tx.delete(proStats).where(eq(proStats.userId, u.id))
+    await tx.delete(proProfiles).where(eq(proProfiles.userId, u.id))
+    if (personalOrgs.length) await tx.delete(orgs).where(inArray(orgs.id, personalOrgs))
+    // Datos de salud de la persona (ficha, lesiones, señales de riesgo, PAR-Q): se borran, no pasan a la anónima.
+    await tx.delete(clientProfileChanges).where(eq(clientProfileChanges.userId, u.id))
+    await tx.delete(clientInjuries).where(eq(clientInjuries.userId, u.id))
+    await tx.delete(riskSignals).where(eq(riskSignals.userId, u.id))
+    await tx.delete(parqResponses).where(eq(parqResponses.userId, u.id))
+    await tx.delete(clientProfiles).where(eq(clientProfiles.userId, u.id))
+    // Equipo: sale de las organizaciones y sus clientes quedan sin asignar (el historial queda, a nombre anónimo).
+    await closeAllStaffAssignments(tx, u.id)
     await tx.update(clients).set({ trainerId: null }).where(eq(clients.trainerId, u.id))
     await tx.update(clients).set({ nutritionistId: null }).where(eq(clients.nutritionistId, u.id))
     await tx.delete(memberships).where(and(eq(memberships.userId, u.id), ne(memberships.role, "client")))
@@ -105,6 +152,7 @@ export async function anonymizeBeforeDelete(
       )
     await tx.update(files).set({ clientId: ghostId }).where(eq(files.clientId, u.id))
   })
+  for (const id of new Set(rated)) await refreshRating({ db, now: () => new Date() }, id).catch(() => {})
   for (const key of keys) await storage.delete(key).catch(() => {})
   await removeAvatar(storage, u.image).catch(() => {})
   log(`Cuenta eliminada: ${u.id} (historial anónimo en ${ghostId})`)

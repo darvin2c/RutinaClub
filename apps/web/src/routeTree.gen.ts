@@ -18,19 +18,10 @@ import { Route as OlvideContrasenaRouteImport } from './routes/olvide-contrasena
 import { Route as RestablecerRouteImport } from './routes/restablecer'
 import { Route as AppIndexRouteImport } from './routes/_app/index'
 import { Route as AppAjustesRouteImport } from './routes/_app/ajustes'
-import { Route as AppAlimentosRouteImport } from './routes/_app/alimentos'
 import { Route as AppCuentaRouteImport } from './routes/_app/cuenta'
-import { Route as AppEjerciciosRouteImport } from './routes/_app/ejercicios'
 import { Route as AppEquipoRouteImport } from './routes/_app/equipo'
 import { Route as AppMarcaRouteImport } from './routes/_app/marca'
-import { Route as AppMensajesRouteImport } from './routes/_app/mensajes'
 import { Route as InvitacionIdRouteImport } from './routes/invitacion.$id'
-import { Route as AppClientesIndexRouteImport } from './routes/_app/clientes/index'
-import { Route as AppClientesClientIdRouteImport } from './routes/_app/clientes/$clientId'
-import { Route as AppDietasIndexRouteImport } from './routes/_app/dietas/index'
-import { Route as AppDietasDietIdRouteImport } from './routes/_app/dietas/$dietId'
-import { Route as AppRutinasIndexRouteImport } from './routes/_app/rutinas/index'
-import { Route as AppRutinasRoutineIdRouteImport } from './routes/_app/rutinas/$routineId'
 
 const AppRoute = AppRouteImport.update({
   id: '/_app',
@@ -76,19 +67,9 @@ const AppAjustesRoute = AppAjustesRouteImport.update({
   path: '/ajustes',
   getParentRoute: () => AppRoute,
 } as any)
-const AppAlimentosRoute = AppAlimentosRouteImport.update({
-  id: '/alimentos',
-  path: '/alimentos',
-  getParentRoute: () => AppRoute,
-} as any)
 const AppCuentaRoute = AppCuentaRouteImport.update({
   id: '/cuenta',
   path: '/cuenta',
-  getParentRoute: () => AppRoute,
-} as any)
-const AppEjerciciosRoute = AppEjerciciosRouteImport.update({
-  id: '/ejercicios',
-  path: '/ejercicios',
   getParentRoute: () => AppRoute,
 } as any)
 const AppEquipoRoute = AppEquipoRouteImport.update({
@@ -101,45 +82,10 @@ const AppMarcaRoute = AppMarcaRouteImport.update({
   path: '/marca',
   getParentRoute: () => AppRoute,
 } as any)
-const AppMensajesRoute = AppMensajesRouteImport.update({
-  id: '/mensajes',
-  path: '/mensajes',
-  getParentRoute: () => AppRoute,
-} as any)
 const InvitacionIdRoute = InvitacionIdRouteImport.update({
   id: '/invitacion/$id',
   path: '/invitacion/$id',
   getParentRoute: () => rootRouteImport,
-} as any)
-const AppClientesIndexRoute = AppClientesIndexRouteImport.update({
-  id: '/clientes/',
-  path: '/clientes/',
-  getParentRoute: () => AppRoute,
-} as any)
-const AppClientesClientIdRoute = AppClientesClientIdRouteImport.update({
-  id: '/clientes/$clientId',
-  path: '/clientes/$clientId',
-  getParentRoute: () => AppRoute,
-} as any)
-const AppDietasIndexRoute = AppDietasIndexRouteImport.update({
-  id: '/dietas/',
-  path: '/dietas/',
-  getParentRoute: () => AppRoute,
-} as any)
-const AppDietasDietIdRoute = AppDietasDietIdRouteImport.update({
-  id: '/dietas/$dietId',
-  path: '/dietas/$dietId',
-  getParentRoute: () => AppRoute,
-} as any)
-const AppRutinasIndexRoute = AppRutinasIndexRouteImport.update({
-  id: '/rutinas/',
-  path: '/rutinas/',
-  getParentRoute: () => AppRoute,
-} as any)
-const AppRutinasRoutineIdRoute = AppRutinasRoutineIdRouteImport.update({
-  id: '/rutinas/$routineId',
-  path: '/rutinas/$routineId',
-  getParentRoute: () => AppRoute,
 } as any)
 
 export interface FileRoutesByFullPath {
@@ -151,19 +97,10 @@ export interface FileRoutesByFullPath {
   '/olvide-contrasena': typeof OlvideContrasenaRoute
   '/restablecer': typeof RestablecerRoute
   '/ajustes': typeof AppAjustesRoute
-  '/alimentos': typeof AppAlimentosRoute
   '/cuenta': typeof AppCuentaRoute
-  '/ejercicios': typeof AppEjerciciosRoute
   '/equipo': typeof AppEquipoRoute
   '/marca': typeof AppMarcaRoute
-  '/mensajes': typeof AppMensajesRoute
   '/invitacion/$id': typeof InvitacionIdRoute
-  '/clientes/$clientId': typeof AppClientesClientIdRoute
-  '/dietas/$dietId': typeof AppDietasDietIdRoute
-  '/rutinas/$routineId': typeof AppRutinasRoutineIdRoute
-  '/clientes/': typeof AppClientesIndexRoute
-  '/dietas/': typeof AppDietasIndexRoute
-  '/rutinas/': typeof AppRutinasIndexRoute
 }
 export interface FileRoutesByTo {
   '/correo-verificado': typeof CorreoVerificadoRoute
@@ -173,20 +110,11 @@ export interface FileRoutesByTo {
   '/olvide-contrasena': typeof OlvideContrasenaRoute
   '/restablecer': typeof RestablecerRoute
   '/ajustes': typeof AppAjustesRoute
-  '/alimentos': typeof AppAlimentosRoute
   '/cuenta': typeof AppCuentaRoute
-  '/ejercicios': typeof AppEjerciciosRoute
   '/equipo': typeof AppEquipoRoute
   '/marca': typeof AppMarcaRoute
-  '/mensajes': typeof AppMensajesRoute
   '/invitacion/$id': typeof InvitacionIdRoute
   '/': typeof AppIndexRoute
-  '/clientes/$clientId': typeof AppClientesClientIdRoute
-  '/dietas/$dietId': typeof AppDietasDietIdRoute
-  '/rutinas/$routineId': typeof AppRutinasRoutineIdRoute
-  '/clientes': typeof AppClientesIndexRoute
-  '/dietas': typeof AppDietasIndexRoute
-  '/rutinas': typeof AppRutinasIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -198,20 +126,11 @@ export interface FileRoutesById {
   '/olvide-contrasena': typeof OlvideContrasenaRoute
   '/restablecer': typeof RestablecerRoute
   '/_app/ajustes': typeof AppAjustesRoute
-  '/_app/alimentos': typeof AppAlimentosRoute
   '/_app/cuenta': typeof AppCuentaRoute
-  '/_app/ejercicios': typeof AppEjerciciosRoute
   '/_app/equipo': typeof AppEquipoRoute
   '/_app/marca': typeof AppMarcaRoute
-  '/_app/mensajes': typeof AppMensajesRoute
   '/invitacion/$id': typeof InvitacionIdRoute
   '/_app/': typeof AppIndexRoute
-  '/_app/clientes/$clientId': typeof AppClientesClientIdRoute
-  '/_app/dietas/$dietId': typeof AppDietasDietIdRoute
-  '/_app/rutinas/$routineId': typeof AppRutinasRoutineIdRoute
-  '/_app/clientes/': typeof AppClientesIndexRoute
-  '/_app/dietas/': typeof AppDietasIndexRoute
-  '/_app/rutinas/': typeof AppRutinasIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -224,19 +143,10 @@ export interface FileRouteTypes {
     | '/olvide-contrasena'
     | '/restablecer'
     | '/ajustes'
-    | '/alimentos'
     | '/cuenta'
-    | '/ejercicios'
     | '/equipo'
     | '/marca'
-    | '/mensajes'
     | '/invitacion/$id'
-    | '/clientes/$clientId'
-    | '/dietas/$dietId'
-    | '/rutinas/$routineId'
-    | '/clientes/'
-    | '/dietas/'
-    | '/rutinas/'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/correo-verificado'
@@ -246,20 +156,11 @@ export interface FileRouteTypes {
     | '/olvide-contrasena'
     | '/restablecer'
     | '/ajustes'
-    | '/alimentos'
     | '/cuenta'
-    | '/ejercicios'
     | '/equipo'
     | '/marca'
-    | '/mensajes'
     | '/invitacion/$id'
     | '/'
-    | '/clientes/$clientId'
-    | '/dietas/$dietId'
-    | '/rutinas/$routineId'
-    | '/clientes'
-    | '/dietas'
-    | '/rutinas'
   id:
     | '__root__'
     | '/_app'
@@ -270,20 +171,11 @@ export interface FileRouteTypes {
     | '/olvide-contrasena'
     | '/restablecer'
     | '/_app/ajustes'
-    | '/_app/alimentos'
     | '/_app/cuenta'
-    | '/_app/ejercicios'
     | '/_app/equipo'
     | '/_app/marca'
-    | '/_app/mensajes'
     | '/invitacion/$id'
     | '/_app/'
-    | '/_app/clientes/$clientId'
-    | '/_app/dietas/$dietId'
-    | '/_app/rutinas/$routineId'
-    | '/_app/clientes/'
-    | '/_app/dietas/'
-    | '/_app/rutinas/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -362,25 +254,11 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppAjustesRouteImport
       parentRoute: typeof AppRoute
     }
-    '/_app/alimentos': {
-      id: '/_app/alimentos'
-      path: '/alimentos'
-      fullPath: '/alimentos'
-      preLoaderRoute: typeof AppAlimentosRouteImport
-      parentRoute: typeof AppRoute
-    }
     '/_app/cuenta': {
       id: '/_app/cuenta'
       path: '/cuenta'
       fullPath: '/cuenta'
       preLoaderRoute: typeof AppCuentaRouteImport
-      parentRoute: typeof AppRoute
-    }
-    '/_app/ejercicios': {
-      id: '/_app/ejercicios'
-      path: '/ejercicios'
-      fullPath: '/ejercicios'
-      preLoaderRoute: typeof AppEjerciciosRouteImport
       parentRoute: typeof AppRoute
     }
     '/_app/equipo': {
@@ -397,13 +275,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppMarcaRouteImport
       parentRoute: typeof AppRoute
     }
-    '/_app/mensajes': {
-      id: '/_app/mensajes'
-      path: '/mensajes'
-      fullPath: '/mensajes'
-      preLoaderRoute: typeof AppMensajesRouteImport
-      parentRoute: typeof AppRoute
-    }
     '/invitacion/$id': {
       id: '/invitacion/$id'
       path: '/invitacion/$id'
@@ -411,83 +282,23 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof InvitacionIdRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/_app/clientes/': {
-      id: '/_app/clientes/'
-      path: '/clientes'
-      fullPath: '/clientes/'
-      preLoaderRoute: typeof AppClientesIndexRouteImport
-      parentRoute: typeof AppRoute
-    }
-    '/_app/clientes/$clientId': {
-      id: '/_app/clientes/$clientId'
-      path: '/clientes/$clientId'
-      fullPath: '/clientes/$clientId'
-      preLoaderRoute: typeof AppClientesClientIdRouteImport
-      parentRoute: typeof AppRoute
-    }
-    '/_app/dietas/': {
-      id: '/_app/dietas/'
-      path: '/dietas'
-      fullPath: '/dietas/'
-      preLoaderRoute: typeof AppDietasIndexRouteImport
-      parentRoute: typeof AppRoute
-    }
-    '/_app/dietas/$dietId': {
-      id: '/_app/dietas/$dietId'
-      path: '/dietas/$dietId'
-      fullPath: '/dietas/$dietId'
-      preLoaderRoute: typeof AppDietasDietIdRouteImport
-      parentRoute: typeof AppRoute
-    }
-    '/_app/rutinas/': {
-      id: '/_app/rutinas/'
-      path: '/rutinas'
-      fullPath: '/rutinas/'
-      preLoaderRoute: typeof AppRutinasIndexRouteImport
-      parentRoute: typeof AppRoute
-    }
-    '/_app/rutinas/$routineId': {
-      id: '/_app/rutinas/$routineId'
-      path: '/rutinas/$routineId'
-      fullPath: '/rutinas/$routineId'
-      preLoaderRoute: typeof AppRutinasRoutineIdRouteImport
-      parentRoute: typeof AppRoute
-    }
   }
 }
 
 interface AppRouteChildren {
   AppAjustesRoute: typeof AppAjustesRoute
-  AppAlimentosRoute: typeof AppAlimentosRoute
   AppCuentaRoute: typeof AppCuentaRoute
-  AppEjerciciosRoute: typeof AppEjerciciosRoute
   AppEquipoRoute: typeof AppEquipoRoute
   AppMarcaRoute: typeof AppMarcaRoute
-  AppMensajesRoute: typeof AppMensajesRoute
   AppIndexRoute: typeof AppIndexRoute
-  AppClientesClientIdRoute: typeof AppClientesClientIdRoute
-  AppDietasDietIdRoute: typeof AppDietasDietIdRoute
-  AppRutinasRoutineIdRoute: typeof AppRutinasRoutineIdRoute
-  AppClientesIndexRoute: typeof AppClientesIndexRoute
-  AppDietasIndexRoute: typeof AppDietasIndexRoute
-  AppRutinasIndexRoute: typeof AppRutinasIndexRoute
 }
 
 const AppRouteChildren: AppRouteChildren = {
   AppAjustesRoute: AppAjustesRoute,
-  AppAlimentosRoute: AppAlimentosRoute,
   AppCuentaRoute: AppCuentaRoute,
-  AppEjerciciosRoute: AppEjerciciosRoute,
   AppEquipoRoute: AppEquipoRoute,
   AppMarcaRoute: AppMarcaRoute,
-  AppMensajesRoute: AppMensajesRoute,
   AppIndexRoute: AppIndexRoute,
-  AppClientesClientIdRoute: AppClientesClientIdRoute,
-  AppDietasDietIdRoute: AppDietasDietIdRoute,
-  AppRutinasRoutineIdRoute: AppRutinasRoutineIdRoute,
-  AppClientesIndexRoute: AppClientesIndexRoute,
-  AppDietasIndexRoute: AppDietasIndexRoute,
-  AppRutinasIndexRoute: AppRutinasIndexRoute,
 }
 
 const AppRouteWithChildren = AppRoute._addFileChildren(AppRouteChildren)

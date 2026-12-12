@@ -278,9 +278,9 @@ void main() {
       api.on('PUT', '/api/me/notification-prefs', (_) => const FakeResponse(500, {'error': {'code': 'internal', 'message': 'Algo falló, intenta de nuevo.'}}));
       await pumpApp(tester, api);
       await openInbox(tester);
-      await tester.tap(find.byKey(const Key('inbox-settings')));
+      await tapIn(tester, find.byKey(const Key('inbox-settings')));
       await settle(tester, 30);
-      await tester.tap(find.byKey(const Key('prefs-plan')));
+      await tapIn(tester, find.byKey(const Key('prefs-plan')));
       await settle(tester);
       expect(find.text('Algo falló, intenta de nuevo.'), findsOneWidget);
       final sw = tester.widget<Switch>(find.descendant(of: find.byKey(const Key('prefs-plan')), matching: find.byType(Switch)));

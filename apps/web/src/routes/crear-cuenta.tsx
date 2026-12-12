@@ -91,7 +91,7 @@ function SignUpPage() {
   return (
     <AuthLayout
       title="Crear cuenta"
-      subtitle="Luego creas tu gym o tu espacio de entrenador."
+      subtitle="Luego creas tu gym o tu espacio de profesional."
       footer={
         <>
           ¿Ya tienes cuenta?{" "}

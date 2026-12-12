@@ -1,14 +1,17 @@
-import { exercises, routines, workoutSets, workouts } from "@easygym/db"
+import { exercises, JOINTS, routines, workoutSets, workouts } from "@easygym/db"
+import type { MovementPattern } from "@easygym/shared/api-ia-types"
 import type { ExerciseHistory, RoutineInput } from "@easygym/shared/api-types"
-import { and, asc, desc, eq, ilike, isNotNull, isNull, or, type SQL } from "drizzle-orm"
+import { and, asc, desc, eq, ilike, isNotNull, isNull, or, type SQL, sql } from "drizzle-orm"
 import { Hono } from "hono"
 import { z } from "zod"
 import type { Deps } from "../deps"
 import { getAccessibleClient, resolveClientId } from "../lib/access"
 import { type AppEnv, type OrgCtx, requireAuth, requireOrg, requireRole } from "../lib/context"
-import { body, forbidden, notFound, query, zBoolString, zDay } from "../lib/http"
+import { body, deprecated, forbidden, notFound, query, zBoolString, zDay } from "../lib/http"
 import { likeEscape } from "../lib/page"
 import { iso } from "../lib/serialize"
+import { afterPlanChanged } from "../services/change-requests"
+import { supersedePending } from "../services/plan-draft"
 import { checkExercises, exerciseOut, routinesOut, routineToInput, writeRoutineDays } from "../services/routines"
 
 const MUSCLES = [
@@ -39,6 +42,23 @@ const EQUIPMENT = [
   "otro",
 ] as const
 
+const MOVEMENT_PATTERNS = [
+  "sentadilla",
+  "bisagra",
+  "zancada",
+  "empuje_h",
+  "empuje_v",
+  "jalon_h",
+  "jalon_v",
+  "core_estabilidad",
+  "core_rotacion",
+  "gemelo",
+  "aislamiento_brazo",
+  "aislamiento_pierna",
+  "cardio",
+  "movilidad",
+] as const satisfies readonly MovementPattern[]
+
 const exerciseInput = z.object({
   name: z.string().trim().min(1).max(120),
   primaryMuscle: z.enum(MUSCLES),
@@ -50,7 +70,28 @@ const exerciseInput = z.object({
   mediaUrl: z.url().nullable().optional(),
   source: z.string().trim().max(120).optional(),
   license: z.string().trim().max(120).optional(),
+  /**
+   * Datos de seguridad (§5.1, §5.6). Sin ellos el ejercicio queda `UNTAGGED`: se puede poner a mano y la IA nunca
+   * lo elige. `jointLoad`: las articulaciones que no vienen valen 0.
+   */
+  safety: z
+    .object({
+      pattern: z.enum(MOVEMENT_PATTERNS),
+      jointLoad: z.partialRecord(z.enum(JOINTS), z.union([z.literal(0), z.literal(1), z.literal(2), z.literal(3)])),
+      impact: z.boolean(),
+      timed: z.boolean(),
+      stance: z.enum(["de_pie", "sentado", "apoyado", "suelo"]),
+      freeWeight: z.boolean().default(false),
+    })
+    .optional(),
 })
+
+/** `safety` → columnas del catálogo. */
+function safetyColumns(s: z.infer<typeof exerciseInput>["safety"]) {
+  if (!s) return {}
+  const jointLoad = Object.fromEntries(JOINTS.map((j) => [j, s.jointLoad[j] ?? 0])) as Record<string, 0 | 1 | 2 | 3>
+  return { pattern: s.pattern, jointLoad, impact: s.impact, timed: s.timed, stance: s.stance, freeWeight: s.freeWeight }
+}
 
 export const routineInput = z
   .object({
@@ -67,13 +108,19 @@ export const routineInput = z
                 .object({
                   exerciseId: z.string().min(1),
                   sets: z.number().int().min(1).max(20),
-                  repsMin: z.number().int().min(1).max(200),
-                  repsMax: z.number().int().min(1).max(200),
+                  // Por tiempo (plancha «3 × 30 s»): `durationS` y las repeticiones en 0.
+                  repsMin: z.number().int().min(0).max(200),
+                  repsMax: z.number().int().min(0).max(200),
                   restSeconds: z.number().int().min(0).max(1800),
                   targetWeightKg: z.number().min(0).max(1000).nullable().optional(),
                   notes: z.string().max(500).nullable().optional(),
+                  durationS: z.number().int().min(5).max(600).nullable().optional(),
                 })
-                .refine((e) => e.repsMax >= e.repsMin, { message: "repsMax debe ser ≥ repsMin", path: ["repsMax"] }),
+                .refine((e) => e.repsMax >= e.repsMin, { message: "repsMax debe ser ≥ repsMin", path: ["repsMax"] })
+                .refine((e) => !!e.durationS || e.repsMin >= 1, {
+                  message: "Indica las repeticiones (o los segundos, si es por tiempo)",
+                  path: ["repsMin"],
+                }),
             )
             .max(30),
         }),
@@ -113,14 +160,29 @@ export function routineRoutes(deps: Deps) {
     return c.json(rows.map((e) => exerciseOut(e, deps.config)))
   })
 
+  /**
+   * Un ejercicio con su técnica (la ficha de la app). Lo ve cualquiera del espacio, clientes incluidos, como la lista;
+   * también uno archivado, porque un plan o un día cambiado pueden seguir usándolo.
+   */
+  r.get("/exercises/:id", auth, org, async (c) => {
+    const ctx = c.get("ctx")
+    const [row] = await deps.db
+      .select()
+      .from(exercises)
+      .where(and(eq(exercises.id, c.req.param("id")), or(isNull(exercises.orgId), eq(exercises.orgId, ctx.org.id))))
+    if (!row) throw notFound("No encontramos ese ejercicio.")
+    return c.json(exerciseOut(row, deps.config))
+  })
+
   r.post("/exercises", auth, org, async (c) => {
     const ctx = c.get("ctx")
     requireRole(ctx, [...WRITE_ROUTINES])
-    const input = await body(c, exerciseInput)
+    const { safety, ...input } = await body(c, exerciseInput)
     const [row] = await deps.db
       .insert(exercises)
       .values({
         ...input,
+        ...safetyColumns(safety),
         orgId: ctx.org.id,
         mediaUrl: input.mediaUrl ?? null,
         source: input.source || ctx.org.name,
@@ -150,8 +212,11 @@ export function routineRoutes(deps: Deps) {
     const ctx = c.get("ctx")
     requireRole(ctx, [...WRITE_ROUTINES])
     const row = await ownExercise(ctx, c.req.param("id"))
-    const input = await body(c, exerciseInput.partial())
-    const patch = Object.fromEntries(Object.entries(input).filter(([, v]) => v !== undefined))
+    const { safety, ...input } = await body(c, exerciseInput.partial())
+    const patch = {
+      ...Object.fromEntries(Object.entries(input).filter(([, v]) => v !== undefined)),
+      ...safetyColumns(safety),
+    }
     const [updated] = Object.keys(patch).length
       ? await deps.db.update(exercises).set(patch).where(eq(exercises.id, row.id)).returning()
       : [row]
@@ -254,7 +319,7 @@ export function routineRoutes(deps: Deps) {
     return c.json(await routinesOut(deps, rows))
   })
 
-  r.post("/routines", auth, org, async (c) => {
+  r.post("/routines", auth, org, deprecated, async (c) => {
     const ctx = c.get("ctx")
     requireRole(ctx, [...WRITE_ROUTINES], "Solo el equipo de entrenamiento crea rutinas.")
     const input = (await body(c, routineInput)) as RoutineInput
@@ -286,7 +351,7 @@ export function routineRoutes(deps: Deps) {
     return c.json(out)
   })
 
-  r.put("/routines/:id", auth, org, async (c) => {
+  r.put("/routines/:id", auth, org, deprecated, async (c) => {
     const ctx = c.get("ctx")
     requireRole(ctx, [...WRITE_ROUTINES], "Solo el equipo de entrenamiento edita rutinas.")
     const row = await loadRoutine(ctx, c.req.param("id"))
@@ -299,10 +364,14 @@ export function routineRoutes(deps: Deps) {
           name: input.name,
           description: input.description ?? null,
           isTemplate: row.clientId ? false : input.isTemplate,
+          // Cada edición a mano es otra versión: lo que la IA preparó sobre la anterior queda superado (D19).
+          version: sql`${routines.version} + 1`,
         })
         .where(eq(routines.id, row.id))
+      await supersedePending(tx, { planId: row.id })
       await writeRoutineDays(tx, row.id, input)
     })
+    if (row.clientId) afterPlanChanged(deps, ctx.org.id, row.clientId)
     const [fresh] = await deps.db.select().from(routines).where(eq(routines.id, row.id))
     const [out] = await routinesOut(deps, [fresh as typeof routines.$inferSelect])
     if (row.clientId && row.active)
@@ -326,7 +395,7 @@ export function routineRoutes(deps: Deps) {
     return c.body(null, 204)
   })
 
-  r.post("/routines/:id/assign", auth, org, async (c) => {
+  r.post("/routines/:id/assign", auth, org, deprecated, async (c) => {
     const ctx = c.get("ctx")
     requireRole(ctx, [...WRITE_ROUTINES], "Solo el equipo de entrenamiento asigna rutinas.")
     const source = await loadRoutine(ctx, c.req.param("id"))
@@ -339,6 +408,7 @@ export function routineRoutes(deps: Deps) {
         .update(routines)
         .set({ active: false })
         .where(and(eq(routines.orgId, ctx.org.id), eq(routines.clientId, input.clientId), eq(routines.active, true)))
+      await supersedePending(tx, { orgId: ctx.org.id, clientId: input.clientId, kind: "routine" })
       const [row] = await tx
         .insert(routines)
         .values({
@@ -357,6 +427,7 @@ export function routineRoutes(deps: Deps) {
       await writeRoutineDays(tx, routineId, copy)
       return routineId
     })
+    afterPlanChanged(deps, ctx.org.id, input.clientId)
     const [row] = await deps.db.select().from(routines).where(eq(routines.id, id))
     const [out] = await routinesOut(deps, [row as typeof routines.$inferSelect])
     deps.notifier.emit({

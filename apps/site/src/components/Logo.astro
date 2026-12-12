@@ -1,0 +1,20 @@
+---
+// Logo de Rutina Club desde @easygym/brand. La R y el nombre toman el color del texto (currentColor);
+// el check toma --logo-check, que por defecto es el naranja de marca (en la franja naranja pasa a blanco).
+import horizontal from "@easygym/brand/svg/logo-horizontal.svg?raw"
+import simbolo from "@easygym/brand/svg/simbolo.svg?raw"
+
+export interface Props {
+  forma?: "horizontal" | "simbolo"
+  class?: string
+  etiqueta?: string
+}
+const { forma = "horizontal", class: clase, etiqueta = "Rutina Club" } = Astro.props
+const svg = (forma === "horizontal" ? horizontal : simbolo)
+  .replaceAll('"#1D2026"', '"currentColor"')
+  .replaceAll('"#FF5A1F"', '"var(--logo-check, #FF5A1F)"')
+  .replace(/aria-label="[^"]*"/, `aria-label="${etiqueta}"`)
+  .replace("<svg ", `<svg class="logo logo--${forma}${clase ? ` ${clase}` : ""}" focusable="false" `)
+---
+
+<Fragment set:html={svg} />

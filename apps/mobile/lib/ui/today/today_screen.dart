@@ -1,5 +1,9 @@
+import 'dart:async';
+
+import 'package:clock/clock.dart' as time;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/format.dart';
@@ -9,11 +13,17 @@ import '../../models/org.dart';
 import '../../models/tracking.dart';
 import '../../models/training.dart';
 import '../../state/data.dart';
+import '../../state/mode.dart';
 import '../../state/session.dart';
+import '../catalog/review_screen.dart' show ReviewPromptCard;
 import '../common.dart';
+import '../direct/coach_screen.dart' show CoachAdjustedCard, requestCoachPlan;
 import '../food/nutrition.dart';
+import 'change_request.dart';
 import '../fx/brand_fx.dart';
+import '../hilo/hilo.dart' show inkOf;
 import '../fx/flame.dart';
+import '../fx/kit.dart';
 import '../fx/mesh.dart';
 import '../fx/motion.dart';
 import '../fx/rolling_number.dart';
@@ -88,9 +98,11 @@ class _TodayScreenState extends ConsumerState<TodayScreen> {
         ref.invalidate(planProvider);
         ref.invalidate(foodDayProvider(dayKey(today)));
         ref.invalidate(checkinsProvider);
+        ref.invalidate(todayChangeProvider);
         await ref.read(planProvider.future).catchError((_) => const Plan());
       },
       child: ListView(
+        key: const Key('today-list'),
         controller: _scroll,
         padding: EdgeInsets.only(top: MediaQuery.paddingOf(context).top, bottom: 160),
         children: [
@@ -128,12 +140,18 @@ class _TodayScreenState extends ConsumerState<TodayScreen> {
                       const SizedBox(height: 18),
                       Entrance(
                         index: 2,
-                        child: _WorkoutHero(plan: p, scrollY: _scrollY),
+                        child: _TodayTraining(plan: p, scrollY: _scrollY),
                       ),
+                      // El directo: lo que su entrenador IA ajustó solo. El cliente: puntuar a
+                      // su profesional cuando la API lo pide.
+                      if (ref.watch(modeProvider) == AppMode.direct)
+                        const CoachAdjustedCard()
+                      else
+                        const ReviewPromptCard(),
                       const SizedBox(height: 18),
                       Entrance(
                         index: 3,
-                        child: _NutritionCard(food: food, diet: p.diet),
+                        child: _NutritionCard(food: food, diet: p.diet, direct: ref.watch(modeProvider) == AppMode.direct),
                       ),
                     ],
                   ),
@@ -144,6 +162,11 @@ class _TodayScreenState extends ConsumerState<TodayScreen> {
                     index: 4,
                     child: _CheckinCard(checkins: checkins.value, today: today),
                   ),
+                ],
+                // El directo: el catálogo ya no es pestaña; queda a mano al final de Hoy.
+                if (ref.watch(modeProvider) == AppMode.direct) ...[
+                  const SizedBox(height: 18),
+                  const Entrance(index: 5, child: _FindPro()),
                 ],
               ],
             ),
@@ -209,10 +232,6 @@ class _StreakBadge extends StatelessWidget {
           color: g.card.withValues(alpha: b.dark ? 0.6 : 0.85),
           borderRadius: BorderRadius.circular(22),
           border: Border.all(color: (b.dark ? Colors.white : Colors.black).withValues(alpha: 0.06)),
-          boxShadow: [
-            if (days > 0)
-              BoxShadow(color: const Color(0xffff7a00).withValues(alpha: 0.18), blurRadius: 18, offset: const Offset(0, 6)),
-          ],
         ),
         child: Row(
           mainAxisSize: MainAxisSize.min,
@@ -275,7 +294,7 @@ class _DayPill extends StatelessWidget {
         gradient: isToday ? b.heroGradient : null,
         color: isToday ? null : g.card.withValues(alpha: b.dark ? 0.35 : 0.55),
         borderRadius: BorderRadius.circular(18),
-        boxShadow: isToday ? [BoxShadow(color: b.glow, blurRadius: 18, offset: const Offset(0, 8))] : null,
+        boxShadow: isToday ? b.lift : null,
       ),
       child: Column(
         children: [
@@ -319,9 +338,32 @@ class _DayPill extends StatelessWidget {
   }
 }
 
+/// El entrenamiento de hoy con el pedido de cambio: mientras espera, solo la espera; decidido, lo
+/// que decidió arriba y la tarjeta (con el cambio, si se aprobó).
+class _TodayTraining extends ConsumerWidget {
+  const _TodayTraining({required this.plan, required this.scrollY});
+  final Plan plan;
+  final ValueNotifier<double> scrollY;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final change = plan.routine == null ? null : ref.watch(todayChangeProvider).value;
+    if (change != null && change.open) return ChangeRequestCard(request: change);
+    final hero = _WorkoutHero(plan: plan, scrollY: scrollY, canAsk: change == null);
+    if (change == null) return hero;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [ChangeRequestCard(request: change), const SizedBox(height: 14), hero],
+    );
+  }
+}
+
 /// La tarjeta héroe: malla viva de la marca con parallax; vuela (Hero) hasta la sesión.
 class _WorkoutHero extends ConsumerWidget {
-  const _WorkoutHero({required this.plan, required this.scrollY});
+  const _WorkoutHero({required this.plan, required this.scrollY, this.canAsk = false});
+
+  /// Sin pedido de hoy todavía: se ofrece "Pedir un cambio".
+  final bool canAsk;
   final Plan plan;
   final ValueNotifier<double> scrollY;
 
@@ -330,17 +372,26 @@ class _WorkoutHero extends ConsumerWidget {
     final b = context.brand;
     final day = plan.nextDay;
     if (plan.routine == null || day == null) return const _NoRoutine();
+    if (plan.restToday case final rest?) return _RestToday(label: rest.label ?? 'Descanso');
+    // Una rutina nueva que empieza más adelante: se dice cuándo, no se ofrece entrenarla hoy.
+    final starts = DateTime.tryParse(plan.routine!.startDate ?? '');
+    final override = plan.override;
+    // Por su cuenta el plan lo arma su entrenador IA, no la persona que figure como autora.
+    final personal = ref.watch(sessionProvider).active?.org.kind == 'personal';
+    final trainer = personal ? 'tu entrenador IA' : plan.routine!.createdByName;
+    if (override == null && starts != null && DateUtils.dateOnly(starts).isAfter(DateUtils.dateOnly(time.clock.now()))) {
+      return _StartsLater(name: plan.routine!.name, starts: starts, trainer: trainer.isEmpty ? null : trainer, ai: personal);
+    }
     final saved = ref.watch(savedWorkoutProvider).value;
     final inProgress = saved != null && saved.finishedAt == null && saved.routineDayId == day.id;
     final fg = b.fillForeground;
-    final glass = fg.withValues(alpha: 0.16);
-    final trainer = plan.routine!.createdByName;
+    final glass = b.meshChip(0.16);
 
     return DecoratedBox(
       key: const Key('workout-card'),
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(32),
-        boxShadow: [BoxShadow(color: b.glow, blurRadius: 40, offset: const Offset(0, 18), spreadRadius: -6)],
+        boxShadow: b.lift,
       ),
       child: Stack(
         children: [
@@ -363,11 +414,21 @@ class _WorkoutHero extends ConsumerWidget {
                 children: [
                   Row(
                     children: [
-                      _GlassPill(
-                        color: glass,
-                        child: Text(inProgress ? 'EN CURSO' : 'HOY TOCA', style: _pill),
+                      Expanded(
+                        child: Align(
+                          alignment: Alignment.centerLeft,
+                          child: _GlassPill(
+                            color: glass,
+                            child: Text(
+                              inProgress ? 'EN CURSO' : override != null ? 'HOY TOCA · SOLO HOY' : 'HOY TOCA',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: _pill,
+                            ),
+                          ),
+                        ),
                       ),
-                      const Spacer(),
+                      const SizedBox(width: 8),
                       _GlassPill(
                         color: glass,
                         child: Row(
@@ -375,7 +436,7 @@ class _WorkoutHero extends ConsumerWidget {
                           children: [
                             Icon(Icons.timer_outlined, size: 14, color: fg),
                             const SizedBox(width: 4),
-                            Text('${day.estimatedMinutes} min', style: _pill),
+                            Text('${override?.minutes ?? day.estimatedMinutes} min', style: _pill),
                           ],
                         ),
                       ),
@@ -392,8 +453,12 @@ class _WorkoutHero extends ConsumerWidget {
                   ),
                   const SizedBox(height: 8),
                   Text(
-                    ['${day.exercises.length} ejercicios', if (trainer.isNotEmpty) 'con $trainer'].join(' · '),
-                    style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: fg.withValues(alpha: 0.85)),
+                    [
+                      if (override?.label case final l?) ?_overrideTag(l, day.name),
+                      '${day.exercises.length} ejercicios',
+                      if (trainer.isNotEmpty && override == null) 'con $trainer',
+                    ].join(' · '),
+                    style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: b.meshInk(0.85)),
                   ),
                   const SizedBox(height: 18),
                   for (var i = 0; i < day.exercises.length && i < 3; i++)
@@ -420,7 +485,7 @@ class _WorkoutHero extends ConsumerWidget {
                           const SizedBox(width: 10),
                           Text(
                             '${day.exercises[i].sets}×${day.exercises[i].repsLabel}',
-                            style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: fg.withValues(alpha: 0.8)),
+                            style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: b.meshInk(0.8)),
                           ),
                         ],
                       ),
@@ -430,7 +495,25 @@ class _WorkoutHero extends ConsumerWidget {
                       padding: const EdgeInsets.only(left: 36),
                       child: Text(
                         '+${day.exercises.length - 3} más',
-                        style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: fg.withValues(alpha: 0.75)),
+                        style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: b.meshInk(0.75)),
+                      ),
+                    ),
+                  if (day.paused.isNotEmpty)
+                    Padding(
+                      key: const Key('today-paused'),
+                      padding: const EdgeInsets.only(top: 8),
+                      child: Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Icon(Icons.pause_circle_outline_rounded, size: 18, color: b.meshInk(0.8)),
+                          const SizedBox(width: 8),
+                          Expanded(
+                            child: Text(
+                              _pausedText(day.paused),
+                              style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w600, height: 1.3, color: b.meshInk(0.85)),
+                            ),
+                          ),
+                        ],
                       ),
                     ),
                   const SizedBox(height: 18),
@@ -446,7 +529,7 @@ class _WorkoutHero extends ConsumerWidget {
                           color: fg,
                           borderRadius: BorderRadius.circular(22),
                           boxShadow: [
-                            BoxShadow(color: Colors.black.withValues(alpha: 0.18), blurRadius: 18, offset: const Offset(0, 8)),
+                            BoxShadow(color: Colors.black.withValues(alpha: 0.14), blurRadius: 12, offset: const Offset(0, 2)),
                           ],
                         ),
                         child: Row(
@@ -476,6 +559,46 @@ class _WorkoutHero extends ConsumerWidget {
                       ),
                     ),
                   ),
+                  if (canAsk && !inProgress && override == null) ...[
+                    const SizedBox(height: 10),
+                    Semantics(
+                      button: true,
+                      child: Pressable(
+                        key: const Key('ask-change'),
+                        // El directo se lo pide a su entrenador IA, que lo deja listo en Hoy.
+                        onTap: () => ref.read(modeProvider) == AppMode.direct
+                            ? context.push('/entrenador')
+                            : showChangeRequest(
+                                context,
+                                professional: trainer.isEmpty ? 'tu entrenador' : trainer.split(' ').first,
+                              ),
+                        // Grafito sobre el color (con letra blanca); en un color claro, velo blanco con
+                        // la letra del color. Un velo oscuro sobre el naranja lo volvía mostaza.
+                        child: Container(
+                          height: 50,
+                          alignment: Alignment.center,
+                          decoration: BoxDecoration(
+                            color: b.darkInk ? Colors.white.withValues(alpha: 0.55) : inkOf(context).withValues(alpha: 0.88),
+                            borderRadius: BorderRadius.circular(18),
+                          ),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Icon(Icons.swap_horiz_rounded, color: fg, size: 20),
+                              const SizedBox(width: 8),
+                              Flexible(
+                                child: FittedBox(fit: BoxFit.scaleDown, child: Text(
+                                  'Pedir un cambio',
+                                  maxLines: 1,
+                                  style: TextStyle(fontSize: 15.5, fontWeight: FontWeight.w800, color: fg),
+                                )),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
                 ],
               ),
             ),
@@ -486,6 +609,14 @@ class _WorkoutHero extends ConsumerWidget {
   }
 
   static const _pill = TextStyle(fontSize: 11, fontWeight: FontWeight.w800, letterSpacing: 1.1);
+}
+
+/// Lo que el cambio de hoy agrega al nombre del día: "Con mancuernas", "en 30 min".
+String? _overrideTag(String label, String dayName) {
+  final rest = label.contains(dayName) ? label.replaceFirst(dayName, '') : label.split(' · ').first;
+  final tag = rest.replaceAll(RegExp(r'^[\s·]+|[\s·]+$'), '');
+  if (tag.isEmpty) return null;
+  return tag[0].toUpperCase() + tag.substring(1);
 }
 
 /// En el vuelo del Hero solo viaja la malla (el texto de cada lado entra y sale aparte).
@@ -510,11 +641,11 @@ class _GlassPill extends StatelessWidget {
 }
 
 /// Para quien recién llega: registrar su punto de partida, con la marca y un botón claro.
-class _FirstStep extends StatelessWidget {
+class _FirstStep extends ConsumerWidget {
   const _FirstStep();
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final b = context.brand;
     return Pressable(
       key: const Key('first-step'),
@@ -525,7 +656,7 @@ class _FirstStep extends StatelessWidget {
         decoration: BoxDecoration(
           gradient: b.heroGradient,
           borderRadius: BorderRadius.circular(28),
-          boxShadow: [BoxShadow(color: b.glow, blurRadius: 26, offset: const Offset(0, 12))],
+          boxShadow: b.lift,
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -535,7 +666,7 @@ class _FirstStep extends StatelessWidget {
                 Container(
                   padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
                   decoration: BoxDecoration(
-                    color: b.fillForeground.withValues(alpha: 0.18),
+                    color: b.meshChip(0.18),
                     borderRadius: BorderRadius.circular(20),
                   ),
                   child: Text(
@@ -544,7 +675,7 @@ class _FirstStep extends StatelessWidget {
                   ),
                 ),
                 const Spacer(),
-                Icon(Icons.flag_rounded, color: b.fillForeground.withValues(alpha: 0.85)),
+                Icon(Icons.flag_rounded, color: b.meshInk(0.85)),
               ],
             ),
             const SizedBox(height: 14),
@@ -560,12 +691,14 @@ class _FirstStep extends StatelessWidget {
             ),
             const SizedBox(height: 6),
             Text(
-              'Peso, medidas y una foto. Así verás cuánto avanzas desde hoy, y tu equipo también.',
+              ref.watch(modeProvider) == AppMode.direct
+                  ? 'Peso, medidas y una foto. Así verás cuánto avanzas desde hoy, y tu entrenador IA ajusta tu plan con eso.'
+                  : 'Peso, medidas y una foto. Así verás cuánto avanzas desde hoy, y tu equipo también.',
               style: TextStyle(
                 fontSize: 14.5,
                 height: 1.4,
                 fontWeight: FontWeight.w600,
-                color: b.fillForeground.withValues(alpha: 0.85),
+                color: b.meshInk(0.85),
               ),
             ),
             const SizedBox(height: 16),
@@ -579,12 +712,11 @@ class _FirstStep extends StatelessWidget {
                   Icon(Icons.insights_rounded, color: b.fill, size: 21),
                   const SizedBox(width: 9),
                   Flexible(
-                    child: Text(
+                    child: FittedBox(fit: BoxFit.scaleDown, child: Text(
                       'Hacer mi primer check-in',
                       maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
                       style: TextStyle(fontSize: 15.5, fontWeight: FontWeight.w800, color: b.fill),
-                    ),
+                    )),
                   ),
                 ],
               ),
@@ -596,12 +728,158 @@ class _FirstStep extends StatelessWidget {
   }
 }
 
-class _NoRoutine extends StatelessWidget {
-  const _NoRoutine();
+/// La rutina nueva aún no empieza: cuándo, y quién la armó.
+/// «En pausa por tu rodilla: Sentadilla goblet y Zancada reversa».
+String _pausedText(List<RoutineExercise> paused) {
+  final names = [for (final e in paused) e.exercise.name];
+  final list = names.length == 1 ? names.first : '${names.take(names.length - 1).join(', ')} y ${names.last}';
+  final joint = paused.map((e) => e.pausedJoint).nonNulls.toSet();
+  final why = joint.length == 1 ? ' por tu ${joint.first}' : '';
+  return 'En pausa$why: $list';
+}
+
+/// Hoy es descanso: el entrenador IA pasó la sesión a otro día.
+class _RestToday extends ConsumerWidget {
+  const _RestToday({required this.label});
+  final String label;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final b = context.brand;
+    final g = b.grays;
+    final direct = ref.watch(modeProvider) == AppMode.direct;
+    return Surface(
+      key: const Key('today-rest'),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
+              Container(
+                width: 52,
+                height: 52,
+                decoration: BoxDecoration(gradient: b.heroGradient, borderRadius: BorderRadius.circular(18)),
+                child: Icon(Icons.self_improvement_rounded, color: b.fillForeground),
+              ),
+              const SizedBox(width: 14),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text('HOY DESCANSAS', style: TextStyle(fontSize: 12.5, letterSpacing: 1, fontWeight: FontWeight.w800, color: g.mutedForeground)),
+                    const SizedBox(height: 4),
+                    Text(label, style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800, height: 1.25, color: g.foreground)),
+                  ],
+                ),
+              ),
+            ],
+          ),
+          if (direct) ...[
+            const SizedBox(height: 14),
+            BrandButton(
+              key: const Key('rest-train-anyway'),
+              label: 'Prefiero entrenar hoy',
+              secondary: true,
+              compact: true,
+              onTap: () => context.push(
+                Uri(path: '/entrenador', queryParameters: {'pregunta': 'Mejor hago el plan completo hoy'}).toString(),
+              ),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+class _StartsLater extends StatelessWidget {
+  const _StartsLater({required this.name, required this.starts, this.trainer, this.ai = false});
+  final String name;
+  final DateTime starts;
+  final String? trainer;
+  final bool ai;
 
   @override
   Widget build(BuildContext context) {
     final b = context.brand;
+    final g = b.grays;
+    final day = DateFormat("EEEE d 'de' MMMM", 'es_PE').format(starts);
+    return Surface(
+      key: const Key('routine-starts-later'),
+      child: Row(
+        children: [
+          Container(
+            width: 52,
+            height: 52,
+            decoration: BoxDecoration(gradient: b.heroGradient, borderRadius: BorderRadius.circular(18)),
+            child: Icon(Icons.event_available_rounded, color: b.fillForeground),
+          ),
+          const SizedBox(width: 14),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text('EMPIEZA EL ${day.toUpperCase()}', style: TextStyle(fontSize: 12.5, letterSpacing: 1, fontWeight: FontWeight.w800, color: g.mutedForeground)),
+                const SizedBox(height: 4),
+                Text(name, style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: g.foreground)),
+                if (trainer != null) ...[
+                  const SizedBox(height: 2),
+                  Text(ai ? 'Te la armó tu entrenador IA. Mírala en Entreno.' : 'Te la armó ${trainer!.split(' ').first}. Mírala en Entreno.', style: TextStyle(fontSize: 14, color: g.mutedForeground)),
+                ],
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _NoRoutine extends ConsumerStatefulWidget {
+  const _NoRoutine();
+
+  @override
+  ConsumerState<_NoRoutine> createState() => _NoRoutineState();
+}
+
+class _NoRoutineState extends ConsumerState<_NoRoutine> {
+  var _asking = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final b = context.brand;
+    // El directo no espera a nadie: su entrenador IA arma la rutina y la dieta.
+    if (ref.watch(modeProvider) == AppMode.direct) {
+      return Surface(
+        key: const Key('direct-no-plan'),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            const Text(
+              'Tu entrenador IA arma tu rutina y tu dieta con tu ficha.',
+              style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800, height: 1.3),
+            ),
+            const SizedBox(height: 12),
+            BrandButton(
+              key: const Key('direct-make-plan'),
+              label: 'Armar mi plan',
+              icon: Icons.auto_awesome_rounded,
+              busy: _asking,
+              onTap: _asking
+                  ? null
+                  : () async {
+                      setState(() => _asking = true);
+                      // Lo que la API no deja (filtro de salud, prueba vencida…) se explica aquí o en el chat.
+                      final r = await requestCoachPlan(context, ref);
+                      if (!mounted) return;
+                      setState(() => _asking = false);
+                      if (r.open && context.mounted) unawaited(context.push('/entrenador'));
+                    },
+            ),
+          ],
+        ),
+      );
+    }
     return Surface(
       child: Row(
         children: [
@@ -625,9 +903,12 @@ class _NoRoutine extends StatelessWidget {
 }
 
 class _NutritionCard extends StatelessWidget {
-  const _NutritionCard({required this.food, required this.diet});
+  const _NutritionCard({required this.food, required this.diet, this.direct = false});
   final AsyncValue<FoodDay> food;
   final Diet? diet;
+
+  /// Sin nutricionista: su dieta la arma su entrenador IA.
+  final bool direct;
 
   @override
   Widget build(BuildContext context) {
@@ -654,7 +935,12 @@ class _NutritionCard extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 16),
-          NutritionRow(totals: totals, targets: targets, memory: 'today'),
+          NutritionRow(
+            totals: totals,
+            targets: targets,
+            memory: 'today',
+            emptyText: direct ? 'Tu entrenador IA la arma con tu ficha. Mientras, toma foto a tus platos y lleva la cuenta.' : null,
+          ),
           const SizedBox(height: 18),
           Semantics(
             button: true,
@@ -666,16 +952,22 @@ class _NutritionCard extends StatelessWidget {
                 decoration: BoxDecoration(
                   gradient: b.heroGradient,
                   borderRadius: BorderRadius.circular(18),
-                  boxShadow: [BoxShadow(color: b.glow, blurRadius: 18, offset: const Offset(0, 8))],
+                  boxShadow: b.lift,
                 ),
                 child: Row(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
                     Icon(Icons.photo_camera_rounded, color: b.fillForeground),
                     const SizedBox(width: 10),
-                    Text(
-                      'Foto del plato',
-                      style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: b.fillForeground),
+                    Flexible(
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: Text(
+                          'Foto del plato',
+                          maxLines: 1,
+                          style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: b.fillForeground),
+                        ),
+                      ),
                     ),
                   ],
                 ),
@@ -724,7 +1016,7 @@ class _CheckinCard extends StatelessWidget {
               decoration: BoxDecoration(
                 gradient: b.heroGradient,
                 borderRadius: BorderRadius.circular(16),
-                boxShadow: [BoxShadow(color: b.glow, blurRadius: 14, offset: const Offset(0, 6))],
+                boxShadow: b.lift,
               ),
               child: Icon(Icons.insights_rounded, color: b.fillForeground),
             ),
@@ -751,6 +1043,46 @@ class _CheckinCard extends StatelessWidget {
                 ),
               ),
             Icon(Icons.chevron_right_rounded, color: context.grays.mutedForeground),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// «Buscar un profesional»: para el directo que quiere a alguien de carne y hueso.
+class _FindPro extends StatelessWidget {
+  const _FindPro();
+
+  @override
+  Widget build(BuildContext context) {
+    final g = context.grays;
+    return Pressable(
+      key: const Key('today-find-pro'),
+      onTap: () => context.go('/profesionales'),
+      scale: 0.97,
+      child: Surface(
+        padding: const EdgeInsets.all(16),
+        child: Row(
+          children: [
+            Container(
+              width: 50,
+              height: 50,
+              decoration: BoxDecoration(color: g.secondary, borderRadius: BorderRadius.circular(16)),
+              child: Icon(Icons.search_rounded, color: g.foreground),
+            ),
+            const SizedBox(width: 14),
+            const Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text('Buscar un profesional', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
+                  SizedBox(height: 2),
+                  Muted('Un entrenador o nutricionista que te acompañe', size: 13),
+                ],
+              ),
+            ),
+            Icon(Icons.chevron_right_rounded, color: g.mutedForeground),
           ],
         ),
       ),

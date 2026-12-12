@@ -6,9 +6,16 @@ import 'package:material_ui/material_ui.dart';
 import 'core/theme/app_theme.dart';
 import 'models/notification.dart';
 import 'models/org.dart';
+import 'models/tracking.dart';
+import 'state/mode.dart';
 import 'state/notifications.dart';
 import 'state/session.dart';
+import 'ui/ficha/ficha_screen.dart';
+import 'ui/ficha/mi_ficha.dart';
+import 'ui/pro/client_ficha.dart';
 import 'ui/boot_screen.dart';
+import 'ui/direct/subscription_screen.dart';
+import 'ui/direct/direct_home.dart';
 import 'ui/auth/auth_screens.dart';
 import 'ui/food/food_tab.dart';
 import 'ui/food/photo_screen.dart';
@@ -17,14 +24,35 @@ import 'ui/messages/messages_tab.dart';
 import 'ui/notifications/notification_banner.dart';
 import 'ui/notifications/notifications_screen.dart';
 import 'ui/profile/account_screens.dart';
+import 'ui/pro/assign_screen.dart';
+import 'ui/pro/client_screen.dart';
+import 'ui/pro/my_plan_screen.dart';
+import 'ui/pro/public_profile_screen.dart';
+import 'ui/pro/requests_screen.dart';
+import 'ui/catalog/catalog_screen.dart';
+import 'ui/catalog/profile_screen.dart';
+import 'ui/catalog/request_screen.dart';
+import 'ui/catalog/review_screen.dart';
+import 'ui/direct/coach_screen.dart';
+import 'ui/direct/plan_edit_screen.dart';
+import 'ui/pro/home.dart';
+import 'ui/pro/lists.dart';
+import 'ui/pro/library_screen.dart';
+import 'ui/pro/open_threads.dart' show OpenThreadsScreen;
+import 'ui/pro/pro_shell.dart';
+import 'pro/models.dart';
+import 'models/diet.dart' show Food;
+import 'ui/pro/proposal_screen.dart';
+import 'ui/pro/thread_screen.dart';
 import 'ui/profile/profile_screen.dart';
 import 'ui/progress/progress_tab.dart';
 import 'ui/shell.dart';
 import 'ui/today/today_screen.dart';
 import 'ui/workout/session_screen.dart';
+import 'ui/workout/workout_edit_screen.dart';
 import 'ui/workout/workout_tab.dart';
 
-/// Avisa al router cuando cambia la sesión (entrar, salir).
+/// Avisa al router cuando cambia la sesión (entrar, salir) o la app que toca (otro espacio).
 class _SessionListenable extends ChangeNotifier {
   _SessionListenable(Ref ref) {
     ref.listen(sessionProvider.select((s) => s.status), (_, _) {
@@ -32,6 +60,8 @@ class _SessionListenable extends ChangeNotifier {
       Shown.forget();
       notifyListeners();
     });
+    ref.listen(modeProvider, (_, _) => notifyListeners());
+    ref.listen(sessionProvider.select((s) => s.askProfile), (_, _) => notifyListeners());
   }
 }
 
@@ -99,6 +129,9 @@ CustomTransitionPage<void> _tabPage(GoRouterState s, Widget child) => CustomTran
   },
 );
 
+/// Las pestañas que el directo ve recién con su espacio creado.
+const _directTabs = ['/hoy', '/entreno', '/comer', '/progreso', '/profesionales'];
+
 final routerProvider = Provider<GoRouter>((ref) {
   final refresh = _SessionListenable(ref);
   final router = GoRouter(
@@ -110,7 +143,8 @@ final routerProvider = Provider<GoRouter>((ref) {
       if (uri.scheme == 'rutinaclub') return '/${uri.host}${uri.path}';
       final status = ref.read(sessionProvider).status;
       final path = state.matchedLocation;
-      bool isPublic(String p) => p == '/entrar' || p == '/invitacion' || p.startsWith('/invitacion/');
+      bool isPublic(String p) =>
+          p == '/entrar' || p == '/invitacion' || p.startsWith('/invitacion/') || p.startsWith('/i/');
       if (status == SessionStatus.loading) {
         if (path == '/cargando') return null;
         // Un enlace abierto con la app cerrada (p. ej. una invitación) espera a que cargue la sesión.
@@ -122,8 +156,22 @@ final routerProvider = Provider<GoRouter>((ref) {
         if (from != null && isPublic(Uri.parse(from).path)) return from;
         return isPublic(path) ? null : '/entrar';
       }
-      if (from != null && Uri.parse(from).path != '/entrar') return from;
-      if (path == '/cargando' || path == '/entrar') return '/hoy';
+      final mode = ref.read(modeProvider);
+      if (from != null && Uri.parse(from).path != '/entrar' && mode.owns(Uri.parse(from).path)) return from;
+      if (path == '/cargando' || path == '/entrar') return mode.home;
+      // Al unirse por un enlace (o si dejó la ficha a medias), la ficha va antes que Hoy.
+      if (path == '/hoy' && mode == AppMode.client && ref.read(sessionProvider).askProfile) return '/ficha';
+      // El directo: con su espacio ya creado, su app es la de las pestañas; sin él (ficha a medias),
+      // solo su inicio, que es la ficha.
+      // Con el visto bueno médico pendiente, también su inicio (ahí lo da).
+      if (mode == AppMode.direct) {
+        final s = ref.read(sessionProvider);
+        final ready = s.active?.org.kind == 'personal' && !(s.me?.clearance?.needsClearance ?? false);
+        if (ready && path == '/directo') return '/hoy';
+        if (!ready && _directTabs.any((t) => path == t || path.startsWith('$t/'))) return '/directo';
+      }
+      // Cada modo tiene su app: si la ruta es de otra (p. ej. cambió de espacio), va a su inicio.
+      if (!mode.owns(path)) return mode.home;
       return null;
     },
     routes: [
@@ -148,12 +196,29 @@ final routerProvider = Provider<GoRouter>((ref) {
           ),
         ],
       ),
+      // Por enlace de WhatsApp: /i/<código> (o rutinaclub://i/<código>).
+      GoRoute(
+        path: '/i/:code',
+        pageBuilder: (_, s) => _authPage(
+          s,
+          InvitationScreen(key: ValueKey(s.pathParameters['code']), id: 'i/${s.pathParameters['code']}'),
+        ),
+      ),
+      // La ficha guiada del cliente invitado (por su cuenta, la ficha está en /directo).
+      GoRoute(path: '/ficha', pageBuilder: (_, s) => _authPage(s, const FichaScreen())),
       GoRoute(path: '/avisos', pageBuilder: (_, s) => _authPage(s, const NotificationsScreen())),
       GoRoute(path: '/avisos/ajustes', pageBuilder: (_, s) => _authPage(s, const NotificationPrefsScreen())),
       GoRoute(path: '/perfil', builder: (_, _) => const ProfileScreen()),
+      GoRoute(path: '/perfil/ficha', pageBuilder: (_, s) => _authPage(s, const MyFichaScreen())),
+      GoRoute(
+        path: '/mi-plan/editar',
+        builder: (_, s) =>
+            PlanEditScreen(kind: s.uri.queryParameters['tipo'] == 'dieta' ? DraftKind.diet : DraftKind.routine),
+      ),
       GoRoute(path: '/perfil/contrasena', pageBuilder: (_, s) => _authPage(s, const PasswordScreen())),
       GoRoute(path: '/perfil/sesiones', pageBuilder: (_, s) => _authPage(s, const SessionsScreen())),
       GoRoute(path: '/perfil/eliminar', pageBuilder: (_, s) => _authPage(s, const DeleteAccountScreen())),
+      GoRoute(path: '/entreno/registro/:id', builder: (_, s) => WorkoutEditScreen(id: s.pathParameters['id']!)),
       GoRoute(
         path: '/entreno/sesion/:dayId',
         // Fundido: la malla de la tarjeta de Hoy vuela (Hero) hasta la cabecera de la sesión.
@@ -194,8 +259,84 @@ final routerProvider = Provider<GoRouter>((ref) {
           child: SessionScreen(dayId: s.pathParameters['dayId']!),
         ),
       ),
+      // El profesional (docs/PRODUCTO.md): el hilo con la IA, asignar y el chat con un cliente.
+      GoRoute(
+        path: '/pro/hilo',
+        builder: (_, s) => ThreadScreen(
+          request: s.extra is String ? s.extra! as String : '',
+          threadId: s.uri.queryParameters['id'],
+          templateId: s.uri.queryParameters['plantilla'],
+          templateKind: s.uri.queryParameters['tipo'] == 'dieta' ? DraftKind.diet : DraftKind.routine,
+          newTemplate: s.uri.queryParameters['nueva'] == 'plantilla',
+          startEditing: s.uri.queryParameters['editar'] == '1',
+        ),
+      ),
+      GoRoute(
+        path: '/pro/asignar',
+        redirect: (_, s) => s.extra is AssignArgs ? null : '/pro',
+        builder: (_, s) => AssignScreen(args: s.extra! as AssignArgs),
+      ),
+      GoRoute(
+        path: '/pro/propuesta/:id',
+        builder: (_, s) => ProposalScreen(
+          id: s.pathParameters['id']!,
+          initial: s.extra is Proposal ? s.extra! as Proposal : null,
+          position: s.uri.queryParameters['pos'],
+        ),
+      ),
+      GoRoute(path: '/pro/mensajes/:id', builder: (_, s) => ProChatScreen(clientId: s.pathParameters['id']!)),
+      GoRoute(path: '/pro/solicitudes', builder: (_, _) => const ProRequestsScreen()),
+      GoRoute(path: '/pro/hilos', builder: (_, _) => const OpenThreadsScreen()),
+      GoRoute(path: '/pro/solicitud/:id', builder: (_, s) => ProRequestScreen(id: s.pathParameters['id']!)),
+      GoRoute(path: '/pro/perfil-publico', builder: (_, _) => const PublicProfileScreen()),
+      GoRoute(path: '/pro/plan', builder: (_, _) => const MyPlanScreen()),
+      GoRoute(
+        path: '/pro/biblioteca/alimento',
+        redirect: (_, s) => s.extra is Food ? null : '/pro/biblioteca',
+        builder: (_, s) => FoodScreen(food: s.extra! as Food),
+      ),
+      GoRoute(path: '/pro/biblioteca/plantilla/:id', builder: (_, s) => TemplateScreen(id: s.pathParameters['id']!)),
+      GoRoute(
+        path: '/pro/cliente/:id/ficha',
+        builder: (_, s) => ClientFichaScreen(
+          clientId: s.pathParameters['id']!,
+          name: s.uri.queryParameters['nombre'] ?? '',
+        ),
+      ),
+      GoRoute(
+        path: '/pro/cliente/:id',
+        builder: (_, s) => ClientProgressScreen(
+          clientId: s.pathParameters['id']!,
+          name: s.uri.queryParameters['nombre'] ?? '',
+        ),
+      ),
+      ShellRoute(
+        builder: (context, state, child) => ProShell(location: state.matchedLocation, child: child),
+        routes: [
+          GoRoute(path: '/pro', pageBuilder: (_, s) => _tabPage(s, const ProHomeScreen())),
+          GoRoute(path: '/pro/clientes', pageBuilder: (_, s) => _tabPage(s, const ProClientsScreen())),
+          GoRoute(path: '/pro/mensajes', pageBuilder: (_, s) => _tabPage(s, const ProMessagesScreen())),
+          GoRoute(
+            path: '/pro/biblioteca',
+            pageBuilder: (_, s) => _tabPage(
+              s,
+              ProLibraryScreen(section: s.uri.queryParameters['seccion'] == 'plantillas' ? LibrarySection.templates : null, ask: s.uri.queryParameters['v']),
+            ),
+          ),
+        ],
+      ),
+      GoRoute(path: '/directo', builder: (_, _) => const DirectHomeScreen()),
+      GoRoute(path: '/suscripcion', builder: (_, _) => const SubscriptionScreen()),
+      GoRoute(
+        path: '/entrenador',
+        builder: (_, s) => CoachScreen(initial: s.uri.queryParameters['pregunta']),
+      ),
+      // El catálogo (§9): el perfil de un profesional, la solicitud y puntuar.
+      GoRoute(path: '/profesional/:id', builder: (_, s) => ProProfileScreen(userId: s.pathParameters['id']!)),
+      GoRoute(path: '/solicitud/:id', builder: (_, s) => HireRequestScreen(id: s.pathParameters['id']!)),
+      GoRoute(path: '/puntuar/:id', builder: (_, s) => ReviewScreen(userId: s.pathParameters['id']!)),
       GoRoute(path: '/comer/foto', builder: (_, _) => const PhotoScreen()),
-      GoRoute(path: '/progreso/checkin', builder: (_, _) => const CheckinScreen()),
+      GoRoute(path: '/progreso/checkin', builder: (_, s) => CheckinScreen(editing: s.extra is Checkin ? s.extra as Checkin : null)),
       ShellRoute(
         // Al llegar desde la entrada (o la carga) Hoy aparece mientras el logo vuela a su cabecera.
         pageBuilder: (context, state, child) => CustomTransitionPage<void>(
@@ -229,6 +370,13 @@ final routerProvider = Provider<GoRouter>((ref) {
             path: '/mensajes',
             pageBuilder: (_, s) => _tabPage(s, const MessagesTab()),
           ),
+          GoRoute(
+            path: '/profesionales',
+            pageBuilder: (_, s) => _tabPage(
+              s,
+              CatalogScreen(joint: s.uri.queryParameters['joint'], goal: s.uri.queryParameters['goal']),
+            ),
+          ),
         ],
       ),
     ],
@@ -237,11 +385,16 @@ final routerProvider = Provider<GoRouter>((ref) {
   return router;
 });
 
-/// La marca de la organización activa (o la de fábrica sin sesión). Mientras se ve una invitación,
-/// la de quien invita.
-final brandProvider = Provider<Brand>(
-  (ref) => ref.watch(invitationBrandProvider) ?? ref.watch(activeMembershipProvider)?.org.brand ?? Brand.fallback,
-);
+/// La marca de la organización activa. Mientras se ve una invitación, la de quien invita; sin
+/// gym (carga, entrada, cuenta sin organización) o en su espacio personal (entrena por su cuenta:
+/// es Rutina Club, no una marca propia), la de Rutina Club.
+final brandProvider = Provider<Brand>((ref) {
+  final invitation = ref.watch(invitationBrandProvider);
+  if (invitation != null) return invitation;
+  final org = ref.watch(activeMembershipProvider)?.org;
+  if (org == null || org.kind == 'personal') return Brand.rutinaClub;
+  return org.brand;
+});
 
 class EasyGymApp extends ConsumerWidget {
   const EasyGymApp({super.key});
@@ -264,14 +417,15 @@ class EasyGymApp extends ConsumerWidget {
     final path = router.routerDelegate.currentConfiguration.uri.path;
     if (path == '/avisos') return;
     final here = n.orgId == null || n.orgId == ref.read(activeOrgIdProvider);
-    if (here && routeForNotification(n.kind) == path) return;
+    final pro = ref.read(modeProvider) == AppMode.professional;
+    if (here && routeForNotification(n.kind, data: n.data, pro: pro) == path) return;
     final overlay = router.routerDelegate.navigatorKey.currentState?.overlay;
     if (overlay == null) return;
     showNotificationBanner(
       overlay,
       BrandColors.of(ref.read(brandProvider)),
       n,
-      onOpen: () => openRequest(ref, router, OpenRequest(kind: n.kind, orgId: n.orgId, notificationId: n.id)),
+      onOpen: () => openRequest(ref, router, OpenRequest(kind: n.kind, orgId: n.orgId, notificationId: n.id, data: n.data)),
     );
   }
 
@@ -288,18 +442,25 @@ class EasyGymApp extends ConsumerWidget {
       final n = next.value;
       if (n != null) _onLive(ref, n);
     });
-    // Barra de estado transparente: el halo y la malla de la marca suben hasta arriba.
-    SystemChrome.setSystemUIOverlayStyle(
-      SystemUiOverlayStyle(
-        statusBarColor: Colors.transparent,
-        statusBarIconBrightness: brand.dark ? Brightness.light : Brightness.dark,
-        statusBarBrightness: brand.dark ? Brightness.dark : Brightness.light,
-      ),
-    );
     return MaterialApp.router(
       title: 'Rutina Club',
       debugShowCheckedModeBanner: false,
-      theme: buildTheme(brand),
+      // Rutina Club sigue el modo del teléfono; cada gym elige el suyo.
+      theme: buildTheme(brand.platform ? Brand.rutinaClub : brand),
+      darkTheme: brand.platform ? buildTheme(Brand.rutinaClubDark) : null,
+      themeMode: brand.platform ? ThemeMode.system : ThemeMode.light,
+      builder: (context, child) {
+        final dark = brand.platform ? MediaQuery.platformBrightnessOf(context) == Brightness.dark : brand.dark;
+        // Barra de estado transparente: el halo y la malla de la marca suben hasta arriba.
+        SystemChrome.setSystemUIOverlayStyle(
+          SystemUiOverlayStyle(
+            statusBarColor: Colors.transparent,
+            statusBarIconBrightness: dark ? Brightness.light : Brightness.dark,
+            statusBarBrightness: dark ? Brightness.dark : Brightness.light,
+          ),
+        );
+        return child!;
+      },
       // El cambio de organización recorre la paleta completa (claro ↔ oscuro incluido).
       themeAnimationDuration: const Duration(milliseconds: 650),
       themeAnimationCurve: Curves.easeInOutCubic,

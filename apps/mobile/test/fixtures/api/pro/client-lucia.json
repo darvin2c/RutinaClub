@@ -1,0 +1,59 @@
+{
+ "person": {
+  "id": "01a26807-dd04-7a4a-bd02-b5e0dbc4bd23",
+  "name": "Lucía Fernández",
+  "email": "lucia@demo.pe",
+  "phone": "+51911222333",
+  "image": null
+ },
+ "status": "active",
+ "endsAt": null,
+ "membershipEndsAt": "2026-12-31",
+ "trainer": {
+  "id": "01a26807-dcfe-7350-b423-c952f177fb13",
+  "name": "Karla Mendoza",
+  "phone": "+51998877665"
+ },
+ "nutritionist": {
+  "id": "01a26807-dd01-7f37-b55f-4fe8c6ca55c2",
+  "name": "Valeria Torres",
+  "phone": "+51955443322"
+ },
+ "routine": {
+  "id": "01a26807-ddcc-7469-a9d4-e011a6aa849a",
+  "name": "Torso / Pierna 4 días"
+ },
+ "diet": {
+  "id": "01a26807-ddf6-73ca-8f5b-d1cb6d1565ed",
+  "name": "Déficit 1600 kcal"
+ },
+ "compliance": {
+  "workout": 75,
+  "diet": 43
+ },
+ "lastWorkoutAt": "2026-12-10T18:40:57.683-05:00",
+ "lastFoodLogAt": "2026-12-11T13:00:00.000-05:00",
+ "goal": "Bajar 5 kg y ganar fuerza",
+ "heightCm": 162,
+ "birthDate": "1995-04-12",
+ "sex": "f",
+ "notes": null,
+ "latestCheckin": {
+  "id": "01a26807-e01d-7ac0-a0f1-6a2e908857e7",
+  "clientId": "01a26807-dd04-7a4a-bd02-b5e0dbc4bd23",
+  "date": "2026-12-11",
+  "weightKg": 66.5,
+  "bodyFatPct": 27.9,
+  "measurements": {
+   "armCm": 28,
+   "hipCm": 98.6,
+   "waistCm": 73.8
+  },
+  "photoUrls": [],
+  "note": "Me sentí con más energía esta semana.",
+  "review": null,
+  "aiSummary": null
+ },
+ "state": "atencion",
+ "stateDetail": "Check-in del 11 dic sin revisar"
+}

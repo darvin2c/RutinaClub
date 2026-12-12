@@ -2,7 +2,7 @@ import { type Db, memberships, orgs } from "@easygym/db"
 import { desc, eq } from "drizzle-orm"
 import type { Config } from "../config"
 import { logoUrl } from "../lib/serialize"
-import { type MailBrand, RUTINA_CLUB_BRAND } from "./templates"
+import { type MailBrand, rutinaClubBrand } from "./templates"
 
 export function orgMailBrand(org: typeof orgs.$inferSelect, config: Config): MailBrand {
   return { name: org.name, color: org.brandColor, logoUrl: org.logoKey ? logoUrl(config, org.logoKey) : null }
@@ -17,5 +17,5 @@ export async function brandForUser(db: Db, config: Config, userId: string): Prom
     .where(eq(memberships.userId, userId))
     .orderBy(desc(memberships.createdAt))
     .limit(1)
-  return row ? orgMailBrand(row.org, config) : RUTINA_CLUB_BRAND
+  return row ? orgMailBrand(row.org, config) : rutinaClubBrand(config.webOrigin)
 }

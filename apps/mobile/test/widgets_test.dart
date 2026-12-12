@@ -9,6 +9,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:easygym/core/theme/app_theme.dart';
 import 'package:easygym/models/json.dart';
 import 'package:easygym/models/training.dart';
+import 'package:easygym/state/services.dart' show servicesProvider;
+import 'package:easygym/state/session.dart' show activeOrgIdProvider;
 import 'package:dio/dio.dart' show FormData;
 import 'package:flutter/services.dart';
 import 'package:easygym/ui/fx/trend_chart.dart';
@@ -42,11 +44,11 @@ void main() {
     ) async {
       final api = demoApi();
       final s = await pumpApp(tester, api, signedIn: false);
-      expect(find.byKey(const Key('go-invitation')), findsOneWidget, reason: 'la invitación va primero');
-      expect(find.byKey(const Key('go-signup')), findsOneWidget);
+      // Empezar lleva a los caminos (invitación, profesional, gym o por su cuenta).
+      expect(find.byKey(const Key('go-start')), findsOneWidget);
       // TalkBack: cada opción es un botón con su nombre.
       final semantics = tester.ensureSemantics();
-      expect(tester.getSemantics(find.byKey(const Key('go-login'))).label, 'Entrar');
+      expect(tester.getSemantics(find.byKey(const Key('go-login'))).label, 'Ya tengo cuenta');
       semantics.dispose();
       await tester.tap(find.byKey(const Key('go-login')));
       await settle(tester);
@@ -95,20 +97,23 @@ void main() {
       expect(find.byKey(const Key('verify-card')), findsNothing);
       expect(find.byKey(const Key('profile-save')), findsNothing, reason: 'sin cambios no hay botón');
 
+      await reveal(tester, find.byKey(const Key('profile-phone')));
       await tester.enterText(find.byKey(const Key('profile-phone')), '999-abc');
       await settle(tester);
-      await tester.tap(find.byKey(const Key('profile-save')));
+      await tapIn(tester, find.byKey(const Key('profile-save')));
       await settle(tester);
       expect(find.text('Solo números, espacios y un + al inicio.'), findsOneWidget);
       expect(api.calls('PATCH', '/api/me'), isEmpty);
 
+      await reveal(tester, find.byKey(const Key('profile-phone')));
       await tester.enterText(find.byKey(const Key('profile-phone')), '+51 987 654 321');
       await settle(tester);
-      await tester.tap(find.byKey(const Key('profile-save')));
+      await tapIn(tester, find.byKey(const Key('profile-save')));
       await settle(tester, 30);
       expect(api.calls('PATCH', '/api/me').single.json, {'name': 'Lucía Fernández', 'phone': '+51 987 654 321'});
       expect(find.text('Datos guardados'), findsOneWidget);
       expect(find.byKey(const Key('profile-save')), findsNothing, reason: 'guardado: ya no hay cambios');
+      await reveal(tester, find.byKey(const Key('email-verified')));
       expect(find.byKey(const Key('email-verified')), findsOneWidget, reason: 'guardar no pierde el estado del correo');
       await toastsGone(tester);
     });
@@ -140,7 +145,7 @@ void main() {
       await pumpApp(tester, api);
       await openProfile(tester);
       expect(find.byKey(const Key('email-unverified')), findsOneWidget);
-      await tester.tap(find.byKey(const Key('verify-resend')));
+      await tapIn(tester, find.byKey(const Key('verify-resend')));
       await settle(tester, 20);
       expect(api.calls('POST', '/api/auth/send-verification-email').single.json, {'email': 'lucia@demo.pe'});
       expect(find.textContaining('Enviado.'), findsOneWidget);
@@ -159,22 +164,26 @@ void main() {
       final s = await pumpApp(tester, api);
       await openProfile(tester);
       await scrollTo(tester, find.byKey(const Key('go-password')), const Key('profile-list'));
-      await tester.tap(find.byKey(const Key('go-password')));
+      await tapIn(tester, find.byKey(const Key('go-password')));
       await settle(tester, 30);
+      await reveal(tester, find.byKey(const Key('password-current')));
       await tester.enterText(find.byKey(const Key('password-current')), 'mala');
+      await reveal(tester, find.byKey(const Key('password-new')));
       await tester.enterText(find.byKey(const Key('password-new')), 'corta');
-      await tester.tap(find.byKey(const Key('password-submit')));
+      await tapIn(tester, find.byKey(const Key('password-submit')));
       await settle(tester);
       expect(find.text('Usa al menos 8 caracteres.'), findsOneWidget);
       expect(api.calls('POST', '/api/auth/change-password'), isEmpty);
 
+      await reveal(tester, find.byKey(const Key('password-new')));
       await tester.enterText(find.byKey(const Key('password-new')), 'Pesas2026!');
-      await tester.tap(find.byKey(const Key('password-submit')));
+      await tapIn(tester, find.byKey(const Key('password-submit')));
       await settle(tester);
       expect(find.text('No es tu contraseña actual.'), findsOneWidget);
 
+      await reveal(tester, find.byKey(const Key('password-current')));
       await tester.enterText(find.byKey(const Key('password-current')), 'demo1234');
-      await tester.tap(find.byKey(const Key('password-submit')));
+      await tapIn(tester, find.byKey(const Key('password-submit')));
       await settle(tester, 30);
       expect(api.calls('POST', '/api/auth/change-password').last.json['revokeOtherSessions'], isTrue);
       expect(await s.secure.read('auth.token'), 'tok-nuevo');
@@ -183,46 +192,49 @@ void main() {
     });
 
     testWidgets('sesiones: reconoce cada dispositivo, cierra una y luego las demás', (tester) async {
-      Map<String, Object> session(String id, String ua, Duration ago) => {
-        'id': id,
-        'token': 'tk-$id',
-        'userAgent': ua,
-        'createdAt': DateTime.now().subtract(ago).toUtc().toIso8601String(),
-        'updatedAt': DateTime.now().subtract(ago).toUtc().toIso8601String(),
-      };
-      final api = demoApi()..on('GET', '/api/me', (_) => me());
-      api
-        ..on('GET', '/api/auth/list-sessions', (_) => [
-          session('s1', 'RutinaClub/1.0.0 (Android 14; Pixel 7)', const Duration(minutes: 2)),
-          session('s2', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36', const Duration(hours: 3)),
-          session('s3', 'easyGym/1.0.0 (Android 13; Samsung SM-A546E)', const Duration(days: 4)),
-        ])
-        ..on('GET', '/api/auth/get-session', (_) => {'session': {'id': 's1'}, 'user': {}})
-        ..on('POST', '/api/auth/revoke-session', (_) => {'status': true})
-        ..on('POST', '/api/auth/revoke-other-sessions', (_) => {'status': true});
-      await pumpApp(tester, api);
-      await openProfile(tester);
-      await scrollTo(tester, find.byKey(const Key('go-sessions')), const Key('profile-list'));
-      await tester.tap(find.byKey(const Key('go-sessions')));
-      await settle(tester, 30);
-      expect(find.descendant(of: find.byKey(const Key('session-current')), matching: find.text('Pixel 7')), findsOneWidget);
-      expect(find.text('Este teléfono'), findsOneWidget);
-      expect(find.text('Chrome'), findsOneWidget);
-      expect(find.textContaining('Panel web en Windows · Activa hace 3 h'), findsOneWidget);
-      expect(find.text('Samsung SM-A546E'), findsOneWidget);
+      // A mediodía: "hace 3 h" no cruza la medianoche (de madrugada sería "ayer").
+      await withClock(Clock.fixed(DateTime(2026, 12, 10, 12)), () async {
+        Map<String, Object> session(String id, String ua, Duration ago) => {
+          'id': id,
+          'token': 'tk-$id',
+          'userAgent': ua,
+          'createdAt': DateTime(2026, 12, 10, 12).subtract(ago).toUtc().toIso8601String(),
+          'updatedAt': DateTime(2026, 12, 10, 12).subtract(ago).toUtc().toIso8601String(),
+        };
+        final api = demoApi()..on('GET', '/api/me', (_) => me());
+        api
+          ..on('GET', '/api/auth/list-sessions', (_) => [
+            session('s1', 'RutinaClub/1.0.0 (Android 14; Pixel 7)', const Duration(minutes: 2)),
+            session('s2', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36', const Duration(hours: 3)),
+            session('s3', 'easyGym/1.0.0 (Android 13; Samsung SM-A546E)', const Duration(days: 4)),
+          ])
+          ..on('GET', '/api/auth/get-session', (_) => {'session': {'id': 's1'}, 'user': {}})
+          ..on('POST', '/api/auth/revoke-session', (_) => {'status': true})
+          ..on('POST', '/api/auth/revoke-other-sessions', (_) => {'status': true});
+        await pumpApp(tester, api);
+        await openProfile(tester);
+        await scrollTo(tester, find.byKey(const Key('go-sessions')), const Key('profile-list'));
+        await tapIn(tester, find.byKey(const Key('go-sessions')));
+        await settle(tester, 30);
+        expect(find.descendant(of: find.byKey(const Key('session-current')), matching: find.text('Pixel 7')), findsOneWidget);
+        expect(find.text('Este teléfono'), findsOneWidget);
+        expect(find.text('Chrome'), findsOneWidget);
+        expect(find.textContaining('Panel web en Windows · Activa hace 3 h'), findsOneWidget);
+        expect(find.text('Samsung SM-A546E'), findsOneWidget);
 
-      await tester.tap(find.byKey(const Key('session-close-s2')));
-      await settle(tester, 20);
-      expect(api.calls('POST', '/api/auth/revoke-session').single.json, {'token': 'tk-s2'});
-      expect(find.text('Chrome'), findsNothing);
+        await tapIn(tester, find.byKey(const Key('session-close-s2')));
+        await settle(tester, 20);
+        expect(api.calls('POST', '/api/auth/revoke-session').single.json, {'token': 'tk-s2'});
+        expect(find.text('Chrome'), findsNothing);
 
-      await tester.tap(find.byKey(const Key('sessions-close-others')));
-      await settle(tester);
-      await tester.tap(find.text('Cerrar').last);
-      await settle(tester, 20);
-      expect(api.calls('POST', '/api/auth/revoke-other-sessions'), hasLength(1));
-      expect(find.byKey(const Key('sessions-only-here')), findsOneWidget);
-      await toastsGone(tester);
+        await tapIn(tester, find.byKey(const Key('sessions-close-others')));
+        await settle(tester);
+        await tapIn(tester, find.text('Cerrar').last);
+        await settle(tester, 20);
+        expect(api.calls('POST', '/api/auth/revoke-other-sessions'), hasLength(1));
+        expect(find.byKey(const Key('sessions-only-here')), findsOneWidget);
+        await toastsGone(tester);
+      });
     });
 
     testWidgets('eliminar: dueño de una organización lo dice; contraseña mala en su campo; bien, sale', (tester) async {
@@ -259,19 +271,21 @@ void main() {
       await openProfile(tester);
       await scrollTo(tester, find.byKey(const Key('go-delete')), const Key('profile-list'));
       // Al pie, el nombre de la app con su versión.
-      await scrollTo(tester, find.text('Rutina Club 1.0.0'), const Key('profile-list'));
-      expect(find.text('Rutina Club 1.0.0'), findsOneWidget);
+      await scrollTo(tester, find.byKey(const Key('app-version')), const Key('profile-list'));
+      expect(find.text('Versión 1.0.0'), findsOneWidget);
+      expect(tester.widget<Semantics>(find.byKey(const Key('app-version'))).properties.label, 'Rutina Club 1.0.0');
       await scrollTo(tester, find.byKey(const Key('go-delete')), const Key('profile-list'));
-      await tester.tap(find.byKey(const Key('go-delete')));
+      await tapIn(tester, find.byKey(const Key('go-delete')));
       await settle(tester, 30);
       expect(find.text('Se borra'), findsOneWidget);
 
       Future<void> attempt(String password) async {
+        await reveal(tester, find.byKey(const Key('delete-password')));
         await tester.enterText(find.byKey(const Key('delete-password')), password);
         await scrollTo(tester, find.byKey(const Key('delete-submit')), const Key('form-list'));
-        await tester.tap(find.byKey(const Key('delete-submit')));
+        await tapIn(tester, find.byKey(const Key('delete-submit')));
         await settle(tester);
-        await tester.tap(find.text('Eliminar'));
+        await tapIn(tester, find.text('Eliminar'));
         await settle(tester, 30);
       }
 
@@ -288,7 +302,7 @@ void main() {
       expect(find.byKey(const Key('farewell')), findsOneWidget);
       expect(find.text('Tu cuenta se eliminó'), findsOneWidget);
       expect(find.text('Hasta pronto.'), findsOneWidget);
-      await tester.tap(find.byKey(const Key('farewell-ok')));
+      await tapIn(tester, find.byKey(const Key('farewell-ok')));
       await settle(tester);
       expect(find.byKey(const Key('go-login')), findsOneWidget);
     });
@@ -394,7 +408,7 @@ void main() {
       // Atrás vuelve a la bienvenida (no sale de la app).
       await tester.tap(find.byKey(const Key('entry-back')));
       await settle(tester);
-      expect(find.byKey(const Key('go-invitation')), findsOneWidget);
+      expect(find.byKey(const Key('go-start')), findsOneWidget);
     });
 
     testWidgets('olvidé mi contraseña: pide el enlace con el correo ya escrito y dice adónde llegó', (tester) async {
@@ -423,22 +437,31 @@ void main() {
     testWidgets('crear cuenta: medidor de la clave y correo ya usado con atajo a Entrar', (tester) async {
       final api = newcomerApi();
       await pumpApp(tester, api, signedIn: false);
-      await tester.tap(find.byKey(const Key('go-signup')));
+      await tapIn(tester, find.byKey(const Key('go-start')));
+      await settle(tester);
+      await tapIn(tester, find.byKey(const Key('go-signup')));
       await settle(tester);
       expect(find.text('Al menos 8 caracteres'), findsOneWidget);
+      await reveal(tester, find.byKey(const Key('signup-password')));
       await tester.enterText(find.byKey(const Key('signup-password')), 'abc');
       await settle(tester, 4);
-      expect(find.text('Muy corta: faltan 5'), findsOneWidget);
+      expect(find.text('Al menos 8 caracteres (faltan 5)'), findsOneWidget, reason: 'completo, sin cortar');
+      expect(find.byIcon(Icons.check_circle_rounded), findsNothing);
+      await reveal(tester, find.byKey(const Key('signup-password')));
       await tester.enterText(find.byKey(const Key('signup-password')), 'Pesas2026!x!');
       await settle(tester, 4);
+      expect(find.text('Al menos 8 caracteres'), findsOneWidget);
+      expect(find.byIcon(Icons.check_circle_rounded), findsOneWidget, reason: 'cumplido: check verde');
       expect(find.text('Fuerte'), findsOneWidget);
 
+      await reveal(tester, find.byKey(const Key('signup-name')));
       await tester.enterText(find.byKey(const Key('signup-name')), 'Lucía Fernández');
+      await reveal(tester, find.byKey(const Key('signup-email')));
       await tester.enterText(find.byKey(const Key('signup-email')), 'lucia@demo.pe');
-      await tester.tap(find.byKey(const Key('signup-submit')));
+      await tapIn(tester, find.byKey(const Key('signup-submit')));
       await settle(tester);
       expect(find.text('Ya hay una cuenta con ese correo.'), findsOneWidget);
-      await tester.tap(find.descendant(of: find.byKey(const Key('auth-error')), matching: find.text('Entrar')));
+      await tapIn(tester, find.descendant(of: find.byKey(const Key('auth-error')), matching: find.text('Entrar')));
       await settle(tester);
       expect(tester.widget<TextField>(find.byKey(const Key('login-email'))).controller!.text, 'lucia@demo.pe');
     });
@@ -479,7 +502,12 @@ void main() {
       await tester.enterText(find.byKey(const Key('signup-name')), 'Ana Torres');
       await tester.enterText(find.byKey(const Key('signup-password')), 'pesas2026');
       await tester.tap(find.byKey(const Key('signup-submit')));
-      await settle(tester, 10);
+      // Al entrar la sesión cambia y el formulario se vuelve a montar: ningún campo toma el foco
+      // (en el teléfono, el teclado saltaba sobre la celebración y sobre Inicio).
+      for (var i = 0; i < 10; i++) {
+        await tester.pump(const Duration(milliseconds: 100));
+        expect(FocusManager.instance.primaryFocus?.context?.findAncestorWidgetOfExactType<EditableText>(), isNull);
+      }
       expect(find.text('¡Ya eres parte de Coach Karla!'), findsOneWidget);
       // El primer cuadro de Hoy ya tiene la marca (oscura) de Coach Karla: sin pasar por el tema claro.
       for (var i = 0; i < 60 && find.text('Hola, Ana').evaluate().isEmpty; i++) {
@@ -545,16 +573,18 @@ void main() {
       await pumpApp(tester, api);
       expect(find.text('Hola, Ana'), findsOneWidget);
       expect(find.text('ana@correo.pe'), findsOneWidget, reason: 'el correo con el que deben invitarte');
-      await tester.tap(find.byKey(const Key('noorg-invite')));
+      await tapIn(tester, find.byKey(const Key('noorg-invite')));
       await settle(tester);
+      await reveal(tester, find.byKey(const Key('invitation-code')));
       await tester.enterText(find.byKey(const Key('invitation-code')), 'basura con espacios');
-      await tester.tap(find.byKey(const Key('invitation-search')));
+      await tapIn(tester, find.byKey(const Key('invitation-search')));
       await settle(tester);
       expect(find.text('Eso no parece un enlace de invitación.'), findsOneWidget);
+      await reveal(tester, find.byKey(const Key('invitation-code')));
       await tester.enterText(find.byKey(const Key('invitation-code')), 'https://app.rutinaclub.com/invitacion/inv-1');
-      await tester.tap(find.byKey(const Key('invitation-search')));
+      await tapIn(tester, find.byKey(const Key('invitation-search')));
       await settle(tester, 30);
-      await tester.tap(find.byKey(const Key('invitation-accept')));
+      await tapIn(tester, find.byKey(const Key('invitation-accept')));
       await settle(tester, 10);
       expect(find.text('¡Ya eres parte de Coach Karla!'), findsOneWidget);
       await settle(tester, 60);
@@ -572,7 +602,7 @@ void main() {
       expect(find.byKey(const Key('streak')), findsNothing, reason: 'sin "0 días" que desanime');
       expect(find.byKey(const Key('first-step')), findsOneWidget);
       expect(find.byKey(const Key('checkin-reminder')), findsNothing, reason: 'sin repetir el aviso pequeño');
-      await tester.tap(find.text('Hacer mi primer check-in'));
+      await tapIn(tester, find.text('Hacer mi primer check-in'));
       await settle(tester);
       expect(find.byKey(const Key('checkin-list')), findsOneWidget);
     });
@@ -580,14 +610,53 @@ void main() {
     testWidgets('invitación vencida: lo dice y no ofrece unirse', (tester) async {
       final api = newcomerApi(status: 'expired');
       await pumpApp(tester, api, signedIn: false);
-      await tester.tap(find.byKey(const Key('go-invitation')));
+      await tapIn(tester, find.byKey(const Key('go-start')));
       await settle(tester);
+      await tapIn(tester, find.byKey(const Key('go-invitation')));
+      await settle(tester);
+      await reveal(tester, find.byKey(const Key('invitation-code')));
       await tester.enterText(find.byKey(const Key('invitation-code')), 'inv-1');
-      await tester.tap(find.byKey(const Key('invitation-search')));
+      await tapIn(tester, find.byKey(const Key('invitation-search')));
       await settle(tester, 30);
       expect(find.text('Esta invitación venció. Pide una nueva a Coach Karla.'), findsOneWidget);
       expect(find.byKey(const Key('invitation-accept')), findsNothing);
       expect(find.byKey(const Key('invitation-inviter')), findsNothing, reason: 'vencida no muestra quién invitó');
+    });
+
+    testWidgets('con el teclado el botón queda a la vista; al cerrarlo el título no se ve doble', (tester) async {
+      final api = newcomerApi();
+      await pumpApp(tester, api, signedIn: false);
+      await tester.binding.setSurfaceSize(const Size(412, 915));
+      await tester.tap(find.byKey(const Key('go-login')));
+      await settle(tester);
+      tester.view.viewInsets = FakeViewPadding(bottom: 330 * tester.view.devicePixelRatio);
+      addTearDown(tester.view.resetViewInsets);
+      await settle(tester);
+      // El botón principal queda fijo sobre el teclado, a la vista.
+      expect(tester.getRect(find.byKey(const Key('login-submit'))).bottom, lessThanOrEqualTo(915 - 330));
+      expect(find.byKey(const Key('login-submit')).hitTestable(), findsOneWidget);
+
+      // Opacidad efectiva de cada título "Hola de nuevo." (las de la cabecera que se va y la que llega).
+      List<double> visibles() => [
+        for (final e in find.byWidgetPredicate((w) => w is Text && w.data?.replaceAll('\n', ' ') == 'Hola de nuevo.').evaluate())
+          [
+            for (final f in find.ancestor(of: find.byWidget(e.widget), matching: find.byType(FadeTransition)).evaluate())
+              (f.widget as FadeTransition).opacity.value,
+          ].fold<double>(1, (a, b) => a * b),
+      ].where((o) => o > 0.02).toList();
+
+      tester.view.resetViewInsets();
+      for (var t = 0; t < 30; t++) {
+        await tester.pump(const Duration(milliseconds: 16));
+        expect(visibles().length, lessThanOrEqualTo(1), reason: 'cuadro $t: dos cabeceras encimadas');
+      }
+      await settle(tester);
+      expect(visibles().length, 1);
+
+      final sheet = find.ancestor(of: find.byKey(const Key('entry-sheet')), matching: find.byType(Container)).first;
+      final card = ((tester.widget<Container>(sheet).decoration) as BoxDecoration).color;
+      final scaffold = find.ancestor(of: find.byKey(const Key('entry-sheet')), matching: find.byType(Scaffold)).first;
+      expect(tester.widget<Scaffold>(scaffold).backgroundColor, card, reason: 'bajo la hoja va su mismo color');
     });
 
     testWidgets('a 360×640 con el teclado abierto nada se desborda', (tester) async {
@@ -605,7 +674,11 @@ void main() {
       await step('go-login');
       expect(find.byKey(const Key('login-submit')), findsOneWidget);
       await step('entry-back');
+      await step('go-start');
+      await tester.ensureVisible(find.byKey(const Key('go-signup')));
+      await settle(tester, 4);
       await step('go-signup');
+      await step('entry-back');
       await step('entry-back');
       await step('go-login');
       await tester.ensureVisible(find.byKey(const Key('go-forgot')));
@@ -636,6 +709,19 @@ void main() {
       expect(api.calls('GET', '/api/me/plan').first.headers['X-Org-Id'], isNotNull);
     });
 
+    testWidgets('rutina nueva que empieza el lunes: dice cuándo, no ofrece entrenarla hoy', (tester) async {
+      await withClock(Clock.fixed(DateTime(2026, 12, 11, 12)), () async {
+        final api = demoApi();
+        final plan = Map<String, dynamic>.from(fixture('plan') as Map);
+        plan['routine'] = Map<String, dynamic>.from(plan['routine'] as Map)..['startDate'] = '2026-12-14';
+        api.on('GET', '/api/me/plan', (_) => plan);
+        await pumpApp(tester, api);
+        expect(find.byKey(const Key('routine-starts-later')), findsOneWidget);
+        expect(find.text('EMPIEZA EL LUNES 14 DE DICIEMBRE'), findsOneWidget);
+        expect(find.text('Empezar entrenamiento'), findsNothing);
+      });
+    });
+
     testWidgets('al bajar aparece el vidrio bajo la barra de estado', (tester) async {
       await pumpApp(tester, demoApi());
       Finder glass() => find.descendant(of: find.byType(StatusBarVeil), matching: find.byType(BackdropFilter));
@@ -650,7 +736,7 @@ void main() {
       await pumpApp(tester, api);
       BuildContext ctx() => tester.element(find.text('Hola, Lucía'));
       expect(Theme.of(ctx()).brightness, Brightness.light);
-      expect(BrandColors.read(ctx()).fill, hexColor('#2563eb'));
+      expect(BrandColors.read(ctx()).fill, hexColor('#ff5a1f'));
 
       await tester.tap(find.byKey(const Key('org-chip')));
       await settle(tester);
@@ -802,7 +888,7 @@ void main() {
         ..on('PUT', '/api/workouts/w1/sets', (_) => workout('w1'))
         ..on('POST', '/api/workouts/w1/finish', (_) => workout('w1'));
       await pumpApp(tester, api);
-      await tester.tap(find.byKey(const Key('start-workout')));
+      await tapIn(tester, find.byKey(const Key('start-workout')));
       await settle(tester);
 
       expect(find.text(re.exercise.name), findsWidgets);
@@ -818,6 +904,7 @@ void main() {
       // Se completa manteniendo el ✓.
       await hold(tester, find.byKey(Key('done-${re.id}-1')));
       await settle(tester);
+      await reveal(tester, find.byKey(const Key('rest-bar')));
       expect(find.byKey(const Key('rest-bar')), findsOneWidget);
       expect(find.text('Descanso'), findsOneWidget);
       expect(find.text('Récord'), findsOneWidget, reason: '47.5 supera 45');
@@ -841,17 +928,18 @@ void main() {
       api.offline = true;
       await hold(tester, find.byKey(Key('done-${re.id}-2')));
       await settle(tester);
+      await reveal(tester, find.byKey(const Key('offline-notice')));
       expect(find.byKey(const Key('offline-notice')), findsOneWidget);
-      await tester.tap(find.byKey(const Key('skip-rest')));
+      await tapIn(tester, find.byKey(const Key('skip-rest')));
       await settle(tester);
 
       // Vuelve la red y termina con resumen.
       api.offline = false;
       await scrollTo(tester, find.byKey(const Key('finish-workout')), const Key('session-list'));
       await settle(tester);
-      await tester.tap(find.byKey(const Key('finish-workout')));
+      await tapIn(tester, find.byKey(const Key('finish-workout')));
       await settle(tester);
-      await tester.tap(find.text('Terminar'));
+      await tapIn(tester, find.text('Terminar'));
       await settle(tester);
       expect(find.text('¡Sesión terminada!'), findsOneWidget);
       expect(find.textContaining('Nuevo récord en ${re.exercise.name}'), findsOneWidget);
@@ -859,7 +947,7 @@ void main() {
       final last = api.calls('PUT', '/api/workouts/w1/sets').last.json['sets'] as List;
       expect(last.where((s) => (s as Map)['done'] == true), hasLength(2));
       final plansBefore = api.calls('GET', '/api/me/plan').length;
-      await tester.tap(find.text('Listo'));
+      await tapIn(tester, find.text('Listo'));
       await settle(tester);
       // De vuelta en Hoy, el plan (semana, racha, día siguiente) se pide de nuevo.
       expect(find.text('Hola, Lucía'), findsOneWidget);
@@ -870,7 +958,7 @@ void main() {
       final api = demoApi();
       api.on('POST', '/api/workouts', (_) => workout('w4'));
       await pumpApp(tester, api);
-      await tester.tap(find.byKey(const Key('start-workout')));
+      await tapIn(tester, find.byKey(const Key('start-workout')));
       await settle(tester);
       final re = day.exercises.first;
       await hold(tester, find.byKey(Key('done-${re.id}-1')));
@@ -886,11 +974,11 @@ void main() {
       final api = demoApi();
       api.on('POST', '/api/workouts', (_) => workout('w3'));
       await pumpApp(tester, api);
-      await tester.tap(find.byKey(const Key('start-workout')));
+      await tapIn(tester, find.byKey(const Key('start-workout')));
       await settle(tester);
-      await tester.tap(find.byTooltip('Volver'));
+      await tapIn(tester, find.byTooltip('Volver'));
       await settle(tester);
-      await tester.tap(find.text('Entreno'));
+      await tapIn(tester, find.text('Entreno'));
       await settle(tester);
       expect(find.text('Tienes una sesión de ${day.name} sin terminar.'), findsOneWidget);
       expect(find.text('Continuar'), findsOneWidget);
@@ -905,9 +993,9 @@ void main() {
             'sessions': [],
           });
       await pumpApp(tester, api);
-      await tester.tap(find.byKey(const Key('start-workout')));
+      await tapIn(tester, find.byKey(const Key('start-workout')));
       await settle(tester);
-      await tester.tap(find.byKey(const Key('exercise-info')));
+      await tapIn(tester, find.byKey(const Key('exercise-info')));
       await settle(tester, 30);
       expect(find.byKey(const Key('exercise-detail')), findsOneWidget);
       expect(find.text('Pecho · principal'), findsOneWidget);
@@ -940,6 +1028,64 @@ void main() {
     });
   });
 
+  group('Corregir lo entrenado', () {
+    testWidgets('Entreno lista lo hecho; corregir una serie, quitar otra y borrar el entrenamiento', (tester) async {
+      final api = demoApi();
+      final w = Map<String, dynamic>.from((fixture('workouts') as List).first as Map);
+      final id = w['id'] as String;
+      const re = '01a256db-0027-7455-a9d7-32d623184b82';
+      api.on('GET', '/api/workouts/$id', (_) => w);
+      api.on('PUT', '/api/workouts/$id/sets', (r) => {...w, 'sets': (r.json as Map)['sets']});
+      api.on('DELETE', '/api/workouts/$id', (_) => const FakeResponse(204));
+      await pumpApp(tester, api);
+      await tester.tap(find.text('Entreno').last);
+      await settle(tester);
+      await reveal(tester, find.byKey(Key('recent-workout-$id')));
+      expect(find.text('Lo que entrenaste'), findsOneWidget);
+      expect(find.textContaining('11 series · hasta'), findsOneWidget);
+      await tester.tap(find.byKey(Key('recent-workout-$id')));
+      await settle(tester);
+      // Sin nombre de la API, el de la rutina.
+      expect(find.text('Pierna 1'), findsWidgets);
+      expect(find.text('Sentadilla con barra'), findsOneWidget);
+
+      await tester.enterText(find.byKey(const Key('set-kg-$re-1')), '42.5');
+      await tester.tap(find.byKey(const Key('set-remove-$re-2')));
+      await settle(tester);
+      await reveal(tester, find.byKey(const Key('workout-edit-save')));
+      await tester.tap(find.byKey(const Key('workout-edit-save')));
+      await settle(tester);
+      final body = api.calls('PUT', '/api/workouts/$id/sets').single.json as Map;
+      expect(body['replace'], isTrue);
+      final sets = (body['sets'] as List).cast<Map>();
+      expect(sets, hasLength(10));
+      expect(sets.first, {'routineExerciseId': re, 'setNumber': 1, 'weightKg': 42.5, 'reps': 7, 'done': true});
+      expect(sets.where((x) => x['routineExerciseId'] == re && x['setNumber'] == 2), isEmpty);
+      expect(find.textContaining('Entrenamiento corregido'), findsOneWidget);
+      // Lo corregido queda como «la vez anterior» para entrenar sin red.
+      final scope = ProviderScope.containerOf(tester.element(find.byType(EasyGymApp)));
+      final last = await tester.runAsync(
+        () => scope.read(servicesProvider).workouts.lastValues(scope.read(activeOrgIdProvider)!),
+      );
+      expect(last?['$re:1']?.weightKg, 42.5);
+      await tester.pump(const Duration(seconds: 5));
+      await settle(tester);
+
+      await reveal(tester, find.byKey(Key('recent-workout-$id')));
+      await tester.tap(find.byKey(Key('recent-workout-$id')));
+      await settle(tester);
+      await reveal(tester, find.byKey(const Key('workout-edit-delete')));
+      await tester.tap(find.byKey(const Key('workout-edit-delete')));
+      await settle(tester);
+      await tester.tap(find.text('Borrar').last);
+      await settle(tester);
+      expect(api.calls('DELETE', '/api/workouts/$id'), hasLength(1));
+      expect(find.textContaining('Entrenamiento borrado'), findsOneWidget);
+      await tester.pump(const Duration(seconds: 5));
+      await settle(tester);
+    });
+  });
+
   group('Comer', () {
     // A las 8:00 toca el desayuno, que ya tiene registros: la tarjeta lleva AHORA y sus kcal a la vez.
     testWidgets('intercambios con su cantidad, buscar con sugerencia, porción y registrar con aviso', (tester) => withClock(Clock.fixed(DateTime(2026, 12, 8, 8)), () async {
@@ -960,31 +1106,84 @@ void main() {
         },
       );
       await pumpApp(tester, api);
-      await tester.tap(find.text('Comer').last);
+      await tapIn(tester, find.text('Comer').last);
       await settle(tester);
       expect(find.text('Comidas del día'), findsOneWidget);
       expect(find.byType(ExchangeChip), findsWidgets);
       // Los registros llevan su dona de macros.
       expect(find.byType(MacroDonut), findsWidgets);
 
-      await tester.tap(find.byKey(const Key('food-add')));
+      await tapIn(tester, find.byKey(const Key('food-add')));
       await settle(tester);
       // Antes de escribir: sugerencias de un toque.
-      await tester.tap(find.widgetWithText(Pill, 'Arroz'));
+      await tapIn(tester, find.widgetWithText(Pill, 'Arroz'));
       await tester.pump(const Duration(milliseconds: 400));
       await settle(tester);
       expect(api.calls('GET', '/api/foods').last.query['q'], 'arroz');
-      await tester.tap(find.text('Arroz con pollo'));
+      await tapIn(tester, find.text('Arroz con pollo'));
       await settle(tester);
       // La porción no repite gramos si ya los dice.
       expect(find.widgetWithText(Pill, '1 plato (450 g)'), findsOneWidget);
-      await tester.tap(find.byKey(const Key('food-save')));
+      await tapIn(tester, find.byKey(const Key('food-save')));
       await settle(tester);
       expect(api.calls('POST', '/api/food-logs').single.json['grams'], 450.0);
       expect(find.textContaining('Registrado en'), findsOneWidget, reason: 'aviso de vidrio');
       await tester.pump(const Duration(seconds: 5));
       await settle(tester);
       expect(find.textContaining('Registrado en'), findsNothing, reason: 'el aviso se va solo');
+    }));
+
+    testWidgets('corregir lo registrado: tocar, cambiar gramos y comida, o borrar', (tester) => withClock(Clock.fixed(DateTime(2026, 12, 8, 8)), () async {
+      const id = '01a256db-00db-70e9-b657-c81cb9d374dd';
+      final api = demoApi();
+      api.on('GET', '/api/foods/01a256da-fec2-7ed5-99ed-da12b39acc87', (_) => {
+            'id': '01a256da-fec2-7ed5-99ed-da12b39acc87',
+            'name': 'Pan francés fortificado con hierro',
+            'group': 'cereales',
+            'isDish': false,
+            'per100g': {'kcal': 277, 'proteinG': 8.4, 'carbsG': 60.5, 'fatG': 0.3},
+            'portions': [{'label': '1 unidad', 'grams': 44}],
+          });
+      api.on('PATCH', '/api/food-logs/$id', (r) => {
+            'id': id,
+            'date': '2026-12-08',
+            'mealName': r.json['mealName'] ?? 'Desayuno',
+            'food': {'id': '01a256da-fec2-7ed5-99ed-da12b39acc87', 'name': 'Pan francés fortificado con hierro'},
+            'grams': r.json['grams'] ?? 44,
+            'macros': {'kcal': 244, 'proteinG': 7.4, 'carbsG': 53.2, 'fatG': 0.3},
+            'source': 'manual',
+            'photoUrl': null,
+            'createdAt': '2026-12-08T07:00:00.000-05:00',
+          });
+      api.on('DELETE', '/api/food-logs/$id', (_) => const FakeResponse(204));
+      await pumpApp(tester, api);
+      await tapIn(tester, find.text('Comer').last);
+      await settle(tester);
+
+      await tapIn(tester, find.byKey(const Key('food-entry-$id')));
+      await settle(tester);
+      // Lo registrado es 1 unidad: la hoja lo muestra así, con el alimento fijo.
+      expect(find.text('Pan francés fortificado con hierro'), findsWidgets);
+      expect(find.byTooltip('Elegir otro alimento'), findsNothing);
+      expect(find.textContaining('1 unidad · 44 g', skipOffstage: false), findsOneWidget);
+      await tapIn(tester, find.byTooltip('Más'));
+      await tapIn(tester, find.byTooltip('Más'));
+      await settle(tester);
+      await tapIn(tester, find.byKey(const Key('food-save')));
+      await settle(tester);
+      expect(api.calls('PATCH', '/api/food-logs/$id').single.json, {'grams': 88.0});
+      expect(find.textContaining('Corregido en Desayuno'), findsOneWidget);
+      await tester.pump(const Duration(seconds: 5));
+      await settle(tester);
+
+      await tapIn(tester, find.byKey(const Key('food-entry-$id')));
+      await settle(tester);
+      await tapIn(tester, find.byKey(const Key('food-delete')));
+      await settle(tester);
+      expect(api.calls('DELETE', '/api/food-logs/$id'), hasLength(1));
+      expect(find.textContaining('Borrado de Desayuno'), findsOneWidget);
+      await tester.pump(const Duration(seconds: 5));
+      await settle(tester);
     }));
 
     test('subtítulo: nombre de la dieta y la meta, sin repetir kcal', () {
@@ -1065,6 +1264,58 @@ void main() {
       expect(data['weightKg'], 66.1);
       expect(data.containsKey('bodyFatPct'), isFalse);
       expect(find.textContaining('Check-in enviado'), findsOneWidget);
+      await tester.pump(const Duration(seconds: 5));
+      await settle(tester);
+    });
+
+    testWidgets('corregir un check-in: viene lleno, manda solo lo que cambió; y se puede borrar', (tester) async {
+      final api = demoApi();
+      final first = Map<String, dynamic>.from((fixture('checkins') as List).first as Map);
+      final id = first['id'] as String;
+      first['photoUrls'] = ['/api/files/checkins/a.jpg', '/api/files/checkins/b.jpg'];
+      final list = [first, ...(fixture('checkins') as List).skip(1)];
+      api.on('GET', '/api/checkins', (_) => list);
+      api.on('PATCH', '/api/checkins/$id', (r) => {...first, ...(r.body as Map).cast<String, dynamic>()});
+      api.on('DELETE', '/api/checkins/$id', (_) => const FakeResponse(204));
+      await pumpApp(tester, api);
+      await tester.tap(find.text('Progreso').last);
+      await settle(tester);
+      await scrollTo(tester, find.byKey(Key('checkin-edit-$id')), const Key('progress-list'));
+      await tester.tap(find.byKey(Key('checkin-edit-$id')));
+      await settle(tester);
+      expect(find.text('Corregir check-in'), findsOneWidget);
+      // Su peso y sus fotos ya están; "antes" es el check-in anterior, no este.
+      expect(find.text('66.5'), findsWidgets);
+      expect(find.textContaining('Antes: 66.5'), findsNothing);
+
+      await tester.enterText(find.byKey(const Key('checkin-weight')), '66.2');
+      await settle(tester);
+      await scrollTo(tester, find.byKey(const Key('checkin-photo-remove-0')), const Key('checkin-list'));
+      expect(find.text('2 de 3', skipOffstage: false), findsOneWidget);
+      await tester.tap(find.byKey(const Key('checkin-photo-remove-0')));
+      await settle(tester);
+      expect(find.text('1 de 3', skipOffstage: false), findsOneWidget);
+      await scrollTo(tester, find.byKey(const Key('checkin-save')), const Key('checkin-list'));
+      await tester.tap(find.byKey(const Key('checkin-save')));
+      await settle(tester);
+      expect(api.calls('PATCH', '/api/checkins/$id').single.json, {
+        'weightKg': 66.2,
+        'keepPhotos': ['/api/files/checkins/b.jpg'],
+      });
+      expect(find.textContaining('Check-in corregido'), findsOneWidget);
+      await tester.pump(const Duration(seconds: 5));
+      await settle(tester);
+
+      await scrollTo(tester, find.byKey(Key('checkin-edit-$id')), const Key('progress-list'));
+      await tester.tap(find.byKey(Key('checkin-edit-$id')));
+      await settle(tester);
+      await scrollTo(tester, find.byKey(const Key('checkin-delete')), const Key('checkin-list'));
+      await tester.tap(find.byKey(const Key('checkin-delete')));
+      await settle(tester);
+      await tester.tap(find.text('Borrar').last);
+      await settle(tester);
+      expect(api.calls('DELETE', '/api/checkins/$id'), hasLength(1));
+      expect(find.textContaining('Check-in borrado'), findsOneWidget);
       await tester.pump(const Duration(seconds: 5));
       await settle(tester);
     });
@@ -1186,15 +1437,18 @@ void main() {
     testWidgets('el hilo llega en vivo y lo mío pasa a visto', (tester) async {
       final api = liveApi();
       await pumpApp(tester, api);
-      await tester.tap(find.text('Mensajes').last);
+      await tapIn(tester, find.text('Mensajes').last);
       await settle(tester, 30);
       expect(find.text('Sí, baja 5 kg y cuida la técnica. La próxima semana subimos.'), findsOneWidget);
       expect(find.text('¿Cómo te fue hoy con el jalón?'), findsOneWidget, reason: 'llegó por SSE');
+      await reveal(tester, find.text('Visto'));
       expect(find.text('Visto'), findsOneWidget, reason: 'Karla leyó después de mi mensaje');
       // Su foto: en su burbuja, en la cabecera (el equipo llega sin foto: se toma del hilo) y en
       // "Visto por", que TalkBack lee con su nombre.
-      final faces = tester.widgetList<PersonAvatar>(find.byType(PersonAvatar)).where((a) => a.image == karlaFace);
-      expect(faces.map((a) => a.size).toSet(), containsAll(<double>[30, 44, 16]));
+      Set<double> faces() =>
+          tester.widgetList<PersonAvatar>(find.byType(PersonAvatar)).where((a) => a.image == karlaFace).map((a) => a.size).toSet();
+      // La burbuja de lo que llegó en vivo (sin foto en el evento) también lleva su cara.
+      expect(faces(), containsAll(<double>[30, 44, 16]));
       expect(find.bySemanticsLabel(RegExp('Visto por Karla')), findsOneWidget);
       expect(api.calls('POST', '/api/threads/${userId()}/read'), isNotEmpty);
       await tester.pump(const Duration(seconds: 4));
@@ -1300,10 +1554,10 @@ void main() {
       api.on('GET', '/api/threads/${userId()}/messages', (_) => []);
       api.on('GET', '/api/threads/${userId()}/stream', (_) => const FakeRaw('event: ready\ndata: {}\n\n'));
       await pumpApp(tester, api);
-      await tester.tap(find.text('Mensajes').last);
+      await tapIn(tester, find.text('Mensajes').last);
       await settle(tester, 30);
       expect(find.text('Escríbele a tu equipo'), findsOneWidget);
-      await tester.tap(find.text('Tengo una duda con mi dieta'));
+      await tapIn(tester, find.text('Tengo una duda con mi dieta'));
       await settle(tester);
       expect(tester.widget<TextField>(find.byKey(const Key('message-input'))).controller!.text, 'Tengo una duda con mi dieta');
       await tester.pump(const Duration(seconds: 4));
@@ -1363,10 +1617,10 @@ void main() {
       );
       await tester.ensureVisible(find.byKey(const Key('photo-button')));
       await settle(tester);
-      await tester.tap(find.byKey(const Key('photo-button')));
+      await tapIn(tester, find.byKey(const Key('photo-button')));
       await settle(tester);
-      await tester.tap(find.text('Almuerzo'));
-      await tester.tap(find.byKey(const Key('photo-gallery')));
+      await tapIn(tester, find.text('Almuerzo'));
+      await tapIn(tester, find.byKey(const Key('photo-gallery')));
       await settle(tester);
 
       expect(find.byKey(const Key('photo-result')), findsOneWidget);
@@ -1377,16 +1631,16 @@ void main() {
       expect(find.textContaining('Te quedan 5 fotos hoy'), findsOneWidget);
 
       // Corrige: elige la alternativa y la porción de 1 plato.
-      await tester.tap(find.widgetWithText(Pill, candidates[1]['name'] as String));
+      await tapIn(tester, find.widgetWithText(Pill, candidates[1]['name'] as String));
       await settle(tester);
-      await tester.tap(find.widgetWithText(Pill, '1 plato · 450 g'));
+      await tapIn(tester, find.widgetWithText(Pill, '1 plato · 450 g'));
       await settle(tester);
       expect(find.byKey(const Key('photo-kcal')), findsOneWidget);
       expect(tester.widget<RollingNumber>(find.byKey(const Key('photo-kcal'))).text, '675', reason: '150 kcal × 4.5');
 
       await scrollTo(tester, find.byKey(const Key('photo-confirm')), const Key('photo-result'));
       await settle(tester);
-      await tester.tap(find.byKey(const Key('photo-confirm')));
+      await tapIn(tester, find.byKey(const Key('photo-confirm')));
       await settle(tester);
       final sent = api.calls('POST', '/api/food-photos/${photo['id']}/confirm').single.json;
       expect(sent, {'foodId': candidates[1]['foodId'], 'portionFactor': 1.0, 'mealName': 'Almuerzo'});
@@ -1412,9 +1666,9 @@ void main() {
       );
       await tester.ensureVisible(find.byKey(const Key('photo-button')));
       await settle(tester);
-      await tester.tap(find.byKey(const Key('photo-button')));
+      await tapIn(tester, find.byKey(const Key('photo-button')));
       await settle(tester);
-      await tester.tap(find.byKey(const Key('photo-camera')));
+      await tapIn(tester, find.byKey(const Key('photo-camera')));
       await settle(tester);
       expect(find.byKey(const Key('photo-error')), findsOneWidget);
       expect(find.text('Llegaste al tope de 6 fotos por hoy.'), findsOneWidget);

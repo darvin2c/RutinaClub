@@ -1,4 +1,4 @@
-import { workouts } from "@easygym/db"
+import { routineExercises, workouts } from "@easygym/db"
 import { eq } from "drizzle-orm"
 import { beforeAll, describe, expect, it } from "vitest"
 import { createTestEnv, type TestEnv } from "./helpers"
@@ -48,6 +48,8 @@ describe("rutina → asignar → entrenar → récord", () => {
     expect(bad.status).toBe(400)
     const tpl = await env.request("POST", "/api/routines", { ...T, json: input })
     expect(tpl.status).toBe(201)
+    // Se retira (§13): crear y editar planes pasa a los hilos de la IA; leer se queda.
+    expect(tpl.headers.get("deprecation")).toBe("true")
     expect(tpl.data).toMatchObject({
       name: "Fuerza básica",
       isTemplate: true,
@@ -67,6 +69,7 @@ describe("rutina → asignar → entrenar → récord", () => {
       json: { clientId: client.id, startDate: "2026-12-01" },
     })
     expect(assigned.status).toBe(201)
+    expect(assigned.headers.get("deprecation")).toBe("true")
     expect(assigned.data).toMatchObject({ isTemplate: false, clientId: client.id, startDate: "2026-12-01" })
     expect(assigned.data.id).not.toBe(tpl.data.id)
 
@@ -84,7 +87,9 @@ describe("rutina → asignar → entrenar → récord", () => {
     expect(plan.data.streakDays).toBe(0)
     const dayA = plan.data.routine.days[0]
     expect(plan.data.nextDayId).toBe(dayA.id)
-    expect((await env.request("GET", "/api/routines", C)).data[0].id).toBe(assigned.data.id)
+    const mine = await env.request("GET", "/api/routines", C)
+    expect(mine.data[0].id).toBe(assigned.data.id)
+    expect(mine.headers.get("deprecation")).toBeNull()
     expect((await env.request("GET", "/api/me/plan", T)).status).toBe(403)
 
     // Entrenar
@@ -111,9 +116,52 @@ describe("rutina → asignar → entrenar → récord", () => {
     expect(put.data.sets.map((s: { weightKg: number }) => s.weightKg)).toEqual([40, 42.5])
     const fin = await env.request("POST", `/api/workouts/${w1.data.id}/finish`, C)
     expect(fin.data.finishedAt).toMatch(/-05:00$/)
-    expect((await env.request("PUT", `/api/workouts/${w1.data.id}/sets`, { ...C, json: { sets: [] } })).status).toBe(
-      409,
-    )
+    // Ya terminado: el cliente corrige una serie (el equipo no) y, con replace, quita la de más.
+    expect(
+      (
+        await env.request("PUT", `/api/workouts/${w1.data.id}/sets`, {
+          ...T,
+          json: { sets: [{ routineExerciseId: reId, setNumber: 2, weightKg: 45, reps: 6, done: true }] },
+        })
+      ).status,
+    ).toBe(403)
+    const fixed = await env.request("PUT", `/api/workouts/${w1.data.id}/sets`, {
+      ...C,
+      json: { sets: [{ routineExerciseId: reId, setNumber: 2, weightKg: 45, reps: 5, done: true }] },
+    })
+    expect(fixed.status).toBe(200)
+    expect(fixed.data.finishedAt).toBe(fin.data.finishedAt)
+    expect(fixed.data.sets[0].exerciseName).toBe(bench.name)
+    expect(fixed.data.sets.map((s: { weightKg: number; reps: number }) => [s.weightKg, s.reps])).toEqual([
+      [40, 8],
+      [45, 5],
+    ])
+    const trimmed = await env.request("PUT", `/api/workouts/${w1.data.id}/sets`, {
+      ...C,
+      json: { replace: true, sets: [{ routineExerciseId: reId, setNumber: 2, weightKg: 42.5, reps: 6, done: true }] },
+    })
+    expect(trimmed.data.sets.map((s: { setNumber: number }) => s.setNumber)).toEqual([2])
+    // La rutina cambia después (el ejercicio sale del día): lo ya entrenado se sigue corrigiendo, sin perder series.
+    const [reRow] = await env.db.select().from(routineExercises).where(eq(routineExercises.id, reId))
+    await env.db.delete(routineExercises).where(eq(routineExercises.id, reId))
+    const afterChange = await env.request("PUT", `/api/workouts/${w1.data.id}/sets`, {
+      ...C,
+      json: { replace: true, sets: [{ routineExerciseId: reId, setNumber: 2, weightKg: 42.5, reps: 7, done: true }] },
+    })
+    expect(afterChange.status).toBe(200)
+    expect(afterChange.data.sets).toHaveLength(1)
+    expect(afterChange.data.sets[0].exerciseName).toBe(bench.name)
+    if (reRow) await env.db.insert(routineExercises).values(reRow)
+    await env.request("PUT", `/api/workouts/${w1.data.id}/sets`, {
+      ...C,
+      json: {
+        replace: true,
+        sets: [
+          { routineExerciseId: reId, setNumber: 1, weightKg: 40, reps: 8, done: true },
+          { routineExerciseId: reId, setNumber: 2, weightKg: 42.5, reps: 6, done: true },
+        ],
+      },
+    })
 
     // Sesión anterior aparece como "previous"; ajustamos la fecha para que la nueva sea posterior.
     await env.db
@@ -169,6 +217,14 @@ describe("rutina → asignar → entrenar → récord", () => {
     expect(row.data.lastWorkoutAt).toBeTruthy()
     const plan3 = await env.request("GET", "/api/me/plan", C)
     expect(plan3.data.streakDays).toBe(1)
+
+    // Borrar un entrenamiento: sus series y su récord se van; la lista y el progreso se recalculan.
+    expect((await env.request("DELETE", `/api/workouts/${w1.data.id}`, T)).status).toBe(403)
+    expect((await env.request("DELETE", `/api/workouts/${w1.data.id}`, C)).status).toBe(204)
+    expect((await env.request("DELETE", `/api/workouts/${w1.data.id}`, C)).status).toBe(404)
+    expect((await env.request("GET", `/api/workouts?clientId=${client.id}`, T)).data).toHaveLength(1)
+    const afterDelete = await env.request("GET", "/api/progress", C)
+    expect(afterDelete.data.records).toEqual([expect.objectContaining({ weightKg: 30, reps: 10 })])
 
     // Reasignar reemplaza la activa
     const again = await env.request("POST", `/api/routines/${tpl.data.id}/assign`, {

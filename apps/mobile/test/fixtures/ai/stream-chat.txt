@@ -1,0 +1,73 @@
+event: ready
+data: {"threadId":"01a2662b-5369-719e-b54f-638ba6e5a62a","activeRunId":null}
+retry: 3000
+
+event: message
+data: {"id":"01a2662c-bd5e-7096-9ad3-e99ca02dc194","threadId":"01a2662b-5369-719e-b54f-638ba6e5a62a","author":{"kind":"person","id":"01a26629-b5cf-7bcb-ada5-d7956d7f8d4a","name":"Karla Mendoza"},"body":"cambia la sentadilla por prensa","writtenBy":null,"parts":[],"runId":null,"status":"done","createdAt":"2026-12-11T12:35:37.822-05:00"}
+
+event: run
+data: {"runId":"01a2662c-bd64-7251-a584-54ec56adf880","status":"running","purpose":"chat"}
+id: 01a2662c-bd64-7251-a584-54ec56adf880:1
+
+event: step
+data: {"runId":"01a2662c-bd64-7251-a584-54ec56adf880","key":"interpret","label":"Entendí el pedido","detail":null,"status":"running"}
+id: 01a2662c-bd64-7251-a584-54ec56adf880:2
+
+event: step
+data: {"runId":"01a2662c-bd64-7251-a584-54ec56adf880","key":"interpret","label":"Entendí el pedido","detail":null,"status":"done"}
+id: 01a2662c-bd64-7251-a584-54ec56adf880:3
+
+event: step
+data: {"runId":"01a2662c-bd64-7251-a584-54ec56adf880","key":"apply","label":"Apliqué el cambio","detail":null,"status":"done"}
+id: 01a2662c-bd64-7251-a584-54ec56adf880:4
+
+event: text
+data: {"runId":"01a2662c-bd64-7251-a584-54ec56adf880","messageId":"01a2662c-bf8d-7b63-9132-8c0203b0aa20","delta":"Se cambió Sentadilla "}
+id: 01a2662c-bd64-7251-a584-54ec56adf880:5
+
+event: text
+data: {"runId":"01a2662c-bd64-7251-a584-54ec56adf880","messageId":"01a2662c-bf8d-7b63-9132-8c0203b0aa20","delta":"en Smith por "}
+id: 01a2662c-bd64-7251-a584-54ec56adf880:6
+
+event: text
+data: {"runId":"01a2662c-bd64-7251-a584-54ec56adf880","messageId":"01a2662c-bf8d-7b63-9132-8c0203b0aa20","delta":"Prensa de piernas "}
+id: 01a2662c-bd64-7251-a584-54ec56adf880:7
+
+event: text
+data: {"runId":"01a2662c-bd64-7251-a584-54ec56adf880","messageId":"01a2662c-bf8d-7b63-9132-8c0203b0aa20","delta":"en el Día "}
+id: 01a2662c-bd64-7251-a584-54ec56adf880:8
+
+event: text
+data: {"runId":"01a2662c-bd64-7251-a584-54ec56adf880","messageId":"01a2662c-bf8d-7b63-9132-8c0203b0aa20","delta":"A · Cuerpo "}
+id: 01a2662c-bd64-7251-a584-54ec56adf880:9
+
+event: text
+data: {"runId":"01a2662c-bd64-7251-a584-54ec56adf880","messageId":"01a2662c-bf8d-7b63-9132-8c0203b0aa20","delta":"completo A. No "}
+id: 01a2662c-bd64-7251-a584-54ec56adf880:10
+
+event: text
+data: {"runId":"01a2662c-bd64-7251-a584-54ec56adf880","messageId":"01a2662c-bf8d-7b63-9132-8c0203b0aa20","delta":"se indican cambios "}
+id: 01a2662c-bd64-7251-a584-54ec56adf880:11
+
+event: text
+data: {"runId":"01a2662c-bd64-7251-a584-54ec56adf880","messageId":"01a2662c-bf8d-7b63-9132-8c0203b0aa20","delta":"en kcal ni "}
+id: 01a2662c-bd64-7251-a584-54ec56adf880:12
+
+event: text
+data: {"runId":"01a2662c-bd64-7251-a584-54ec56adf880","messageId":"01a2662c-bf8d-7b63-9132-8c0203b0aa20","delta":"proteína."}
+id: 01a2662c-bd64-7251-a584-54ec56adf880:13
+
+event: version
+data: {"id":"01a2662c-c3b9-7fed-a56d-c830de2b60e3","draftId":"01a2662b-5382-718c-a24d-8f7340fd2bb4","number":2,"kind":"routine","content":{"days":[{"key":"A","name":"Día A · Cuerpo completo A","rows":[{"pick":{"by":"jev","slot":"sentadilla","confidence":1},"sets":3,"notes":null,"restS":60,"rowId":"r_eea4bd29db72","repsMax":15,"repsMin":10,"exercise":{"name":"Prensa de piernas","level":"principiante","pattern":"sentadilla","equipment":"maquina","primaryMuscle":"cuadriceps"},"durationS":null,"exerciseId":"01a26629-b2d2-7510-9ca9-e98efadc784b","targetWeightKg":null},{"pick":{"by":"jev","slot":"empuje_h","confidence":0.99},"sets":3,"notes":null,"restS":60,"rowId":"r_ec8148cd7690","repsMax":15,"repsMin":10,"exercise":{"name":"Press de pecho en máquina","level":"principiante","pattern":"empuje_h","equipment":"maquina","primaryMuscle":"pecho"},"durationS":null,"exerciseId":"01a26629-b255-7d44-9660-eb721e3dde01","targetWeightKg":null},{"pick":{"by":"jev","slot":"jalon_h","confidence":0.89},"sets":3,"notes":null,"restS":60,"rowId":"r_9f436969b169","repsMax":15,"repsMin":10,"exercise":{"name":"Remo en máquina","level":"principiante","pattern":"jalon_h","equipment":"maquina","primaryMuscle":"espalda"},"durationS":null,"exerciseId":"01a26629-b255-7d44-9660-eb8a5849a730","targetWeightKg":null},{"pick":{"by":"jev","slot":"bisagra","confidence":0.88},"sets":3,"notes":null,"restS":60,"rowId":"r_ab20efbf1865","repsMax":15,"repsMin":10,"exercise":{"name":"Hip thrust en máquina","level":"principiante","pattern":"bisagra","equipment":"maquina","primaryMuscle":"gluteos"},"durationS":null,"exerciseId":"01a26629-b2d3-73c2-b23e-c6939cc6bef6","targetWeightKg":null},{"pick":{"by":"jev","slot":"core_estabilidad","confidence":0.8},"sets":3,"notes":null,"restS":60,"rowId":"r_4cf86e048a91","repsMax":15,"repsMin":10,"exercise":{"name":"Crunch en máquina","level":"principiante","pattern":"core_estabilidad","equipment":"maquina","primaryMuscle":"abdomen"},"durationS":null,"exerciseId":"01a26629-b2d2-7510-9ca9-e980ee499362","targetWeightKg":null},{"pick":{"by":"jev","slot":"aislamiento_brazo","confidence":0.76},"sets":3,"notes":null,"restS":60,"rowId":"r_352029cfe696","repsMax":15,"repsMin":10,"exercise":{"name":"Curl de bíceps en máquina predicador","level":"principiante","pattern":"aislamiento_brazo","equipment":"maquina","primaryMuscle":"biceps"},"durationS":null,"exerciseId":"01a26629-b256-7482-8f8b-43159d6f3262","targetWeightKg":null}],"weekday":1,"estMinutes":37},{"key":"B","name":"Día B · Cuerpo completo B","rows":[{"pick":{"by":"jev","slot":"bisagra","confidence":0.11},"sets":3,"notes":null,"restS":60,"rowId":"r_dd526dd7fc7f","repsMax":15,"repsMin":10,"exercise":{"name":"Hiperextensiones en banco romano","level":"principiante","pattern":"bisagra","equipment":"banco","primaryMuscle":"espalda"},"durationS":null,"exerciseId":"01a26629-b256-7482-8f8b-42f6eeb5dd94","targetWeightKg":null},{"pick":{"by":"jev","slot":"empuje_v","confidence":1},"sets":3,"notes":null,"restS":60,"rowId":"r_8177363305ee","repsMax":15,"repsMin":10,"exercise":{"name":"Press de hombros en máquina","level":"principiante","pattern":"empuje_v","equipment":"maquina","primaryMuscle":"hombros"},"durationS":null,"exerciseId":"01a26629-b256-7482-8f8b-42fd80db21d2","targetWeightKg":null},{"pick":{"by":"jev","slot":"jalon_v","confidence":0.41},"sets":3,"notes":null,"restS":60,"rowId":"r_d03b90be8221","repsMax":15,"repsMin":10,"exercise":{"name":"Jalón al pecho","level":"principiante","pattern":"jalon_v","equipment":"polea","primaryMuscle":"espalda"},"durationS":null,"exerciseId":"01a26629-b255-7d44-9660-eb806448430f","targetWeightKg":null},{"pick":{"by":"jev","slot":"zancada","confidence":0.51},"sets":3,"notes":null,"restS":60,"rowId":"r_7c1243c2b96b","repsMax":15,"repsMin":10,"exercise":{"name":"Zancadas caminando","level":"principiante","pattern":"zancada","equipment":"peso_corporal","primaryMuscle":"cuadriceps"},"durationS":null,"exerciseId":"01a26629-b2d2-7510-9ca9-e994bb7181d0","targetWeightKg":null},{"pick":{"by":"jev","slot":"core_rotacion","confidence":1},"sets":3,"notes":null,"restS":60,"rowId":"r_4d988fcc0f8b","repsMax":15,"repsMin":10,"exercise":{"name":"Bicicleta abdominal","level":"principiante","pattern":"core_rotacion","equipment":"peso_corporal","primaryMuscle":"abdomen"},"durationS":null,"exerciseId":"01a26629-b2d2-7510-9ca9-e9795374e39c","targetWeightKg":null},{"pick":{"by":"jev","slot":"gemelo","confidence":0.65},"sets":3,"notes":null,"restS":60,"rowId":"r_60e23c7a8162","repsMax":15,"repsMin":10,"exercise":{"name":"Elevación de talones de pie en máquina","level":"principiante","pattern":"gemelo","equipment":"maquina","primaryMuscle":"pantorrillas"},"durationS":null,"exerciseId":"01a26629-b2d3-73c2-b23e-c6a754f2d0fd","targetWeightKg":null}],"weekday":3,"estMinutes":37},{"key":"C","name":"Día C · Cuerpo completo C","rows":[{"pick":{"by":"jev","slot":"sentadilla","confidence":0.05},"sets":3,"notes":null,"restS":60,"rowId":"r_57585549befd","repsMax":15,"repsMin":10,"exercise":{"name":"Prensa de piernas","level":"principiante","pattern":"sentadilla","equipment":"maquina","primaryMuscle":"cuadriceps"},"durationS":null,"exerciseId":"01a26629-b2d2-7510-9ca9-e98efadc784b","targetWeightKg":null},{"pick":{"by":"jev","slot":"empuje_h","confidence":0.07},"sets":3,"notes":null,"restS":60,"rowId":"r_cd6c3d6651f3","repsMax":15,"repsMin":10,"exercise":{"name":"Fondos en máquina","level":"principiante","pattern":"empuje_h","equipment":"maquina","primaryMuscle":"triceps"},"durationS":null,"exerciseId":"01a26629-b256-7482-8f8b-4327e1d40641","targetWeightKg":null},{"pick":{"by":"jev","slot":"jalon_v","confidence":0.33},"sets":3,"notes":null,"restS":60,"rowId":"r_e8460a8d96cd","repsMax":15,"repsMin":10,"exercise":{"name":"Dominadas asistidas en máquina","level":"principiante","pattern":"jalon_v","equipment":"maquina","primaryMuscle":"espalda"},"durationS":null,"exerciseId":"01a26629-b256-7482-8f8b-42ef39c888aa","targetWeightKg":null},{"pick":{"by":"jev","slot":"bisagra","confidence":0.02},"sets":3,"notes":null,"restS":60,"rowId":"r_b27743708e3e","repsMax":15,"repsMin":10,"exercise":{"name":"Peso muerto rumano con kettlebell","level":"principiante","pattern":"bisagra","equipment":"kettlebell","primaryMuscle":"isquiotibiales"},"durationS":null,"exerciseId":"01a26629-b2d3-73c2-b23e-c6a0a670effb","targetWeightKg":null},{"pick":{"by":"jev","slot":"core_estabilidad","confidence":0.11},"sets":3,"notes":null,"restS":45,"rowId":"r_95ac36149692","repsMax":null,"repsMin":null,"exercise":{"name":"Plancha","level":"principiante","pattern":"core_estabilidad","equipment":"peso_corporal","primaryMuscle":"abdomen"},"durationS":20,"exerciseId":"01a26629-b2d2-7510-9ca9-e976f574512b","targetWeightKg":null},{"pick":{"by":"jev","slot":"aislamiento_pierna","confidence":0.63},"sets":3,"notes":null,"restS":60,"rowId":"r_eb614d00c94b","repsMax":15,"repsMin":10,"exercise":{"name":"Extensión de cuádriceps","level":"principiante","pattern":"aislamiento_pierna","equipment":"maquina","primaryMuscle":"cuadriceps"},"durationS":null,"exerciseId":"01a26629-b2d2-7510-9ca9-e98fa4f7d081","targetWeightKg":null}],"weekday":5,"estMinutes":35}],"name":"Cuerpo completo 3 días","split":"full_body_3","daysPerWeek":3,"progression":"Semanas 1 y 2, técnica con 3 repeticiones en reserva. Desde la 3, +2,5 kg cuando completes todas las series.","sessionMinutes":45},"why":"La rutina es de cuerpo completo 3 días por semana, adecuada para un nivel principiante, con sesiones de 45 minutos. No se evitó ningún ejercicio por lesiones ni se quitó nada por falta de tiempo; se redujo el volumen según el nivel.","cause":"chat","changes":[{"op":"replace","after":{"pick":{"by":"jev","slot":"sentadilla","confidence":1},"sets":3,"notes":null,"restS":60,"rowId":"r_eea4bd29db72","repsMax":15,"repsMin":10,"exercise":{"name":"Prensa de piernas","level":"principiante","pattern":"sentadilla","equipment":"maquina","primaryMuscle":"cuadriceps"},"durationS":null,"exerciseId":"01a26629-b2d2-7510-9ca9-e98efadc784b","targetWeightKg":null},"rowId":"r_eea4bd29db72","where":"Día A · Cuerpo completo A · lunes","before":{"pick":{"by":"jev","slot":"sentadilla","confidence":0.95},"sets":3,"notes":null,"restS":60,"rowId":"r_eea4bd29db72","repsMax":15,"repsMin":10,"exercise":{"name":"Sentadilla en Smith","level":"principiante","pattern":"sentadilla","equipment":"maquina","primaryMuscle":"cuadriceps"},"durationS":null,"exerciseId":"01a26629-b2d2-7510-9ca9-e9915d6a3e90","targetWeightKg":null},"fields":[]}],"warnings":[],"overrides":[],"createdBy":{"kind":"ai"},"messageId":"01a2662c-bd5e-7096-9ad3-e99ca02dc194","createdAt":"2026-12-11T12:35:39.448-05:00"}
+id: 01a2662c-bd64-7251-a584-54ec56adf880:14
+
+event: message
+data: {"id":"01a2662c-bf8d-7b63-9132-8c0203b0aa20","threadId":"01a2662b-5369-719e-b54f-638ba6e5a62a","author":{"kind":"ai"},"body":"Se cambió Sentadilla en Smith por Prensa de piernas en el Día A · Cuerpo completo A. No se indican cambios en kcal ni proteína.","writtenBy":"luna","parts":[{"type":"change","changes":[{"op":"replace","after":{"pick":{"by":"jev","slot":"sentadilla","confidence":1},"sets":3,"notes":null,"restS":60,"rowId":"r_eea4bd29db72","repsMax":15,"repsMin":10,"exercise":{"name":"Prensa de piernas","level":"principiante","pattern":"sentadilla","equipment":"maquina","primaryMuscle":"cuadriceps"},"durationS":null,"exerciseId":"01a26629-b2d2-7510-9ca9-e98efadc784b","targetWeightKg":null},"rowId":"r_eea4bd29db72","where":"Día A · Cuerpo completo A · lunes","before":{"pick":{"by":"jev","slot":"sentadilla","confidence":0.95},"sets":3,"notes":null,"restS":60,"rowId":"r_eea4bd29db72","repsMax":15,"repsMin":10,"exercise":{"name":"Sentadilla en Smith","level":"principiante","pattern":"sentadilla","equipment":"maquina","primaryMuscle":"cuadriceps"},"durationS":null,"exerciseId":"01a26629-b2d2-7510-9ca9-e9915d6a3e90","targetWeightKg":null},"fields":[]}],"undoable":true,"versionId":"01a2662c-c3b9-7fed-a56d-c830de2b60e3"}],"runId":"01a2662c-bd64-7251-a584-54ec56adf880","status":"done","createdAt":"2026-12-11T12:35:38.382-05:00"}
+id: 01a2662c-bd64-7251-a584-54ec56adf880:15
+
+event: run
+data: {"runId":"01a2662c-bd64-7251-a584-54ec56adf880","status":"done","purpose":"chat"}
+id: 01a2662c-bd64-7251-a584-54ec56adf880:16
+
+: latido
+

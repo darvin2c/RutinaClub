@@ -34,12 +34,14 @@ class ApiException implements Exception {
       final data = e.response?.data;
       if (data is Map && data['error'] is Map) {
         final err = data['error'] as Map;
+        final details = err['details'] is Map ? Map<String, dynamic>.from(err['details'] as Map) : null;
         return ApiException(
           '${err['code'] ?? 'error'}',
           '${err['message'] ?? 'Algo salió mal. Intenta de nuevo.'}',
           status: e.response?.statusCode,
-          reason: err['reason'] as String?,
-          details: err['details'] is Map ? Map<String, dynamic>.from(err['details'] as Map) : null,
+          // Los 409 de la IA traen el motivo en `details.reason` (VERSION_CHANGED, SUPERSEDED…).
+          reason: err['reason'] as String? ?? (details?['reason'] is String ? details!['reason'] as String : null),
+          details: details,
         );
       }
       if (data is Map && data['message'] is String) {
@@ -169,6 +171,8 @@ class ApiClient {
   }
 
   Future<dynamic> postMultipart(String path, FormData form) => _run(() => dio.post<dynamic>(path, data: form));
+
+  Future<dynamic> patchMultipart(String path, FormData form) => _run(() => dio.patch<dynamic>(path, data: form));
 
   Future<dynamic> _run(Future<Response<dynamic>> Function() call) async {
     try {

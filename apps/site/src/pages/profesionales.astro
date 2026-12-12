@@ -1,0 +1,217 @@
+---
+import { Picture } from "astro:assets"
+import Bloque from "../components/Bloque.astro"
+import Closing from "../components/Closing.astro"
+import Faq from "../components/Faq.astro"
+import Nav from "../components/Nav.astro"
+import PageHero from "../components/PageHero.astro"
+import Base from "../layouts/Base.astro"
+import { foto } from "../lib/img"
+import { faq } from "../lib/schema"
+import { escribir, preguntas } from "../lib/site"
+
+const migas = [{ nombre: "Catálogo de profesionales", href: "/profesionales" }]
+const lasPreguntas = preguntas(
+  "¿Cómo aparezco en el catálogo de profesionales?",
+  "¿El catálogo cobra comisión?",
+  "¿Cómo se ordena el catálogo?",
+  "¿Quién puede dejar una reseña?",
+  "¿Puedo pasar a trabajar con un profesional después?",
+)
+const perfil = [
+  { dt: "Quién es", dd: "Foto, especialidad e idiomas" },
+  { dt: "Dónde", dd: "Presencial, en línea o ambas, con su zona" },
+  { dt: "Cómo le va", dd: "Estrellas de 1 a 5 y número de reseñas" },
+  { dt: "Resultados", dd: "Clientes activos y el cumplimiento medio de sus clientes" },
+  { dt: "Respuesta", dd: "Cuánto tarda en contestar" },
+]
+const filtros = [
+  "Bajar grasa",
+  "Ganar músculo",
+  "Rehabilitación",
+  "Rendimiento",
+  "Presencial",
+  "En línea",
+  "Distrito",
+  "Estrellas",
+  "Disponibilidad",
+]
+---
+
+<Base
+  title="Catálogo de entrenadores y nutricionistas con estrellas | Rutina Club"
+  description="Encuentra entrenador personal o nutricionista por objetivo, zona, estrellas y resultados reales de sus clientes. Sin precios en la app y sin comisión."
+  path="/profesionales"
+  migas={migas}
+  schema={[faq(lasPreguntas)]}
+>
+  <Nav />
+  <main id="top">
+    <PageHero
+      titulo="Encuentra a tu entrenador o nutricionista por resultados"
+      lead="Un catálogo dentro de la app, como pedir un auto: filtras por objetivo y zona, comparas estrellas y cumplimiento real de sus clientes, y le envías tu ficha."
+      migas={migas}
+      segunda={{ href: "/entrena-por-tu-cuenta", texto: "Entrenar por tu cuenta" }}
+    >
+      <p slot="nota" class="estado"><span class="estado__punto" aria-hidden="true"></span>El catálogo abre pronto en la app.</p>
+      <div class="hero__foto">
+        <Picture
+          src={foto("entrenador-correccion")}
+          alt="Una entrenadora corrige las flexiones de su cliente"
+          formats={["avif", "webp"]}
+          widths={[640, 960, 1280]}
+          sizes="(min-width: 1024px) 740px, 100vw"
+          loading="eager"
+          fetchpriority="high"
+          data-source="stand-in"
+        />
+      </div>
+    </PageHero>
+
+    <section class="section seccion-auto ground-surface" id="perfil" aria-labelledby="perfil-h">
+      <div class="wrap">
+        <div class="grid grid--top">
+          <div class="span-5 stack-5">
+            <h2 id="perfil-h">Lo que ves de cada profesional</h2>
+            <p class="t-lead">
+              Sin precios: la tarifa la acuerdan tú y el profesional. Lo que sí ves es cómo trabaja y cómo les va a sus
+              clientes.
+            </p>
+            <ul class="chips" aria-label="Filtros del catálogo">
+              {filtros.map((f) => <li>{f}</li>)}
+            </ul>
+          </div>
+          <dl class="span-6 start-7 perfil">
+            {
+              perfil.map((p) => (
+                <div>
+                  <dt>{p.dt}</dt>
+                  <dd>{p.dd}</dd>
+                </div>
+              ))
+            }
+          </dl>
+        </div>
+      </div>
+    </section>
+
+    <Bloque
+      id="contratar"
+      titulo="Contratas en dos pasos y tu historial va contigo"
+      respuesta="Eliges al profesional y le envías tu ficha. Cuando acepta, pasas a ser su cliente: tu historial de entrenamiento y tu progreso van con él, y desde ahí él aprueba lo que te arma la IA."
+      enlace={{ href: "/como-funciona-la-ia", texto: "Ver la regla «tú apruebas»" }}
+    >
+      <p class="muted">Desde ese momento tu cupo lo paga tu profesional, no tú.</p>
+      <figure slot="visual" class="foto-marco">
+        <Picture
+          src={foto("entrenador-plan")}
+          alt="Un entrenador repasa el plan con su clienta"
+          formats={["avif", "webp"]}
+          widths={[640, 960, 1280]}
+          sizes="(min-width: 1024px) 870px, 92vw"
+          loading="lazy"
+          data-source="stand-in"
+        />
+      </figure>
+    </Bloque>
+
+    <Bloque
+      id="orden"
+      titulo="Un orden que no se compra"
+      respuesta="El catálogo ordena por puntuación, por el cumplimiento real de los clientes de cada profesional, por su tiempo de respuesta y por cercanía. Nadie paga para salir arriba."
+      fondo="surface"
+      invertir
+    >
+      <ul slot="visual" class="lista-grande">
+        <li><b>Reseñas verificadas:</b> solo puntúa quien fue cliente al menos dos semanas, con una nueva oportunidad cada mes.</li>
+        <li><b>Derecho a responder:</b> el profesional puede contestar cada reseña.</li>
+        <li><b>Moderación:</b> las reseñas falsas u ofensivas se revisan, con ayuda de la IA para detectarlas.</li>
+      </ul>
+    </Bloque>
+
+    <Bloque
+      id="profesionales"
+      titulo="¿Eres profesional? Consigue clientes sin comisión"
+      respuesta="Si entrenas o haces nutrición con Rutina Club, independiente o en un gym, eliges si apareces en el catálogo. Cada cliente nuevo es un usuario más de tu cuenta; el catálogo no se queda con una parte de tu tarifa."
+      enlace={{ href: "/entrenadores", texto: "Ver Rutina Club para profesionales" }}
+    >
+      <a
+        class="btn btn--secondary"
+        href={escribir("Quiero aparecer en el catálogo", "Hola, soy entrenador(a) / nutricionista y quiero aparecer en el catálogo de Rutina Club.")}
+        >Quiero aparecer en el catálogo</a
+      >
+      <figure slot="visual" class="foto-marco">
+        <Picture
+          src={foto("entrenador-banca")}
+          alt="Un entrenador asiste a su cliente en el press de banca"
+          formats={["avif", "webp"]}
+          widths={[640, 960, 1280]}
+          sizes="(min-width: 1024px) 870px, 92vw"
+          loading="lazy"
+          data-source="stand-in"
+        />
+      </figure>
+    </Bloque>
+
+    <Faq preguntas={lasPreguntas} titulo="Preguntas del catálogo" fondo="surface" />
+  </main>
+  <Closing
+    title="Empieza con la IA y elige a tu profesional después"
+    line="Entrena por tu cuenta con límites prudentes, y cuando quieras pasa a un entrenador o nutricionista del catálogo."
+    segunda={{ href: "/entrena-por-tu-cuenta", texto: "Entrenar por tu cuenta" }}
+  />
+</Base>
+
+<style is:global>
+  .estado {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--s-2);
+    font-weight: 600;
+  }
+  .estado__punto {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    background: var(--rc-color-naranja);
+  }
+  .chips {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--s-2);
+  }
+  .chips li {
+    padding: 6px 14px;
+    border: 1px solid var(--line-strong);
+    border-radius: 999px;
+    font-size: var(--t-small);
+  }
+  .perfil {
+    margin: 0;
+  }
+  .perfil > div {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+    gap: var(--s-5);
+    padding-block: var(--s-5);
+    border-top: 1px solid var(--line);
+  }
+  .perfil > div:first-child {
+    border-top: 2px solid var(--ink);
+  }
+  .perfil dt {
+    font-weight: 600;
+  }
+  .perfil dd {
+    margin: 0;
+    font: 400 clamp(19px, 1.5vw, 24px) / 1.3 var(--font-display);
+  }
+  @media (max-width: 1023px) {
+    .perfil {
+      margin-top: var(--s-7);
+    }
+  }
+</style>

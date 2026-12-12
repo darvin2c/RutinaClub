@@ -1,0 +1,22 @@
+{
+  "id": "01a26c39-2846-72e7-8b4e-30b1985f6815",
+  "kind": "risk_flag",
+  "title": "Lucía actualizó su salud",
+  "body": "Ahora marcó mareos o desmayos. Revisa su plan antes de su próximo entreno; no se ajustó nada solo.",
+  "data": {
+    "clientId": "01a26c11-00d1-74ce-a24a-40f22113806e",
+    "sourceType": "parq",
+    "sourceRefId": "01a26c39-283a-7e31-8e81-139f81a65292"
+  },
+  "org": {
+    "id": "01a26c11-06df-795c-bad0-f6a457851af6",
+    "name": "Coach Karla"
+  },
+  "person": {
+    "id": "01a26c11-00d1-74ce-a24a-40f22113806e",
+    "name": "Lucía Fernández",
+    "image": null
+  },
+  "createdAt": "2026-12-12T16:46:54.919-05:00",
+  "readAt": null
+}

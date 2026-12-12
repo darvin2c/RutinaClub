@@ -1,0 +1,99 @@
+---
+import Bloque from "../../components/Bloque.astro"
+import Closing from "../../components/Closing.astro"
+import Faq from "../../components/Faq.astro"
+import Nav from "../../components/Nav.astro"
+import PageHero from "../../components/PageHero.astro"
+import Phone from "../../components/Phone.astro"
+import Base from "../../layouts/Base.astro"
+import { faq } from "../../lib/schema"
+import { preguntas } from "../../lib/site"
+
+const migas = [
+  { nombre: "Funciones", href: "/funciones" },
+  { nombre: "App del cliente", href: "/funciones/app-del-cliente" },
+]
+const lasPreguntas = preguntas(
+  "¿Cómo entran mis clientes a la app?",
+  "¿Mi cliente puede pedir un cambio?",
+  "¿Cobran a mis clientes?",
+  "¿Funciona en iPhone?",
+)
+---
+
+<Base
+  title="La app del cliente: hoy, sesión guiada y pedir un cambio | Rutina Club"
+  description="Tu cliente ve qué le toca hoy, entrena guiado serie por serie, registra su comida con una foto del plato y pide cambios que tú apruebas, todo desde la app Android."
+  path="/funciones/app-del-cliente"
+  migas={migas}
+  schema={[faq(lasPreguntas)]}
+>
+  <Nav current="/funciones" />
+  <main id="top">
+    <PageHero
+      titulo="La app que tu cliente abre cada día"
+      lead="Ve qué le toca hoy, entrena guiado y registra lo que come. Si algo cambia, lo pide en la app y tú lo apruebas. No paga nada a Rutina Club."
+      migas={migas}
+    >
+      <div class="duo">
+        <Phone shot="cliente-aprobado" alt="El inicio de Sofía: Karla aprobó su cambio y le toca el Día C en 30 minutos" eager sizes="(min-width: 1024px) 290px, 150px" />
+        <Phone shot="cliente-sesion" alt="La sesión guiada del Día C, ejercicio 5 de 6" eager sizes="(min-width: 1024px) 290px, 150px" />
+      </div>
+    </PageHero>
+
+    <Bloque
+      id="hoy"
+      titulo="Hoy: qué entrena y qué come"
+      respuesta="Al abrir la app ve su semana, su racha, el entrenamiento de hoy y su dieta del día con las calorías que le quedan. Cuando le asignas un plan nuevo, le llega un aviso."
+    >
+      <div slot="visual" class="phones">
+        <Phone shot="cliente-hoy" alt="Hola, Sofía: su plan empieza el lunes 14, armado por Karla, y su dieta de hoy" sizes="(min-width: 1024px) 270px, 45vw" />
+        <Phone shot="hoy" alt="Hola, Lucía: hoy toca Torso 2 con sus ejercicios y el botón Empezar entrenamiento" sizes="(min-width: 1024px) 270px, 45vw" />
+      </div>
+    </Bloque>
+
+    <Bloque
+      id="sesion"
+      titulo="Entrena guiado, serie por serie"
+      respuesta="Cada ejercicio con su técnica, las series con el peso de la vez anterior, el descanso con cuenta regresiva y la serie que sigue. Lo que registra te llega a ti y a la IA."
+      fondo="surface"
+      invertir
+    >
+      <div slot="visual" class="phones phones--3">
+        <Phone shot="cliente-sesion" alt="Sesión del Día C: series de plancha y los ejercicios de hoy" sizes="(min-width: 1024px) 200px, 30vw" />
+        <Phone shot="sesion" alt="Press inclinado con mancuernas: series con el peso anterior y el récord" sizes="(min-width: 1024px) 200px, 30vw" />
+        <Phone shot="descanso" alt="Descanso con cuenta regresiva de 1:25 y la serie que sigue" sizes="(min-width: 1024px) 200px, 30vw" />
+      </div>
+    </Bloque>
+
+    <Bloque
+      id="cambio"
+      titulo="Pide un cambio sin escribirte a las 6 de la mañana"
+      respuesta="«No tengo el equipo», «me duele algo», «tengo menos tiempo». Lo elige, lo cuenta en una línea y la IA te prepara la alternativa. Él ve «Esperando a tu profesional» hasta que apruebas."
+      enlace={{ href: "/funciones/ajustes", texto: "Ver cómo lo apruebas tú" }}
+    >
+      <div slot="visual" class="phones phones--3">
+        <Phone shot="cliente-pedir" alt="«¿Qué cambiamos hoy?» con las opciones y el mensaje de Sofía" sizes="(min-width: 1024px) 200px, 30vw" />
+        <Phone shot="cliente-esperando" alt="«Esperando a Karla», con algo para hacer mientras tanto" sizes="(min-width: 1024px) 200px, 30vw" />
+        <Phone shot="cliente-aprobado" alt="«Karla aprobó tu cambio» y el día de hoy actualizado" sizes="(min-width: 1024px) 200px, 30vw" />
+      </div>
+    </Bloque>
+
+    <Bloque
+      id="progreso"
+      titulo="Su progreso, a la vista"
+      respuesta="Peso, medidas, récords y check-ins en una pantalla, con la curva de su avance. Tú los ves en tu app y la IA los usa para proponerte ajustes."
+      fondo="surface"
+      invertir
+      enlace={{ href: "/funciones/nutricion", texto: "Ver la foto del plato" }}
+    >
+      <div slot="visual" class="phones">
+        <Phone shot="progreso" alt="Progreso de Lucía: 66,5 kg, la curva de peso desde el 12 de noviembre y sus check-ins" sizes="(min-width: 1024px) 270px, 45vw" />
+        <Phone shot="progreso-abajo" alt="Medidas de cintura, cadera y brazo, y sus récords de peso muerto rumano y press de banca" sizes="(min-width: 1024px) 270px, 45vw" />
+      </div>
+    </Bloque>
+
+    <Faq preguntas={lasPreguntas} titulo="Preguntas sobre la app del cliente" fondo="base" />
+  </main>
+  <Closing />
+</Base>

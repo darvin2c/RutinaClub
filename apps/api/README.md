@@ -10,7 +10,7 @@ pnpm db:seed --demo   # catálogo + Gym Titan y Coach Karla (contraseña de todo
 pnpm dev              # API en http://localhost:8787
 ```
 
-Sin `DATABASE_URL` usa **PGlite** en `.data/pglite` (Postgres embebido, un solo proceso: detén la API antes de correr `db:seed`, `db:migrate` o el proceso de clientes activos; si no, avisa que está en uso). Con `DATABASE_URL` usa Postgres con `postgres-js`. Las migraciones (drizzle-kit, en `packages/db/drizzle`) son las mismas y la API las aplica al iniciar.
+Sin `DATABASE_URL` usa **PGlite** en `.data/pglite` (Postgres embebido, un solo proceso: detén la API antes de correr `db:seed` o `db:migrate`; si no, avisa que está en uso). Con `DATABASE_URL` usa Postgres con `postgres-js`. Las migraciones (drizzle-kit, en `packages/db/drizzle`) son las mismas y la API las aplica al iniciar.
 
 Cuentas demo: `dueno@demo.pe`, `diego@demo.pe`, `karla@demo.pe` (entrenadora en el gym y dueña de "Coach Karla"), `nutri@demo.pe`, clientes `lucia@demo.pe` (en las dos organizaciones), `carlos@`, `ana@`, `jorge@`, `milagros@`, `renzo@`, `sofia@`, `piero@demo.pe`.
 
@@ -23,7 +23,6 @@ Cuentas demo: `dueno@demo.pe`, `diego@demo.pe`, `karla@demo.pe` (entrenadora en 
 | `test` | vitest con PGlite en memoria |
 | `typecheck` | `tsc --noEmit` |
 | `db:migrate` / `db:seed [--demo]` | migraciones y semilla (`@easygym/db`) |
-| `job:active-clients` | marca a los clientes activos del mes (también corre al iniciar y cada 24 h) |
 
 ## Cómo está armado
 

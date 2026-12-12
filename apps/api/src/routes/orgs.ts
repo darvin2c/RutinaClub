@@ -1,4 +1,17 @@
-import { clients, files, memberships, normalizeTimezone, orgs, todayInZone, user } from "@easygym/db"
+import {
+  clients,
+  diets,
+  files,
+  foodLogs,
+  memberships,
+  normalizeTimezone,
+  orgs,
+  proProfiles,
+  routines,
+  todayInZone,
+  user,
+  workouts,
+} from "@easygym/db"
 import { normalizeBrandColor } from "@easygym/shared"
 import type { MeResponse } from "@easygym/shared/api-types"
 import { and, eq, inArray, ne } from "drizzle-orm"
@@ -14,6 +27,8 @@ import { body, invalid, notFound } from "../lib/http"
 import { orgOut, personOut } from "../lib/serialize"
 import { readImageFile } from "../lib/upload"
 import { orgDeletedMail } from "../mail/templates"
+import { returnToPersonal } from "../services/hire"
+import { meProfileExtras } from "./profile"
 
 export function orgRoutes(deps: Deps) {
   const r = new Hono<AppEnv>()
@@ -23,17 +38,25 @@ export function orgRoutes(deps: Deps) {
   r.get("/me", auth, async (c) => {
     const u = c.get("user")
     const rows = await deps.db
-      .select({ org: orgs, role: memberships.role, client: clients })
+      .select({ org: orgs, role: memberships.role, disciplines: memberships.disciplines, client: clients })
       .from(memberships)
       .innerJoin(orgs, eq(orgs.id, memberships.orgId))
       .leftJoin(clients, and(eq(clients.orgId, memberships.orgId), eq(clients.userId, memberships.userId)))
       .where(eq(memberships.userId, u.id))
       .orderBy(memberships.createdAt)
+    const extras = await meProfileExtras(
+      deps,
+      u.id,
+      rows.some((m) => m.org.kind === "personal"),
+    )
     const out: MeResponse = {
       user: { ...personOut(u), emailVerified: u.emailVerified },
+      ...extras,
+      // Todas las membresías: equipo y cliente (una misma persona puede estar en varios espacios).
       memberships: rows.map((m) => ({
         org: orgOut(m.org, deps.config),
         role: m.role,
+        disciplines: m.disciplines,
         clientStatus:
           m.role === "client" && m.client
             ? isClientActive(m.client, todayInZone(m.org.timezone))
@@ -117,16 +140,8 @@ export function orgRoutes(deps: Deps) {
     })
   })
 
-  r.post("/orgs", auth, async (c) => {
-    const input = await body(c, z.object({ name: z.string().trim().min(1).max(120), kind: z.enum(["gym", "trainer"]) }))
-    const u = c.get("user")
-    const created = await deps.db.transaction(async (tx) => {
-      const [o] = await tx.insert(orgs).values({ name: input.name, kind: input.kind }).returning()
-      await tx.insert(memberships).values({ orgId: (o as typeof orgs.$inferSelect).id, userId: u.id, role: "owner" })
-      return o as typeof orgs.$inferSelect
-    })
-    return c.json(orgOut(created, deps.config), 201)
-  })
+  // `POST /api/orgs` se retiró (docs/API-IA.md §13): las organizaciones se crean con /api/onboarding/gym y
+  // /api/onboarding/professional.
 
   r.get("/orgs/current", auth, org, (c) => c.json(orgOut(c.get("ctx").org, deps.config)))
 
@@ -142,9 +157,15 @@ export function orgRoutes(deps: Deps) {
         dailyPhotoLimit: z.number().int().min(0).max(50).optional(),
         brandColor: z.string().optional(),
         appTheme: z.enum(["light", "dark"]).optional(),
+        district: z.string().trim().max(80).nullable().optional(),
+        catalogEnabled: z.boolean().optional(),
+        autoApproveEquipmentSwaps: z.boolean().optional(),
       }),
     )
     const patch: Partial<typeof orgs.$inferInsert> = {}
+    if (input.district !== undefined) patch.district = input.district || null
+    if (input.catalogEnabled !== undefined) patch.catalogEnabled = input.catalogEnabled
+    if (input.autoApproveEquipmentSwaps !== undefined) patch.autoApproveEquipmentSwaps = input.autoApproveEquipmentSwaps
     if (input.name !== undefined) patch.name = input.name
     if (input.staffSeesAllClients !== undefined) patch.staffSeesAllClients = input.staffSeesAllClients
     if (input.dailyPhotoLimit !== undefined) patch.dailyPhotoLimit = input.dailyPhotoLimit
@@ -157,7 +178,7 @@ export function orgRoutes(deps: Deps) {
     if (input.brandColor !== undefined) {
       const color = normalizeBrandColor(input.brandColor)
       if (!color)
-        throw invalid("El color debe ser un hex como #2563eb.", [{ path: "brandColor", message: "Color no válido" }])
+        throw invalid("El color debe ser un hex como #ff5a1f.", [{ path: "brandColor", message: "Color no válido" }])
       patch.brandColor = color
     }
     const [row] = Object.keys(patch).length
@@ -234,8 +255,24 @@ export function orgRoutes(deps: Deps) {
     const keys = (await deps.db.select({ key: files.key }).from(files).where(eq(files.orgId, ctx.org.id))).map(
       (f) => f.key,
     )
+    // Quien llegó desde el catálogo vuelve a su espacio personal con una copia de su historial, antes del borrado.
+    const members = await deps.db.select({ userId: clients.userId }).from(clients).where(eq(clients.orgId, ctx.org.id))
+    for (const m of members)
+      await returnToPersonal(deps, m.userId, ctx.org).catch((err: Error) =>
+        deps.log(`No se pudo devolver a ${m.userId} a su espacio personal: ${err.message}`),
+      )
+    // Quien recibía clientes del catálogo en este espacio deja de recibirlos (§17.3) hasta elegir otro.
+    await deps.db.update(proProfiles).set({ acceptsClients: false }).where(eq(proProfiles.hireOrgId, ctx.org.id))
     // Todo lo de la organización cuelga de `orgs` con borrado en cascada.
-    await deps.db.delete(orgs).where(eq(orgs.id, ctx.org.id))
+    // Primero lo que apunta a ejercicios y alimentos propios del espacio (sus llaves no van en cascada y la cascada
+    // de `orgs` no garantiza el orden): entrenamientos y comidas, y los planes con sus filas.
+    await deps.db.transaction(async (tx) => {
+      await tx.delete(workouts).where(eq(workouts.orgId, ctx.org.id))
+      await tx.delete(foodLogs).where(eq(foodLogs.orgId, ctx.org.id))
+      await tx.delete(routines).where(eq(routines.orgId, ctx.org.id))
+      await tx.delete(diets).where(eq(diets.orgId, ctx.org.id))
+      await tx.delete(orgs).where(eq(orgs.id, ctx.org.id))
+    })
     for (const key of keys) await deps.storage.delete(key).catch(() => {})
     for (const p of people.filter((x) => !x.deletedAt))
       await deps.mailer

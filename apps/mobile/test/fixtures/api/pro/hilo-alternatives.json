@@ -1,0 +1,38 @@
+[
+ {
+  "exerciseId": "01a26629-b255-7d44-9660-eb709d408c3c",
+  "name": "Aperturas planas con mancuernas",
+  "detail": "Mancuernas",
+  "warnings": []
+ },
+ {
+  "exerciseId": "01a26629-b255-7d44-9660-eb6fbb152a20",
+  "name": "Press inclinado con mancuernas",
+  "detail": "Mancuernas",
+  "warnings": []
+ },
+ {
+  "exerciseId": "01a26629-b255-7d44-9660-eb73df5bd6d9",
+  "name": "Aperturas en máquina (peck deck)",
+  "detail": "Máquina",
+  "warnings": []
+ },
+ {
+  "exerciseId": "01a26629-b256-7482-8f8b-4325a84fe28a",
+  "name": "Fondos en banco",
+  "detail": "Banco",
+  "warnings": []
+ },
+ {
+  "exerciseId": "01a26629-b256-7482-8f8b-4327e1d40641",
+  "name": "Fondos en máquina",
+  "detail": "Máquina",
+  "warnings": []
+ },
+ {
+  "exerciseId": "01a26629-b255-7d44-9660-eb767031bf53",
+  "name": "Planchas (flexiones de pecho)",
+  "detail": "Peso corporal",
+  "warnings": []
+ }
+]

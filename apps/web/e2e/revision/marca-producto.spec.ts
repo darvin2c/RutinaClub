@@ -77,16 +77,7 @@ test("capturas: marca Rutina Club", async ({ browser, page }) => {
         if (mobile) await page.getByRole("button", { name: "Abrir menú" }).first().click({ timeout: 10_000 })
       },
     },
-    {
-      name: "6-ejercicios",
-      path: "/ejercicios",
-      open: async (page) => {
-        await page
-          .getByRole("button", { name: /Press de banca/ })
-          .first()
-          .click({ timeout: 10_000 })
-      },
-    },
+    { name: "6-equipo", path: "/equipo" },
   ])
 
   // Correos: se guardan como HTML y se fotografían a 600 px.

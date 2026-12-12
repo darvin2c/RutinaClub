@@ -13,21 +13,6 @@ import '../common.dart';
 
 export 'entry.dart';
 
-/// El id de una invitación desde el enlace (`.../invitacion/<id>`) o el código pegado.
-String? invitationIdFrom(String text) {
-  final t = text.trim();
-  if (t.isEmpty) return null;
-  final uri = Uri.tryParse(t);
-  if (uri != null && uri.hasScheme && uri.pathSegments.isNotEmpty) {
-    final i = uri.pathSegments.indexOf('invitacion');
-    final id = i >= 0 && i + 1 < uri.pathSegments.length ? uri.pathSegments[i + 1] : uri.pathSegments.last;
-    return id.isEmpty ? null : id;
-  }
-  final m = RegExp(r'invitacion/([^/?#\s]+)').firstMatch(t);
-  if (m != null) return m.group(1);
-  return RegExp(r'^[A-Za-z0-9_-]+$').hasMatch(t) ? t : null;
-}
-
 /// Un correo con forma de correo (el servidor revisa el resto).
 final emailRe = RegExp(r'^[^\s@]+@[^\s@]+\.[^\s@]{2,}$');
 
@@ -223,7 +208,7 @@ class _AuthFieldState extends State<AuthField> {
     final g = b.grays;
     final focused = _focus.hasFocus;
     final error = widget.error;
-    final danger = b.dark ? const Color(0xffff7a7a) : StatusColors.danger;
+    final danger = b.dark ? const Color(0xffff7a7a) : context.brand.danger;
     final accent = error != null ? danger : (focused ? b.fill : g.mutedForeground);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -241,7 +226,7 @@ class _AuthFieldState extends State<AuthField> {
               width: focused || error != null ? 2 : 1,
             ),
             boxShadow: focused
-                ? [BoxShadow(color: b.glow.withValues(alpha: 0.35), blurRadius: 16, offset: const Offset(0, 6))]
+                ? b.lift
                 : null,
           ),
           child: Row(
@@ -406,7 +391,7 @@ class FormError extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final b = context.brand;
-    final danger = b.dark ? const Color(0xffff7a7a) : StatusColors.danger;
+    final danger = b.dark ? const Color(0xffff7a7a) : context.brand.danger;
     return Container(
       key: const Key('auth-error'),
       margin: const EdgeInsets.only(top: 14),
@@ -462,51 +447,83 @@ class PasswordStrength extends StatelessWidget {
     final g = b.grays;
     final score = passwordScore(password);
     final colors = [
-      b.dark ? const Color(0xffff7a7a) : StatusColors.danger,
+      b.dark ? const Color(0xffff7a7a) : context.brand.danger,
       const Color(0xfff59e0b),
       b.fill,
       const Color(0xff10b981),
     ];
-    final label = password.isEmpty
-        ? 'Al menos 8 caracteres'
-        : switch (score) {
-            0 => 'Muy corta: faltan ${8 - password.length}',
-            1 => 'Aceptable',
-            2 => 'Buena',
-            _ => 'Fuerte',
-          };
+    // El requisito, completo y en su línea: se vuelve verde con su check al cumplirse.
+    final met = password.length >= 8;
+    final missing = 8 - password.length;
+    final need = password.isEmpty || met ? 'Al menos 8 caracteres' : 'Al menos 8 caracteres (faltan $missing)';
+    final strength = switch (score) {
+      0 || 1 => 'Aceptable',
+      2 => 'Buena',
+      _ => 'Fuerte',
+    };
     final c = password.isEmpty ? g.mutedForeground : colors[score];
+    final needColor = met ? b.success : (password.isEmpty ? g.mutedForeground : b.warning);
     return Padding(
       padding: const EdgeInsets.fromLTRB(4, 10, 4, 0),
-      child: Row(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          for (var i = 0; i < 4; i++) ...[
-            Expanded(
-              child: Container(
-                height: 5,
-                decoration: BoxDecoration(color: g.secondary, borderRadius: BorderRadius.circular(3)),
-                alignment: Alignment.centerLeft,
-                child: AnimatedFractionallySizedBox(
-                  duration: const Duration(milliseconds: 420),
-                  curve: Motion.bouncyCurve,
-                  widthFactor: password.isNotEmpty && (i <= score) ? 1 : 0,
-                  child: AnimatedContainer(
-                    duration: const Duration(milliseconds: 300),
-                    decoration: BoxDecoration(color: c, borderRadius: BorderRadius.circular(3)),
+          Row(
+            children: [
+              for (var i = 0; i < 4; i++) ...[
+                Expanded(
+                  child: Container(
+                    height: 5,
+                    decoration: BoxDecoration(color: g.secondary, borderRadius: BorderRadius.circular(3)),
+                    alignment: Alignment.centerLeft,
+                    child: AnimatedFractionallySizedBox(
+                      duration: const Duration(milliseconds: 420),
+                      curve: Motion.bouncyCurve,
+                      widthFactor: password.isNotEmpty && (i <= score) ? 1 : 0,
+                      child: AnimatedContainer(
+                        duration: const Duration(milliseconds: 300),
+                        decoration: BoxDecoration(color: c, borderRadius: BorderRadius.circular(3)),
+                      ),
+                    ),
                   ),
                 ),
+                if (i < 3) const SizedBox(width: 5),
+              ],
+            ],
+          ),
+          const SizedBox(height: 8),
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              AnimatedSwitcher(
+                duration: const Duration(milliseconds: 220),
+                transitionBuilder: (child, a) => ScaleTransition(scale: a, child: child),
+                child: Icon(
+                  met ? Icons.check_circle_rounded : Icons.radio_button_unchecked_rounded,
+                  key: ValueKey(met),
+                  size: 17,
+                  color: needColor,
+                ),
               ),
-            ),
-            if (i < 3) const SizedBox(width: 5),
-          ],
-          const SizedBox(width: 12),
-          AnimatedSwitcher(
-            duration: const Duration(milliseconds: 200),
-            child: Text(
-              label,
-              key: ValueKey(label),
-              style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: c),
-            ),
+              const SizedBox(width: 6),
+              Expanded(
+                child: Text(
+                  need,
+                  style: TextStyle(fontSize: 13, height: 1.3, fontWeight: FontWeight.w700, color: needColor),
+                ),
+              ),
+              if (met) ...[
+                const SizedBox(width: 10),
+                AnimatedSwitcher(
+                  duration: const Duration(milliseconds: 200),
+                  child: Text(
+                    strength,
+                    key: ValueKey(strength),
+                    style: TextStyle(fontSize: 13, height: 1.3, fontWeight: FontWeight.w800, color: c),
+                  ),
+                ),
+              ],
+            ],
           ),
         ],
       ),

@@ -1,0 +1,911 @@
+{
+ "id": "01a26a73-2220-7aee-95b3-8d51404ae427",
+ "kind": "routine",
+ "client": {
+  "id": "01a26807-dd13-7640-a643-19d287e33d5e",
+  "name": "Sofía Rojas",
+  "image": null
+ },
+ "title": "Rutina para Sofía",
+ "status": "open",
+ "request": "Rutina para Sofía, 3 días, cuida su rodilla",
+ "draft": {
+  "id": "01a26a73-2225-7e69-9caa-c129e8344e30",
+  "kind": "routine",
+  "currentVersion": 7,
+  "approvedVersion": null,
+  "base": null
+ },
+ "proposalId": null,
+ "createdBy": {
+  "id": "01a26807-dcfe-7350-b423-c952f177fb13",
+  "name": "Karla Mendoza"
+ },
+ "createdAt": "2026-12-12T08:31:00.000-05:00",
+ "lastActivityAt": "2026-12-12T08:31:17.099-05:00",
+ "provider": "ia",
+ "messages": [
+  {
+   "id": "01a26a73-2228-71e4-baf1-75702f96c284",
+   "threadId": "01a26a73-2220-7aee-95b3-8d51404ae427",
+   "author": {
+    "kind": "person",
+    "id": "01a26807-dcfe-7350-b423-c952f177fb13",
+    "name": "Karla Mendoza"
+   },
+   "body": "Rutina para Sofía, 3 días, cuida su rodilla",
+   "writtenBy": null,
+   "parts": [],
+   "runId": null,
+   "status": "done",
+   "createdAt": "2026-12-12T08:31:00.008-05:00"
+  },
+  {
+   "id": "01a26a73-224f-78bb-b114-71f476a9fcb1",
+   "threadId": "01a26a73-2220-7aee-95b3-8d51404ae427",
+   "author": {
+    "kind": "ai"
+   },
+   "body": "Antes de armar la rutina necesito saber si tiene alguna lesión o dolor y dónde entrena y con qué equipo.",
+   "writtenBy": "plantilla",
+   "parts": [
+    {
+     "type": "facts",
+     "items": [
+      {
+       "key": "age",
+       "label": "29 años",
+       "source": "ficha"
+      },
+      {
+       "key": "weightKg",
+       "label": "60.1 kg (check-in del 11 dic)",
+       "source": "registro"
+      },
+      {
+       "key": "waistCm",
+       "label": "Cintura 76 cm (check-in del 11 dic)",
+       "source": "registro"
+      },
+      {
+       "key": "checkinNote",
+       "label": "Nota del check-in: «Me sentí con más energía esta semana.»",
+       "source": "registro"
+      },
+      {
+       "key": "weightTrend",
+       "label": "Peso estable en 4 semanas (60,1 kg)",
+       "source": "historial"
+      },
+      {
+       "key": "daysPerWeek",
+       "label": "3 días por semana",
+       "source": "ficha"
+      }
+     ]
+    },
+    {
+     "type": "question",
+     "chips": [
+      {
+       "label": "Ninguna",
+       "value": []
+      },
+      {
+       "label": "Rodilla",
+       "value": [
+        "rodilla"
+       ]
+      },
+      {
+       "label": "Espalda baja",
+       "value": [
+        "espalda_baja"
+       ]
+      },
+      {
+       "label": "Hombro",
+       "value": [
+        "hombro"
+       ]
+      }
+     ],
+     "field": "injuries",
+     "prompt": "Lesiones o dolores: Sin esto, la IA evita lo que cargue rodillas y espalda.",
+     "answered": true,
+     "canAskClient": true
+    },
+    {
+     "type": "question",
+     "chips": [
+      {
+       "label": "Gym",
+       "value": {
+        "items": [],
+        "places": [
+         "gym"
+        ]
+       }
+      },
+      {
+       "label": "Casa con mancuernas",
+       "value": {
+        "items": [
+         "mancuernas"
+        ],
+        "places": [
+         "casa"
+        ]
+       }
+      },
+      {
+       "label": "Casa sin equipo",
+       "value": {
+        "items": [],
+        "places": [
+         "casa"
+        ]
+       }
+      }
+     ],
+     "field": "equipment",
+     "prompt": "Dónde entrena: Sin esto no sé qué equipo tiene.",
+     "answered": true,
+     "canAskClient": true
+    }
+   ],
+   "runId": "01a26a73-222c-7a7f-889d-ce62154c7372",
+   "status": "done",
+   "createdAt": "2026-12-12T08:31:00.047-05:00"
+  },
+  {
+   "id": "01a26a73-5b60-7fff-aba6-a947ddd6f26b",
+   "threadId": "01a26a73-2220-7aee-95b3-8d51404ae427",
+   "author": {
+    "kind": "person",
+    "id": "01a26807-dcfe-7350-b423-c952f177fb13",
+    "name": "Karla Mendoza"
+   },
+   "body": "Rodilla",
+   "writtenBy": null,
+   "parts": [],
+   "runId": null,
+   "status": "done",
+   "createdAt": "2026-12-12T08:31:14.656-05:00"
+  },
+  {
+   "id": "01a26a73-5b7d-7a09-be43-6867f1fa7e71",
+   "threadId": "01a26a73-2220-7aee-95b3-8d51404ae427",
+   "author": {
+    "kind": "ai"
+   },
+   "body": "Antes de armar la rutina, ¿dónde entrena y con qué equipo?",
+   "writtenBy": "plantilla",
+   "parts": [
+    {
+     "type": "facts",
+     "items": [
+      {
+       "key": "age",
+       "label": "29 años",
+       "source": "ficha"
+      },
+      {
+       "key": "weightKg",
+       "label": "60.1 kg (check-in del 11 dic)",
+       "source": "registro"
+      },
+      {
+       "key": "waistCm",
+       "label": "Cintura 76 cm (check-in del 11 dic)",
+       "source": "registro"
+      },
+      {
+       "key": "checkinNote",
+       "label": "Nota del check-in: «Me sentí con más energía esta semana.»",
+       "source": "registro"
+      },
+      {
+       "key": "weightTrend",
+       "label": "Peso estable en 4 semanas (60,1 kg)",
+       "source": "historial"
+      },
+      {
+       "key": "daysPerWeek",
+       "label": "3 días por semana",
+       "source": "ficha"
+      },
+      {
+       "key": "injuries",
+       "label": "Cuidar rodilla",
+       "source": "ficha"
+      }
+     ]
+    },
+    {
+     "type": "question",
+     "chips": [
+      {
+       "label": "Gym",
+       "value": {
+        "items": [],
+        "places": [
+         "gym"
+        ]
+       }
+      },
+      {
+       "label": "Casa con mancuernas",
+       "value": {
+        "items": [
+         "mancuernas"
+        ],
+        "places": [
+         "casa"
+        ]
+       }
+      },
+      {
+       "label": "Casa sin equipo",
+       "value": {
+        "items": [],
+        "places": [
+         "casa"
+        ]
+       }
+      }
+     ],
+     "field": "equipment",
+     "prompt": "Dónde entrena: Sin esto no sé qué equipo tiene.",
+     "answered": true,
+     "canAskClient": true
+    }
+   ],
+   "runId": "01a26a73-5b63-74da-b3f5-57bcc7213af2",
+   "status": "done",
+   "createdAt": "2026-12-12T08:31:14.685-05:00"
+  },
+  {
+   "id": "01a26a73-634e-7fda-9295-5474adaa67db",
+   "threadId": "01a26a73-2220-7aee-95b3-8d51404ae427",
+   "author": {
+    "kind": "person",
+    "id": "01a26807-dcfe-7350-b423-c952f177fb13",
+    "name": "Karla Mendoza"
+   },
+   "body": "Gym",
+   "writtenBy": null,
+   "parts": [],
+   "runId": null,
+   "status": "done",
+   "createdAt": "2026-12-12T08:31:16.686-05:00"
+  },
+  {
+   "id": "01a26a73-64ea-756b-ac40-22bbd7b06f68",
+   "threadId": "01a26a73-2220-7aee-95b3-8d51404ae427",
+   "author": {
+    "kind": "ai"
+   },
+   "body": "La rutina quedó dividida en cuerpo completo 3 días, con 3 sesiones por semana de 45 minutos, adecuada para un nivel principiante. Se evitó cargar la rodilla por la lesión y no se quitó ningún ejercicio por falta de tiempo.",
+   "writtenBy": "luna",
+   "parts": [
+    {
+     "type": "facts",
+     "items": [
+      {
+       "key": "age",
+       "label": "29 años",
+       "source": "ficha"
+      },
+      {
+       "key": "weightKg",
+       "label": "60.1 kg (check-in del 11 dic)",
+       "source": "registro"
+      },
+      {
+       "key": "waistCm",
+       "label": "Cintura 76 cm (check-in del 11 dic)",
+       "source": "registro"
+      },
+      {
+       "key": "checkinNote",
+       "label": "Nota del check-in: «Me sentí con más energía esta semana.»",
+       "source": "registro"
+      },
+      {
+       "key": "weightTrend",
+       "label": "Peso estable en 4 semanas (60,1 kg)",
+       "source": "historial"
+      },
+      {
+       "key": "daysPerWeek",
+       "label": "3 días por semana",
+       "source": "ficha"
+      },
+      {
+       "key": "equipment",
+       "label": "Entrena en gym",
+       "source": "ficha"
+      },
+      {
+       "key": "injuries",
+       "label": "Cuidar rodilla",
+       "source": "ficha"
+      }
+     ]
+    },
+    {
+     "type": "steps",
+     "steps": [
+      {
+       "key": "context",
+       "label": "Leí su ficha",
+       "detail": "8 datos de su ficha",
+       "status": "done"
+      },
+      {
+       "key": "filter",
+       "label": "Filtré el catálogo",
+       "detail": "91 de 201 ejercicios sirven",
+       "status": "done"
+      },
+      {
+       "key": "split",
+       "label": "Elegí la división",
+       "detail": "Cuerpo completo 3 días",
+       "status": "done"
+      },
+      {
+       "key": "choose",
+       "label": "Elegí los ejercicios",
+       "detail": "18 ejercicios en 3 días",
+       "status": "done"
+      },
+      {
+       "key": "prescribe",
+       "label": "Puse series, repeticiones y descansos",
+       "detail": "Sin peso: primero la técnica",
+       "status": "done"
+      },
+      {
+       "key": "validate",
+       "label": "Revisé tiempos y seguridad",
+       "detail": "Cada día entra en 45 min",
+       "status": "done"
+      },
+      {
+       "key": "why",
+       "label": "Escribí por qué así",
+       "detail": null,
+       "status": "done"
+      }
+     ]
+    }
+   ],
+   "runId": "01a26a73-6350-7dfb-ba83-f0f56a9c3262",
+   "status": "done",
+   "createdAt": "2026-12-12T08:31:17.098-05:00"
+  }
+ ],
+ "version": {
+  "id": "01a26a78-3b75-7e10-b766-89e63d77c2c3",
+  "draftId": "01a26a73-2225-7e69-9caa-c129e8344e30",
+  "number": 7,
+  "kind": "routine",
+  "content": {
+   "days": [
+    {
+     "key": "A",
+     "name": "Día A",
+     "rows": [
+      {
+       "pick": {
+        "by": "jev",
+        "slot": "sentadilla",
+        "confidence": 0.57
+       },
+       "sets": 3,
+       "notes": null,
+       "restS": 60,
+       "rowId": "r_9339b725cd7d",
+       "repsMax": 15,
+       "repsMin": 10,
+       "exercise": {
+        "name": "Extensión de cuádriceps con banda",
+        "level": "principiante",
+        "pattern": "aislamiento_pierna",
+        "equipment": "banda",
+        "primaryMuscle": "cuadriceps"
+       },
+       "durationS": null,
+       "exerciseId": "01a26807-d7bc-7a20-a284-0ca6400f7d98",
+       "targetWeightKg": null
+      },
+      {
+       "pick": {
+        "by": "persona",
+        "slot": null,
+        "confidence": null
+       },
+       "sets": 3,
+       "notes": null,
+       "restS": 60,
+       "rowId": "r_d1e6f9dac55b",
+       "repsMax": 15,
+       "repsMin": 10,
+       "exercise": {
+        "name": "Press de banca plano con mancuernas",
+        "level": "principiante",
+        "pattern": "empuje_h",
+        "equipment": "mancuernas",
+        "primaryMuscle": "pecho"
+       },
+       "durationS": null,
+       "exerciseId": "01a26629-b255-7d44-9660-eb6e54b66f39",
+       "targetWeightKg": null
+      },
+      {
+       "pick": {
+        "by": "jev",
+        "slot": "jalon_h",
+        "confidence": 0.63
+       },
+       "sets": 3,
+       "notes": null,
+       "restS": 60,
+       "rowId": "r_90d4384dd884",
+       "repsMax": 15,
+       "repsMin": 10,
+       "exercise": {
+        "name": "Remo sentado en polea baja",
+        "level": "principiante",
+        "pattern": "jalon_h",
+        "equipment": "polea",
+        "primaryMuscle": "espalda"
+       },
+       "durationS": null,
+       "exerciseId": "01a26629-b255-7d44-9660-eb84d7490341",
+       "targetWeightKg": null
+      },
+      {
+       "pick": {
+        "by": "jev",
+        "slot": "bisagra",
+        "confidence": 0.5
+       },
+       "sets": 3,
+       "notes": null,
+       "restS": 60,
+       "rowId": "r_93b5a1126275",
+       "repsMax": 15,
+       "repsMin": 10,
+       "exercise": {
+        "name": "Puente de glúteos",
+        "level": "principiante",
+        "pattern": "bisagra",
+        "equipment": "peso_corporal",
+        "primaryMuscle": "gluteos"
+       },
+       "durationS": null,
+       "exerciseId": "01a26629-b2d3-73c2-b23e-c69422f4b9bc",
+       "targetWeightKg": null
+      },
+      {
+       "pick": {
+        "by": "jev",
+        "slot": "core_estabilidad",
+        "confidence": 0.55
+       },
+       "sets": 3,
+       "notes": null,
+       "restS": 45,
+       "rowId": "r_aed28e9a9b3a",
+       "repsMax": null,
+       "repsMin": null,
+       "exercise": {
+        "name": "Plancha",
+        "level": "principiante",
+        "pattern": "core_estabilidad",
+        "equipment": "peso_corporal",
+        "primaryMuscle": "abdomen"
+       },
+       "durationS": 20,
+       "exerciseId": "01a26629-b2d2-7510-9ca9-e976f574512b",
+       "targetWeightKg": null
+      },
+      {
+       "pick": {
+        "by": "jev",
+        "slot": "aislamiento_brazo",
+        "confidence": 0.21
+       },
+       "sets": 3,
+       "notes": null,
+       "restS": 60,
+       "rowId": "r_04e7ba534817",
+       "repsMax": 15,
+       "repsMin": 10,
+       "exercise": {
+        "name": "Curl de bíceps con barra",
+        "level": "principiante",
+        "pattern": "aislamiento_brazo",
+        "equipment": "barra",
+        "primaryMuscle": "biceps"
+       },
+       "durationS": null,
+       "exerciseId": "01a26629-b256-7482-8f8b-430d57fff2ef",
+       "targetWeightKg": null
+      }
+     ],
+     "focus": "Cuerpo completo A",
+     "weekday": 1,
+     "estMinutes": 35
+    },
+    {
+     "key": "B",
+     "name": "Día B",
+     "rows": [
+      {
+       "pick": {
+        "by": "jev",
+        "slot": "bisagra",
+        "confidence": 0.3
+       },
+       "sets": 3,
+       "notes": null,
+       "restS": 60,
+       "rowId": "r_714afd1bb3d3",
+       "repsMax": 15,
+       "repsMin": 10,
+       "exercise": {
+        "name": "Peso muerto rumano con mancuernas",
+        "level": "principiante",
+        "pattern": "bisagra",
+        "equipment": "mancuernas",
+        "primaryMuscle": "isquiotibiales"
+       },
+       "durationS": null,
+       "exerciseId": "01a26629-b2d3-73c2-b23e-c69f2cb49254",
+       "targetWeightKg": null
+      },
+      {
+       "pick": {
+        "by": "jev",
+        "slot": "empuje_v",
+        "confidence": 0.6
+       },
+       "sets": 3,
+       "notes": null,
+       "restS": 60,
+       "rowId": "r_45605a80336b",
+       "repsMax": 15,
+       "repsMin": 10,
+       "exercise": {
+        "name": "Press de hombros con mancuernas sentado",
+        "level": "principiante",
+        "pattern": "empuje_v",
+        "equipment": "mancuernas",
+        "primaryMuscle": "hombros"
+       },
+       "durationS": null,
+       "exerciseId": "01a26629-b256-7482-8f8b-42fb277a3c87",
+       "targetWeightKg": null
+      },
+      {
+       "pick": {
+        "by": "jev",
+        "slot": "jalon_v",
+        "confidence": 0.47
+       },
+       "sets": 3,
+       "notes": null,
+       "restS": 60,
+       "rowId": "r_66026934551d",
+       "repsMax": 15,
+       "repsMin": 10,
+       "exercise": {
+        "name": "Jalón al pecho",
+        "level": "principiante",
+        "pattern": "jalon_v",
+        "equipment": "polea",
+        "primaryMuscle": "espalda"
+       },
+       "durationS": null,
+       "exerciseId": "01a26629-b255-7d44-9660-eb806448430f",
+       "targetWeightKg": null
+      },
+      {
+       "pick": {
+        "by": "jev",
+        "slot": "zancada",
+        "confidence": 0.55
+       },
+       "sets": 3,
+       "notes": null,
+       "restS": 60,
+       "rowId": "r_759b4d7359dd",
+       "repsMax": 15,
+       "repsMin": 10,
+       "exercise": {
+        "name": "Caminata lateral con banda",
+        "level": "principiante",
+        "pattern": "aislamiento_pierna",
+        "equipment": "banda",
+        "primaryMuscle": "gluteos"
+       },
+       "durationS": null,
+       "exerciseId": "01a26629-b2d3-73c2-b23e-c699e6c1df52",
+       "targetWeightKg": null
+      },
+      {
+       "pick": {
+        "by": "jev",
+        "slot": "core_rotacion",
+        "confidence": 1
+       },
+       "sets": 3,
+       "notes": null,
+       "restS": 60,
+       "rowId": "r_c06a85ed4652",
+       "repsMax": 15,
+       "repsMin": 10,
+       "exercise": {
+        "name": "Bicicleta abdominal",
+        "level": "principiante",
+        "pattern": "core_rotacion",
+        "equipment": "peso_corporal",
+        "primaryMuscle": "abdomen"
+       },
+       "durationS": null,
+       "exerciseId": "01a26629-b2d2-7510-9ca9-e9795374e39c",
+       "targetWeightKg": null
+      },
+      {
+       "pick": {
+        "by": "jev",
+        "slot": "gemelo",
+        "confidence": 0.64
+       },
+       "sets": 3,
+       "notes": null,
+       "restS": 60,
+       "rowId": "r_822bb22f9a39",
+       "repsMax": 15,
+       "repsMin": 10,
+       "exercise": {
+        "name": "Elevación de talones sentado",
+        "level": "principiante",
+        "pattern": "gemelo",
+        "equipment": "maquina",
+        "primaryMuscle": "pantorrillas"
+       },
+       "durationS": null,
+       "exerciseId": "01a26629-b2d3-73c2-b23e-c6a8922b0905",
+       "targetWeightKg": null
+      }
+     ],
+     "focus": "Cuerpo completo B",
+     "weekday": 3,
+     "estMinutes": 37
+    },
+    {
+     "key": "C",
+     "name": "Día C",
+     "rows": [
+      {
+       "pick": {
+        "by": "jev",
+        "slot": "sentadilla",
+        "confidence": 0.06
+       },
+       "sets": 3,
+       "notes": null,
+       "restS": 60,
+       "rowId": "r_328dc8ceb1a9",
+       "repsMax": 15,
+       "repsMin": 10,
+       "exercise": {
+        "name": "Abducción de cadera en cuadrupedia",
+        "level": "principiante",
+        "pattern": "aislamiento_pierna",
+        "equipment": "peso_corporal",
+        "primaryMuscle": "gluteos"
+       },
+       "durationS": null,
+       "exerciseId": "01a26629-b2d3-73c2-b23e-c69aa7475479",
+       "targetWeightKg": null
+      },
+      {
+       "pick": {
+        "by": "jev",
+        "slot": "empuje_h",
+        "confidence": 0.33
+       },
+       "sets": 3,
+       "notes": null,
+       "restS": 60,
+       "rowId": "r_efb4f543ef12",
+       "repsMax": 15,
+       "repsMin": 10,
+       "exercise": {
+        "name": "Press de pecho en máquina",
+        "level": "principiante",
+        "pattern": "empuje_h",
+        "equipment": "maquina",
+        "primaryMuscle": "pecho"
+       },
+       "durationS": null,
+       "exerciseId": "01a26629-b255-7d44-9660-eb721e3dde01",
+       "targetWeightKg": null
+      },
+      {
+       "pick": {
+        "by": "jev",
+        "slot": "jalon_v",
+        "confidence": 0.12
+       },
+       "sets": 3,
+       "notes": null,
+       "restS": 60,
+       "rowId": "r_5765a17a7799",
+       "repsMax": 15,
+       "repsMin": 10,
+       "exercise": {
+        "name": "Jalón con agarre supino",
+        "level": "principiante",
+        "pattern": "jalon_v",
+        "equipment": "polea",
+        "primaryMuscle": "espalda"
+       },
+       "durationS": null,
+       "exerciseId": "01a26629-b255-7d44-9660-eb8259ed6c82",
+       "targetWeightKg": null
+      },
+      {
+       "pick": {
+        "by": "jev",
+        "slot": "bisagra",
+        "confidence": 0.22
+       },
+       "sets": 3,
+       "notes": null,
+       "restS": 60,
+       "rowId": "r_4612ceb0dbfd",
+       "repsMax": 15,
+       "repsMin": 10,
+       "exercise": {
+        "name": "Peso muerto rumano con kettlebell",
+        "level": "principiante",
+        "pattern": "bisagra",
+        "equipment": "kettlebell",
+        "primaryMuscle": "isquiotibiales"
+       },
+       "durationS": null,
+       "exerciseId": "01a26629-b2d3-73c2-b23e-c6a0a670effb",
+       "targetWeightKg": null
+      },
+      {
+       "pick": {
+        "by": "jev",
+        "slot": "core_estabilidad",
+        "confidence": 0.36
+       },
+       "sets": 3,
+       "notes": null,
+       "restS": 60,
+       "rowId": "r_556661a764d3",
+       "repsMax": 15,
+       "repsMin": 10,
+       "exercise": {
+        "name": "Bicho muerto",
+        "level": "principiante",
+        "pattern": "core_estabilidad",
+        "equipment": "peso_corporal",
+        "primaryMuscle": "abdomen"
+       },
+       "durationS": null,
+       "exerciseId": "01a26629-b2d2-7510-9ca9-e988ff18e7ce",
+       "targetWeightKg": null
+      },
+      {
+       "pick": {
+        "by": "jev",
+        "slot": "aislamiento_pierna",
+        "confidence": 0.09
+       },
+       "sets": 3,
+       "notes": null,
+       "restS": 60,
+       "rowId": "r_6e7cf810cc83",
+       "repsMax": 15,
+       "repsMin": 10,
+       "exercise": {
+        "name": "Abducción de cadera en máquina",
+        "level": "principiante",
+        "pattern": "aislamiento_pierna",
+        "equipment": "maquina",
+        "primaryMuscle": "gluteos"
+       },
+       "durationS": null,
+       "exerciseId": "01a26629-b2d3-73c2-b23e-c698869a6549",
+       "targetWeightKg": null
+      }
+     ],
+     "focus": "Cuerpo completo C",
+     "weekday": 5,
+     "estMinutes": 37
+    }
+   ],
+   "name": "Cuerpo completo 3 días",
+   "split": "full_body_3",
+   "daysPerWeek": 3,
+   "progression": "Semanas 1 y 2, técnica con 3 repeticiones en reserva. Desde la 3, +2,5 kg cuando completes todas las series.",
+   "sessionMinutes": 45
+  },
+  "why": null,
+  "cause": "row",
+  "changes": [
+   {
+    "op": "replace",
+    "after": {
+     "pick": {
+      "by": "persona",
+      "slot": null,
+      "confidence": null
+     },
+     "sets": 3,
+     "notes": null,
+     "restS": 60,
+     "rowId": "r_d1e6f9dac55b",
+     "repsMax": 15,
+     "repsMin": 10,
+     "exercise": {
+      "name": "Press de banca plano con mancuernas",
+      "level": "principiante",
+      "pattern": "empuje_h",
+      "equipment": "mancuernas",
+      "primaryMuscle": "pecho"
+     },
+     "durationS": null,
+     "exerciseId": "01a26629-b255-7d44-9660-eb6e54b66f39",
+     "targetWeightKg": null
+    },
+    "rowId": "r_d1e6f9dac55b",
+    "where": "Día A · lunes",
+    "before": {
+     "pick": {
+      "by": "persona",
+      "slot": null,
+      "confidence": null
+     },
+     "sets": 3,
+     "notes": null,
+     "restS": 60,
+     "rowId": "r_d1e6f9dac55b",
+     "repsMax": 15,
+     "repsMin": 10,
+     "exercise": {
+      "name": "Aperturas planas con mancuernas",
+      "level": "principiante",
+      "pattern": "empuje_h",
+      "equipment": "mancuernas",
+      "primaryMuscle": "pecho"
+     },
+     "durationS": null,
+     "exerciseId": "01a26629-b255-7d44-9660-eb709d408c3c",
+     "targetWeightKg": null
+    },
+    "fields": []
+   }
+  ],
+  "warnings": [],
+  "overrides": [],
+  "createdBy": {
+   "kind": "person",
+   "id": "01a26807-dcfe-7350-b423-c952f177fb13",
+   "name": "Karla Mendoza"
+  },
+  "messageId": null,
+  "createdAt": "2026-12-12T08:36:34.163-05:00"
+ }
+}

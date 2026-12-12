@@ -1,4 +1,5 @@
 import {
+  ALLERGENS,
   type clients,
   diets,
   exchangeGroups,
@@ -11,7 +12,7 @@ import {
   user,
 } from "@easygym/db"
 import type { DietInput, FoodLog, FoodLogDay, Macros, PhotoAnalysis } from "@easygym/shared/api-types"
-import { and, asc, count, desc, eq, ilike, isNotNull, isNull, or, type SQL } from "drizzle-orm"
+import { and, asc, count, desc, eq, isNotNull, isNull, or, type SQL, sql } from "drizzle-orm"
 import { Hono } from "hono"
 import { uuidv7 } from "uuidv7"
 import { z } from "zod"
@@ -20,11 +21,25 @@ import { normalizeImage } from "../ai/image"
 import type { Deps } from "../deps"
 import { getAccessibleClient, requireActiveSelfClient, resolveClientId } from "../lib/access"
 import { type AppEnv, isManager, type OrgCtx, requireAuth, requireOrg } from "../lib/context"
-import { body, conflict, forbidden, HttpError, invalid, notFound, query, zBoolString, zDay } from "../lib/http"
+import {
+  body,
+  conflict,
+  deprecated,
+  forbidden,
+  HttpError,
+  invalid,
+  notFound,
+  query,
+  zBoolString,
+  zDay,
+} from "../lib/http"
 import { decodeCursor, encodeCursor, likeEscape, offsetCursor, setNextCursor, zLimit } from "../lib/page"
+import { limited } from "../lib/rate-limit"
 import { fileUrl, iso, round1 } from "../lib/serialize"
 import { readImageFile } from "../lib/upload"
+import { afterPlanChanged } from "../services/change-requests"
 import { dietsOut, dietToInput, foodOut, writeDietMeals } from "../services/diets"
+import { supersedePending } from "../services/plan-draft"
 
 type FoodRow = typeof foods.$inferSelect
 type ClientRowDb = typeof clients.$inferSelect
@@ -66,7 +81,37 @@ const foodInput = z.object({
     .max(10)
     .default([]),
   source: z.string().trim().max(160).optional(),
+  /**
+   * Alérgenos (lista vacía explícita si no tiene) y si sirve para planes (§5.1, §5.6). Sin ellos el alimento queda
+   * `UNTAGGED`: se puede poner a mano y la IA nunca lo elige.
+   */
+  safety: z
+    .object({
+      allergens: z.array(z.enum(ALLERGENS)).max(ALLERGENS.length),
+      planner: z.boolean(),
+      diet: z
+        .array(z.enum(["vegetariana", "vegana"]))
+        .max(2)
+        .default([]),
+      mealTypes: z
+        .array(z.enum(["desayuno", "media_manana", "almuerzo", "media_tarde", "cena"]))
+        .max(5)
+        .default([]),
+      defaultPortion: z.string().trim().min(1).max(60).nullable().default(null),
+    })
+    .optional(),
 })
+
+function foodSafetyColumns(s: z.infer<typeof foodInput>["safety"]) {
+  if (!s) return {}
+  return {
+    allergens: [...new Set(s.allergens)],
+    planner: s.planner,
+    diet: s.diet,
+    mealTypes: s.mealTypes,
+    defaultPortion: s.defaultPortion,
+  }
+}
 
 const macrosOf = (food: Pick<FoodRow, "kcal" | "proteinG" | "carbsG" | "fatG">, grams: number): Macros => {
   const f = grams / 100
@@ -130,9 +175,26 @@ function portionOptions(food: Pick<FoodRow, "portions">) {
   }))
 }
 
+// Con las mayúsculas: con collation "C", `lower()` de Postgres no baja "Á" ni "Ñ".
+const ACCENTS = "áàäâéèëêíìïîóòöôúùüûñÁÀÄÂÉÈËÊÍÌÏÎÓÒÖÔÚÙÜÛÑ"
+const PLAIN = "aaaaeeeeiiiioooouuuunaaaaeeeeiiiioooouuuun"
+/** El nombre sin mayúsculas ni tildes, en SQL (`translate` funciona igual en Postgres y en PGlite). */
+const foldedName = sql`translate(lower(${foods.name}), ${ACCENTS}, ${PLAIN})`
+const foldSearch = (s: string) =>
+  [...s.toLowerCase()]
+    .map((ch) => {
+      const i = ACCENTS.indexOf(ch)
+      return i >= 0 ? PLAIN[i] : ch
+    })
+    .join("")
+
 export function nutritionRoutes(deps: Deps) {
   const r = new Hono<AppEnv>()
   const auth = requireAuth(deps)
+  const aiBurst = limited<AppEnv>(
+    [deps.authLimits.aiUser, (c) => c.get("user").id],
+    [deps.authLimits.aiUserHour, (c) => c.get("user").id],
+  )
   const org = requireOrg(deps)
 
   const orgHasNutritionist = async (orgId: string) => {
@@ -225,8 +287,9 @@ export function nutritionRoutes(deps: Deps) {
     const conds: (SQL | undefined)[] = [or(isNull(foods.orgId), eq(foods.orgId, ctx.org.id))]
     const term = q.q?.trim()
     if (term) {
-      // Cada palabra debe aparecer (sin importar el orden).
-      for (const word of term.split(/\s+/).slice(0, 5)) conds.push(ilike(foods.name, `%${likeEscape(word)}%`))
+      // Cada palabra debe aparecer (sin importar el orden, las mayúsculas ni las tildes: «platano» → «Plátano»).
+      for (const word of foldSearch(term).split(/\s+/).slice(0, 5))
+        conds.push(sql`${foldedName} like ${`%${likeEscape(word)}%`}`)
     }
     if (q.group) conds.push(eq(foods.group, q.group))
     if (q.dishes) conds.push(eq(foods.isDish, true))
@@ -235,7 +298,7 @@ export function nutritionRoutes(deps: Deps) {
       .from(foods)
       .where(and(...conds))
       .orderBy(
-        ...(term ? [desc(ilike(foods.name, `${likeEscape(term)}%`))] : []),
+        ...(term ? [desc(sql`${foldedName} like ${`${likeEscape(foldSearch(term))}%`}`)] : []),
         asc(foods.catalogRank),
         asc(foods.name),
         asc(foods.id),
@@ -244,6 +307,17 @@ export function nutritionRoutes(deps: Deps) {
       .offset(offset)
     setNextCursor(c, rows.length > q.limit ? encodeCursor({ o: offset + q.limit }) : null)
     return c.json(rows.slice(0, q.limit).map(foodOut))
+  })
+
+  /** Un alimento de la tabla (los generales o los del espacio): la hoja para corregir lo registrado lo necesita. */
+  r.get("/foods/:id", auth, org, async (c) => {
+    const ctx = c.get("ctx")
+    const [f] = await deps.db
+      .select()
+      .from(foods)
+      .where(and(eq(foods.id, c.req.param("id")), or(isNull(foods.orgId), eq(foods.orgId, ctx.org.id))))
+    if (!f) throw notFound("No encontramos ese alimento.")
+    return c.json(foodOut(f))
   })
 
   r.post("/foods", auth, org, async (c) => {
@@ -264,9 +338,42 @@ export function nutritionRoutes(deps: Deps) {
         fiberG: input.per100g.fiberG ?? null,
         portions: input.portions.length ? input.portions : [{ label: "100 g", grams: 100 }],
         source: input.source || ctx.org.name,
+        ...foodSafetyColumns(input.safety),
       })
       .returning()
     return c.json(foodOut(row as FoodRow), 201)
+  })
+
+  /** Solo los alimentos propios del espacio; sirve también para completar los datos de seguridad (`UNTAGGED`). */
+  r.patch("/foods/:id", auth, org, async (c) => {
+    const ctx = c.get("ctx")
+    await requireDietWriter(ctx)
+    const [row] = await deps.db
+      .select()
+      .from(foods)
+      .where(and(eq(foods.id, c.req.param("id")), eq(foods.orgId, ctx.org.id)))
+    if (!row) throw notFound("No encontramos ese alimento en tu espacio.")
+    const input = await body(c, foodInput.partial().strict())
+    const portions = input.portions?.length ? input.portions : undefined
+    const set = Object.fromEntries(
+      Object.entries({
+        name: input.name,
+        group: input.group,
+        isDish: input.isDish,
+        kcal: input.per100g?.kcal,
+        proteinG: input.per100g?.proteinG,
+        carbsG: input.per100g?.carbsG,
+        fatG: input.per100g?.fatG,
+        fiberG: input.per100g ? (input.per100g.fiberG ?? null) : undefined,
+        portions,
+        source: input.source,
+        ...foodSafetyColumns(input.safety),
+      }).filter(([, v]) => v !== undefined),
+    )
+    const [updated] = Object.keys(set).length
+      ? await deps.db.update(foods).set(set).where(eq(foods.id, row.id)).returning()
+      : [row]
+    return c.json(foodOut((updated ?? row) as FoodRow))
   })
 
   // ── Dietas ────────────────────────────────────────────────────────────────
@@ -303,7 +410,7 @@ export function nutritionRoutes(deps: Deps) {
     return c.json(await dietsOut(deps, rows))
   })
 
-  r.post("/diets", auth, org, async (c) => {
+  r.post("/diets", auth, org, deprecated, async (c) => {
     const ctx = c.get("ctx")
     await requireDietWriter(ctx)
     const input = (await body(c, dietInput)) as DietInput
@@ -336,7 +443,7 @@ export function nutritionRoutes(deps: Deps) {
     return c.json((await dietsOut(deps, [row]))[0])
   })
 
-  r.put("/diets/:id", auth, org, async (c) => {
+  r.put("/diets/:id", auth, org, deprecated, async (c) => {
     const ctx = c.get("ctx")
     const { row, client } = await loadDiet(ctx, c.req.param("id"))
     await requireDietWriter(ctx, client)
@@ -347,6 +454,7 @@ export function nutritionRoutes(deps: Deps) {
         .set({
           name: input.name,
           isTemplate: row.clientId ? false : input.isTemplate,
+          version: sql`${diets.version} + 1`,
           kcalTarget: input.kcalTarget,
           proteinG: input.proteinG,
           carbsG: input.carbsG,
@@ -354,8 +462,10 @@ export function nutritionRoutes(deps: Deps) {
           notes: input.notes ?? null,
         })
         .where(eq(diets.id, row.id))
+      await supersedePending(tx, { planId: row.id })
       await writeDietMeals(tx, row.id, input)
     })
+    if (row.clientId) afterPlanChanged(deps, ctx.org.id, row.clientId)
     const [fresh] = await deps.db.select().from(diets).where(eq(diets.id, row.id))
     if (row.clientId && row.active)
       deps.notifier.emit({
@@ -378,7 +488,7 @@ export function nutritionRoutes(deps: Deps) {
     return c.body(null, 204)
   })
 
-  r.post("/diets/:id/assign", auth, org, async (c) => {
+  r.post("/diets/:id/assign", auth, org, deprecated, async (c) => {
     const ctx = c.get("ctx")
     const { row } = await loadDiet(ctx, c.req.param("id"))
     const input = await body(c, z.object({ clientId: z.string().min(1), startDate: zDay }))
@@ -391,6 +501,7 @@ export function nutritionRoutes(deps: Deps) {
         .update(diets)
         .set({ active: false })
         .where(and(eq(diets.orgId, ctx.org.id), eq(diets.clientId, input.clientId), eq(diets.active, true)))
+      await supersedePending(tx, { orgId: ctx.org.id, clientId: input.clientId, kind: "diet" })
       const [created] = await tx
         .insert(diets)
         .values({
@@ -413,6 +524,7 @@ export function nutritionRoutes(deps: Deps) {
       await writeDietMeals(tx, dietId, copy)
       return dietId
     })
+    afterPlanChanged(deps, ctx.org.id, input.clientId)
     const [fresh] = await deps.db.select().from(diets).where(eq(diets.id, id))
     deps.notifier.emit({
       userIds: [input.clientId],
@@ -466,6 +578,48 @@ export function nutritionRoutes(deps: Deps) {
       })
       .returning()
     return c.json(foodLogOut(ctx, row as typeof foodLogs.$inferSelect), 201)
+  })
+
+  /** Corregir lo registrado: los gramos (o la porción, en gramos) y la comida. Los macros salen otra vez de la tabla. */
+  r.patch("/food-logs/:id", auth, org, async (c) => {
+    const ctx = c.get("ctx")
+    if (ctx.role !== "client") throw forbidden("Solo el cliente corrige sus registros.")
+    const [row] = await deps.db
+      .select()
+      .from(foodLogs)
+      .where(
+        and(eq(foodLogs.id, c.req.param("id")), eq(foodLogs.orgId, ctx.org.id), eq(foodLogs.clientId, ctx.user.id)),
+      )
+    if (!row) throw notFound("No encontramos ese registro.")
+    const input = await body(
+      c,
+      z
+        .object({
+          grams: z.number().positive().max(5000).optional(),
+          mealName: z.string().trim().min(1).max(60).optional(),
+        })
+        .refine((x) => x.grams !== undefined || x.mealName !== undefined, { message: "Indica qué corregir." }),
+    )
+    const grams = input.grams ?? row.grams
+    // El alimento del registro, aunque venga de otro espacio (historial copiado); si ya no está, se escala lo guardado.
+    const [food] = await deps.db.select().from(foods).where(eq(foods.id, row.foodId))
+    const k = row.grams > 0 ? grams / row.grams : 1
+    const m = food
+      ? macrosOf(food, grams)
+      : {
+          kcal: Math.round(row.kcal * k),
+          proteinG: round1(row.proteinG * k),
+          carbsG: round1(row.carbsG * k),
+          fatG: round1(row.fatG * k),
+        }
+    const [updated] = await deps.db
+      .update(foodLogs)
+      .set({ grams, mealName: input.mealName ?? row.mealName, ...m })
+      .where(eq(foodLogs.id, row.id))
+      .returning()
+    if (input.mealName)
+      await deps.db.update(foodPhotos).set({ mealName: input.mealName }).where(eq(foodPhotos.foodLogId, row.id))
+    return c.json(foodLogOut(ctx, updated as typeof foodLogs.$inferSelect))
   })
 
   r.delete("/food-logs/:id", auth, org, async (c) => {
@@ -565,7 +719,7 @@ export function nutritionRoutes(deps: Deps) {
     return c.json(out, 201)
   })
 
-  r.post("/food-photos/:id/confirm", auth, org, async (c) => {
+  r.post("/food-photos/:id/confirm", auth, aiBurst, org, async (c) => {
     const ctx = c.get("ctx")
     await requireActiveSelfClient(deps, ctx)
     const [photo] = await deps.db

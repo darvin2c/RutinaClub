@@ -7,7 +7,10 @@ import {
   account,
   checkins,
   clientActiveMonth,
+  clientAssignments,
+  clientProfiles,
   clients,
+  clientUseDays,
   dietMeals,
   diets,
   exercises,
@@ -16,6 +19,8 @@ import {
   memberships,
   messages,
   orgs,
+  proProfiles,
+  proposals,
   type Role,
   routineDays,
   routineExercises,
@@ -46,6 +51,8 @@ const STAFF: Record<string, PersonSeed> = {
   diego: { email: "diego@demo.pe", name: "Diego Ramos", phone: "+51912345678" },
   karla: { email: "karla@demo.pe", name: "Karla Mendoza", phone: "+51998877665" },
   nutri: { email: "nutri@demo.pe", name: "Valeria Torres", phone: "+51955443322" },
+  // Independiente, solo en el catálogo (sin gym).
+  rocio: { email: "rocio@demo.pe", name: "Rocío Paredes", phone: "+51944556677" },
 }
 
 type ClientPlan = {
@@ -569,7 +576,15 @@ async function findFood(db: Db, keys: string[], name: string): Promise<FoodRow> 
 }
 
 async function addMember(db: Db, orgId: string, userId: string, role: Role) {
-  await db.insert(memberships).values({ orgId, userId, role })
+  const disciplines =
+    role === "trainer"
+      ? ["training" as const]
+      : role === "nutritionist"
+        ? ["nutrition" as const]
+        : role === "owner" || role === "admin"
+          ? ["training" as const, "nutrition" as const]
+          : []
+  await db.insert(memberships).values({ orgId, userId, role, disciplines })
 }
 
 type RoutineBuilt = {
@@ -818,13 +833,172 @@ async function seedCheckins(
   }
 }
 
+// ── Historia para Reportes (§12.1) ──────────────────────────────────────────
+
+/** Semanas hacia atrás con uso, entrenamientos más viejos y propuestas decididas: Reportes no sale vacío. */
+const HISTORY_DAYS = 70
+
+const PROPOSAL_TITLES: Record<"routine" | "diet", [string, string][]> = {
+  routine: [
+    ["Subir el peso de la sentadilla", "Completó todas las series dos semanas seguidas."],
+    ["Una serie más de remo", "Terminó con margen las últimas sesiones."],
+    ["Cambiar la prensa por sentadilla goblet", "La máquina estuvo ocupada tres veces."],
+    ["Bajar el descanso a 75 segundos", "Las sesiones se le alargan."],
+  ],
+  diet: [
+    ["Subir 100 kcal en el almuerzo", "Se queda corta de energía por la tarde."],
+    ["Cambiar la cena por algo más rápido", "No registra la cena los días de semana."],
+    ["Más proteína en el desayuno", "Llega con hambre al almuerzo."],
+  ],
+}
+
+/**
+ * Lo que Reportes cuenta y la semilla de siempre no trae: días de uso de la app (`client_use_days`) de las últimas
+ * 10 semanas, entrenamientos de las semanas 5 a 10 (las 4 últimas ya las tiene `seedWorkouts`) y propuestas
+ * decididas por el equipo, con horas entre la creación y la decisión. Usa su propio generador para no mover los
+ * números del resto de la demo.
+ */
+async function seedReportsHistory(
+  db: Db,
+  orgId: string,
+  clientId: string,
+  plan: ClientPlan,
+  routine: RoutineBuilt,
+  dietId: string,
+  deciders: { trainerId: string; nutriId: string | null },
+  today: string,
+  now: Date,
+  rand: () => number,
+) {
+  // Más constancia en las semanas recientes: el cumplimiento sube.
+  const weekdays = TRAINING_WEEKDAYS[routine.days.length] ?? [0, 2, 4]
+  const sessions: (typeof workouts.$inferInsert)[] = []
+  let dayIndex = 0
+  for (let ago = HISTORY_DAYS; ago > 28; ago--) {
+    const day = addDays(today, -ago)
+    const [y, m, d] = day.split("-").map(Number) as [number, number, number]
+    const weekday = (new Date(Date.UTC(y, m - 1, d)).getUTCDay() + 6) % 7
+    if (!weekdays.includes(weekday)) continue
+    const skip = 0.5 - ((HISTORY_DAYS - ago) / (HISTORY_DAYS - 28)) * 0.25
+    if (rand() < skip) continue
+    const rDay = routine.days[dayIndex++ % routine.days.length]
+    if (!rDay) continue
+    const startedAt = new Date(startOfDayInZone(day, DEFAULT_TZ).getTime() + (7 + rand() * 12) * 3600000)
+    sessions.push({
+      orgId,
+      clientId,
+      routineId: routine.id,
+      routineDayId: rDay.id,
+      dayName: rDay.name,
+      startedAt,
+      finishedAt: new Date(startedAt.getTime() + (45 + rand() * 25) * 60000),
+    })
+  }
+  if (sessions.length) await db.insert(workouts).values(sessions)
+
+  // Días con la app abierta: los de entrenamiento y otros sueltos; nada después de dejar de usarla.
+  const trained = new Set(
+    (await db.select({ at: workouts.startedAt }).from(workouts).where(eq(workouts.clientId, clientId))).map((w) =>
+      todayInZone(DEFAULT_TZ, w.at),
+    ),
+  )
+  const lastUseAgo = plan.inactiveSinceDaysAgo ?? Math.max(0, (plan.stopTrainingDaysAgo ?? 0) - 4)
+  const useDays: string[] = []
+  for (let ago = HISTORY_DAYS; ago >= lastUseAgo; ago--) {
+    const day = addDays(today, -ago)
+    if (trained.has(day) || rand() < 0.45) useDays.push(day)
+  }
+  if (useDays.length)
+    await db
+      .insert(clientUseDays)
+      .values(useDays.map((date) => ({ orgId, clientUserId: clientId, date })))
+      .onConflictDoNothing()
+
+  // El primer uso de cada mes que ya cuenta (la fila de `client_active_month` la deja el seed de siempre).
+  const months = await db
+    .select({ month: clientActiveMonth.month })
+    .from(clientActiveMonth)
+    .where(and(eq(clientActiveMonth.orgId, orgId), eq(clientActiveMonth.clientUserId, clientId)))
+  for (const { month } of months) {
+    const first = useDays.find((d) => d.startsWith(month))
+    if (!first) continue
+    await db
+      .update(clientActiveMonth)
+      .set({ firstUseAt: new Date(startOfDayInZone(first, DEFAULT_TZ).getTime() + 7.5 * 3600000), origin: "invited" })
+      .where(
+        and(
+          eq(clientActiveMonth.orgId, orgId),
+          eq(clientActiveMonth.clientUserId, clientId),
+          eq(clientActiveMonth.month, month),
+        ),
+      )
+  }
+
+  // Propuestas decididas: cada 3 a 6 días, de la rutina (su entrenador) o de la dieta (su nutricionista).
+  // Cuánto tarda cada uno en decidir, en minutos (mín., rango).
+  const pace = (id: string) => (id === deciders.nutriId ? [180, 240] : plan.trainer === "karla" ? [25, 60] : [55, 90])
+  const rows: (typeof proposals.$inferInsert)[] = []
+  let n = 0
+  for (let ago = HISTORY_DAYS - 2; ago >= 1; ago -= 3 + Math.floor(rand() * 4)) {
+    if (plan.inactiveSinceDaysAgo !== undefined && ago < plan.inactiveSinceDaysAgo) break
+    const diet = !!deciders.nutriId && rand() < 0.4
+    const decidedBy = diet ? (deciders.nutriId as string) : deciders.trainerId
+    const kind = diet ? "diet" : "routine"
+    const options = PROPOSAL_TITLES[kind]
+    const [title, reason] = options[Math.floor(rand() * options.length)] as [string, string]
+    const createdAt = new Date(
+      startOfDayInZone(addDays(today, -ago), DEFAULT_TZ).getTime() + (6 + rand() * 4) * 3600000,
+    )
+    const [min, spread] = pace(decidedBy) as [number, number]
+    const decidedAt = new Date(createdAt.getTime() + (min + rand() * spread) * 60000)
+    if (decidedAt > now) continue
+    const roll = rand()
+    const status = roll < 0.8 ? "approved" : roll < 0.93 ? "edited_approved" : "discarded"
+    rows.push({
+      orgId,
+      clientId,
+      kind: diet ? "diet_adjust" : "routine_adjust",
+      source: "watcher",
+      status,
+      rule: "demo",
+      target: `demo-${n}`,
+      dedupeKey: `demo:${clientId}:${n++}`,
+      title,
+      reason,
+      why: reason,
+      writtenBy: "plantilla",
+      planKind: kind,
+      planId: diet ? dietId : routine.id,
+      planVersion: 1,
+      before: {},
+      after: {},
+      createdAt,
+      expiresAt: new Date(createdAt.getTime() + 7 * 86400000),
+      decidedBy,
+      decidedAt,
+      ...(status === "discarded" ? { discardReason: "no_aplica" as const } : {}),
+    })
+  }
+  if (rows.length) await db.insert(proposals).values(rows)
+}
+
 // ── Seed de demostración ────────────────────────────────────────────────────
 
+/** La demo borra personas y crea cuentas con contraseña conocida: nunca en producción. */
+export function assertNotProduction(env: NodeJS.ProcessEnv = process.env) {
+  if (env.NODE_ENV === "production")
+    throw new Error(
+      "La semilla demo no corre en producción (NODE_ENV=production): borraría personas y crearía cuentas demo.",
+    )
+}
+
 export async function seedDemo(db: Db, options: { log?: (msg: string) => void; now?: Date } = {}) {
+  assertNotProduction()
   const log = options.log ?? (() => {})
   const now = options.now ?? new Date()
   const today = todayInZone(DEFAULT_TZ, now)
   const rand = rng(20261208)
+  const history = rng(20261211)
 
   // Limpia una demo anterior: organizaciones de los usuarios demo y luego los usuarios.
   const allEmails = [...Object.values(STAFF), ...CLIENTS.map((c) => c.person)].map((p) => p.email)
@@ -861,7 +1035,7 @@ export async function seedDemo(db: Db, options: { log?: (msg: string) => void; n
 
   // Gym Titan
   const gymId = uuidv7()
-  await db.insert(orgs).values({ id: gymId, name: "Gym Titan", kind: "gym", brandColor: "#2563eb", appTheme: "light" })
+  await db.insert(orgs).values({ id: gymId, name: "Gym Titan", kind: "gym", appTheme: "light" })
   await addMember(db, gymId, ownerId, "owner")
   await addMember(db, gymId, diegoId, "trainer")
   await addMember(db, gymId, karlaId, "trainer")
@@ -876,7 +1050,8 @@ export async function seedDemo(db: Db, options: { log?: (msg: string) => void; n
     dietTemplates[kind] = (await insertDiet(db, gymId, nutriId, kind, {})).id
   }
 
-  const startDate = addDays(today, -28)
+  // Desde el inicio del historial (§12.1: el cumplimiento cuenta desde que existe la rutina).
+  const startDate = addDays(today, -HISTORY_DAYS)
   const thisMonth = monthInZone(now)
   const prevMonth = monthInZone(startOfDayInZone(addDays(today, -32)))
   for (const [i, plan] of CLIENTS.entries()) {
@@ -918,6 +1093,18 @@ export async function seedDemo(db: Db, options: { log?: (msg: string) => void; n
       .insert(clientActiveMonth)
       .values([...new Set(months)].map((month) => ({ orgId: gymId, clientUserId: clientId, month })))
       .onConflictDoNothing()
+    await seedReportsHistory(
+      db,
+      gymId,
+      clientId,
+      plan,
+      routine,
+      diet.id,
+      { trainerId, nutriId: plan.nutri ? nutriId : null },
+      today,
+      now,
+      history,
+    )
 
     const thread = MESSAGES[i % MESSAGES.length] ?? []
     for (const [mi, [who, body]] of thread.entries()) {
@@ -969,6 +1156,94 @@ export async function seedDemo(db: Db, options: { log?: (msg: string) => void; n
     createdAt: new Date(now.getTime() - 5 * 3600000),
   })
   log("Coach Karla: Lucía como cliente.")
+
+  // Ficha por persona (lo del cuerpo) y asignaciones vigentes, como dejaría la migración 0004.
+  const seeded = await db
+    .select()
+    .from(clients)
+    .where(inArray(clients.orgId, [gymId, coachId]))
+  for (const c of seeded) {
+    await db
+      .insert(clientProfiles)
+      .values({ userId: c.userId, goalDetail: c.goal, heightCm: c.heightCm, birthDate: c.birthDate, sex: c.sex })
+      .onConflictDoNothing()
+    for (const [staffId, discipline] of [
+      [c.trainerId, "training"],
+      [c.nutritionistId, "nutrition"],
+    ] as const)
+      if (staffId)
+        await db
+          .insert(clientAssignments)
+          .values({ orgId: c.orgId, clientId: c.userId, staffId, discipline, from: c.createdAt })
+  }
+  // Rocío: entrenadora independiente con su propio espacio, para que el catálogo tenga a alguien fuera del gym.
+  const rocioId = staff.rocio as string
+  const rocioOrgId = uuidv7()
+  await db
+    .insert(orgs)
+    .values({ id: rocioOrgId, name: "Rocío Paredes", kind: "trainer", brandColor: "#0891b2", district: "Miraflores" })
+  await addMember(db, rocioOrgId, rocioId, "owner")
+
+  // Catálogo (§9): el gym aparece; Diego, Karla y Rocío publicados, Valeria con su perfil oculto. `title` es el oficio
+  // tal como quieren verse; `headline`, la promesa en sus palabras. La nota sale de las reseñas (la pasada diaria la
+  // recalcula), así que aquí no se inventa ninguna.
+  await db.update(orgs).set({ catalogEnabled: true, district: "Santiago de Surco" }).where(eq(orgs.id, gymId))
+  const pro = (userId: string, displayName: string, color: string, disciplines: ("training" | "nutrition")[]) => ({
+    userId,
+    displayName,
+    color,
+    disciplines,
+    modality: ["presencial", "online"] as ("presencial" | "online")[],
+    districts: ["santiago_de_surco"],
+    languages: ["es"],
+  })
+  await db
+    .insert(proProfiles)
+    .values([
+      {
+        ...pro(diegoId, "Diego Ramos", "#2563eb", ["training"]),
+        visible: true,
+        title: "Entrenador",
+        headline: "Gana fuerza y músculo con un plan que sí puedes cumplir",
+        bio: "Entreno a gente que trabaja todo el día: rutinas de 45 minutos, progresión semana a semana y técnica primero.",
+        specialties: ["hipertrofia", "fuerza"],
+        goals: ["ganar_musculo", "rendimiento"],
+        hireOrgId: gymId,
+      },
+      {
+        ...pro(karlaId, "Karla Mendoza", "#9333ea", ["training"]),
+        visible: true,
+        title: "Entrenadora",
+        headline: "Vuelve a entrenar sin dolor de rodilla ni espalda",
+        bio: "Acompaño a quienes dejaron de entrenar por una molestia: empezamos suave, cuidamos la zona y subimos cuando el cuerpo responde.",
+        specialties: ["rodilla_espalda", "rehabilitacion", "perdida_de_grasa"],
+        goals: ["rehabilitacion", "bajar_grasa"],
+        hireOrgId: coachId,
+      },
+      {
+        ...pro(nutriId, "Valeria Torres", "#059669", ["nutrition"]),
+        visible: false,
+        title: "Nutricionista",
+        headline: "Come rico y llega a tu peso sin dietas de hambre",
+        bio: "Planes con comida peruana de todos los días, ajustados a tu entrenamiento y a tu horario.",
+        specialties: ["nutricion_deportiva"],
+        goals: ["bajar_grasa", "ganar_musculo"],
+        hireOrgId: gymId,
+      },
+      {
+        ...pro(rocioId, "Rocío Paredes", "#0891b2", ["training"]),
+        modality: ["online"],
+        districts: ["miraflores"],
+        visible: true,
+        title: "Entrenadora",
+        headline: "Fuerza y movilidad en casa, 30 minutos al día",
+        bio: "Rutinas cortas con poco equipo para entrenar en casa sin perder constancia.",
+        specialties: ["movilidad", "fuerza"],
+        goals: ["bajar_grasa", "rendimiento"],
+        hireOrgId: rocioOrgId,
+      },
+    ])
+    .onConflictDoNothing()
   log(`Listo. Entra con dueno@demo.pe / ${DEMO_PASSWORD} (hoy ${today}, ${isoInZone(now)}).`)
 
   return { gymId, coachId, users: { ...staff, lucia: luciaId } }

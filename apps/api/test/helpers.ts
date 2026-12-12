@@ -1,19 +1,24 @@
 import { createDb, type DbHandle, orgs } from "@easygym/db"
 import { seedCatalog } from "@easygym/db/seed"
+import { SimulatedDecider } from "@easygym/shared/ai/decider"
 import type { Org } from "@easygym/shared/api-types"
 import { eq } from "drizzle-orm"
 import postgres from "postgres"
 import sharp from "sharp"
+import { TemplateAuthor } from "../src/ai/author"
 import { SimulatedClassifier, SimulatedWriter } from "../src/ai/simulated"
 import { createApp } from "../src/app"
 import { createAuth } from "../src/auth"
 import type { Config } from "../src/config"
 import type { Deps } from "../src/deps"
-import { LogMailer } from "../src/mailer"
+import { LogMailer, type Mailer } from "../src/mailer"
 import { LogPusher } from "../src/push"
 import { Realtime } from "../src/realtime"
 import { createAuthLimits } from "../src/routes/auth"
+import { RunQueue } from "../src/services/ai-runs"
+import { Background } from "../src/services/background"
 import { Notifier } from "../src/services/notify"
+import { WatcherQueue } from "../src/services/watcher"
 import { MemoryStorage } from "../src/storage"
 
 export type TestEnv = Awaited<ReturnType<typeof createTestEnv>>
@@ -51,7 +56,7 @@ async function testDb(): Promise<{ handle: DbHandle; close: () => Promise<void> 
   }
 }
 
-export async function createTestEnv(options: { production?: boolean; ipFactor?: number } = {}) {
+export async function createTestEnv(options: { production?: boolean; ipFactor?: number; mailer?: Mailer } = {}) {
   const { handle, close } = await testDb()
   openEnvs.push({ close })
   await handle.migrate()
@@ -64,11 +69,12 @@ export async function createTestEnv(options: { production?: boolean; ipFactor?: 
     authSecret: "secreto-de-pruebas-con-mas-de-32-caracteres",
     maxUploadBytes: 10 * 1024 * 1024,
     maxJsonBytes: 1024 * 1024,
-    trustProxy: false,
+    clientIpHeader: null,
     sseHeartbeatMs: 50,
   }
   const logs: string[] = []
-  const mailer = new LogMailer((m) => logs.push(m))
+  // Con `mailer` (p. ej. SMTP a mailpit) `sent` no existe: lo usan solo las pruebas con el LogMailer.
+  const mailer = (options.mailer ?? new LogMailer((m) => logs.push(m))) as LogMailer
   const storage = new MemoryStorage()
   const log = (m: string) => logs.push(m)
   const pusher = new LogPusher(log)
@@ -81,6 +87,14 @@ export async function createTestEnv(options: { production?: boolean; ipFactor?: 
     mailer,
     classifier: new SimulatedClassifier(),
     writer: new SimulatedWriter(),
+    // Siempre simulado, aunque haya claves en el entorno.
+    decider: new SimulatedDecider(),
+    author: new TemplateAuthor(),
+    aiRuns: new RunQueue({ db: handle.db, log, concurrency: 2 }),
+    background: new Background(log),
+    // Apagado: las pruebas del vigilante lo llaman directo.
+    watcher: new WatcherQueue(-1),
+    now: () => new Date(),
     pusher,
     realtime,
     notifier: new Notifier({ db: handle.db, pusher, realtime, log }),
@@ -127,10 +141,20 @@ export async function createTestEnv(options: { production?: boolean; ipFactor?: 
     }
   }
 
+  /** Crea la organización por el alta (§2.2): un gym, o el espacio de un profesional con las dos disciplinas. */
   async function createOrg(token: string, name: string, kind: "gym" | "trainer" = "gym") {
-    const res = await request("POST", "/api/orgs", { token, json: { name, kind } })
+    const res =
+      kind === "gym"
+        ? await request("POST", "/api/onboarding/gym", {
+            token,
+            json: { name, district: "Miraflores" },
+          })
+        : await request("POST", "/api/onboarding/professional", {
+            token,
+            json: { spaceName: name, disciplines: ["training", "nutrition"] },
+          })
     if (res.status !== 201) throw new Error(`org: ${res.status} ${JSON.stringify(res.data)}`)
-    return res.data as Org
+    return res.data.org as Org
   }
 
   /** Invita y acepta: devuelve la persona ya dentro de la organización. */

@@ -24,6 +24,10 @@ class NotificationsLive {
   final _events = StreamController<AppNotification>.broadcast();
   Stream<AppNotification> get events => _events.stream;
 
+  /// El Inicio del equipo cambió (`inbox`: propuestas, atención, el día): se vuelve a pedir.
+  final _inbox = StreamController<List<String>>.broadcast();
+  Stream<List<String>> get inbox => _inbox.stream;
+
   /// Se emite al reconectar: lo que llegó mientras no había conexión se pide aparte.
   final _reconnected = StreamController<void>.broadcast();
   Stream<void> get reconnected => _reconnected.stream;
@@ -65,6 +69,7 @@ class NotificationsLive {
   void dispose() {
     stop();
     _events.close();
+    _inbox.close();
     _reconnected.close();
   }
 
@@ -99,6 +104,12 @@ class NotificationsLive {
         try {
           final j = jsonDecode(e.data);
           if (j is Map && !_events.isClosed) _events.add(AppNotification.fromJson(asJson(j)));
+        } catch (_) {}
+      case 'inbox':
+        try {
+          final j = jsonDecode(e.data);
+          final changed = j is Map && j['changed'] is List ? [for (final c in j['changed'] as List) '$c'] : <String>[];
+          if (!_inbox.isClosed) _inbox.add(changed);
         } catch (_) {}
       case 'closed':
         stop();
@@ -377,14 +388,16 @@ final pushProvider = NotifierProvider<PushNotifier, PushPermission?>(PushNotifie
 /// Un aviso para abrir (tocado en el sistema o en la app). Queda guardado hasta que la app está
 /// lista para mostrarlo (p. ej. si el toque abrió la app desde cero).
 class OpenRequest {
-  const OpenRequest({required this.kind, this.orgId, this.notificationId});
+  const OpenRequest({required this.kind, this.orgId, this.notificationId, this.data = const {}});
 
+  /// El push trae los datos del aviso aplanados (`hireRequestId`…) junto a `kind`.
   factory OpenRequest.fromData(Map<String, String> d) =>
-      OpenRequest(kind: d['kind'] ?? '', orgId: d['orgId'], notificationId: d['notificationId']);
+      OpenRequest(kind: d['kind'] ?? '', orgId: d['orgId'], notificationId: d['notificationId'], data: d);
 
   final String kind;
   final String? orgId;
   final String? notificationId;
+  final Map<String, String> data;
 }
 
 class PendingOpen extends Notifier<OpenRequest?> {

@@ -1,0 +1,178 @@
+---
+import Bloque from "../components/Bloque.astro"
+import Closing from "../components/Closing.astro"
+import Faq from "../components/Faq.astro"
+import Nav from "../components/Nav.astro"
+import PageHero from "../components/PageHero.astro"
+import Phone from "../components/Phone.astro"
+import Base from "../layouts/Base.astro"
+import { faq } from "../lib/schema"
+import { CATALOGO, preguntas } from "../lib/site"
+
+const migas = [{ nombre: "Cómo funciona la IA", href: "/como-funciona-la-ia" }]
+const lasPreguntas = preguntas(
+  "¿La IA le manda planes a mis clientes sin que yo los vea?",
+  "¿Qué le tengo que decir a la IA?",
+  "¿Puedo cambiar lo que arma la IA?",
+  "¿Qué hace la IA cuando no le pido nada?",
+  "¿La IA da consejos médicos?",
+)
+const reglas = [
+  {
+    titulo: "La IA propone y tú apruebas",
+    texto:
+      "Nada de lo que genera la IA le llega a tu cliente sin tu aprobación: rutinas, dietas, ajustes y respuestas. La única excepción es quien entrena por su cuenta, sin profesional.",
+  },
+  {
+    titulo: "Se le pide con contexto",
+    texto:
+      "Le escribes o le dictas lo que sabes. Ella suma la ficha del cliente, su historial, sus check-ins y sus comidas, te muestra qué va a usar y te pregunta lo que falta.",
+  },
+  {
+    titulo: "Solo elige del catálogo real",
+    texto: `${CATALOGO.ejercicios} ejercicios con su técnica y ${CATALOGO.alimentos} alimentos de las Tablas Peruanas (INS/CENAN). No inventa ejercicios ni alimentos, y las calorías salen de la tabla.`,
+  },
+  {
+    titulo: "Vigila y propone ajustes",
+    texto:
+      "Detecta series sin completar, pesos estancados, comidas fuera del plan, check-ins con cambios y mensajes de dolor. Con eso prepara un ajuste con su motivo, que espera tu aprobación.",
+  },
+]
+---
+
+<Base
+  title="Cómo funciona la IA de Rutina Club: tú apruebas"
+  description="La IA arma rutinas y dietas con contexto y con el catálogo real, vigila a tus clientes y te propone ajustes. Nada llega al cliente sin la aprobación del profesional."
+  path="/como-funciona-la-ia"
+  migas={migas}
+  schema={[faq(lasPreguntas)]}
+>
+  <Nav current="/como-funciona-la-ia" />
+  <main id="top">
+    <PageHero
+      titulo="Cómo funciona la IA: ella propone, tú apruebas"
+      lead="La IA de Rutina Club hace el trabajo pesado (armar, buscar en el catálogo, vigilar, redactar) y el profesional pone el criterio. Esta es la regla, y así se ve en la app."
+      migas={migas}
+      segunda={{ href: "/entrenadores", texto: "Para entrenadores" }}
+    >
+      <div class="duo">
+        <Phone shot="borrador" alt="Un borrador de la IA con la marca «Sofía aún no lo ve»" eager sizes="(min-width: 1024px) 290px, 150px" />
+        <Phone shot="asignado" alt="La rutina ya asignada a Sofía después de la aprobación" eager sizes="(min-width: 1024px) 290px, 150px" />
+      </div>
+    </PageHero>
+
+    <section class="section seccion-auto ground-surface" id="reglas" aria-labelledby="reglas-h">
+      <div class="wrap">
+        <div class="grid grid--top">
+          <h2 id="reglas-h" class="span-5">Las cuatro reglas de la IA</h2>
+          <p class="span-6 start-7 t-lead muted">Valen para todo lo que hace la IA, en todas las pantallas.</p>
+        </div>
+        <ol class="grid reglas">
+          {
+            reglas.map((r) => (
+              <li class="span-6">
+                <h3>{r.titulo}</h3>
+                <p>{r.texto}</p>
+              </li>
+            ))
+          }
+        </ol>
+      </div>
+    </section>
+
+    <Bloque
+      id="borrador"
+      titulo="Todo empieza como borrador"
+      respuesta="Lo que arma la IA lleva el borde punteado de borrador y la marca «tu cliente aún no lo ve». Trae una explicación corta de por qué lo armó así, para que lo revises en segundos."
+    >
+      <p class="muted">Lo cambias conversando («cambia la sentadilla por prensa») o tocando la fila, y cada cambio se puede deshacer.</p>
+      <div slot="visual" class="phones">
+        <Phone shot="borrador" alt="Borrador Cuerpo completo 3 días con la explicación de la IA" sizes="(min-width: 1024px) 270px, 45vw" />
+        <Phone shot="conversando" alt="La IA cambia la sentadilla por prensa en el día A y lo explica" sizes="(min-width: 1024px) 270px, 45vw" />
+      </div>
+    </Bloque>
+
+    <Bloque
+      id="advertencias"
+      titulo="Te advierte antes de aprobar"
+      respuesta="Si un ejercicio es de un nivel más alto que el de tu cliente, la app te lo dice antes de aprobar y te pide el motivo para seguir igual. El motivo queda registrado con tu nombre."
+      fondo="surface"
+      invertir
+    >
+      <p class="muted">Los reemplazos siguen una regla dura: mismo músculo y mismo patrón de movimiento, y primero con el equipo que el cliente tiene.</p>
+      <div slot="visual" class="phones">
+        <Phone shot="ajuste-advertencia" alt="Advertencias de nivel y el motivo de Karla para seguir: «Ya domina la técnica, lo vimos en el gimnasio»" sizes="(min-width: 1024px) 270px, 45vw" />
+        <Phone shot="ajuste-aprobado" alt="El ajuste aprobado y asignado a Lucía" sizes="(min-width: 1024px) 270px, 45vw" />
+      </div>
+    </Bloque>
+
+    <Bloque
+      id="cliente"
+      titulo="Tu cliente no ve a la IA, te ve a ti"
+      respuesta="Cuando tu cliente pide un cambio, la IA prepara la alternativa, pero él no la ve: ve que lo estás revisando. Cuando apruebas, le llega tu versión con tu nota."
+      enlace={{ href: "/funciones/ajustes", texto: "Ver ajustes y pedidos de cambio" }}
+    >
+      <div slot="visual" class="phones">
+        <Phone shot="cliente-esperando" alt="Sofía ve «Esperando a Karla» con su pedido y una sugerencia para calentar mientras tanto" sizes="(min-width: 1024px) 270px, 45vw" />
+        <Phone shot="pedido-aprobado" alt="Pedido de Sofía aprobado: lo de ahora, la propuesta y Aprobado por ti, solo el viernes 11" sizes="(min-width: 1024px) 270px, 45vw" />
+      </div>
+    </Bloque>
+
+    <Bloque
+      id="modelos"
+      titulo="Una IA decide, otra redacta"
+      respuesta="Rutina Club usa dos modelos, cada uno en su papel. Uno clasifica y decide: elige ejercicios y alimentos del catálogo, detecta riesgo y estima porciones de la foto. El otro redacta: explicaciones, resúmenes de check-in y respuestas sugeridas."
+      fondo="surface"
+      invertir
+    >
+      <ul slot="visual" class="lista-grande">
+        <li><b>Decide:</b> qué ejercicio, qué alimento, quién necesita atención, cuánta porción hay en el plato.</li>
+        <li><b>Redacta:</b> el porqué del plan, la nota para el cliente y la respuesta que tú editas y envías.</li>
+        <li><b>Nunca se inventan datos:</b> los números salen del catálogo y de la tabla, no del modelo.</li>
+      </ul>
+    </Bloque>
+
+    <Bloque
+      id="solo"
+      titulo="Sin profesional, más prudente"
+      respuesta="Quien entrena por su cuenta recibe los planes de la IA directo. Por eso ahí las reglas son más conservadoras y, ante una señal de riesgo, la IA no ajusta sola y recomienda ver a un profesional."
+      enlace={{ href: "/entrena-por-tu-cuenta", texto: "Ver entrenar por tu cuenta" }}
+    >
+      <div slot="visual" class="phones">
+        <Phone shot="salud" alt="El filtro de salud tipo PAR-Q antes del primer plan" sizes="(min-width: 1024px) 270px, 45vw" />
+        <Phone shot="riesgo" alt="«Antes de entrenar solo, consulta a un médico»" sizes="(min-width: 1024px) 270px, 45vw" />
+      </div>
+    </Bloque>
+
+    <Faq preguntas={lasPreguntas} titulo="Preguntas sobre la IA" fondo="surface" />
+  </main>
+  <Closing />
+</Base>
+
+<style is:global>
+  .reglas {
+    list-style: none;
+    margin: var(--s-8) 0 0;
+    padding: 0;
+    counter-reset: regla;
+    row-gap: var(--s-7);
+  }
+  .reglas li {
+    counter-increment: regla;
+    padding-top: var(--s-5);
+    border-top: 2px solid var(--ink);
+  }
+  .reglas h3 {
+    font-size: var(--t-h3, 28px);
+  }
+  .reglas h3::before {
+    content: counter(regla) ". ";
+    color: var(--accent);
+  }
+  .reglas p {
+    margin-top: var(--s-3);
+    font-size: var(--t-lead);
+    color: var(--muted);
+    max-width: 46ch;
+  }
+</style>

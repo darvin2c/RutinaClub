@@ -9,11 +9,16 @@ import '../../core/format.dart';
 import '../../core/push.dart';
 import '../../core/theme/app_theme.dart';
 import '../../models/notification.dart';
+import '../../state/catalog.dart';
 import '../../state/data.dart';
+import '../../state/mode.dart';
 import '../../state/notifications.dart';
 import '../../state/services.dart';
 import '../../state/session.dart';
 import '../auth/auth_screens.dart' show FormScaffold;
+import '../catalog/request_screen.dart' show enterHiredSpace;
+import '../direct/coach_screen.dart' show coachStateProvider;
+import '../pro/home.dart' show proHomeProvider;
 import '../common.dart';
 import '../profile/profile_screen.dart' show SectionLabel, SettingsGroup;
 import '../fx/brand_fx.dart';
@@ -73,7 +78,7 @@ class NotificationFace extends StatelessWidget {
           gradient: active ? b.heroGradient : null,
           color: active ? null : g.secondary,
           borderRadius: BorderRadius.circular(size * 0.34),
-          boxShadow: active ? [BoxShadow(color: b.glow, blurRadius: 12, offset: const Offset(0, 4))] : null,
+          boxShadow: active ? b.lift : null,
         ),
         child: Icon(icon, size: size * 0.48, color: active ? b.fillForeground : g.mutedForeground),
       );
@@ -136,7 +141,7 @@ Future<void> askPushInContext(BuildContext context, {required String reason, req
 Future<void> openNotification(BuildContext context, WidgetRef ref, AppNotification n) async {
   if (n.unread) ref.read(inboxProvider.notifier).markRead([n.id]).ignore();
   if (n.route == null) return; // p. ej. la membresía: el aviso ya lo dice todo
-  await openRequest(ref, GoRouter.of(context), OpenRequest(kind: n.kind, orgId: n.orgId));
+  await openRequest(ref, GoRouter.of(context), OpenRequest(kind: n.kind, orgId: n.orgId, data: n.data));
 }
 
 /// Abre la pantalla de un aviso (tocado en el sistema, en el aviso dentro de la app o en la
@@ -152,8 +157,13 @@ Future<void> openRequest(WidgetRef ref, GoRouter router, OpenRequest r) async {
     final unread = ref.read(unreadProvider.notifier);
     ref.read(servicesProvider).notifications.markRead([id]).then((_) => unread.refresh(), onError: (_) {}).ignore();
   }
+  // Aceptada: ya es cliente del profesional, en su espacio.
+  if (r.kind == 'hire_decided' && r.data['status'] == 'accepted') {
+    await enterHiredSpace(ref, hireOrgId: r.data['orgId']);
+  }
   refreshFor(ref, r.kind);
-  goToNotificationRoute(router, routeForNotification(r.kind) ?? '/avisos');
+  final pro = ref.read(modeProvider) == AppMode.professional;
+  goToNotificationRoute(router, routeForNotification(r.kind, data: r.data, pro: pro) ?? '/avisos');
 }
 
 /// Lo que cambió según el aviso (el plan, los check-ins) se vuelve a pedir: la pantalla que abre
@@ -165,6 +175,17 @@ void refreshFor(WidgetRef ref, String kind) {
     case 'checkin_reviewed':
       ref.invalidate(checkinsProvider);
       ref.invalidate(progressProvider);
+    case 'plan_auto_adjusted':
+      ref.invalidate(planProvider);
+      ref.invalidate(coachStateProvider);
+    case 'hire_request':
+      ref.invalidate(incomingRequestsProvider);
+      ref.invalidate(proHomeProvider);
+    case 'hire_decided':
+      ref.invalidate(myHireRequestsProvider);
+    case 'review_received':
+      ref.invalidate(myProProfileProvider);
+      ref.invalidate(proReviewsProvider);
   }
 }
 
@@ -300,7 +321,10 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
                       onTap: () => context.canPop() ? context.pop() : context.go('/hoy'),
                     ),
                     const Spacer(),
-                    AnimatedOpacity(
+                    // Con letra grande, la pastilla se achica en vez de empujar los botones fuera.
+                    Flexible(
+                      flex: 20,
+                      child: AnimatedOpacity(
                       duration: const Duration(milliseconds: 220),
                       opacity: unread > 0 ? 1 : 0,
                       child: IgnorePointer(
@@ -315,18 +339,23 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
                             alignment: Alignment.center,
                             decoration: BoxDecoration(color: b.soft, borderRadius: BorderRadius.circular(22)),
                             child: Row(
+                              mainAxisSize: MainAxisSize.min,
                               children: [
                                 Icon(Icons.done_all_rounded, size: 18, color: b.softForeground),
                                 const SizedBox(width: 6),
-                                Text(
-                                  'Marcar leídos',
-                                  style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w800, color: b.softForeground),
+                                Flexible(
+                                  child: FittedBox(fit: BoxFit.scaleDown, child: Text(
+                                    'Marcar leídos',
+                                    maxLines: 1,
+                                    style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w800, color: b.softForeground),
+                                  )),
                                 ),
                               ],
                             ),
                           ),
                         ),
                       ),
+                    ),
                     ),
                     const SizedBox(width: 6),
                     RoundIconButton(
@@ -445,6 +474,7 @@ class NotificationTile extends StatelessWidget {
     return Semantics(
       button: true,
       label: '${unread ? 'Sin leer. ' : ''}${n.title}. ${n.body}. $meta',
+      onTap: onTap, // excludeSemantics se lleva el del Pressable
       excludeSemantics: true,
       child: Pressable(
         key: Key('notification-${n.id}'),
@@ -526,6 +556,8 @@ class PushCard extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final b = context.brand;
+    // La letra sobre el color: blanca en un color fuerte (el naranja incluido), grafito en uno claro.
+    final ink = b.onMesh;
     final blocked = permission == PushPermission.blocked;
     return Container(
       key: const Key('push-card'),
@@ -533,7 +565,7 @@ class PushCard extends ConsumerWidget {
       decoration: BoxDecoration(
         gradient: b.heroGradient,
         borderRadius: BorderRadius.circular(26),
-        boxShadow: [BoxShadow(color: b.glow, blurRadius: 22, offset: const Offset(0, 10))],
+        boxShadow: b.lift,
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -543,14 +575,14 @@ class PushCard extends ConsumerWidget {
               Container(
                 width: 40,
                 height: 40,
-                decoration: BoxDecoration(color: Colors.white.withValues(alpha: 0.2), borderRadius: BorderRadius.circular(14)),
-                child: const Icon(Icons.notifications_active_rounded, color: Colors.white, size: 21),
+                decoration: BoxDecoration(color: b.meshChip(0.2), borderRadius: BorderRadius.circular(14)),
+                child: Icon(Icons.notifications_active_rounded, color: ink, size: 21),
               ),
               const SizedBox(width: 12),
-              const Expanded(
+              Expanded(
                 child: Text(
                   'Que no se te pase nada',
-                  style: TextStyle(fontSize: 16.5, fontWeight: FontWeight.w800, color: Colors.white),
+                  style: TextStyle(fontSize: 16.5, fontWeight: FontWeight.w800, color: ink),
                 ),
               ),
             ],
@@ -560,7 +592,7 @@ class PushCard extends ConsumerWidget {
             blocked
                 ? 'Los avisos de Rutina Club están apagados en Android. Actívalos en sus ajustes para enterarte cuando tu entrenador te escriba o cambie tu plan.'
                 : 'Te avisamos cuando tu entrenador te escriba, revise tu check-in o cambie tu plan, aunque la app esté cerrada.',
-            style: TextStyle(fontSize: 13.5, height: 1.4, fontWeight: FontWeight.w600, color: Colors.white.withValues(alpha: 0.9)),
+            style: TextStyle(fontSize: 13.5, height: 1.4, fontWeight: FontWeight.w600, color: b.meshInk(0.9)),
           ),
           const SizedBox(height: 14),
           Pressable(
@@ -576,7 +608,7 @@ class PushCard extends ConsumerWidget {
             child: Container(
               height: 46,
               alignment: Alignment.center,
-              decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(23)),
+              decoration: BoxDecoration(color: ink, borderRadius: BorderRadius.circular(23)),
               child: Text(
                 blocked ? 'Abrir ajustes de Android' : 'Activar avisos',
                 style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: b.fill),
@@ -607,7 +639,7 @@ class _Empty extends StatelessWidget {
             decoration: BoxDecoration(
               gradient: b.heroGradient,
               shape: BoxShape.circle,
-              boxShadow: [BoxShadow(color: b.glow, blurRadius: 30, offset: const Offset(0, 12))],
+              boxShadow: b.lift,
             ),
             child: Icon(Icons.notifications_none_rounded, size: 44, color: b.fillForeground),
           )
@@ -920,6 +952,7 @@ class _ReminderRow extends StatelessWidget {
                       Semantics(
                         button: true,
                         label: 'Hora: ${reminder.time}. Cambiar',
+                        onTap: onTime, // excludeSemantics se lleva el del Pressable
                         excludeSemantics: true,
                         child: Pressable(
                           key: key is ValueKey<String> ? Key('${(key! as ValueKey<String>).value}-time') : null,

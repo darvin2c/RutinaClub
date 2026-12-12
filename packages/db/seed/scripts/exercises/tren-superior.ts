@@ -242,6 +242,21 @@ export const exercises: ExerciseDraft[] = [
     ],
   },
   {
+    key: "pullover-en-el-piso-con-mancuerna",
+    name: "Pullover en el piso con mancuerna",
+    primaryMuscle: "pecho",
+    secondaryMuscles: ["espalda", "triceps"],
+    equipment: "mancuernas",
+    level: "principiante",
+    instructions: [
+      "Acuéstate boca arriba en el piso con las rodillas dobladas y los pies apoyados.",
+      "Sujeta una mancuerna con las dos manos sobre el pecho, brazos casi estirados.",
+      "Lleva la mancuerna hacia atrás por encima de la cabeza hasta que los brazos toquen o casi toquen el piso.",
+      "Vuelve a subirla sobre el pecho sin doblar más los codos.",
+    ],
+    tips: ["El piso limita el recorrido: es una versión más segura para el hombro que en el banco."],
+  },
+  {
     key: "pullover-con-mancuerna",
     name: "Pullover con mancuerna",
     primaryMuscle: "pecho",
@@ -504,7 +519,7 @@ export const exercises: ExerciseDraft[] = [
     name: "Dominadas",
     primaryMuscle: "espalda",
     secondaryMuscles: ["biceps", "hombros", "abdomen"],
-    equipment: "peso_corporal",
+    equipment: "otro",
     level: "avanzado",
     instructions: [
       "Cuélgate de la barra con las palmas hacia adelante, un poco más abierto que tus hombros.",
@@ -519,7 +534,7 @@ export const exercises: ExerciseDraft[] = [
     name: "Dominadas con agarre supino",
     primaryMuscle: "espalda",
     secondaryMuscles: ["biceps"],
-    equipment: "peso_corporal",
+    equipment: "otro",
     level: "intermedio",
     instructions: [
       "Cuélgate de la barra con las palmas hacia ti, al ancho de los hombros.",

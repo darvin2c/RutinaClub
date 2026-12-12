@@ -1,7 +1,6 @@
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react"
 import { HttpResponse, http } from "msw"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
-import { MessageThread } from "@/components/message-thread"
 import { NotificationsBell } from "@/components/notifications-bell"
 import { PersonAvatar } from "@/components/person-avatar"
 import { PhotoPanel, photoProblem } from "@/routes/_app/cuenta"
@@ -153,16 +152,7 @@ describe("foto de perfil en Mi cuenta", () => {
   })
 })
 
-describe("fotos en mensajes y avisos", () => {
-  it("cada tanda de mensajes lleva la cara de quien escribió", async () => {
-    const lucia = mock.ref.db.users.find((u) => u.id === "u_lucia")
-    if (lucia) lucia.image = AVATAR
-    await renderWithOrg(<MessageThread clientId="u_lucia" clientName="Lucía Paredes" />)
-    const items = await screen.findAllByTestId("chat-message")
-    const faces = items.map((li) => li.querySelector("[data-slot=person-avatar] img")?.getAttribute("src"))
-    expect(faces).toContain(AVATAR)
-  })
-
+describe("fotos en los avisos", () => {
   it("el aviso de un mensaje muestra la cara del cliente", async () => {
     const lucia = mock.ref.db.users.find((u) => u.id === "u_lucia")
     if (lucia) lucia.image = AVATAR

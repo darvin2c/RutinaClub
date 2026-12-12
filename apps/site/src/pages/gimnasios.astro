@@ -1,0 +1,113 @@
+---
+import { Picture } from "astro:assets"
+import Bloque from "../components/Bloque.astro"
+import Closing from "../components/Closing.astro"
+import Faq from "../components/Faq.astro"
+import Nav from "../components/Nav.astro"
+import PageHero from "../components/PageHero.astro"
+import Phone from "../components/Phone.astro"
+import Base from "../layouts/Base.astro"
+import { foto } from "../lib/img"
+import { faq } from "../lib/schema"
+import { DEMO, preguntas } from "../lib/site"
+
+const migas = [{ nombre: "Gimnasios", href: "/gimnasios" }]
+const lasPreguntas = preguntas(
+  "¿Para qué sirve el panel web?",
+  "¿Cada entrenador ve a todos los clientes?",
+  "¿Cómo se cobra Rutina Club?",
+  "¿Qué pasa con los datos si un cliente se va?",
+)
+---
+
+<Base
+  title="Software con IA para gimnasios: tu equipo y tus reportes | Rutina Club"
+  description="Tus entrenadores y nutricionistas crean rutinas y dietas con IA en la app y las aprueban. Tú ves el uso, el cumplimiento y el trabajo de cada profesional en el panel."
+  path="/gimnasios"
+  migas={migas}
+  schema={[faq(lasPreguntas)]}
+>
+  <Nav current="/gimnasios" />
+  <main id="top">
+    <PageHero
+      titulo="Todo tu equipo armando planes con IA, y tú viendo los resultados"
+      lead="Tus entrenadores y nutricionistas crean y ajustan en la app, siempre con su aprobación. Tú ves en el panel quién cumple, quién se va y cómo rinde cada profesional."
+      migas={migas}
+      accion="Pide una demo"
+      href={DEMO}
+    >
+      <div class="duo">
+        <Phone shot="gym" alt="Crear el gym en la app: nombre, distrito, cuántos entrenadores y nutricionistas, y qué se hace en la app y en el panel web" eager sizes="(min-width: 1024px) 290px, 150px" />
+        <Phone shot="por-aprobar" alt="Inicio de Karla, entrenadora de Gym Titan, con lo que tiene por aprobar" eager sizes="(min-width: 1024px) 290px, 150px" />
+      </div>
+    </PageHero>
+
+    <Bloque
+      id="equipo"
+      titulo="Cada profesional trabaja con sus clientes, con la misma IA"
+      respuesta="El dueño o administrador asigna los clientes. Cada entrenador y nutricionista ve solo a los suyos, les arma planes con la IA y los aprueba. Tú puedes hacer lo mismo desde la app."
+      enlace={{ href: "/entrenadores", texto: "Ver cómo trabaja cada profesional" }}
+    >
+      <div slot="visual" class="phones">
+        <Phone shot="borrador" alt="Un borrador de la IA para Sofía, que aún no lo ve" sizes="(min-width: 1024px) 270px, 45vw" />
+        <Phone shot="asignar" alt="Asignar la rutina a Sofía con la fecha de inicio y el mensaje que leerá" sizes="(min-width: 1024px) 270px, 45vw" />
+      </div>
+    </Bloque>
+
+    <Bloque
+      id="panel"
+      titulo="El panel web: reportes y equipo, nada más"
+      respuesta="En el navegador ves cómo va tu gym y manejas a tu gente. Las rutinas y las dietas no se arman ahí: se crean en la app, con la IA, y las aprueba el profesional."
+      fondo="surface"
+      invertir
+      enlace={{ href: "/funciones/panel", texto: "Ver el panel del gym" }}
+    >
+      <ul slot="visual" class="lista-grande">
+        <li><b>Usuarios activos</b> y cuántas sesiones planeadas se hicieron.</li>
+        <li><b>Quién dejó de entrenar:</b> cada cliente con una semana sin entrenar, con su profesional.</li>
+        <li><b>Cada profesional:</b> cuántos clientes lleva, cómo les va y cuánto tarda en aprobar.</li>
+        <li><b>Equipo y marca:</b> invitar, cambiar rol, quitar, y tu logo y tu color.</li>
+      </ul>
+    </Bloque>
+
+    <Bloque
+      id="regla"
+      titulo="La IA nunca le habla a tu cliente por encima de tu equipo"
+      respuesta="Todo lo que propone la IA pasa por un profesional de tu gym antes de llegar al cliente. Solo si tú lo activas, los reemplazos simples de equipo se aprueban solos; viene apagado."
+      enlace={{ href: "/como-funciona-la-ia", texto: "Ver cómo funciona la IA" }}
+    >
+      <div slot="visual" class="phones">
+        <Phone shot="cliente-esperando" alt="La clienta ve «Esperando a Karla» mientras su entrenadora revisa el pedido" sizes="(min-width: 1024px) 270px, 45vw" />
+        <Phone shot="cliente-aprobado" alt="La clienta ve que Karla aprobó el cambio y su rutina de hoy" sizes="(min-width: 1024px) 270px, 45vw" />
+      </div>
+    </Bloque>
+
+    <Bloque
+      id="marca"
+      titulo="La app de tu gym, con tu nombre y tu color"
+      respuesta="Tus socios abren Rutina Club y ven tu gym: tu nombre y tu color en cada pantalla. Si alguno entrena también con un entrenador por su cuenta, elige arriba el espacio."
+      fondo="surface"
+      invertir
+      enlace={{ href: "/funciones/tu-marca", texto: "Ver cómo pones tu marca" }}
+    >
+      <figure slot="visual" class="foto-marco">
+        <Picture
+          src={foto("clase-estiramiento")}
+          alt="Una clase grupal estirando en un gimnasio"
+          formats={["avif", "webp"]}
+          widths={[640, 960, 1280]}
+          sizes="(min-width: 1024px) 870px, 92vw"
+          loading="lazy"
+          data-source="stand-in"
+        />
+      </figure>
+    </Bloque>
+
+    <Faq preguntas={lasPreguntas} titulo="Preguntas de dueños de gym" fondo="base" />
+  </main>
+  <Closing
+    title="Mira tu gym con IA en una demo"
+    line="Te mostramos la app del entrenador, la del socio y el panel de reportes con un gym de ejemplo."
+    segunda={{ href: "/planes", texto: "Ver cómo se cobra" }}
+  />
+</Base>

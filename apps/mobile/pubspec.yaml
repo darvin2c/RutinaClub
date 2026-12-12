@@ -51,6 +51,7 @@ dependencies:
   package_info_plus: ^10.2.2
   firebase_core: ^5.2.0
   firebase_messaging: ^17.1.0
+  speech_to_text: ^7.5.0
 dev_dependencies:
   flutter_test:
     sdk: flutter
@@ -80,6 +81,13 @@ flutter:
     - family: Manrope
       fonts:
         - asset: assets/fonts/Manrope-Variable.ttf
+    # Marca de la plataforma (packages/brand/fonts, OFL): títulos y texto donde habla Rutina Club.
+    - family: Bricolage Grotesque
+      fonts:
+        - asset: assets/fonts/BricolageGrotesque-Variable.ttf
+    - family: Figtree
+      fonts:
+        - asset: assets/fonts/Figtree-Variable.ttf
 
   # To add assets to your application, add an assets section, like this:
   # assets:

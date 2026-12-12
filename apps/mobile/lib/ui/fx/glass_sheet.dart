@@ -10,6 +10,9 @@ import 'motion.dart';
 
 /// Hoja de vidrio: el fondo se desenfoca y oscurece y la hoja sube con resorte desde abajo.
 /// Se abre sobre el navegador raíz, así queda por encima de la barra flotante.
+/// El margen del contenido de una hoja (la hoja no lo pone: cada una decide su ancho).
+const sheetPadding = EdgeInsets.fromLTRB(22, 14, 22, 18);
+
 Future<T?> showGlassSheet<T>(BuildContext context, {required WidgetBuilder builder, String barrierLabel = 'Cerrar'}) {
   HapticFeedback.lightImpact();
   final reduced = Motion.reduced(context);
@@ -59,7 +62,9 @@ class GlassSheet extends StatelessWidget {
     return Align(
       alignment: Alignment.bottomCenter,
       child: Padding(
-        padding: EdgeInsets.fromLTRB(12, 0, 12, 12 + bottom),
+        // Arriba deja la barra de estado y un respiro: una hoja alta (letra grande, pantalla
+        // chica) se desplaza por dentro en vez de desbordarse.
+        padding: EdgeInsets.fromLTRB(12, MediaQuery.paddingOf(context).top + 24, 12, 12 + bottom),
         child: Material(
           type: MaterialType.transparency,
           child: DecoratedBox(
@@ -67,7 +72,7 @@ class GlassSheet extends StatelessWidget {
               color: g.card,
               borderRadius: BorderRadius.circular(32),
               border: Border.all(color: (b.dark ? Colors.white : Colors.black).withValues(alpha: 0.06)),
-              boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.25), blurRadius: 40, offset: const Offset(0, 16))],
+              boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.22), blurRadius: 32, offset: const Offset(0, 6))],
             ),
             child: Column(
               mainAxisSize: MainAxisSize.min,
@@ -81,7 +86,7 @@ class GlassSheet extends StatelessWidget {
                     decoration: BoxDecoration(color: g.border, borderRadius: BorderRadius.circular(3)),
                   ),
                 ),
-                child,
+                Flexible(child: child),
               ],
             ),
           ),
@@ -134,8 +139,33 @@ class _ConfirmSheet extends StatelessWidget {
     final g = b.grays;
     const red = LinearGradient(colors: [Color(0xffef4444), Color(0xffb91c1c)]);
     final accent = danger ? red : b.heroGradient;
-    final glow = danger ? const Color(0x55ef4444) : b.glow;
-    return Padding(
+    Widget button(String label, {required bool primary}) => Semantics(
+      button: true,
+      child: Pressable(
+        onTap: () => Navigator.pop(context, primary),
+        child: Container(
+          constraints: const BoxConstraints(minHeight: 56),
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+          alignment: Alignment.center,
+          decoration: primary
+              ? BoxDecoration(gradient: accent, borderRadius: BorderRadius.circular(18), boxShadow: b.lift)
+              : BoxDecoration(color: g.secondary, borderRadius: BorderRadius.circular(18)),
+          child: Text(
+            label,
+            textAlign: TextAlign.center,
+            style: TextStyle(
+              fontSize: 16,
+              fontWeight: FontWeight.w800,
+              color: primary ? (danger ? Colors.white : b.fillForeground) : g.foreground,
+            ),
+          ),
+        ),
+      ),
+    );
+    final confirmButton = button(confirm, primary: true);
+    final cancelButton = button(cancel, primary: false);
+    // Con letra grande en un teléfono chico puede no caber: se desliza en vez de cortarse.
+    return SingleChildScrollView(
       padding: const EdgeInsets.fromLTRB(22, 14, 22, 18),
       child: Column(
         mainAxisSize: MainAxisSize.min,
@@ -148,7 +178,7 @@ class _ConfirmSheet extends StatelessWidget {
               decoration: BoxDecoration(
                 gradient: accent,
                 shape: BoxShape.circle,
-                boxShadow: [BoxShadow(color: glow, blurRadius: 20, offset: const Offset(0, 8))],
+                boxShadow: b.lift,
               ),
               child: Icon(icon, color: danger ? Colors.white : b.fillForeground, size: 28),
             ),
@@ -166,53 +196,20 @@ class _ConfirmSheet extends StatelessWidget {
             style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: g.mutedForeground),
           ),
           const SizedBox(height: 22),
-          Row(
-            children: [
-              Expanded(
-                child: Semantics(
-                  button: true,
-                  child: Pressable(
-                    onTap: () => Navigator.pop(context, false),
-                    child: Container(
-                      height: 56,
-                      alignment: Alignment.center,
-                      decoration: BoxDecoration(color: g.secondary, borderRadius: BorderRadius.circular(18)),
-                      child: Text(
-                        cancel,
-                        style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: g.foreground),
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-              const SizedBox(width: 10),
-              Expanded(
-                child: Semantics(
-                  button: true,
-                  child: Pressable(
-                    onTap: () => Navigator.pop(context, true),
-                    child: Container(
-                      height: 56,
-                      alignment: Alignment.center,
-                      decoration: BoxDecoration(
-                        gradient: accent,
-                        borderRadius: BorderRadius.circular(18),
-                        boxShadow: [BoxShadow(color: glow, blurRadius: 16, offset: const Offset(0, 6))],
-                      ),
-                      child: Text(
-                        confirm,
-                        style: TextStyle(
-                          fontSize: 16,
-                          fontWeight: FontWeight.w800,
-                          color: danger ? Colors.white : b.fillForeground,
-                        ),
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-            ],
-          ),
+          // Con etiquetas largas («Ya tengo su visto bueno») van una sobre otra, la principal arriba: lado a lado no
+          // caben a 360 con letra grande.
+          if (confirm.length + cancel.length > 26) ...[
+            confirmButton,
+            const SizedBox(height: 10),
+            cancelButton,
+          ] else
+            Row(
+              children: [
+                Expanded(child: cancelButton),
+                const SizedBox(width: 10),
+                Expanded(child: confirmButton),
+              ],
+            ),
         ],
       ),
     );

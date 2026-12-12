@@ -9,7 +9,7 @@ import 'package:url_launcher/url_launcher.dart';
 
 import '../../core/api/api_client.dart';
 import '../../core/format.dart';
-import '../../core/theme/app_theme.dart' show StatusColors;
+import '../../core/theme/app_theme.dart' show StatusTones;
 import '../../models/org.dart';
 import '../../models/tracking.dart';
 import '../../state/data.dart';
@@ -626,6 +626,8 @@ class _MessagesTabState extends ConsumerState<MessagesTab> with WidgetsBindingOb
           seen: mine && _seen(m),
           showSeenLabel: mine && i == lastMineIndex && _seen(m),
           seenBy: mine && i == lastMineIndex ? _seenBy(m, faces) : const [],
+          // Lo que llega en vivo trae al autor sin foto: la que ya conocemos del hilo.
+          face: m.authorImage ?? faces[m.authorId]?.image,
           animate: _fresh.contains(m.id),
           onFailedTap: () => _onFailedTap(m),
         ),
@@ -687,9 +689,15 @@ class _Header extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Text(
-                  'Mensajes',
-                  style: TextStyle(fontSize: 28, fontWeight: FontWeight.w800, letterSpacing: -0.8, height: 1.1),
+                // Una palabra no se parte: con letra grande, se achica.
+                const FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: Alignment.centerLeft,
+                  child: Text(
+                    'Mensajes',
+                    maxLines: 1,
+                    style: TextStyle(fontSize: 28, fontWeight: FontWeight.w800, letterSpacing: -0.8, height: 1.1),
+                  ),
                 ),
                 const SizedBox(height: 2),
                 AnimatedSwitcher(
@@ -717,6 +725,7 @@ class _Header extends StatelessWidget {
             Semantics(
               button: true,
               label: 'Escribir a ${phone.name.split(' ').first} por WhatsApp',
+              onTap: () => onWhatsapp(phone), // excludeSemantics se lleva el del Pressable
               excludeSemantics: true,
               child: Pressable(
                 key: const Key('whatsapp'),
@@ -781,9 +790,13 @@ class _Bubble extends StatelessWidget {
     required this.animate,
     required this.onFailedTap,
     this.seenBy = const [],
+    this.face,
   });
 
   final Message message;
+
+  /// La foto del autor (la del mensaje o, si llegó sin ella, la que conocemos del hilo).
+  final String? face;
   final bool mine;
   final bool first;
   final bool last;
@@ -819,7 +832,7 @@ class _Bubble extends StatelessWidget {
         color: mine ? null : g.card,
         borderRadius: radius,
         border: mine ? null : Border.all(color: g.border.withValues(alpha: 0.6)),
-        boxShadow: mine ? [BoxShadow(color: b.glow.withValues(alpha: 0.35), blurRadius: 14, offset: const Offset(0, 5))] : null,
+        boxShadow: mine ? b.lift : null,
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -831,7 +844,8 @@ class _Bubble extends StatelessWidget {
               padding: hasPhotos ? const EdgeInsets.fromLTRB(10, 8, 10, 6) : EdgeInsets.zero,
               child: Text(
                 m.body,
-                style: TextStyle(color: ink, fontSize: 15.5, height: 1.35, fontWeight: FontWeight.w500),
+                // Lo propio va sobre el color: en seminegrita, como toda letra sobre un relleno (3:1).
+                style: TextStyle(color: ink, fontSize: 15.5, height: 1.35, fontWeight: mine ? FontWeight.w600 : FontWeight.w500),
               ),
             ),
         ],
@@ -841,7 +855,7 @@ class _Bubble extends StatelessWidget {
       mainAxisAlignment: mine ? MainAxisAlignment.end : MainAxisAlignment.start,
       crossAxisAlignment: CrossAxisAlignment.end,
       children: [
-        if (!mine) ...[SizedBox(width: 30, child: last ? PersonAvatar(name: m.authorName, image: m.authorImage, size: 30) : null), const SizedBox(width: 8)],
+        if (!mine) ...[SizedBox(width: 30, child: last ? PersonAvatar(name: m.authorName, image: face ?? m.authorImage, size: 30) : null), const SizedBox(width: 8)],
         Flexible(
           child: Opacity(
             opacity: m.pending ? 0.75 : 1,
@@ -911,7 +925,7 @@ class _Meta extends StatelessWidget {
     final g = b.grays;
     final m = message;
     final style = TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: g.mutedForeground);
-    final danger = b.dark ? const Color(0xffff7a7a) : StatusColors.danger;
+    final danger = b.dark ? const Color(0xffff7a7a) : context.brand.danger;
     if (m.failed) {
       return Row(
         mainAxisSize: MainAxisSize.min,
@@ -1120,6 +1134,7 @@ class _JumpPill extends StatelessWidget {
     return Semantics(
       button: true,
       label: news ? '$unseen mensajes nuevos. Ir al final' : 'Ir al final',
+      onTap: onTap, // excludeSemantics se lleva el del Pressable
       excludeSemantics: true,
       child: Pressable(
         onTap: onTap,
@@ -1128,9 +1143,9 @@ class _JumpPill extends StatelessWidget {
             borderRadius: BorderRadius.circular(21),
             boxShadow: [
               BoxShadow(
-                color: news ? b.glow : Colors.black.withValues(alpha: b.dark ? 0.4 : 0.12),
-                blurRadius: 16,
-                offset: const Offset(0, 6),
+                color: Colors.black.withValues(alpha: b.dark ? 0.4 : 0.12),
+                blurRadius: 12,
+                offset: const Offset(0, 2),
               ),
             ],
           ),
@@ -1311,6 +1326,7 @@ class _SendButton extends StatelessWidget {
       button: true,
       enabled: enabled,
       label: 'Enviar',
+      onTap: enabled ? onTap : null, // excludeSemantics se lleva el del Pressable
       excludeSemantics: true,
       child: Pressable(
         key: const Key('message-send'),
@@ -1324,7 +1340,7 @@ class _SendButton extends StatelessWidget {
             shape: BoxShape.circle,
             gradient: enabled ? b.heroGradient : null,
             color: enabled ? null : g.secondary,
-            boxShadow: enabled ? [BoxShadow(color: b.glow, blurRadius: 14, offset: const Offset(0, 5))] : null,
+            boxShadow: enabled ? b.lift : null,
           ),
           child: AnimatedRotation(
             duration: const Duration(milliseconds: 420),

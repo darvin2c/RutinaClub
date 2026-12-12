@@ -1,5 +1,5 @@
 // Puerto a Dart de `brandPalette` (packages/shared/src/brand-color.ts, copia de sallca,
-// ADR 0162). Mantener igual al original: las pruebas comparan contra casos calculados
+// ADR 0162). Mantener igual a la versión TS (que se aparta de sallca en la letra sobre el color): las pruebas comparan contra casos calculados
 // con la versión TS (test/fixtures/brand_palette_cases.json, `node tool/gen_palette_fixture.mjs`).
 import 'dart:math' as math;
 
@@ -8,7 +8,18 @@ typedef Rgb = (double, double, double);
 const Rgb _white = (255, 255, 255);
 const Rgb _black = (0, 0, 0);
 const double _text = 4.5;
+
+/// La letra sobre un relleno de color va en seminegrita (600) o más: le basta 3:1 (como
+/// `ON_FILL_CONTRAST` en TS). Blanca primero; grafito solo si la blanca no llega.
+const double onFillContrast = 3;
 const double _whiteTextMaxDarken = 0.24;
+
+/// La letra oscura sobre un color claro, donde el blanco no llega a 3:1: el grafito de la marca
+/// (como `ON_COLOR_INK` en TS).
+class OnColorInk {
+  static const light = '#1d2026';
+  static const dark = '#15171c';
+}
 
 /// Los grises de la app contra los que se mide el color (iguales para toda organización).
 class AppSurfaces {
@@ -158,18 +169,22 @@ class BrandPalette {
   return (hue: hue, saturation: delta / (1 - (2 * lightness - 1).abs()));
 }
 
+/// El relleno y su letra en seminegrita (igual que en TS): el color exacto si alguna letra llega a
+/// 3:1 en él, blanca primero (el naranja de Rutina Club, 3,1:1), si no grafito ([dark]). Solo si
+/// ninguna llega, se oscurece apenas para la blanca.
 ({Rgb fill, String text})? _fillWithText(Rgb base, Rgb dark) {
-  if (_contrastOf(base, _white) >= _text) return (fill: base, text: _hexOf(_white));
+  if (_contrastOf(base, _white) >= onFillContrast) return (fill: base, text: _hexOf(_white));
+  if (_contrastOf(base, dark) >= onFillContrast) return (fill: base, text: _hexOf(dark));
   for (var step = 1; step <= _whiteTextMaxDarken * 100; step++) {
     final darker = _mix(base, _black, step / 100);
-    if (_contrastOf(darker, _white) >= _text) return (fill: darker, text: _hexOf(_white));
+    if (_contrastOf(darker, _white) >= onFillContrast) return (fill: darker, text: _hexOf(_white));
   }
-  return _contrastOf(base, dark) >= _text ? (fill: base, text: _hexOf(dark)) : null;
+  return null;
 }
 
 BrandTokens _lightTokens(Rgb base, bool nearWhite) {
   final primary = _shiftUntil(base, _black, _rgbOf(AppSurfaces.lightSecondary), _text);
-  final chosen = nearWhite ? null : _fillWithText(base, _rgbOf(AppSurfaces.lightForeground));
+  final chosen = nearWhite ? null : _fillWithText(base, _rgbOf(OnColorInk.light));
   final fill = chosen?.fill ?? primary;
   final fillForeground = chosen?.text ?? _hexOf(_white);
   final soft = _tintUntil(base, _white, 1.18);
@@ -191,7 +206,7 @@ BrandTokens _darkTokens(Rgb base) {
   final card = _rgbOf(AppSurfaces.darkCard);
   final primary = _shiftUntil(base, _white, _rgbOf(AppSurfaces.darkSecondary), _text);
   final onPrimary = _shiftUntil(_mix(primary, _black, 0.82), _black, primary, _text);
-  final chosen = _contrastOf(base, background) >= 3 ? _fillWithText(base, background) : null;
+  final chosen = _contrastOf(base, background) >= 3 ? _fillWithText(base, _rgbOf(OnColorInk.dark)) : null;
   final usable = chosen != null && _contrastOf(chosen.fill, background) >= 3 ? chosen : null;
   final soft = _tintUntil(base, background, 1.4);
   final fill = usable?.fill ?? primary;
@@ -219,7 +234,7 @@ BrandPalette brandPalette(String hex) {
     light: light,
     dark: _darkTokens(base),
     paper: light.primary,
-    lightened: !nearWhite && _contrastOf(base, _white) < _text,
+    lightened: !nearWhite && _contrastOf(base, _white) < onFillContrast,
     nearWhite: nearWhite,
     reddish: hs.saturation > 0.35 && (hs.hue >= 345 || hs.hue <= 15),
   );

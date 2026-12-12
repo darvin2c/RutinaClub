@@ -4,6 +4,7 @@ import {
   clients,
   dayInZone,
   diets,
+  exercises,
   foodLogs,
   mondayOf,
   routineDays,
@@ -14,6 +15,7 @@ import {
   workoutSets,
   workouts,
 } from "@easygym/db"
+import type { RoutineRow } from "@easygym/shared/api-ia-types"
 import type { MyPlan, Workout } from "@easygym/shared/api-types"
 import { and, asc, desc, eq, gte, inArray, isNotNull, isNull, lt, ne, or } from "drizzle-orm"
 import { Hono } from "hono"
@@ -21,11 +23,13 @@ import { z } from "zod"
 import type { Deps } from "../deps"
 import { getAccessibleClient, requireActiveSelfClient, resolveClientId, visibleClientsWhere } from "../lib/access"
 import { type AppEnv, type OrgCtx, requireAuth, requireOrg } from "../lib/context"
-import { body, conflict, forbidden, invalid, notFound, query } from "../lib/http"
+import { body, forbidden, invalid, notFound, query } from "../lib/http"
 import { decodeCursor, encodeCursor, setNextCursor, timeCursor, zLimit } from "../lib/page"
 import { iso } from "../lib/serialize"
+import { overrideFor } from "../services/change-requests"
 import { dietsOut } from "../services/diets"
-import { routinesOut } from "../services/routines"
+import { inboxChangedFor } from "../services/proposals"
+import { liveSets, routinesOut } from "../services/routines"
 
 type WorkoutRow = typeof workouts.$inferSelect
 
@@ -41,6 +45,16 @@ async function workoutsOut(deps: Deps, ctx: OrgCtx, rows: WorkoutRow[]): Promise
       ),
     )
     .orderBy(asc(workoutSets.exerciseOrder), asc(workoutSets.setNumber))
+  const ids = [...new Set(sets.map((s) => s.exerciseId))]
+  const names = new Map(
+    (ids.length
+      ? await deps.db
+          .select({ id: exercises.id, name: exercises.name })
+          .from(exercises)
+          .where(inArray(exercises.id, ids))
+      : []
+    ).map((e) => [e.id, e.name]),
+  )
   const out: Workout[] = []
   for (const w of rows) {
     const mine = sets.filter((s) => s.workoutId === w.id)
@@ -85,6 +99,7 @@ async function workoutsOut(deps: Deps, ctx: OrgCtx, rows: WorkoutRow[]): Promise
         id: s.id,
         routineExerciseId: s.routineExerciseId,
         exerciseId: s.exerciseId,
+        exerciseName: names.get(s.exerciseId) ?? "",
         setNumber: s.setNumber,
         weightKg: s.weightKg,
         reps: s.reps,
@@ -157,7 +172,7 @@ export function workoutRoutes(deps: Deps) {
     }
 
     // Racha: días seguidos con actividad (entrenamiento, comida o check-in) hasta hoy (o ayer).
-    const today = todayInZone(tz)
+    const today = todayInZone(tz, deps.now())
     const since = addDays(today, -120)
     const sinceInstant = startOfDayInZone(since, tz)
     const [ws, fs, cs] = await Promise.all([
@@ -194,7 +209,22 @@ export function workoutRoutes(deps: Deps) {
       const date = addDays(monday, i)
       return { date, workedOut: workedDays.has(date) }
     })
-    const out: MyPlan = { routine: routineOut, diet: dietOut, nextDayId, streakDays, week }
+    // Cambio «solo por hoy» aprobado (§7.3): manda ese día y sus filas; mañana ya no aplica, sin hacer nada.
+    const ovr = routineOut ? await overrideFor(deps, ctx.org.id, me, today) : null
+    const todayOut = {
+      date: today,
+      routineDayId: ovr?.routineDayId ?? nextDayId,
+      override: ovr
+        ? {
+            label: ovr.label,
+            rows: ovr.rows,
+            minutes: ovr.minutes,
+            rounds: ovr.rounds,
+            restBetweenRoundsS: ovr.restBetweenRoundsS,
+          }
+        : null,
+    }
+    const out: MyPlan = { routine: routineOut, diet: dietOut, nextDayId, today: todayOut, streakDays, week }
     return c.json(out)
   })
 
@@ -230,11 +260,25 @@ export function workoutRoutes(deps: Deps) {
       .orderBy(desc(workouts.startedAt))
       .limit(1)
     if (open) return c.json((await workoutsOut(deps, ctx, [open]))[0])
-    const items = await deps.db
-      .select()
-      .from(routineExercises)
-      .where(eq(routineExercises.dayId, day.day.id))
-      .orderBy(asc(routineExercises.order))
+    // Con un cambio de hoy aprobado para este día, la sesión usa esas filas (ids `ovr_…`, sin clave foránea).
+    const ovr = await overrideFor(deps, ctx.org.id, ctx.user.id, todayInZone(ctx.org.timezone, deps.now()))
+    const items =
+      ovr && ovr.routineDayId === day.day.id
+        ? (ovr.rows as RoutineRow[]).map((r, i) => ({
+            id: r.rowId,
+            exerciseId: r.exerciseId,
+            order: i,
+            sets: r.sets,
+            targetWeightKg: r.targetWeightKg,
+          }))
+        : // Lo pausado por una señal de riesgo (§8.4) no entra; lo que volvió hace poco va con una serie menos.
+          (
+            await deps.db
+              .select()
+              .from(routineExercises)
+              .where(and(eq(routineExercises.dayId, day.day.id), isNull(routineExercises.pausedAt)))
+              .orderBy(asc(routineExercises.order))
+          ).map((x) => ({ ...x, sets: liveSets(x, deps.now()) }))
     const w = await deps.db.transaction(async (tx) => {
       const [row] = await tx
         .insert(workouts)
@@ -317,14 +361,20 @@ export function workoutRoutes(deps: Deps) {
     return c.json((await workoutsOut(deps, ctx, [w]))[0])
   })
 
+  /**
+   * Guardar series: durante la sesión, o para corregir un entrenamiento ya terminado (peso, repeticiones, hecha).
+   * Con `replace`, las series que no vienen se borran (quitar una serie de más al corregir).
+   */
   r.put("/workouts/:id/sets", auth, org, async (c) => {
     const ctx = c.get("ctx")
-    await requireActiveSelfClient(deps, ctx)
+    if (ctx.role !== "client") throw forbidden("Solo el cliente registra sus series.")
     const w = await loadWorkout(ctx, c.req.param("id"))
-    if (w.finishedAt) throw conflict("Este entrenamiento ya terminó.")
+    // Lo ya entrenado se corrige aunque la membresía no esté activa; una sesión nueva, no.
+    if (!w.finishedAt) await requireActiveSelfClient(deps, ctx)
     const input = await body(
       c,
       z.object({
+        replace: z.boolean().optional(),
         sets: z
           .array(
             z.object({
@@ -358,6 +408,11 @@ export function workoutRoutes(deps: Deps) {
           { path: "sets", message: "Ejercicio no encontrado" },
         ])
     await deps.db.transaction(async (tx) => {
+      if (input.replace) {
+        const keep = new Set(input.sets.map((s) => `${s.routineExerciseId}:${s.setNumber}`))
+        const gone = existing.filter((e) => !keep.has(`${e.routineExerciseId}:${e.setNumber}`)).map((e) => e.id)
+        if (gone.length) await tx.delete(workoutSets).where(inArray(workoutSets.id, gone))
+      }
       for (const s of input.sets) {
         const meta = info.get(s.routineExerciseId) as { exerciseId: string; order: number }
         await tx
@@ -378,7 +433,23 @@ export function workoutRoutes(deps: Deps) {
           })
       }
     })
+    if (w.finishedAt) {
+      // Corregir lo terminado cambia récords, racha y cumplimiento (se calculan al leer); avisar a quien lo mira.
+      deps.watcher.poke(deps, ctx.org.id, ctx.user.id)
+      void inboxChangedFor(deps, ctx.org.id, ctx.user.id, ["day"]).catch(() => {})
+    }
     return c.json((await workoutsOut(deps, ctx, [w]))[0])
+  })
+
+  /** Borrar un entrenamiento propio (terminado o a medias): sus series se van con él. */
+  r.delete("/workouts/:id", auth, org, async (c) => {
+    const ctx = c.get("ctx")
+    if (ctx.role !== "client") throw forbidden("Solo el cliente borra sus entrenamientos.")
+    const w = await loadWorkout(ctx, c.req.param("id"))
+    await deps.db.delete(workouts).where(eq(workouts.id, w.id))
+    deps.watcher.poke(deps, ctx.org.id, ctx.user.id)
+    void inboxChangedFor(deps, ctx.org.id, ctx.user.id, ["attention", "day"]).catch(() => {})
+    return c.body(null, 204)
   })
 
   r.post("/workouts/:id/finish", auth, org, async (c) => {
@@ -391,6 +462,8 @@ export function workoutRoutes(deps: Deps) {
       .set({ finishedAt: new Date() })
       .where(eq(workouts.id, w.id))
       .returning()
+    deps.watcher.poke(deps, ctx.org.id, ctx.user.id)
+    void inboxChangedFor(deps, ctx.org.id, ctx.user.id, ["day"]).catch(() => {})
     return c.json((await workoutsOut(deps, ctx, [row as WorkoutRow]))[0])
   })
 

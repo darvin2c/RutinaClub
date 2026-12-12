@@ -1,16 +1,10 @@
-import type { Role } from "./api-types"
+import type { OrgKind, Role } from "./api-types"
 
-export type Section =
-  | "inicio"
-  | "clientes"
-  | "rutinas"
-  | "ejercicios"
-  | "dietas"
-  | "alimentos"
-  | "mensajes"
-  | "equipo"
-  | "marca"
-  | "ajustes"
+/**
+ * Secciones del panel (docs/API-IA.md §12 y §13): Reportes y Equipo para el gimnasio; Marca y Ajustes para quien
+ * administra el espacio. El trabajo con clientes (rutinas, dietas, mensajes, check-ins) vive en la app.
+ */
+export type Section = "reportes" | "equipo" | "marca" | "ajustes"
 
 const STAFF: Role[] = ["owner", "admin", "trainer", "nutritionist"]
 const MANAGERS: Role[] = ["owner", "admin"]
@@ -18,30 +12,20 @@ const MANAGERS: Role[] = ["owner", "admin"]
 export const isStaff = (role: Role | null | undefined) => !!role && STAFF.includes(role)
 export const isManager = (role: Role | null | undefined) => !!role && MANAGERS.includes(role)
 
-/** Qué secciones ve cada rol en el menú (matriz de docs/API.md). */
-export function canSee(role: Role | null | undefined, section: Section): boolean {
-  if (!isStaff(role)) return false
-  if (section === "equipo" || section === "marca" || section === "ajustes") return isManager(role)
-  return true
+/** Qué secciones ve cada rol según el tipo de espacio (la API da 403 a lo demás). */
+export function canSee(role: Role | null | undefined, kind: OrgKind | null | undefined, section: Section): boolean {
+  if (!isManager(role)) return false
+  if (section === "reportes" || section === "equipo") return kind === "gym"
+  return kind === "gym" || kind === "trainer"
 }
 
-/** Rutinas y ejercicios propios: owner, admin, trainer. El nutricionista solo ve. */
-export const canEditRoutines = (role: Role | null | undefined) =>
-  role === "owner" || role === "admin" || role === "trainer"
+/** «Usuarios de tu cuenta» (`/api/billing/*`): dueño o administrador de un gimnasio o de un espacio de profesional. */
+export const canSeeBilling = (role: Role | null | undefined, kind: OrgKind | null | undefined) =>
+  isManager(role) && (kind === "gym" || kind === "trainer")
 
-/** Dietas y alimentos: owner, admin, nutricionista; el entrenador si el cliente no tiene nutricionista (lo decide la API). */
-export const canEditDiets = (role: Role | null | undefined) =>
-  role === "owner" || role === "admin" || role === "nutritionist" || role === "trainer"
-
-export const canSeeBilling = isManager
-
-/** Roles que cada uno puede invitar. */
+/** Desde el panel solo se invita al equipo: los clientes se invitan desde la app. */
 export function invitableRoles(role: Role | null | undefined): Role[] {
-  if (role === "owner") return ["admin", "trainer", "nutritionist", "client", "owner"]
-  if (role === "admin") return ["admin", "trainer", "nutritionist", "client"]
-  if (role === "trainer" || role === "nutritionist") return ["client"]
+  if (role === "owner") return ["trainer", "nutritionist", "admin", "owner"]
+  if (role === "admin") return ["trainer", "nutritionist", "admin"]
   return []
 }
-
-/** owner/admin cambian datos de membresía y asignaciones; el resto solo objetivo, notas y datos físicos. */
-export const canManageClient = isManager

@@ -372,7 +372,7 @@ class _SessionCard extends StatelessWidget {
               gradient: current ? b.heroGradient : null,
               color: current ? null : b.soft,
               borderRadius: BorderRadius.circular(16),
-              boxShadow: current ? [BoxShadow(color: b.glow, blurRadius: 14, offset: const Offset(0, 6))] : null,
+              boxShadow: current ? b.lift : null,
             ),
             child: Icon(icon, color: current ? b.fillForeground : b.softForeground),
           ),
@@ -424,7 +424,7 @@ class _SessionCard extends StatelessWidget {
                 : TextButton(
                     key: Key('session-close-${session.id}'),
                     onPressed: onClose,
-                    style: TextButton.styleFrom(foregroundColor: b.dark ? const Color(0xffff7a7a) : StatusColors.danger),
+                    style: TextButton.styleFrom(foregroundColor: b.dark ? const Color(0xffff7a7a) : context.brand.danger),
                     child: Text(
                       'Cerrar',
                       semanticsLabel: 'Cerrar sesión en ${d.name}',
@@ -562,7 +562,7 @@ class _DeleteAccountScreenState extends ConsumerState<DeleteAccountScreen> {
   @override
   Widget build(BuildContext context) {
     final b = context.brand;
-    final red = b.dark ? const Color(0xffff7a7a) : StatusColors.danger;
+    final red = b.dark ? const Color(0xffff7a7a) : context.brand.danger;
     final me = ref.watch(meProvider);
     return FormScaffold(
       back: true,
@@ -614,6 +614,7 @@ class _DeleteAccountScreenState extends ConsumerState<DeleteAccountScreen> {
           button: true,
           container: true,
           label: 'Eliminar mi cuenta',
+          onTap: _busy ? null : _submit, // excludeSemantics se lleva el del Pressable
           excludeSemantics: true,
           child: Pressable(
             key: const Key('delete-submit'),
@@ -633,9 +634,14 @@ class _DeleteAccountScreenState extends ConsumerState<DeleteAccountScreen> {
                       children: [
                         Icon(Icons.delete_forever_rounded, color: red),
                         const SizedBox(width: 8),
-                        Text(
-                          'Eliminar mi cuenta',
-                          style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: red),
+                        Flexible(
+                          child: FittedBox(
+                            fit: BoxFit.scaleDown,
+                            child: Text(
+                              'Eliminar mi cuenta',
+                              style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: red),
+                            ),
+                          ),
                         ),
                       ],
                     ),

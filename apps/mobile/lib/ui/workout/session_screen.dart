@@ -128,7 +128,7 @@ class _SessionScreenState extends ConsumerState<SessionScreen> {
         value: plan,
         onRetry: () => ref.invalidate(planProvider),
         builder: (p) {
-          final day = p.routine?.dayById(widget.dayId);
+          final day = p.dayFor(widget.dayId);
           if (day == null || orgId == null) {
             return SafeArea(
               child: Center(
@@ -156,7 +156,7 @@ class _SessionScreenState extends ConsumerState<SessionScreen> {
                     child: Stack(
                       children: [
                         Positioned.fill(
-                          child: _SessionBody(c: c, trainerName: p.routine?.createdByName ?? ''),
+                          child: _SessionBody(c: c, trainerName: ref.watch(planAuthorProvider).name),
                         ),
                         Positioned.fill(
                           child: AnimatedSwitcher(
@@ -283,16 +283,21 @@ class _SessionBody extends StatelessWidget {
                       decoration: BoxDecoration(
                         gradient: b.heroGradient,
                         borderRadius: BorderRadius.circular(20),
-                        boxShadow: [BoxShadow(color: b.glow, blurRadius: 20, offset: const Offset(0, 8))],
+                        boxShadow: b.lift,
                       ),
                       child: Row(
                         mainAxisAlignment: MainAxisAlignment.center,
                         children: [
                           Icon(Icons.flag_rounded, color: b.fillForeground),
                           const SizedBox(width: 10),
-                          Text(
-                            'Terminar sesión',
-                            style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800, color: b.fillForeground),
+                          Flexible(
+                            child: FittedBox(
+                              fit: BoxFit.scaleDown,
+                              child: Text(
+                                'Terminar sesión',
+                                style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800, color: b.fillForeground),
+                              ),
+                            ),
                           ),
                         ],
                       ),
@@ -573,26 +578,29 @@ class _ExerciseBlock extends StatelessWidget {
                     decoration: BoxDecoration(
                       gradient: const LinearGradient(colors: [Color(0xffffe082), Color(0xffffb300)]),
                       borderRadius: BorderRadius.circular(12),
-                      boxShadow: [
-                        BoxShadow(color: const Color(0xffffb300).withValues(alpha: 0.35), blurRadius: 10, offset: const Offset(0, 3)),
-                      ],
                     ),
                     child: Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
                         const Icon(Icons.emoji_events_rounded, size: 14, color: Color(0xff5d3a00)),
                         const SizedBox(width: 4),
-                        AnimatedSwitcher(
-                          duration: const Duration(milliseconds: 520),
-                          switchInCurve: Motion.bouncyCurve,
-                          transitionBuilder: (child, a) => ScaleTransition(
-                            scale: a,
-                            child: FadeTransition(opacity: a, child: child),
-                          ),
-                          child: Text(
-                            beaten ? 'Nuevo récord ${decimal(sessionBest)} kg' : 'Récord ${decimal(record)} kg',
-                            key: ValueKey(beaten),
-                            style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: Color(0xff5d3a00)),
+                        // Con la letra grande la etiqueta se achica antes de salirse.
+                        Flexible(
+                          child: FittedBox(
+                            fit: BoxFit.scaleDown,
+                            child: AnimatedSwitcher(
+                              duration: const Duration(milliseconds: 520),
+                              switchInCurve: Motion.bouncyCurve,
+                              transitionBuilder: (child, a) => ScaleTransition(
+                                scale: a,
+                                child: FadeTransition(opacity: a, child: child),
+                              ),
+                              child: Text(
+                                beaten ? 'Nuevo récord ${decimal(sessionBest)} kg' : 'Récord ${decimal(record)} kg',
+                                key: ValueKey(beaten),
+                                style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: Color(0xff5d3a00)),
+                              ),
+                            ),
                           ),
                         ),
                       ],
@@ -608,7 +616,7 @@ class _ExerciseBlock extends StatelessWidget {
           runSpacing: 8,
           crossAxisAlignment: WrapCrossAlignment.center,
           children: [
-            _Chip(icon: Icons.repeat_rounded, text: '${re.sets} × ${re.repsLabel} reps'),
+            _Chip(icon: Icons.repeat_rounded, text: '${re.sets} × ${re.repsLabel}${re.timed ? '' : ' reps'}'),
             _Chip(icon: Icons.hourglass_bottom_rounded, text: 'descanso ${restLabel(re.restSeconds)}'),
             Pressable(
               key: const Key('exercise-info'),
@@ -806,7 +814,7 @@ class _SetCardState extends State<_SetCard> with SingleTickerProviderStateMixin 
                             : (b.dark ? Colors.white.withValues(alpha: 0.06) : g.border),
                       ),
                       boxShadow: widget.current
-                          ? [BoxShadow(color: b.glow, blurRadius: 24, offset: const Offset(0, 10), spreadRadius: -4)]
+                          ? b.lift
                           : s.done
                           ? null
                           : b.softShadow,
@@ -843,12 +851,11 @@ class _SetCardState extends State<_SetCard> with SingleTickerProviderStateMixin 
                               child: Row(
                                 children: [
                                   Flexible(
-                                    child: Text(
+                                    child: FittedBox(fit: BoxFit.scaleDown, child: Text(
                                       maxLines: 1,
-                                      overflow: TextOverflow.ellipsis,
                                       '${s.weightKg == null ? '–' : decimal(s.weightKg)} kg × ${s.reps ?? '–'}',
                                       style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: b.softForeground),
-                                    ),
+                                    )),
                                   ),
                                   if (record) ...[
                                     const SizedBox(width: 8),
@@ -913,9 +920,9 @@ class _SetCardState extends State<_SetCard> with SingleTickerProviderStateMixin 
                               child: _NumberField(
                                 key: Key('reps-${re.id}-${s.setNumber}'),
                                 value: s.reps?.toDouble(),
-                                unit: 'reps',
+                                unit: re.timed ? 's' : 'reps',
                                 big: widget.current,
-                                label: 'Repeticiones de la serie ${s.setNumber}',
+                                label: re.timed ? 'Segundos de la serie ${s.setNumber}' : 'Repeticiones de la serie ${s.setNumber}',
                                 onChanged: (v) => widget.c.updateSet(re.id, s.setNumber, reps: v?.round()),
                               ),
                             ),
@@ -1048,7 +1055,7 @@ class _HoldCheckState extends State<_HoldCheck> with TickerProviderStateMixin {
                         gradient: widget.done ? b.heroGradient : null,
                         color: widget.done ? null : Color.lerp(g.secondary, b.soft, hold),
                         borderRadius: BorderRadius.circular(16),
-                        boxShadow: widget.done ? [BoxShadow(color: b.glow, blurRadius: 12, offset: const Offset(0, 4))] : null,
+                        boxShadow: widget.done ? b.lift : null,
                       ),
                       child: Center(
                         child: TweenAnimationBuilder<double>(
@@ -1241,7 +1248,8 @@ class _TrainerNote extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final b = context.brand;
-    final initials = name.trim().split(RegExp(r'\s+')).where((w) => w.isNotEmpty).take(2).map((w) => w[0]).join().toUpperCase();
+    final ai = name == 'tu entrenador IA';
+    final initials = ai ? '' : name.trim().split(RegExp(r'\s+')).where((w) => w.isNotEmpty).take(2).map((w) => w[0]).join().toUpperCase();
     return Container(
       key: const Key('trainer-note'),
       padding: const EdgeInsets.all(14),
@@ -1262,10 +1270,12 @@ class _TrainerNote extends StatelessWidget {
             height: 34,
             alignment: Alignment.center,
             decoration: BoxDecoration(gradient: b.heroGradient, shape: BoxShape.circle),
-            child: Text(
-              initials.isEmpty ? '?' : initials,
-              style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: b.fillForeground),
-            ),
+            child: ai
+                ? Icon(Icons.auto_awesome_rounded, size: 17, color: b.fillForeground)
+                : Text(
+                    initials.isEmpty ? '?' : initials,
+                    style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: b.fillForeground),
+                  ),
           ),
           const SizedBox(width: 12),
           Expanded(
@@ -1273,7 +1283,7 @@ class _TrainerNote extends StatelessWidget {
               TextSpan(
                 children: [
                   TextSpan(
-                    text: '${name.isEmpty ? 'Tu entrenador' : name.split(' ').first}: ',
+                    text: '${name.isEmpty ? 'Tu entrenador' : ai ? 'Tu entrenador IA' : name.split(' ').first}: ',
                     style: TextStyle(fontWeight: FontWeight.w800, color: b.softForeground),
                   ),
                   TextSpan(
@@ -1496,7 +1506,8 @@ class _RestOverlayState extends State<_RestOverlay> with SingleTickerProviderSta
             child: LayoutBuilder(
               builder: (context, box) {
                 final ring = (box.maxHeight * 0.34).clamp(170.0, 250.0);
-                final roomy = box.maxHeight >= 680;
+                // Con la letra grande hace falta más alto para el resumen de la sesión.
+                final roomy = box.maxHeight >= 680 * MediaQuery.textScalerOf(context).scale(1);
                 return Column(
                   children: [
                     const Spacer(flex: 2),
@@ -1648,7 +1659,7 @@ class _NextUp extends StatelessWidget {
             decoration: BoxDecoration(
               gradient: b.heroGradient,
               borderRadius: BorderRadius.circular(20),
-              boxShadow: [BoxShadow(color: b.glow, blurRadius: 18, offset: const Offset(0, 6))],
+              boxShadow: b.lift,
             ),
             child: Icon(Icons.fitness_center_rounded, color: b.fillForeground, size: 30),
           ),
@@ -1759,7 +1770,6 @@ class _RecordBannerState extends State<_RecordBanner> {
           decoration: BoxDecoration(
             gradient: const LinearGradient(colors: [Color(0xffffe082), Color(0xffffb300)]),
             borderRadius: BorderRadius.circular(22),
-            boxShadow: [BoxShadow(color: const Color(0xffffb300).withValues(alpha: 0.5), blurRadius: 24, offset: const Offset(0, 8))],
           ),
           child: Row(
             children: [
@@ -2003,7 +2013,7 @@ class _SummaryViewState extends State<SummaryView> {
                           decoration: BoxDecoration(
                             color: white,
                             borderRadius: BorderRadius.circular(20),
-                            boxShadow: [BoxShadow(color: b.glow, blurRadius: 24, offset: const Offset(0, 8))],
+                            boxShadow: b.lift,
                           ),
                           child: const Text(
                             'Listo',

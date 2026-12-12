@@ -35,8 +35,11 @@ export type PrefCategory =
   | "workoutReminder"
   | "mealReminder"
   | "weeklyCheckin"
+  /** No se puede apagar (`risk_flag`, docs/API-IA.md §19). */
+  | "always"
 
 export function prefEnabled(prefs: NotificationPrefsData, category: PrefCategory): boolean {
+  if (category === "always") return true
   const value = prefs[category]
   return typeof value === "boolean" ? value : value.enabled
 }
@@ -191,7 +194,8 @@ export class Notifier {
       created++
       const person = (await notificationPeople(db, [row])).get(row.id) ?? null
       this.deps.realtime.publishUser(userId, { type: "notification", notification: notificationOut(row, org, person) })
-      if (!p.push || seen) continue
+      // `always` (risk_flag) sale por push aunque la persona haya apagado el push.
+      if ((!p.push && input.category !== "always") || seen) continue
       await this.push(row, userId)
     }
     return created

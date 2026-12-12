@@ -37,6 +37,9 @@ export function orgOut(org: OrgRow, config: Config): Org {
     staffSeesAllClients: org.staffSeesAllClients,
     dailyPhotoLimit: org.dailyPhotoLimit,
     brand: brandOf(org, config),
+    district: org.district,
+    catalogEnabled: org.catalogEnabled,
+    autoApproveEquipmentSwaps: org.autoApproveEquipmentSwaps,
   }
 }
 

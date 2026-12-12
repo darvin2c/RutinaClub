@@ -11,7 +11,7 @@ import {
   todayInZone,
   user,
 } from "@easygym/db"
-import type { Dashboard } from "@easygym/shared/api-types"
+import type { ClientRow, Dashboard } from "@easygym/shared/api-types"
 import { and, count, eq, gt, gte, ilike, inArray, isNotNull, isNull, lte, or, type SQL, sql } from "drizzle-orm"
 import { Hono } from "hono"
 import { z } from "zod"
@@ -20,7 +20,7 @@ import { getAccessibleClient, isClientActive, visibleClientsWhere } from "../lib
 import { type AppEnv, isManager, requireAuth, requireOrg, requireRole } from "../lib/context"
 import { body, forbidden, invalid, query, zDay } from "../lib/http"
 import { decodeCursor, encodeCursor, likeEscape, offsetCursor, setNextCursor, zLimit } from "../lib/page"
-import { markActiveMonth } from "../services/active-clients"
+import { recordAssignment } from "../services/assignments"
 import {
   buildClientDetail,
   buildClientRows,
@@ -28,7 +28,18 @@ import {
   loadClientStats,
   workoutCompliance,
 } from "../services/clients"
+import { returnToPersonal } from "../services/hire"
+import { clientStates } from "../services/inbox"
+import { patchProfile } from "../services/profile"
+import { forgetUseOf } from "../services/usage"
 import { CAN_NUTRI, CAN_TRAIN } from "./team"
+
+const withStates = <T extends ClientRow>(rows: T[], states: Awaited<ReturnType<typeof clientStates>>) =>
+  rows.map((r) => ({
+    ...r,
+    state: states.get(r.person.id)?.state ?? null,
+    stateDetail: states.get(r.person.id)?.detail ?? null,
+  }))
 
 export function clientRoutes(deps: Deps) {
   const r = new Hono<AppEnv>()
@@ -43,6 +54,9 @@ export function clientRoutes(deps: Deps) {
         status: z.enum(["active", "inactive", "expiring", "all"]).optional().default("all"),
         q: z.string().max(200).optional(),
         staffId: z.string().optional(),
+        /** Para asignar en el panel: los que no tienen entrenador, o no tienen nutricionista. */
+        missing: z.enum(["trainer", "nutritionist"]).optional(),
+        state: z.enum(["al_dia", "atencion", "sin_plan", "propuesta"]).optional(),
         limit: zLimit(100, 500),
         cursor: z.string().optional(),
       }),
@@ -64,11 +78,40 @@ export function clientRoutes(deps: Deps) {
         ),
       )
     if (q.staffId) conds.push(or(eq(clients.trainerId, q.staffId), eq(clients.nutritionistId, q.staffId)))
+    if (q.missing === "trainer") conds.push(isNull(clients.trainerId))
+    if (q.missing === "nutritionist") conds.push(isNull(clients.nutritionistId))
     if (q.q?.trim()) {
       const term = `%${likeEscape(q.q.trim())}%`
       conds.push(or(ilike(user.name, term), ilike(user.email, term)))
     }
     const where = and(...conds)
+    if (q.state) {
+      // Por estado: se calcula para todos los que entran en el filtro y se pagina lo que queda.
+      const all = await deps.db
+        .select({ id: clients.userId })
+        .from(clients)
+        .innerJoin(user, eq(user.id, clients.userId))
+        .innerJoin(memberships, and(eq(memberships.orgId, clients.orgId), eq(memberships.userId, clients.userId)))
+        .where(where)
+        .orderBy(user.name, user.id)
+      const states = await clientStates(
+        deps,
+        ctx,
+        all.map((x) => x.id),
+      )
+      const match = all.filter((x) => states.get(x.id)?.state === q.state).map((x) => x.id)
+      const ids = match.slice(offset, offset + q.limit)
+      c.header("X-Total-Count", String(match.length))
+      setNextCursor(c, offset + ids.length < match.length ? encodeCursor({ o: offset + ids.length }) : null)
+      const page = ids.length
+        ? await deps.db
+            .select()
+            .from(clients)
+            .where(and(eq(clients.orgId, ctx.org.id), inArray(clients.userId, ids)))
+        : []
+      const sorted = ids.map((id) => page.find((p) => p.userId === id)).filter((x): x is (typeof page)[number] => !!x)
+      return c.json(withStates(await buildClientRows(deps, ctx.org, sorted), states))
+    }
     const [total] = await deps.db
       .select({ n: count() })
       .from(clients)
@@ -87,11 +130,19 @@ export function clientRoutes(deps: Deps) {
     const n = total?.n ?? 0
     c.header("X-Total-Count", String(n))
     setNextCursor(c, offset + rows.length < n ? encodeCursor({ o: offset + rows.length }) : null)
+    const out = await buildClientRows(
+      deps,
+      ctx.org,
+      rows.map((x) => x.client),
+    )
     return c.json(
-      await buildClientRows(
-        deps,
-        ctx.org,
-        rows.map((x) => x.client),
+      withStates(
+        out,
+        await clientStates(
+          deps,
+          ctx,
+          out.map((r) => r.person.id),
+        ),
       ),
     )
   })
@@ -99,7 +150,12 @@ export function clientRoutes(deps: Deps) {
   r.get("/clients/:userId", auth, org, async (c) => {
     const ctx = c.get("ctx")
     const row = await getAccessibleClient(deps, ctx, c.req.param("userId"))
-    return c.json(await buildClientDetail(deps, ctx.org, row))
+    const detail = await buildClientDetail(deps, ctx.org, row)
+    // El mismo estado que en la lista (al día, atención, sin plan, propuesta), para la ficha en la app.
+    const [withState] = withStates([detail], await clientStates(deps, ctx, [detail.person.id]))
+    // Las notas son del equipo: el cliente que pide su propia ficha no las ve.
+    if (ctx.role === "client" && withState) return c.json({ ...withState, notes: null })
+    return c.json(withState)
   })
 
   r.patch("/clients/:userId", auth, org, async (c) => {
@@ -123,6 +179,14 @@ export function clientRoutes(deps: Deps) {
         })
         .strict(),
     )
+    // La ficha se edita en PATCH /clients/:userId/profile (§13): estos cuatro campos se retiran de aquí.
+    if (
+      input.goal !== undefined ||
+      input.heightCm !== undefined ||
+      input.birthDate !== undefined ||
+      input.sex !== undefined
+    )
+      c.header("Deprecation", "true")
     const managerOnly = ["status", "endsAt", "membershipEndsAt", "trainerId", "nutritionistId"] as const
     if (!isManager(ctx.role) && managerOnly.some((k) => input[k] !== undefined))
       throw forbidden("Solo el dueño o un administrador cambia el estado o la asignación.")
@@ -149,6 +213,20 @@ export function clientRoutes(deps: Deps) {
       if (input[k] !== undefined) (patch as Record<string, unknown>)[k] = input[k]
     }
     if (input.status === "active" && input.endsAt === undefined) patch.endsAt = null
+    if (input.status === "active") patch.pausedAt = null
+    if (input.status === "inactive" && row.status !== "inactive") patch.pausedAt = new Date()
+    // Lo del cuerpo y el objetivo van también a la ficha de la persona (D9); `goal` es texto libre → `goalDetail`.
+    const profilePatch: Parameters<typeof patchProfile>[2] = {}
+    if (input.goal !== undefined) profilePatch.goalDetail = input.goal
+    if (input.heightCm !== undefined) profilePatch.heightCm = input.heightCm
+    if (input.birthDate !== undefined) profilePatch.birthDate = input.birthDate
+    if (input.sex !== undefined) profilePatch.sex = input.sex
+    if (Object.keys(profilePatch).length)
+      await patchProfile(deps.db, row.userId, profilePatch, { userId: ctx.user.id, source: "profesional" })
+    if (input.trainerId !== undefined)
+      await recordAssignment(deps.db, ctx.org.id, row.userId, "training", input.trainerId)
+    if (input.nutritionistId !== undefined)
+      await recordAssignment(deps.db, ctx.org.id, row.userId, "nutrition", input.nutritionistId)
     const [updated] = Object.keys(patch).length
       ? await deps.db
           .update(clients)
@@ -157,12 +235,19 @@ export function clientRoutes(deps: Deps) {
           .returning()
       : [row]
     const next = updated ?? row
-    if (isClientActive(next, todayInZone(ctx.org.timezone)))
-      await markActiveMonth(deps.db, ctx.org.id, next.userId, ctx.org.timezone)
+    // Termina la relación (§9.5): si llegó desde el catálogo y tiene su espacio personal en pausa, vuelve a él.
+    if (input.status === "inactive" && row.status !== "inactive")
+      await returnToPersonal(deps, row.userId, ctx.org).catch((err: Error) =>
+        deps.log(`No se pudo devolver a ${row.userId} a su espacio personal: ${err.message}`),
+      )
+    // El cobro cuenta por uso (§10.1): reactivarlo no lo cuenta; su próximo pedido de hoy sí.
+    forgetUseOf(ctx.org.id, next.userId)
     return c.json(await buildClientDetail(deps, ctx.org, next))
   })
 
   r.get("/dashboard", auth, org, async (c) => {
+    // Se retira (§13): lo reemplazan /api/reports/overview (panel) y /api/ai/inbox (app).
+    c.header("Deprecation", "true")
     const ctx = c.get("ctx")
     if (ctx.role === "client") throw forbidden()
     const today = todayInZone(ctx.org.timezone)
@@ -323,6 +408,8 @@ export function clientRoutes(deps: Deps) {
   })
 
   r.get("/billing/usage", auth, org, async (c) => {
+    // Se retira (§13): lo reemplaza /api/billing/summary.
+    c.header("Deprecation", "true")
     const ctx = c.get("ctx")
     requireRole(ctx, ["owner", "admin"], "Solo el dueño o un administrador ve el uso.")
     const { months } = query(c, z.object({ months: z.coerce.number().int().min(1).max(36).optional().default(6) }))

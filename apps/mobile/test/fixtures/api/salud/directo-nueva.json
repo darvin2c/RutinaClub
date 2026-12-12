@@ -1,0 +1,8 @@
+{
+  "status": "needs_clearance",
+  "flags": [
+    "bloodPressure",
+    "joints"
+  ],
+  "attestedAt": null
+}

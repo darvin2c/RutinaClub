@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- El azul de la malla de Rutina Club detrás del logo: el splash pasa a la carga sin salto. -->
-    <color name="splash_background">#2E73EC</color>
-    <!-- Tinte del ícono de los avisos (el de la marca Rutina Club). -->
-    <color name="avisos">#7C3AED</color>
+    <!-- Splash: el naranja de Rutina Club (Check) con el símbolo encima, como la pantalla de carga. -->
+    <color name="splash_background">#FF5A1F</color>
+    <!-- Tinte del ícono de los avisos: el naranja para íconos sobre claro (el de marca no llega a 3:1). -->
+    <color name="avisos">#C2410C</color>
 </resources>

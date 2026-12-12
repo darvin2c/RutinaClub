@@ -8,6 +8,7 @@ import '../models/diet.dart';
 import '../models/json.dart';
 import '../models/notification.dart';
 import '../models/org.dart';
+import '../models/profile.dart';
 import '../models/tracking.dart';
 import '../models/training.dart';
 
@@ -76,6 +77,12 @@ class AuthRepository {
   }
 }
 
+/// Al aceptar una invitación.
+typedef Joined = ({Org org, bool profileQuestions});
+
+/// Una invitación por enlace recién creada: el enlace y el texto listo para WhatsApp.
+typedef LinkInvitation = ({String link, String whatsappText});
+
 /// Yo, organizaciones, invitaciones.
 class AccountRepository {
   AccountRepository(this.api);
@@ -96,10 +103,79 @@ class AccountRepository {
   Future<PublicInvitation> invitation(String id) async =>
       PublicInvitation.fromJson(asJson(await api.get('/api/public/invitations/${Uri.encodeComponent(id)}')));
 
-  Future<Org> acceptInvitation(String id) async {
-    final res = asJson(await api.post('/api/invitations/${Uri.encodeComponent(id)}/accept'));
-    return Org.fromJson(asJson(res['org']));
+  Future<PublicInvitation> invitationByCode(String code) async => PublicInvitation.fromJson(
+        asJson(await api.get('/api/public/invitations/by-code/${Uri.encodeComponent(code)}')),
+      );
+
+  /// Las invitaciones por correo que esperan a esta cuenta (para aceptarlas sin abrir el correo).
+  Future<List<PublicInvitation>> myInvitations() async =>
+      listOf(await api.get('/api/me/invitations'), PublicInvitation.fromJson);
+
+  Future<PublicInvitation> invitationOf(InviteRef ref) => ref.isLink ? invitationByCode(ref.code!) : invitation(ref.id!);
+
+  /// Invita por enlace a un cliente del espacio activo (docs/API-IA.md §2.4). [phone] es opcional.
+  Future<LinkInvitation> createLinkInvitation({required String name, String? phone}) async {
+    final res = asJson(
+      await api.post('/api/invitations', body: {'channel': 'link', 'role': 'client', 'name': name, 'phone': ?phone}),
+    );
+    return (link: res['link'] as String, whatsappText: res['whatsappText'] as String);
   }
+
+  /// Acepta y devuelve el espacio. [Joined.profileQuestions]: el cliente responde su ficha al entrar.
+  Future<Joined> acceptInvitation(InviteRef ref) async {
+    final res = asJson(
+      await api.post(
+        ref.isLink
+            ? '/api/invitations/by-code/${Uri.encodeComponent(ref.code!)}/accept'
+            : '/api/invitations/${Uri.encodeComponent(ref.id!)}/accept',
+      ),
+    );
+    return (org: Org.fromJson(asJson(res['org'])), profileQuestions: res['profileQuestions'] == true);
+  }
+
+  /// «Soy entrenador o nutricionista»: su espacio, donde es dueño. [disciplines]: `training`, `nutrition`.
+  Future<Org> onboardProfessional({
+    required String spaceName,
+    required List<String> disciplines,
+    String? brandColor,
+  }) async => Org.fromJson(
+        asJson(
+          asJson(
+            await api.post('/api/onboarding/professional', body: {
+              'spaceName': spaceName,
+              'disciplines': disciplines,
+              'brandColor': ?brandColor,
+            }),
+          )['org'],
+        ),
+      );
+
+  /// «Tengo un gym»: su nombre y distrito.
+  Future<Org> onboardGym({required String name, required String district}) async =>
+      Org.fromJson(
+        asJson(
+          asJson(
+            await api.post('/api/onboarding/gym', body: {'name': name, 'district': district}),
+          )['org'],
+        ),
+      );
+
+  /// «Quiero entrenar por mi cuenta»: crea su espacio personal con el filtro de salud. La ficha ya se
+  /// guardó paso a paso con [saveAnswers].
+  Future<Clearance> onboardDirect(Map<String, bool> parq) async => Clearance.fromJson(
+        asJson(asJson(await api.post('/api/onboarding/direct', body: {'profile': <String, Object>{}, 'parq': parq}))['clearance']),
+      );
+
+  /// Las preguntas de la ficha: `invited` (cliente de un profesional) o `direct` (por su cuenta).
+  Future<List<ProfileStep>> profileQuestions(String context) async =>
+      listOf(await api.get('/api/me/profile/questions', query: {'context': context}), ProfileStep.fromJson);
+
+  Future<void> saveAnswers(String stepKey, Map<String, Object?> answers) async =>
+      api.put('/api/me/profile/answers', body: {'stepKey': stepKey, 'answers': answers});
+
+  /// Confirma que tiene el visto bueno de un médico para entrenar solo con la IA.
+  Future<Clearance> attestClearance() async =>
+      Clearance.fromJson(asJson(await api.post('/api/me/clearance/attest', body: {'confirm': true})));
 
   /// Mi ficha en la organización activa: el equipo asignado, con su teléfono.
   Future<ClientTeam> myTeam(String userId) async =>
@@ -121,15 +197,34 @@ class TrainingRepository {
 
   Future<Workout> workout(String id) async => Workout.fromJson(asJson(await api.get('/api/workouts/$id')));
 
-  Future<Workout> saveSets(String workoutId, List<WorkoutSet> sets) async => Workout.fromJson(
-        asJson(await api.put('/api/workouts/$workoutId/sets', body: {'sets': sets.map((s) => s.toPut()).toList()})),
+  /// Guardar series. Con [replace] (al corregir uno terminado), las que no van se borran.
+  Future<Workout> saveSets(String workoutId, List<WorkoutSet> sets, {bool replace = false}) async => Workout.fromJson(
+        asJson(
+          await api.put(
+            '/api/workouts/$workoutId/sets',
+            body: {'sets': sets.map((s) => s.toPut()).toList(), if (replace) 'replace': true},
+          ),
+        ),
       );
+
+  Future<void> deleteWorkout(String workoutId) => api.delete('/api/workouts/$workoutId');
 
   Future<Workout> finish(String workoutId) async =>
       Workout.fromJson(asJson(await api.post('/api/workouts/$workoutId/finish')));
 
   Future<ExerciseHistory> history(String exerciseId) async =>
       ExerciseHistory.fromJson(asJson(await api.get('/api/exercises/$exerciseId/history')));
+
+  /// Los pedidos de cambio del cliente (los de hoy, para la tarjeta de Hoy).
+  Future<List<ChangeRequest>> changeRequests() async =>
+      listOf(await api.get('/api/me/change-requests'), ChangeRequest.fromJson);
+
+  /// Pide un cambio para hoy. 429 con 3 abiertos; 400 sin rutina (que escriba por el chat).
+  Future<ChangeRequest> requestChange({required String kind, required String text}) async =>
+      ChangeRequest.fromJson(asJson(await api.post('/api/me/change-requests', body: {'kind': kind, 'text': text})));
+
+  Future<ChangeRequest> cancelChange(String id) async =>
+      ChangeRequest.fromJson(asJson(await api.post('/api/me/change-requests/$id/cancel')));
 }
 
 /// Dieta, registro de comidas y foto del plato.
@@ -155,6 +250,14 @@ class FoodRepository {
       );
 
   Future<void> deleteLog(String id) => api.delete('/api/food-logs/$id');
+
+  /// Corregir lo registrado: los gramos y la comida (la API recalcula los macros desde la tabla).
+  Future<FoodLog> updateLog(String id, {double? grams, String? mealName}) async => FoodLog.fromJson(
+        asJson(await api.patch('/api/food-logs/$id', body: {'grams': ?grams, 'mealName': ?mealName})),
+      );
+
+  /// Un alimento de la tabla (para corregir lo registrado con sus porciones).
+  Future<Food> food(String id) async => Food.fromJson(asJson(await api.get('/api/foods/$id')));
 
   Future<PhotoAnalysis> analyzePhoto(UploadImage image, String mealName) async {
     final form = FormData.fromMap({'image': image.toMultipart(), 'mealName': mealName});
@@ -192,6 +295,20 @@ class TrackingRepository {
     }
     return Checkin.fromJson(asJson(await api.postMultipart('/api/checkins', form)));
   }
+
+  /// Corregir un check-in propio: [data] con lo que cambia (`null` borra el dato) y `keepPhotos`; las [photos]
+  /// nuevas van por multipart.
+  Future<Checkin> updateCheckin(String id, Json data, List<UploadImage> photos) async {
+    if (photos.isEmpty) return Checkin.fromJson(asJson(await api.patch('/api/checkins/$id', body: data)));
+    final form = FormData();
+    form.fields.add(MapEntry('data', jsonEncode(data)));
+    for (final p in photos.take(3)) {
+      form.files.add(MapEntry('photos', p.toMultipart()));
+    }
+    return Checkin.fromJson(asJson(await api.patchMultipart('/api/checkins/$id', form)));
+  }
+
+  Future<void> deleteCheckin(String id) => api.delete('/api/checkins/$id');
 
   Future<Progress> progress() async => Progress.fromJson(asJson(await api.get('/api/progress')));
 

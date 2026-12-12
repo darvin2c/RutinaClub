@@ -4,6 +4,7 @@ import 'dart:ui' show ImageFilter, PointMode;
 
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/brand/rutina_club_marca.dart';
 import '../../core/theme/app_theme.dart';
 
 /// Tonos derivados de la marca: degradados ricos en vez de planos.
@@ -17,30 +18,108 @@ extension BrandFx on BrandColors {
         .toColor();
   }
 
+  /// El color lleva letra oscura (grafito) y no blanca: solo un color claro, donde el blanco no llega
+  /// a 3:1 (un amarillo, un celeste). El naranja de Rutina Club y el de fábrica llevan blanco. La paleta
+  /// lo decide (`fillForeground`).
+  bool get darkInk => fillForeground.computeLuminance() < 0.2;
+
+  /// Un tono de la malla o del degradado bajo la letra del color. Bajo grafito, si quedó más oscuro de lo
+  /// que esa letra aguanta (4,5:1), se aclara hasta que la sostenga. Bajo blanco, si quedó más claro de
+  /// lo que el blanco en negrita aguanta (3:1), se oscurece hasta llegar.
+  Color _underInk(Color tone) {
+    if (darkInk) {
+      for (var i = 0; i <= 20; i++) {
+        final c = Color.lerp(tone, Colors.white, i * 0.05)!;
+        if (_contrast(c, fillForeground) >= 4.5) return c;
+      }
+      return Colors.white;
+    }
+    for (var i = 0; i <= 40; i++) {
+      final c = Color.lerp(tone, Colors.black, i * 0.02)!;
+      if (_contrast(c, Colors.white) >= 3) return c;
+    }
+    return Colors.black;
+  }
+
+  static double _contrast(Color a, Color b) {
+    final x = a.computeLuminance();
+    final y = b.computeLuminance();
+    return (math.max(x, y) + 0.05) / (math.min(x, y) + 0.05);
+  }
+
+  // Rutina Club lleva letra blanca sobre su naranja, que da 3,1:1: ningún tono de su malla puede ser
+  // más claro que el naranja. Los suyos van hacia el rojo y más profundo (sin el amarillo, que bajaría
+  // del 3:1). Un gym con letra grafito (un color claro) no oscurece: su tono profundo es el mismo color.
+
+  // Los tonos de un gym o un profesional se quedan en su mismo color: solo más claro o más profundo
+  // (girar el tono llevaba el naranja a mostaza y marrón, y el rosa a frambuesa).
+
   /// Tono vecino más claro (arriba a la izquierda de los degradados).
-  Color get lightTone => _shift(-16, light: 0.10, sat: 0.05);
+  Color get lightTone => platform ? fill : _underInk(_shift(-3, light: 0.07));
 
   /// Tono vecino más profundo (abajo a la derecha).
-  Color get deepTone => _shift(24, light: -0.16, sat: 0.02);
+  Color get deepTone => platform
+      ? const Color(0xffe8430f)
+      : darkInk
+      ? fill
+      : _underInk(_shift(3, light: -0.09));
 
-  /// Un acento complementario sutil para la malla.
-  Color get accentTone => _shift(48, light: 0.04, sat: 0.08);
+  /// Un acento complementario sutil para la malla (en Rutina Club, un naranja rojizo).
+  Color get accentTone => platform ? const Color(0xffe0360b) : _underInk(_shift(-6, light: -0.04, sat: 0.04));
 
-  LinearGradient get heroGradient =>
-      LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [lightTone, fill, deepTone], stops: const [0, 0.55, 1]);
+  /// La letra de la malla tiene margen sobre el color (4,5:1): admite transparencias, el brillo blanco
+  /// y chips aclarados. El naranja de Rutina Club y el de fábrica dan 3,1:1 con blanco: sin margen.
+  bool get inkHasMargin => _contrast(fill, onMesh) >= 4.5;
+
+  /// El brillo blanco de la malla aclara el color: bajo letra grafito ayuda, y bajo blanca solo si hay margen.
+  bool get shineUnderInk => darkInk || inkHasMargin;
+
+  /// La letra de la malla un poco apagada, si hay margen; si no, a pleno (apagada bajaría del 3:1).
+  Color meshInk(double alpha) => inkHasMargin ? onMesh.withValues(alpha: alpha) : onMesh;
+
+  /// El fondo de un chip sobre la malla: un velo de la letra si hay margen; si no, un velo oscuro bajo
+  /// letra blanca (aclarar el naranja la dejaría bajo 3:1) o claro bajo grafito.
+  Color meshChip(double alpha) => inkHasMargin || darkInk
+      ? onMesh.withValues(alpha: alpha)
+      : Colors.black.withValues(alpha: alpha * 0.7);
+
+  /// Lo que se escribe sobre la malla o el degradado: la letra del color (blanca en Rutina Club, en el
+  /// naranja de fábrica y en todo color fuerte; grafito en un color claro).
+  Color get onMesh => darkInk ? fillForeground : Colors.white;
+
+  /// Rutina Club va en bloques planos (sin degradados ni naranjas con brillo).
+  LinearGradient get heroGradient => platform
+      ? LinearGradient(colors: [fill, fill])
+      : LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [fill, lightTone],
+        );
 
   /// Colores del anillo: de claro a la marca y un poco más allá.
-  List<Color> get ringColors => [_shift(-28, light: 0.12), fill, _shift(18, light: -0.04)];
+  List<Color> get ringColors =>
+      platform ? [RcColor.amarillo, fill, fill] : [_shift(-4, light: 0.12), fill, _shift(4, light: -0.06)];
 
-  /// Sombra de color: la marca, no gris.
-  Color get glow => fill.withValues(alpha: dark ? 0.45 : 0.32);
+  /// Sombra de color: la marca, no gris (en Rutina Club, una sombra neutra: sin brillo).
+  Color get glow =>
+      platform ? Colors.black.withValues(alpha: dark ? 0.4 : 0.16) : fill.withValues(alpha: dark ? 0.45 : 0.32);
 
-  /// Sombra de superficies en claro; en oscuro casi no se ven sombras, se usa borde con luz.
+  /// Lo que se levanta un poco (pastillas, botones redondos, el día de hoy): una sombra neutra y
+  /// pegada, nunca de color ni corrida hacia abajo. En oscuro, nada.
+  List<BoxShadow> get lift => dark
+      ? const []
+      : const [
+          BoxShadow(color: Color(0x14000000), blurRadius: 3, offset: Offset(0, 1)),
+          BoxShadow(color: Color(0x0a000000), blurRadius: 10, offset: Offset(0, 2)),
+        ];
+
+  /// Elevación de superficies en claro: neutra y pegada (nada de una sombra de color corrida
+  /// debajo); en oscuro no hay sombra, va el borde con luz.
   List<BoxShadow> get softShadow => dark
       ? const []
-      : [
-          BoxShadow(color: fill.withValues(alpha: 0.07), blurRadius: 30, offset: const Offset(0, 14)),
-          const BoxShadow(color: Color(0x0a000000), blurRadius: 6, offset: Offset(0, 2)),
+      : const [
+          BoxShadow(color: Color(0x0d000000), blurRadius: 2, offset: Offset(0, 1)),
+          BoxShadow(color: Color(0x0a000000), blurRadius: 14, offset: Offset(0, 3)),
         ];
 }
 
@@ -88,7 +167,8 @@ class _HaloPainter extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
-    final a = dark ? 0.34 : 0.20;
+    // En oscuro, un naranja con poca opacidad sobre negro se ve marrón: el halo es apenas un reflejo.
+    final a = dark ? 0.12 : 0.20;
     void blob(Offset c, double r, Color col, double alpha) {
       canvas.drawCircle(
         c,
@@ -162,7 +242,13 @@ class GrainPainter extends CustomPainter {
 
 /// Superficie de la app: tarjeta con sombra de color en claro y borde con luz en oscuro.
 class Surface extends StatelessWidget {
-  const Surface({super.key, required this.child, this.padding = const EdgeInsets.all(18), this.radius = 28, this.color});
+  const Surface({
+    super.key,
+    required this.child,
+    this.padding = const EdgeInsets.all(18),
+    this.radius = 28,
+    this.color,
+  });
 
   final Widget child;
   final EdgeInsets padding;

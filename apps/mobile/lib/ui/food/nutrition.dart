@@ -109,10 +109,10 @@ class KcalLeftChip extends StatelessWidget {
     final b = BrandColors.read(context);
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-      decoration: BoxDecoration(color: left >= 0 ? b.soft : StatusColors.warningSoft, borderRadius: BorderRadius.circular(12)),
+      decoration: BoxDecoration(color: left >= 0 ? b.soft : context.brand.warningSoft, borderRadius: BorderRadius.circular(12)),
       child: Text(
         left >= 0 ? 'quedan ${number(left)} kcal' : 'pasaste ${number(-left)} kcal',
-        style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: left >= 0 ? b.softForeground : StatusColors.warning),
+        style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: left >= 0 ? b.softForeground : context.brand.warning),
       ),
     );
   }
@@ -148,27 +148,32 @@ class MacroLine extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.end,
-            children: [
-              Expanded(
-                child: Text(
-                  label,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
+          // El nombre arriba y la cifra abajo: en una columna angosta (tres macros a 360 dp, letra
+          // grande) la cifra se achica antes que cortarse.
+          Text(
+            label,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: g.mutedForeground),
+          ),
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            alignment: Alignment.centerLeft,
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.end,
+              children: [
+                RollingNumber(
+                  '${value.round()}',
+                  memory: memory,
+                  style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: over ? RingPainter.overColor : null),
+                ),
+                Text(
+                  t > 0 ? ' / ${t.round()} g' : ' g',
                   style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: g.mutedForeground),
                 ),
-              ),
-              RollingNumber(
-                '${value.round()}',
-                memory: memory,
-                style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: over ? RingPainter.overColor : null),
-              ),
-              Text(
-                t > 0 ? ' / ${t.round()} g' : ' g',
-                style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: g.mutedForeground),
-              ),
-            ],
+              ],
+            ),
           ),
           const SizedBox(height: 6),
           GrowBar(
@@ -357,7 +362,14 @@ class ExchangeChip extends StatelessWidget {
               ),
             ),
             const SizedBox(width: 6),
-            Text(name, style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: g.mutedForeground)),
+            Flexible(
+              child: Text(
+                name,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: g.mutedForeground),
+              ),
+            ),
           ],
         ),
       ),

@@ -413,3 +413,19 @@ El cuadro blanco de un instante al tocar el aviso es la ventana de arranque que 
 | 0:56 | Olvidé mi contraseña: el correo pasa ya escrito, se envía el enlace y aparece "Revisa tu correo." con Reenviar en 0:30. |
 
 El tema oscuro (Coach Karla), los 360×640 con teclado y las etiquetas de TalkBack se revisaron en el emulador. Además, las pruebas de widgets cubren los 360×640 y las etiquetas.
+
+## Marca Check en la app
+
+`18-marca-app.mp4` (0:46) va del lanzador a un aviso real, con la marca de la plataforma en el emulador:
+
+| Momento | Qué pasa |
+|---|---|
+| 0:02 | En el cajón de apps, el ícono nuevo: el símbolo de Rutina Club sobre naranja. |
+| 0:04 | Al tocarlo, el ícono se abre en el splash naranja. El símbolo pasa sin salto a la pantalla de carga (mismo lugar y tamaño) y luego a la bienvenida. |
+| 0:06 | Bienvenida: la malla naranja con el logo vertical, el título en Bricolage y el texto grafito encima. Los botones son naranja plano con texto grafito. |
+| 0:14 | Entrar: el símbolo encabeza la hoja; con el teclado, la cabecera se compacta. |
+| 0:20 | Hoy, dentro de Gym Titan: la app toma los colores del gym y vuelve a Manrope. |
+| 0:32 | Con la app cerrada, Karla escribe. El aviso llega por FCM con el ícono nuevo en la barra y en la bandeja. |
+| 0:46 | Tocar el aviso abre el hilo con Karla. |
+
+El modo oscuro (el naranja claro `#FF6A33` sobre los neutros oscuros) se revisó en el emulador. `test/brand_test.dart` verifica los contrastes de `docs/MARCA.md` y que la app siga el modo del teléfono sin gym y tome la marca del gym con uno.

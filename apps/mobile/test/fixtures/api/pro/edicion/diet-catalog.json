@@ -1,0 +1,392 @@
+[
+  {
+    "foodId": "01a26bc5-e6f3-71ca-ba48-678529207960",
+    "name": "Leche asada",
+    "detail": "1 porción · 228 kcal",
+    "macros": {
+      "kcal": 228,
+      "proteinG": 11,
+      "carbsG": 21,
+      "fatG": 10.5
+    },
+    "warnings": [],
+    "caution": null
+  },
+  {
+    "foodId": "01a26bc5-e6ab-7a96-b5e4-44cb49f0cd66",
+    "name": "Leche concentrada endulzada, enriquecida con DHA, zinc y vitaminas",
+    "detail": "1 vaso · 298 kcal",
+    "macros": {
+      "kcal": 298,
+      "proteinG": 13.2,
+      "carbsG": 30,
+      "fatG": 14.4
+    },
+    "warnings": [],
+    "caution": null
+  },
+  {
+    "foodId": "01a26bc5-e6ab-7a96-b5e4-44cc234e97ab",
+    "name": "Leche concentrada, sin lactosa",
+    "detail": "1 vaso · 214 kcal",
+    "macros": {
+      "kcal": 214,
+      "proteinG": 17.3,
+      "carbsG": 16.3,
+      "fatG": 8.9
+    },
+    "warnings": [],
+    "caution": null
+  },
+  {
+    "foodId": "01a26bc5-e6a2-7d69-99ba-1a100787b515",
+    "name": "Leche condensada endulzada",
+    "detail": "1 cucharada · 48 kcal",
+    "macros": {
+      "kcal": 48,
+      "proteinG": 1.2,
+      "carbsG": 8.1,
+      "fatG": 1.4
+    },
+    "warnings": [],
+    "caution": null
+  },
+  {
+    "foodId": "01a26bc5-e6a2-7d69-99ba-1a11ae59cc7a",
+    "name": "Leche en polvo descremada",
+    "detail": "1 cucharada · 54 kcal",
+    "macros": {
+      "kcal": 54,
+      "proteinG": 5.4,
+      "carbsG": 7.8,
+      "fatG": 0.1
+    },
+    "warnings": [],
+    "caution": null
+  },
+  {
+    "foodId": "01a26bc5-e6a2-7d69-99ba-1a1260277e00",
+    "name": "Leche en polvo entera",
+    "detail": "1 cucharada · 48 kcal",
+    "macros": {
+      "kcal": 48,
+      "proteinG": 2.7,
+      "carbsG": 3.6,
+      "fatG": 2.6
+    },
+    "warnings": [],
+    "caution": null
+  },
+  {
+    "foodId": "01a26bc5-e6a2-7d69-99ba-1a13071dc2df",
+    "name": "Leche evaporada descremada",
+    "detail": "1 cucharada · 12 kcal",
+    "macros": {
+      "kcal": 12,
+      "proteinG": 1.1,
+      "carbsG": 1.6,
+      "fatG": 0.1
+    },
+    "warnings": [],
+    "caution": null
+  },
+  {
+    "foodId": "01a26bc5-e6a2-7d69-99ba-1a141c241096",
+    "name": "Leche evaporada entera",
+    "detail": "1 cucharada · 20 kcal",
+    "macros": {
+      "kcal": 20,
+      "proteinG": 0.9,
+      "carbsG": 1.6,
+      "fatG": 1.2
+    },
+    "warnings": [],
+    "caution": null
+  },
+  {
+    "foodId": "01a26bc5-e6a2-7d69-99ba-1a15d954fdd7",
+    "name": "Leche fresca c/menos de 1% grasa",
+    "detail": "1 vaso · 103 kcal",
+    "macros": {
+      "kcal": 103,
+      "proteinG": 8.4,
+      "carbsG": 11.3,
+      "fatG": 2.4
+    },
+    "warnings": [],
+    "caution": null
+  },
+  {
+    "foodId": "01a26bc5-e6a2-7d69-99ba-1a170c17bf4a",
+    "name": "Leche fresca de cabra",
+    "detail": "1 vaso · 158 kcal",
+    "macros": {
+      "kcal": 158,
+      "proteinG": 7.7,
+      "carbsG": 12,
+      "fatG": 9.1
+    },
+    "warnings": [],
+    "caution": null
+  },
+  {
+    "foodId": "01a26bc5-e6a2-7d69-99ba-1a18f59bc992",
+    "name": "Leche fresca de vaca",
+    "detail": "1 vaso · 151 kcal",
+    "macros": {
+      "kcal": 151,
+      "proteinG": 7.4,
+      "carbsG": 11.8,
+      "fatG": 8.4
+    },
+    "warnings": [],
+    "caution": null
+  },
+  {
+    "foodId": "01a26bc5-e6ab-7a96-b5e4-44c582719337",
+    "name": "Leche fresca de vaca, descremada",
+    "detail": "1 cucharada · 5 kcal",
+    "macros": {
+      "kcal": 5,
+      "proteinG": 0.4,
+      "carbsG": 0.8,
+      "fatG": 0
+    },
+    "warnings": [],
+    "caution": null
+  },
+  {
+    "foodId": "01a26bc5-e6a2-7d69-99ba-1a1683bdd0c2",
+    "name": "Leche fresca entera (Plusa)",
+    "detail": "1 vaso · 154 kcal",
+    "macros": {
+      "kcal": 154,
+      "proteinG": 7.7,
+      "carbsG": 12.2,
+      "fatG": 7.7
+    },
+    "warnings": [],
+    "caution": null
+  },
+  {
+    "foodId": "01a26bc5-e6a2-7d69-99ba-1a197fab3477",
+    "name": "Leche materna",
+    "detail": "1 vaso · 168 kcal",
+    "macros": {
+      "kcal": 168,
+      "proteinG": 2.4,
+      "carbsG": 16.6,
+      "fatG": 10.6
+    },
+    "warnings": [],
+    "caution": null
+  },
+  {
+    "foodId": "01a26bc5-e6ab-7a96-b5e4-44c67239d6f2",
+    "name": "Leche parcialmente descremada sabor \"chocolate\" UHT",
+    "detail": "1 cucharada · 12 kcal",
+    "macros": {
+      "kcal": 12,
+      "proteinG": 0.5,
+      "carbsG": 1.7,
+      "fatG": 0.4
+    },
+    "warnings": [],
+    "caution": null
+  },
+  {
+    "foodId": "01a26bc5-e667-755f-a4f5-612fa2f0655d",
+    "name": "Alfajor con relleno de leche y maní cubierto con chocolate, envasado",
+    "detail": "1 vaso · 1205 kcal",
+    "macros": {
+      "kcal": 1205,
+      "proteinG": 19.4,
+      "carbsG": 138.2,
+      "fatG": 63.6
+    },
+    "warnings": [],
+    "caution": null
+  },
+  {
+    "foodId": "01a26bc5-e6b4-744d-9094-90b0c84cd945",
+    "name": "Alimento complementario en polvo, a base de leche descremada, maltodextrina, vitaminas y minerales, para mayores de 2 años de edad",
+    "detail": "1 cucharada · 40 kcal",
+    "macros": {
+      "kcal": 40,
+      "proteinG": 1.5,
+      "carbsG": 3.7,
+      "fatG": 2.1
+    },
+    "warnings": [],
+    "caution": null
+  },
+  {
+    "foodId": "01a26bc5-e6ab-7a96-b5e4-452426b620ca",
+    "name": "Alimento granulado con malta, leche, cacao y azúcar, en polvo, para bebida",
+    "detail": "1 cucharada · 37 kcal",
+    "macros": {
+      "kcal": 37,
+      "proteinG": 1,
+      "carbsG": 6.6,
+      "fatG": 0.7
+    },
+    "warnings": [],
+    "caution": null
+  },
+  {
+    "foodId": "01a26bc5-e6b4-744d-9094-90b14ebe5bcb",
+    "name": "Alimento lácteo en polvo con leche descremada, prebióticos, probióticos, vitaminas y minerales, para mayores de 2 años de edad",
+    "detail": "1 cucharada · 39 kcal",
+    "macros": {
+      "kcal": 39,
+      "proteinG": 1.7,
+      "carbsG": 2.9,
+      "fatG": 2.3
+    },
+    "warnings": [],
+    "caution": null
+  },
+  {
+    "foodId": "01a26bc5-e6ea-7396-b5c0-3152433f4864",
+    "name": "Arroz con leche",
+    "detail": "1 porción · 234 kcal",
+    "macros": {
+      "kcal": 234,
+      "proteinG": 3.5,
+      "carbsG": 50.3,
+      "fatG": 2
+    },
+    "warnings": [],
+    "caution": null
+  },
+  {
+    "foodId": "01a26bc5-e6f3-71ca-ba48-678f0e194958",
+    "name": "Avena con leche",
+    "detail": "1 taza · 218 kcal",
+    "macros": {
+      "kcal": 218,
+      "proteinG": 7.8,
+      "carbsG": 34.8,
+      "fatG": 5.7
+    },
+    "warnings": [],
+    "caution": null
+  },
+  {
+    "foodId": "01a26bc5-e658-7bfd-9a6b-c92cd9936c8b",
+    "name": "Barra de cereales (maíz, trigo, arroz) sabor a miel con leche, vitaminas y minerales",
+    "detail": "3 cucharadas · 119 kcal",
+    "macros": {
+      "kcal": 119,
+      "proteinG": 1.3,
+      "carbsG": 22.7,
+      "fatG": 2.6
+    },
+    "warnings": [],
+    "caution": null
+  },
+  {
+    "foodId": "01a26bc5-e6c5-7cda-adda-40cd85258817",
+    "name": "Chicharrón con sarsa criolla y leche de tigre",
+    "detail": "1 plato · 165 kcal",
+    "macros": {
+      "kcal": 165,
+      "proteinG": 14.3,
+      "carbsG": 21.8,
+      "fatG": 1.8
+    },
+    "warnings": [],
+    "caution": null
+  },
+  {
+    "foodId": "01a26bc5-e6b4-744d-9094-909989b6815c",
+    "name": "Chocolate con leche y maní, barra, envasado",
+    "detail": "1 vaso · 1282 kcal",
+    "macros": {
+      "kcal": 1282,
+      "proteinG": 22.8,
+      "carbsG": 116.6,
+      "fatG": 80.4
+    },
+    "warnings": [],
+    "caution": null
+  },
+  {
+    "foodId": "01a26bc5-e6a2-7d69-99ba-1a0ea8aa5d9e",
+    "name": "Crema de leche, espesa",
+    "detail": "1 cucharada · 52 kcal",
+    "macros": {
+      "kcal": 52,
+      "proteinG": 0.3,
+      "carbsG": 0.4,
+      "fatG": 5.6
+    },
+    "warnings": [],
+    "caution": null
+  },
+  {
+    "foodId": "01a26bc5-e6a2-7d69-99ba-1a0ffe73a4a7",
+    "name": "Crema de leche, rala",
+    "detail": "1 cucharada · 29 kcal",
+    "macros": {
+      "kcal": 29,
+      "proteinG": 0.4,
+      "carbsG": 0.6,
+      "fatG": 2.9
+    },
+    "warnings": [],
+    "caution": null
+  },
+  {
+    "foodId": "01a26bc5-e6b4-744d-9094-90b576073da2",
+    "name": "Fórmula láctea para lactantes, a base de leche; en polvo, de 0 a 6 meses de edad",
+    "detail": "1 cucharada · 42 kcal",
+    "macros": {
+      "kcal": 42,
+      "proteinG": 1,
+      "carbsG": 3.1,
+      "fatG": 2.8
+    },
+    "warnings": [],
+    "caution": null
+  },
+  {
+    "foodId": "01a26bc5-e6b4-744d-9094-90b686cef6ae",
+    "name": "Fórmula láctea para lactantes, a base de leche; en polvo, lactantes a partir de 6 meses de edad",
+    "detail": "1 cucharada · 40 kcal",
+    "macros": {
+      "kcal": 40,
+      "proteinG": 1.5,
+      "carbsG": 3.2,
+      "fatG": 2.4
+    },
+    "warnings": [],
+    "caution": null
+  },
+  {
+    "foodId": "01a26bc5-e6bd-70c0-88dc-79264d4b4232",
+    "name": "Frejol soya, bebida de, (\"leche\" de soya UHT)",
+    "detail": "1/4 taza crudo · 22 kcal",
+    "macros": {
+      "kcal": 22,
+      "proteinG": 1.4,
+      "carbsG": 2.7,
+      "fatG": 0.8
+    },
+    "warnings": [],
+    "caution": null
+  },
+  {
+    "foodId": "01a26bc5-e6b4-744d-9094-90b800282428",
+    "name": "Mezcla de cereales instantánea en polvo (harinas de trigo, arroz, maíz, cebada y avena) con leche descremada en polvo, a partir de 6 meses de edad",
+    "detail": "1 cucharada · 37 kcal",
+    "macros": {
+      "kcal": 37,
+      "proteinG": 1.6,
+      "carbsG": 6,
+      "fatG": 0.8
+    },
+    "warnings": [],
+    "caution": null
+  }
+]

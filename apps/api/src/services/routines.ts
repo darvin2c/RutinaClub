@@ -1,10 +1,24 @@
 import { exercises, routineDays, routineExercises, type routines, user } from "@easygym/db"
 import { demo3dPath } from "@easygym/db/seed"
-import type { Demo3d, Exercise, Routine, RoutineInput } from "@easygym/shared/api-types"
+import { estimateDayMinutes } from "@easygym/shared/ai/clinical"
+import type { MovementPattern } from "@easygym/shared/api-ia-types"
+import type { Demo3d, Exercise, PlanAuthor, Routine, RoutineInput } from "@easygym/shared/api-types"
 import { and, asc, eq, inArray, isNull, notInArray, or } from "drizzle-orm"
 import type { Config } from "../config"
 import type { Deps } from "../deps"
 import { invalid } from "../lib/http"
+
+/** Quién armó el plan: la IA si es del directo (lo armó para sí con el entrenador IA), si no la persona. */
+export function planAuthor(
+  r: { createdBy: string; clientId: string | null; source: string },
+  names: Map<string, string>,
+): PlanAuthor {
+  return {
+    id: r.createdBy,
+    name: names.get(r.createdBy) ?? "",
+    kind: r.source === "ia" && r.clientId === r.createdBy ? "ai" : "person",
+  }
+}
 
 type ExerciseRow = typeof exercises.$inferSelect
 type RoutineRow = typeof routines.$inferSelect
@@ -55,7 +69,39 @@ export function exerciseOut(e: ExerciseRow, config: Config): Exercise {
     demo3d: demo3dOut(e, config),
     source: e.source,
     license: e.license,
+    safety:
+      e.pattern && e.jointLoad
+        ? {
+            pattern: e.pattern as MovementPattern,
+            jointLoad: { ...ZERO_LOAD, ...e.jointLoad },
+            impact: !!e.impact,
+            timed: !!e.timed,
+            stance: e.stance ?? "de_pie",
+            freeWeight: !!e.freeWeight,
+          }
+        : null,
   }
+}
+
+const ZERO_LOAD = {
+  rodilla: 0,
+  espalda_baja: 0,
+  hombro: 0,
+  codo: 0,
+  muneca: 0,
+  cadera: 0,
+  tobillo: 0,
+  cuello: 0,
+} as const
+
+/** Días con una serie menos al volver de una pausa (§8.4). */
+export const RESUME_DAYS = 7
+
+/** Las series de hoy: la primera semana después de una pausa, una menos (mínimo 1). */
+export function liveSets(row: { sets: number; resumedAt: Date | null }, now: Date) {
+  return row.resumedAt && now.getTime() - row.resumedAt.getTime() < RESUME_DAYS * 86_400_000
+    ? Math.max(1, row.sets - 1)
+    : row.sets
 }
 
 export async function routinesOut(deps: Deps, rows: RoutineRow[]): Promise<Routine[]> {
@@ -87,27 +133,51 @@ export async function routinesOut(deps: Deps, rows: RoutineRow[]): Promise<Routi
     isTemplate: r.isTemplate,
     clientId: r.clientId,
     startDate: r.startDate,
-    createdBy: { id: r.createdBy, name: names.get(r.createdBy) ?? "" },
+    createdBy: planAuthor(r, names),
+    source: r.source,
+    version: r.version,
+    approvedAt: r.approvedAt ? r.approvedAt.toISOString() : null,
     days: days
       .filter((d) => d.routineId === r.id)
-      .map((d) => ({
-        id: d.id,
-        name: d.name,
-        order: d.order,
-        exercises: items
-          .filter((i) => i.item.dayId === d.id)
-          .map((i) => ({
+      .map((d) => {
+        const own = items.filter((i) => i.item.dayId === d.id)
+        // Un solo cálculo de minutos para el cliente y el profesional: el de la IA, sobre lo que hoy se entrena.
+        const live = own.filter((i) => !i.item.pausedAt)
+        const estMinutes = live.length
+          ? estimateDayMinutes(
+              live.map((i) => ({
+                sets: liveSets(i.item, deps.now()),
+                repsMax: i.item.repsMax,
+                durationS: i.item.durationS,
+                restS: i.item.restSeconds,
+              })),
+            )
+          : 0
+        return {
+          id: d.id,
+          name: d.name,
+          order: d.order,
+          weekday: d.weekday,
+          estMinutes,
+          focus: d.focus,
+          exercises: own.map((i) => ({
             id: i.item.id,
             order: i.item.order,
             exercise: exerciseOut(i.exercise, deps.config),
-            sets: i.item.sets,
+            sets: liveSets(i.item, deps.now()),
             repsMin: i.item.repsMin,
             repsMax: i.item.repsMax,
             restSeconds: i.item.restSeconds,
             targetWeightKg: i.item.targetWeightKg,
             notes: i.item.notes,
+            durationS: i.item.durationS,
+            pausedAt: i.item.pausedAt ? i.item.pausedAt.toISOString() : null,
+            pausedReason: i.item.pausedReason,
+            resumedAt:
+              i.item.resumedAt && liveSets(i.item, deps.now()) !== i.item.sets ? i.item.resumedAt.toISOString() : null,
           })),
-      })),
+        }
+      }),
   }))
 }
 
@@ -168,6 +238,7 @@ export async function writeRoutineDays(tx: Tx, routineId: string, input: Routine
         restSeconds: ex.restSeconds,
         targetWeightKg: ex.targetWeightKg ?? null,
         notes: ex.notes ?? null,
+        durationS: ex.durationS ?? null,
       }
       const current = existingEx[ei]
       if (current) {
@@ -211,6 +282,7 @@ export function routineToInput(r: Routine): RoutineInput {
         restSeconds: e.restSeconds,
         targetWeightKg: e.targetWeightKg,
         notes: e.notes,
+        durationS: e.durationS ?? null,
       })),
     })),
   }

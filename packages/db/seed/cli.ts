@@ -3,10 +3,12 @@
 import { createDbFromEnv } from "../src/client"
 import { loadRootEnv } from "../src/paths"
 import { seedCatalog } from "./catalog"
-import { seedDemo } from "./demo"
+import { assertNotProduction, seedDemo } from "./demo"
 
 loadRootEnv()
 const args = process.argv.slice(2)
+// Antes de tocar la base: con --demo en producción no se migra ni se carga nada.
+if (args.includes("--demo")) assertNotProduction()
 const handle = createDbFromEnv()
 try {
   await handle.migrate()

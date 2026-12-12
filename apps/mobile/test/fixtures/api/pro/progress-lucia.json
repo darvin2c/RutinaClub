@@ -1,0 +1,176 @@
+{
+ "weight": [
+  {
+   "date": "2026-11-13",
+   "kg": 68.3
+  },
+  {
+   "date": "2026-11-20",
+   "kg": 68.1
+  },
+  {
+   "date": "2026-11-27",
+   "kg": 67.4
+  },
+  {
+   "date": "2026-12-04",
+   "kg": 67
+  },
+  {
+   "date": "2026-12-11",
+   "kg": 66.5
+  }
+ ],
+ "measurements": [
+  {
+   "date": "2026-11-13",
+   "armCm": 28,
+   "hipCm": 100,
+   "waistCm": 76
+  },
+  {
+   "date": "2026-11-20",
+   "armCm": 28,
+   "hipCm": 99.6,
+   "waistCm": 75.5
+  },
+  {
+   "date": "2026-11-27",
+   "armCm": 28,
+   "hipCm": 99.3,
+   "waistCm": 74.9
+  },
+  {
+   "date": "2026-12-04",
+   "armCm": 28,
+   "hipCm": 98.9,
+   "waistCm": 74.4
+  },
+  {
+   "date": "2026-12-11",
+   "armCm": 28,
+   "hipCm": 98.6,
+   "waistCm": 73.8
+  }
+ ],
+ "records": [
+  {
+   "exercise": {
+    "id": "01a26629-b256-7482-8f8b-430d57fff2ef",
+    "name": "Curl de bíceps con barra"
+   },
+   "weightKg": 15,
+   "reps": 12,
+   "date": "2026-11-13"
+  },
+  {
+   "exercise": {
+    "id": "01a26629-b2d3-73c2-b23e-c6a754f2d0fd",
+    "name": "Elevación de talones de pie en máquina"
+   },
+   "weightKg": 32.5,
+   "reps": 15,
+   "date": "2026-12-03"
+  },
+  {
+   "exercise": {
+    "id": "01a26629-b256-7482-8f8b-42fffbbd84f5",
+    "name": "Elevaciones laterales con mancuernas"
+   },
+   "weightKg": 5,
+   "reps": 15,
+   "date": "2026-12-04"
+  },
+  {
+   "exercise": {
+    "id": "01a26629-b256-7482-8f8b-43202a7118dc",
+    "name": "Extensión de tríceps en polea con cuerda"
+   },
+   "weightKg": 15,
+   "reps": 12,
+   "date": "2026-11-17"
+  },
+  {
+   "exercise": {
+    "id": "01a26629-b2d3-73c2-b23e-c692e918211a",
+    "name": "Hip thrust con barra"
+   },
+   "weightKg": 40,
+   "reps": 10,
+   "date": "2026-12-07"
+  },
+  {
+   "exercise": {
+    "id": "01a26629-b255-7d44-9660-eb806448430f",
+    "name": "Jalón al pecho"
+   },
+   "weightKg": 35,
+   "reps": 10,
+   "date": "2026-12-04"
+  },
+  {
+   "exercise": {
+    "id": "01a26629-b2d3-73c2-b23e-c69e2244b567",
+    "name": "Peso muerto rumano"
+   },
+   "weightKg": 37.5,
+   "reps": 9,
+   "date": "2026-12-10"
+  },
+  {
+   "exercise": {
+    "id": "01a26629-b2d2-7510-9ca9-e98efadc784b",
+    "name": "Prensa de piernas"
+   },
+   "weightKg": 80,
+   "reps": 11,
+   "date": "2026-12-07"
+  },
+  {
+   "exercise": {
+    "id": "01a26629-b254-71dd-bfe6-281db34fc43e",
+    "name": "Press de banca plano con barra"
+   },
+   "weightKg": 32.5,
+   "reps": 7,
+   "date": "2026-12-08"
+  },
+  {
+   "exercise": {
+    "id": "01a26629-b256-7482-8f8b-42fb277a3c87",
+    "name": "Press de hombros con mancuernas sentado"
+   },
+   "weightKg": 10,
+   "reps": 10,
+   "date": "2026-12-08"
+  },
+  {
+   "exercise": {
+    "id": "01a26629-b255-7d44-9660-eb6fbb152a20",
+    "name": "Press inclinado con mancuernas"
+   },
+   "weightKg": 12.5,
+   "reps": 10,
+   "date": "2026-11-17"
+  },
+  {
+   "exercise": {
+    "id": "01a26629-b255-7d44-9660-eb85c5a9586f",
+    "name": "Remo con barra inclinado"
+   },
+   "weightKg": 32.5,
+   "reps": 10,
+   "date": "2026-12-08"
+  },
+  {
+   "exercise": {
+    "id": "01a26629-b2d2-7510-9ca9-e98bc22b4f51",
+    "name": "Sentadilla con barra"
+   },
+   "weightKg": 40,
+   "reps": 8,
+   "date": "2026-12-03"
+  }
+ ],
+ "photos": []
+}

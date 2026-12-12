@@ -1,0 +1,101 @@
+name: rutinaclub-prod
+
+# Producción de Rutina Club en el VPS (el mismo patrón que odentIA y gestorIA): Postgres propio,
+# la carga del catálogo, la API y la entrada por Cloudflare Tunnel. El panel (app.rutinaclub.com)
+# y la web (rutinaclub.com) no corren aquí: son Cloudflare Pages. Paso a paso: docs/DESPLIEGUE.md.
+#
+# Rutas relativas a este archivo, en la raíz del repo. Variables: el entorno production del
+# proyecto en OpenShip o infra/prod/.env (infra/prod/.env.example) con Compose a mano.
+# Los servicios con build no declaran image: un refresh reutiliza el artefacto.
+#
+# Puertos del VPS: solo loopback y sin chocar con los demás proyectos (OpenShip 3001,
+# odentIA 3101, gestorIA 3201). Rutina Club: API en 127.0.0.1:3301. Postgres no publica puerto.
+
+x-runtime-env-file: &runtime-env-file
+  - path: ./infra/prod/.env
+    required: false
+
+x-app-env: &app-env
+  NODE_ENV: production
+  DATABASE_URL: ${DATABASE_URL:?Falta DATABASE_URL (infra/prod/.env.example)}
+  UPLOADS_DIR: /data/uploads
+
+services:
+  postgres:
+    image: postgres:18.6-bookworm
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:?Falta POSTGRES_DB}
+      POSTGRES_USER: ${POSTGRES_USER:?Falta POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Falta POSTGRES_PASSWORD}
+    volumes:
+      - pgdata:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    mem_limit: 512m
+
+  # Migra y carga el catálogo (ejercicios, alimentos, platos e intercambios). Es idempotente:
+  # actualiza por clave y no borra nada. Nunca con --demo (borraría personas y crearía cuentas
+  # demo1234). Termina con código 0; la API espera a que termine.
+  migrate:
+    build: &app-build
+      context: .
+      dockerfile: Dockerfile
+    # tsx directo (no pnpm): pnpm 12 se descargaría a sí mismo en cada arranque.
+    working_dir: /app/packages/db
+    command: ["./node_modules/.bin/tsx", "seed/cli.ts"]
+    env_file: *runtime-env-file
+    environment: *app-env
+    depends_on:
+      postgres:
+        condition: service_healthy
+    restart: "no"
+
+  api:
+    build: *app-build
+    command: ["node", "dist/index.js"]
+    env_file: *runtime-env-file
+    environment: *app-env
+    restart: unless-stopped
+    ports:
+      # Solo como vuelta atrás por el borde de OpenShip; la entrada pública es el túnel.
+      - "127.0.0.1:3301:8787"
+    volumes:
+      # Fotos de perfil, logos, fotos de comidas y de check-ins (no están en la base).
+      - uploads:/data/uploads
+      # La cuenta de servicio de Firebase (push), solo lectura. FCM_SERVICE_ACCOUNT_JSON apunta
+      # a /run/secrets/rutinaclub/fcm-service-account.json; vacío, no hay push.
+      - ${RUTINACLUB_SECRETS_DIR:-/etc/rutinaclub}:/run/secrets/rutinaclub:ro
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    healthcheck:
+      test:
+        - CMD
+        - node
+        - -e
+        - "fetch('http://127.0.0.1:'+(process.env.PORT||8787)+'/api/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"
+      interval: 30s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
+    mem_limit: 1g
+
+  # Entrada pública: cloudflared solo abre conexiones de salida y entrega api.rutinaclub.com
+  # a http://api:8787 por la red del stack. Sin clave, Compose rechaza el archivo.
+  tunnel:
+    image: cloudflare/cloudflared:2026.9.3
+    command: ["tunnel", "--no-autoupdate", "run"]
+    environment:
+      TUNNEL_TOKEN: ${CLOUDFLARE_TUNNEL_TOKEN:?Falta CLOUDFLARE_TUNNEL_TOKEN (docs/DESPLIEGUE.md)}
+    restart: unless-stopped
+    depends_on:
+      api:
+        condition: service_healthy
+
+volumes:
+  pgdata:
+  uploads:

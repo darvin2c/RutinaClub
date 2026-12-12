@@ -47,12 +47,11 @@ class BrandButton extends StatelessWidget {
         else ...[
           if (icon != null) ...[Icon(icon, color: fg, size: 21), const SizedBox(width: 9)],
           Flexible(
-            child: Text(
+            child: FittedBox(fit: BoxFit.scaleDown, child: Text(
               label,
               maxLines: 1,
-              overflow: TextOverflow.ellipsis,
               style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: fg, letterSpacing: -0.1),
-            ),
+            )),
           ),
         ],
       ],
@@ -76,11 +75,7 @@ class BrandButton extends StatelessWidget {
             color: secondary ? g.card : (enabled || busy ? null : g.secondary),
             borderRadius: BorderRadius.circular(height * 0.34),
             border: secondary ? Border.all(color: b.dark ? Colors.white.withValues(alpha: 0.08) : g.border) : null,
-            boxShadow: secondary
-                ? b.softShadow
-                : enabled || busy
-                ? [BoxShadow(color: b.glow, blurRadius: 18, offset: const Offset(0, 8))]
-                : null,
+            // Plano: sin sombra corrida debajo (se veía barata); el secundario, con su borde fino.
           ),
           child: content,
         ),
@@ -233,7 +228,7 @@ class Pill extends StatelessWidget {
                     ? Colors.white.withValues(alpha: 0.14)
                     : (b.dark ? Colors.white.withValues(alpha: 0.07) : g.border),
               ),
-              boxShadow: selected ? [BoxShadow(color: b.glow, blurRadius: 14, offset: const Offset(0, 5))] : null,
+              boxShadow: selected ? b.lift : null,
             ),
             child: Row(
               mainAxisSize: MainAxisSize.min,
@@ -246,12 +241,11 @@ class Pill extends StatelessWidget {
                   const SizedBox(width: 6),
                 ],
                 Flexible(
-                  child: Text(
+                  child: FittedBox(fit: BoxFit.scaleDown, child: Text(
                     label,
                     maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
                     style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: fg),
-                  ),
+                  )),
                 ),
               ],
             ),
@@ -281,6 +275,8 @@ class RoundIconButton extends StatelessWidget {
         button: true,
         enabled: enabled,
         label: tooltip,
+        // excludeSemantics se lleva el toque del Pressable: va aquí para TalkBack.
+        onTap: onTap,
         excludeSemantics: true,
         child: Pressable(
           scale: 0.88,
@@ -299,7 +295,7 @@ class RoundIconButton extends StatelessWidget {
                   shape: BoxShape.circle,
                   gradient: filled ? b.heroGradient : null,
                   color: filled ? null : b.soft,
-                  boxShadow: filled ? [BoxShadow(color: b.glow, blurRadius: 12, offset: const Offset(0, 4))] : null,
+                  boxShadow: filled ? b.lift : null,
                 ),
                 child: Icon(icon, size: size * 0.5, color: filled ? b.fillForeground : b.softForeground),
               ),
@@ -314,6 +310,7 @@ class RoundIconButton extends StatelessWidget {
 /// Título grande de pantalla con una línea de contexto arriba (fecha, plan…).
 class ScreenTitle extends StatelessWidget {
   const ScreenTitle({super.key, required this.title, this.eyebrow, this.subtitle, this.trailing});
+  static const _titleStyle = TextStyle(fontSize: 34, fontWeight: FontWeight.w800, letterSpacing: -1.2, height: 1.15);
   final String title;
   final String? eyebrow;
   final String? subtitle;
@@ -334,7 +331,15 @@ class ScreenTitle extends StatelessWidget {
                   eyebrow!.toUpperCase(),
                   style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800, letterSpacing: 1.4, color: g.mutedForeground),
                 ),
-              Text(title, style: const TextStyle(fontSize: 34, fontWeight: FontWeight.w800, letterSpacing: -1.2, height: 1.15)),
+              // Una sola palabra ("Progreso") no se parte en dos con la letra grande: se achica.
+              if (title.contains(' '))
+                Text(title, style: _titleStyle)
+              else
+                FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: Alignment.centerLeft,
+                  child: Text(title, maxLines: 1, style: _titleStyle),
+                ),
               if (subtitle != null) ...[
                 const SizedBox(height: 2),
                 Text(
@@ -446,7 +451,7 @@ class _ToastState extends State<_Toast> with SingleTickerProviderStateMixin {
     final b = widget.brand ?? BrandColors.read(context);
     final top = MediaQuery.paddingOf(context).top;
     final fg = b.dark ? Colors.white : const Color(0xFF14151A);
-    final accent = widget.error ? StatusColors.danger : b.fill;
+    final accent = widget.error ? b.danger : b.fill;
     final canvas = b.grays.canvas;
     // El aviso va en su propia franja: el fondo de la pantalla, opaco, tapa la barra de arriba
     // (título, botón de volver, encabezados que pasan por detrás) y se funde hacia abajo. Así nunca
@@ -517,7 +522,7 @@ class _ToastState extends State<_Toast> with SingleTickerProviderStateMixin {
                         borderRadius: BorderRadius.circular(22),
                         border: Border.all(color: (b.dark ? Colors.white : Colors.black).withValues(alpha: 0.07)),
                         boxShadow: [
-                          BoxShadow(color: Colors.black.withValues(alpha: 0.12), blurRadius: 24, offset: const Offset(0, 10)),
+                          BoxShadow(color: Colors.black.withValues(alpha: 0.12), blurRadius: 18, offset: const Offset(0, 4)),
                         ],
                       ),
                       child: Row(
@@ -529,7 +534,7 @@ class _ToastState extends State<_Toast> with SingleTickerProviderStateMixin {
                             decoration: BoxDecoration(
                               shape: BoxShape.circle,
                               gradient: widget.error ? null : b.heroGradient,
-                              color: widget.error ? StatusColors.dangerSoft : null,
+                              color: widget.error ? b.dangerSoft : null,
                             ),
                             child: Icon(
                               widget.error ? Icons.priority_high_rounded : Icons.check_rounded,

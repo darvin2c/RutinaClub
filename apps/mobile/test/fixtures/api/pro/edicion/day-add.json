@@ -1,0 +1,373 @@
+{
+  "id": "01a26b99-d887-734d-8f05-f193f0cbd7ed",
+  "draftId": "01a26b99-d640-7eee-b0cc-22cbf92d039e",
+  "number": 6,
+  "kind": "routine",
+  "content": {
+    "days": [
+      {
+        "key": "01a26b99-ad78-7ea4-b455-fd8b7ba87e7b",
+        "name": "Día A",
+        "rows": [
+          {
+            "pick": {
+              "by": "persona",
+              "slot": null,
+              "confidence": null
+            },
+            "sets": 3,
+            "notes": null,
+            "restS": 90,
+            "rowId": "01a26b99-ad7a-7d59-b9b0-24ba2d684e87",
+            "repsMax": 12,
+            "repsMin": 10,
+            "exercise": {
+              "name": "Press inclinado con mancuernas",
+              "level": "principiante",
+              "pattern": "empuje_h",
+              "equipment": "mancuernas",
+              "primaryMuscle": "pecho"
+            },
+            "durationS": null,
+            "exerciseId": "01a26b99-a101-79f4-81ba-8a7ee3cb4fbc",
+            "targetWeightKg": 10
+          },
+          {
+            "pick": {
+              "by": "persona",
+              "slot": null,
+              "confidence": null
+            },
+            "sets": 3,
+            "notes": null,
+            "restS": 90,
+            "rowId": "01a26b99-ad7b-7441-9e82-0394eb3fabb9",
+            "repsMax": 12,
+            "repsMin": 10,
+            "exercise": {
+              "name": "Jalón al pecho",
+              "level": "principiante",
+              "pattern": "jalon_v",
+              "equipment": "polea",
+              "primaryMuscle": "espalda"
+            },
+            "durationS": null,
+            "exerciseId": "01a26b99-a101-79f4-81ba-8a90d0e056a0",
+            "targetWeightKg": 35
+          },
+          {
+            "pick": {
+              "by": "persona",
+              "slot": null,
+              "confidence": null
+            },
+            "sets": 3,
+            "notes": null,
+            "restS": 60,
+            "rowId": "01a26b99-ad7c-752d-914c-83588e5b9038",
+            "repsMax": 45,
+            "repsMin": 30,
+            "exercise": {
+              "name": "Plancha",
+              "level": "principiante",
+              "pattern": "core_estabilidad",
+              "equipment": "peso_corporal",
+              "primaryMuscle": "abdomen"
+            },
+            "durationS": null,
+            "exerciseId": "01a26b99-a130-75b6-b313-cf4198779ce1",
+            "targetWeightKg": null
+          },
+          {
+            "pick": {
+              "by": "persona",
+              "slot": null,
+              "confidence": null
+            },
+            "sets": 3,
+            "notes": null,
+            "restS": 60,
+            "rowId": "r_cb2e65573aff",
+            "repsMax": 15,
+            "repsMin": 10,
+            "exercise": {
+              "name": "Remo con kettlebell a una mano",
+              "level": "principiante",
+              "pattern": "jalon_h",
+              "equipment": "kettlebell",
+              "primaryMuscle": "espalda"
+            },
+            "durationS": null,
+            "exerciseId": "01a26b99-a102-77fc-a5c3-43b027a8ad0f",
+            "targetWeightKg": null
+          },
+          {
+            "pick": {
+              "by": "persona",
+              "slot": null,
+              "confidence": null
+            },
+            "sets": 3,
+            "notes": "Calienta con 2 series ligeras antes.",
+            "restS": 90,
+            "rowId": "01a26b99-ad79-7b74-af2e-436b82bad047",
+            "repsMax": 12,
+            "repsMin": 10,
+            "exercise": {
+              "name": "Sentadilla con barra",
+              "level": "intermedio",
+              "pattern": "sentadilla",
+              "equipment": "barra",
+              "primaryMuscle": "cuadriceps"
+            },
+            "durationS": null,
+            "exerciseId": "01a26b99-a131-7d0d-9df5-4b8ce328dce1",
+            "targetWeightKg": 30
+          }
+        ],
+        "focus": null,
+        "weekday": null,
+        "estMinutes": 39
+      },
+      {
+        "key": "01a26b99-ad7d-700f-aca8-30e07c34df47",
+        "name": "Día B",
+        "rows": [
+          {
+            "pick": {
+              "by": "persona",
+              "slot": null,
+              "confidence": null
+            },
+            "sets": 3,
+            "notes": "Calienta con 2 series ligeras antes.",
+            "restS": 90,
+            "rowId": "01a26b99-ad7e-7f87-bc09-20c7bdee3a0f",
+            "repsMax": 12,
+            "repsMin": 10,
+            "exercise": {
+              "name": "Peso muerto rumano",
+              "level": "intermedio",
+              "pattern": "bisagra",
+              "equipment": "barra",
+              "primaryMuscle": "isquiotibiales"
+            },
+            "durationS": null,
+            "exerciseId": "01a26b99-a131-7d0d-9df5-4bac903f3d63",
+            "targetWeightKg": 30
+          },
+          {
+            "pick": {
+              "by": "persona",
+              "slot": null,
+              "confidence": null
+            },
+            "sets": 3,
+            "notes": null,
+            "restS": 90,
+            "rowId": "01a26b99-ad7f-7415-9ac8-8c8bd6752484",
+            "repsMax": 12,
+            "repsMin": 10,
+            "exercise": {
+              "name": "Press de hombros con mancuernas sentado",
+              "level": "principiante",
+              "pattern": "empuje_v",
+              "equipment": "mancuernas",
+              "primaryMuscle": "hombros"
+            },
+            "durationS": null,
+            "exerciseId": "01a26b99-a102-77fc-a5c3-43b859ea786e",
+            "targetWeightKg": 8
+          },
+          {
+            "pick": {
+              "by": "persona",
+              "slot": null,
+              "confidence": null
+            },
+            "sets": 3,
+            "notes": null,
+            "restS": 90,
+            "rowId": "01a26b99-ad80-79f3-a767-0e2f24020549",
+            "repsMax": 12,
+            "repsMin": 10,
+            "exercise": {
+              "name": "Remo con barra inclinado",
+              "level": "intermedio",
+              "pattern": "jalon_h",
+              "equipment": "barra",
+              "primaryMuscle": "espalda"
+            },
+            "durationS": null,
+            "exerciseId": "01a26b99-a101-79f4-81ba-8a95a98e4fc7",
+            "targetWeightKg": 25
+          },
+          {
+            "pick": {
+              "by": "persona",
+              "slot": null,
+              "confidence": null
+            },
+            "sets": 3,
+            "notes": null,
+            "restS": 60,
+            "rowId": "01a26b99-ad81-748a-ab9e-b519aee89d0f",
+            "repsMax": 15,
+            "repsMin": 12,
+            "exercise": {
+              "name": "Crunch en polea alta",
+              "level": "intermedio",
+              "pattern": "core_estabilidad",
+              "equipment": "polea",
+              "primaryMuscle": "abdomen"
+            },
+            "durationS": null,
+            "exerciseId": "01a26b99-a130-75b6-b313-cf4ae7161be3",
+            "targetWeightKg": 15
+          }
+        ],
+        "focus": null,
+        "weekday": null,
+        "estMinutes": 0
+      },
+      {
+        "key": "01a26b99-ad81-748a-ab9e-b51a834956e1",
+        "name": "Día C",
+        "rows": [
+          {
+            "pick": {
+              "by": "persona",
+              "slot": null,
+              "confidence": null
+            },
+            "sets": 3,
+            "notes": "Calienta con 2 series ligeras antes.",
+            "restS": 90,
+            "rowId": "01a26b99-ad82-76d6-b025-283f76da7278",
+            "repsMax": 15,
+            "repsMin": 12,
+            "exercise": {
+              "name": "Prensa de piernas",
+              "level": "principiante",
+              "pattern": "sentadilla",
+              "equipment": "maquina",
+              "primaryMuscle": "cuadriceps"
+            },
+            "durationS": null,
+            "exerciseId": "01a26b99-a131-7d0d-9df5-4b915d12105b",
+            "targetWeightKg": 80
+          },
+          {
+            "pick": {
+              "by": "persona",
+              "slot": null,
+              "confidence": null
+            },
+            "sets": 3,
+            "notes": null,
+            "restS": 60,
+            "rowId": "01a26b99-ad84-70d7-9ec5-a93c971db5a2",
+            "repsMax": 15,
+            "repsMin": 12,
+            "exercise": {
+              "name": "Cruce de poleas alto",
+              "level": "intermedio",
+              "pattern": "empuje_h",
+              "equipment": "polea",
+              "primaryMuscle": "pecho"
+            },
+            "durationS": null,
+            "exerciseId": "01a26b99-a101-79f4-81ba-8a833eaa74a7",
+            "targetWeightKg": 8
+          },
+          {
+            "pick": {
+              "by": "persona",
+              "slot": null,
+              "confidence": null
+            },
+            "sets": 3,
+            "notes": null,
+            "restS": 60,
+            "rowId": "01a26b99-ad85-70cd-b4fb-8b840c86ed22",
+            "repsMax": 12,
+            "repsMin": 10,
+            "exercise": {
+              "name": "Curl martillo",
+              "level": "principiante",
+              "pattern": "aislamiento_brazo",
+              "equipment": "mancuernas",
+              "primaryMuscle": "biceps"
+            },
+            "durationS": null,
+            "exerciseId": "01a26b99-a102-77fc-a5c3-43cd155c9247",
+            "targetWeightKg": 7
+          },
+          {
+            "pick": {
+              "by": "persona",
+              "slot": null,
+              "confidence": null
+            },
+            "sets": 3,
+            "notes": null,
+            "restS": 60,
+            "rowId": "01a26b99-ad86-7f5c-a257-4e0d28e9d622",
+            "repsMax": 12,
+            "repsMin": 10,
+            "exercise": {
+              "name": "Extensión de tríceps en polea con cuerda",
+              "level": "principiante",
+              "pattern": "aislamiento_brazo",
+              "equipment": "polea",
+              "primaryMuscle": "triceps"
+            },
+            "durationS": null,
+            "exerciseId": "01a26b99-a102-77fc-a5c3-43dd37263a43",
+            "targetWeightKg": 15
+          }
+        ],
+        "focus": null,
+        "weekday": null,
+        "estMinutes": 0
+      },
+      {
+        "key": "A",
+        "name": "Día D",
+        "rows": [],
+        "focus": null,
+        "weekday": null,
+        "estMinutes": 0
+      }
+    ],
+    "name": "Cuerpo completo 3 días",
+    "split": "",
+    "daysPerWeek": 4,
+    "progression": "",
+    "sessionMinutes": 0
+  },
+  "why": null,
+  "cause": "row",
+  "changes": [
+    {
+      "op": "add",
+      "after": {
+        "name": "Día D",
+        "weekday": null
+      },
+      "where": "Día D",
+      "before": null,
+      "fields": [],
+      "section": "A"
+    }
+  ],
+  "warnings": [],
+  "overrides": [],
+  "createdBy": {
+    "kind": "person",
+    "id": "01a26b99-a36c-747b-8938-979388ebd8e9",
+    "name": "Karla Mendoza"
+  },
+  "messageId": null,
+  "createdAt": "2026-12-12T13:52:54.277-05:00"
+}

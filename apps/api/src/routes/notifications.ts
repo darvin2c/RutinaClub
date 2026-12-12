@@ -177,11 +177,13 @@ export function notificationRoutes(deps: Deps) {
       let open = true
       const unsubscribe = deps.realtime.subscribeUser(u.id, (event) => {
         if (!open) return
-        void stream
-          .writeSSE({ event: "notification", id: event.notification.id, data: JSON.stringify(event.notification) })
-          .catch(() => {
-            open = false
-          })
+        const sse =
+          event.type === "inbox"
+            ? { event: "inbox", data: JSON.stringify({ changed: event.changed }) }
+            : { event: "notification", id: event.notification.id, data: JSON.stringify(event.notification) }
+        void stream.writeSSE(sse).catch(() => {
+          open = false
+        })
       })
       stream.onAbort(() => {
         open = false

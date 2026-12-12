@@ -1,0 +1,94 @@
+{
+ "user": {
+  "id": "01a26807-dcfe-7350-b423-c952f177fb13",
+  "name": "Karla Mendoza",
+  "email": "karla@demo.pe",
+  "phone": "+51998877665",
+  "image": null,
+  "emailVerified": true
+ },
+ "profileComplete": 0,
+ "clearance": null,
+ "pendingProfileQuestions": false,
+ "memberships": [
+  {
+   "org": {
+    "id": "01a26807-dd1a-7c03-a262-28c1e6327a0d",
+    "name": "Gym Titan",
+    "kind": "gym",
+    "timezone": "America/Lima",
+    "staffSeesAllClients": false,
+    "dailyPhotoLimit": 6,
+    "brand": {
+     "color": "#ff5a1f",
+     "appTheme": "light",
+     "logoUrl": null,
+     "palette": {
+      "primary": "#bd4317",
+      "fill": "#ff5a1f",
+      "fillForeground": "#ffffff",
+      "fillHover": "#e04f1b",
+      "soft": "#ffe5db",
+      "softForeground": "#b94217"
+     },
+     "paletteDark": {
+      "primary": "#ff662f",
+      "fill": "#ff5a1f",
+      "fillForeground": "#ffffff",
+      "fillHover": "#e04f1b",
+      "soft": "#4f2415",
+      "softForeground": "#ff662f"
+     }
+    },
+    "district": null,
+    "catalogEnabled": false,
+    "autoApproveEquipmentSwaps": false
+   },
+   "role": "trainer",
+   "disciplines": [
+    "training"
+   ],
+   "clientStatus": null
+  },
+  {
+   "org": {
+    "id": "01a26807-ec6a-7896-a7a1-02ef01e59f36",
+    "name": "Coach Karla",
+    "kind": "trainer",
+    "timezone": "America/Lima",
+    "staffSeesAllClients": false,
+    "dailyPhotoLimit": 6,
+    "brand": {
+     "color": "#db2777",
+     "appTheme": "dark",
+     "logoUrl": null,
+     "palette": {
+      "primary": "#c9246d",
+      "fill": "#db2777",
+      "fillForeground": "#ffffff",
+      "fillHover": "#c12269",
+      "soft": "#fbe5ef",
+      "softForeground": "#c7246c"
+     },
+     "paletteDark": {
+      "primary": "#e76ea4",
+      "fill": "#db2777",
+      "fillForeground": "#ffffff",
+      "fillHover": "#c12269",
+      "soft": "#561834",
+      "softForeground": "#e76ea4"
+     }
+    },
+    "district": null,
+    "catalogEnabled": false,
+    "autoApproveEquipmentSwaps": false
+   },
+   "role": "owner",
+   "disciplines": [
+    "training",
+    "nutrition"
+   ],
+   "clientStatus": null
+  }
+ ]
+}
