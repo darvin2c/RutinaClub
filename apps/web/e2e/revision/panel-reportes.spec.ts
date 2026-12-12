@@ -54,12 +54,20 @@ async function shoot(browser: Browser, storage: Storage, orgId: string | null, s
           await s.open(page, mobile)
           await page.waitForTimeout(700)
         }
+        // El menú lateral es fijo a la altura de la ventana: para una página larga, la ventana se agranda a la altura
+        // del documento y así la captura completa se ve como en pantalla (sin el menú cortado a media página).
+        const full = s.full ?? true
+        if (full && !mobile) {
+          const height = await page.evaluate(() => document.documentElement.scrollHeight)
+          if (height > viewport.height) await page.setViewportSize({ width: viewport.width, height })
+        }
         await page.screenshot({
           path: join(OUT, `${s.name}-${w}-${theme}.jpg`),
           type: "jpeg",
           quality: 78,
-          fullPage: s.full ?? true,
+          fullPage: full,
         })
+        await page.setViewportSize(viewport)
       }
       await context.close()
     }

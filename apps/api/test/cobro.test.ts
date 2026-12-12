@@ -308,7 +308,7 @@ describe("Reportes (§12.1)", () => {
     )
     expect(r.data.summary.bullets).toContain("rep-t tarda 6 h en aprobar sus propuestas.")
     // Sin contar dos veces a quien tiene entrenador y nutricionista; con nombres y su profesional.
-    expect(r.data.summary.bullets).toContain("2 clientes no entrenan hace 7 días: rep-c2 y rep-c.")
+    expect(r.data.summary.bullets).toContain("2 clientes llevan 7 días o más sin entrenar: rep-c2 y rep-c.")
     const idle = r.data.summary.highlights.find((h: { kind: string }) => h.kind === "idle_clients")
     expect(idle.clients.map((c: { client: { id: string } }) => c.client.id)).toEqual([other.id, client.id])
     expect(idle.clients[0].professional).toMatchObject({ id: trainer.id })

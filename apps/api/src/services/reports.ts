@@ -200,11 +200,14 @@ export async function reportsOverview(deps: Deps, org: OrgRow, period: Period, d
   for (let i = 7; i >= 0; i--) {
     const weekStart = addDays(lastWeek, -7 * i)
     const s = [...(await sessionsByClient(deps, org, { from: weekStart, to: addDays(weekStart, 6) })).values()]
+    const done = s.reduce((a, x) => a + x.done, 0)
+    const planned = s.reduce((a, x) => a + x.planned, 0)
+    // El % de la semana sale de las mismas sesiones que muestra el detalle («12 de 16 sesiones · 75 %»).
     weeklyCompliance.push({
       weekStart,
-      pct: avg(s.map((x) => x.pct)),
-      done: s.reduce((a, x) => a + x.done, 0),
-      planned: Math.round(s.reduce((a, x) => a + x.planned, 0) * 10) / 10,
+      pct: planned > 0 ? Math.min(100, Math.round((done / planned) * 100)) : null,
+      done,
+      planned: Math.round(planned * 10) / 10,
     })
   }
 
@@ -397,7 +400,7 @@ export function reportFacts(o: ReportsOverview, pros: ReportsProfessional[], per
     const shown = idle.slice(0, 3).map((x) => firstName(x.client.name))
     const rest = idle.length - shown.length
     const who = rest > 0 ? `${shown.join(", ")} y ${rest} más` : names(shown)
-    const text = `${idle.length} ${idle.length === 1 ? "cliente no entrena" : "clientes no entrenan"} hace 7 días: ${who}.`
+    const text = `${idle.length} ${idle.length === 1 ? "cliente lleva" : "clientes llevan"} 7 días o más sin entrenar: ${who}.`
     bullets.push(text)
     highlights.push({ kind: "idle_clients", text, clients: idle })
   }
