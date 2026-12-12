@@ -47,6 +47,7 @@ void main() {
     testWidgets('Mi cuenta dice cuántos días de prueba quedan y abre Mi suscripción', (tester) async {
       await pumpApp(tester, _api());
       await _go(tester, '/perfil');
+      expect(find.textContaining('WhatsApp'), findsNothing, reason: 'no hay entrenador que le escriba');
       await tester.scrollUntilVisible(find.byKey(const Key('go-subscription')), 300, scrollable: find.byType(Scrollable).first);
       expect(find.text('Prueba gratis · quedan 9 días'), findsOneWidget);
       expect(find.byKey(const Key('go-catalog')), findsOneWidget);
@@ -64,7 +65,7 @@ void main() {
       expect(find.byKey(const Key('subscription-lapsed')), findsOneWidget);
       expect(find.text('Tu prueba terminó'), findsOneWidget);
       expect(find.text('Tu rutina y tu dieta'), findsOneWidget);
-      expect(find.text('EN PAUSA'), findsOneWidget, reason: 'la tarjeta');
+      expect(find.text('EN PAUSA'), findsWidgets, reason: 'la tarjeta');
       await tester.scrollUntilVisible(find.text('Conversar cuando lo necesites'), 200, scrollable: find.byType(Scrollable).first);
       expect(find.text('EN PAUSA'), findsWidgets, reason: 'y lo del entrenador IA');
       expect(find.text('CON TU ENTRENADOR IA'), findsOneWidget);

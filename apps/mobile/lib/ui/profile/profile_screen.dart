@@ -200,7 +200,10 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
               label: 'Celular',
               icon: Icons.phone_iphone_rounded,
               error: _phoneError,
-              helper: 'Tu entrenador lo usa para escribirte por WhatsApp.',
+              // Por su cuenta no hay quien le escriba: solo sirve para su cuenta.
+              helper: ref.watch(modeProvider) == AppMode.direct
+                  ? 'Para tu cuenta; no lo mostramos a nadie.'
+                  : 'Tu entrenador lo usa para escribirte por WhatsApp.',
               keyboardType: TextInputType.phone,
               autofillHints: const [AutofillHints.telephoneNumber],
               textInputAction: TextInputAction.done,
