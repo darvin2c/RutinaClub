@@ -1,4 +1,4 @@
-import { clients, memberships, orgs, riskSignals } from "@easygym/db"
+import { clientInjuries, clients, memberships, orgs, riskSignals } from "@easygym/db"
 import type { ProfileAnswersResult } from "@easygym/shared/api-ia-types"
 import { and, eq, isNull } from "drizzle-orm"
 import { Hono } from "hono"
@@ -6,7 +6,7 @@ import { z } from "zod"
 import type { Deps } from "../deps"
 import { getAccessibleClient } from "../lib/access"
 import { type AppEnv, type OrgCtx, requireAuth, requireOrg } from "../lib/context"
-import { body, forbidden, notFound, query } from "../lib/http"
+import { body, forbidden, HttpError, notFound, query } from "../lib/http"
 import { resolveJoint } from "../services/coach"
 import {
   addInjuriesFromAnswers,
@@ -126,6 +126,17 @@ export function profileRoutes(deps: Deps) {
         description: z.string().trim().min(1).max(300).optional(),
       }),
     )
+    // La que confirmó su profesional solo la da por resuelta él: la persona se lo cuenta.
+    if (input.status === "resuelta") {
+      const [current] = await deps.db
+        .select({ confirmedBy: clientInjuries.confirmedBy, status: clientInjuries.status })
+        .from(clientInjuries)
+        .where(and(eq(clientInjuries.id, c.req.param("id")), eq(clientInjuries.userId, u.id)))
+      if (current?.status === "activa" && current.confirmedBy && current.confirmedBy !== u.id)
+        throw new HttpError("forbidden", "Esta la confirmó tu profesional: cuéntale que ya no te molesta.", {
+          reason: "INJURY_CONFIRMED",
+        })
+    }
     const row = await updateInjury(deps.db, u.id, c.req.param("id"), input, { userId: u.id, source: "cliente" })
     if (!row) throw notFound("No encontramos esa molestia.")
     // §8.4: al marcarla resuelta, lo que el entrenador IA pausó por esa zona vuelve (con una serie menos).

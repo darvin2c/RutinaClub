@@ -15,6 +15,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'support/fake_api.dart';
+import 'support/ficha_api.dart';
 import 'support/harness.dart';
 import 'support/phase4.dart';
 import 'support/pro_api.dart';
@@ -851,6 +852,63 @@ void main() {
       await _snap(tester, 'cliente-mensajes-$tag');
       debugDisableShadows = true;
       sem.dispose();
+    });
+
+    // «Mi ficha» desde Perfil (docs/app-ia/capturas/mi-ficha/).
+    testWidgets('mi ficha $tag', skip: !_on, (tester) async {
+      await withClock(Clock.fixed(DateTime(2026, 12, 12, 10, 24)), () async {
+        _keepGoingOnOverflow();
+        final sem = tester.ensureSemantics();
+        debugDisableShadows = false;
+        Future<void> tapR(Finder f) async {
+          await reveal(tester, f);
+          await tap(tester, f);
+        }
+
+        final api = clientApi(dark: dark);
+        withFicha(api);
+        await pumpApp(tester, api, withServices: demo4, size: size, textScale: scale);
+        await go(tester, '/perfil');
+        await reveal(tester, find.byKey(const Key('go-ficha')));
+        await Scrollable.ensureVisible(tester.element(find.byKey(const Key('go-ficha'))), alignment: 0.4);
+        await settle(tester);
+        await _snap(tester, 'mf-01-perfil-$tag');
+        await tap(tester, find.byKey(const Key('go-ficha')));
+        await _snap(tester, 'mf-02-ficha-$tag');
+        await reveal(tester, find.byKey(const Key('ficha-edit-body')));
+        await Scrollable.ensureVisible(tester.element(find.byKey(const Key('ficha-edit-body'))), alignment: 0.9);
+        await settle(tester);
+        await _snap(tester, 'mf-03-ficha-abajo-$tag');
+        await tapR(find.byKey(const Key('ficha-edit-body')));
+        await _snap(tester, 'mf-04-cuerpo-$tag');
+        Navigator.of(tester.element(find.byKey(const Key('ficha-sheet-save')))).pop();
+        await settle(tester);
+        await tapR(find.byKey(const Key('ficha-edit-place')));
+        await _snap(tester, 'mf-05-lugar-$tag');
+        Navigator.of(tester.element(find.byKey(const Key('ficha-sheet-save')))).pop();
+        await settle(tester);
+        await tapR(find.byKey(const Key('ficha-injury-inj-rodilla')));
+        await _snap(tester, 'mf-06-lesion-confirmada-$tag');
+        Navigator.of(tester.element(find.byKey(const Key('ficha-sheet-save')))).pop();
+        await settle(tester);
+        await tapR(find.byKey(const Key('ficha-injury-inj-hombro')));
+        await _snap(tester, 'mf-07-lesion-propia-$tag');
+        await tapR(find.byKey(const Key('ficha-injury-resolve')));
+        await _snap(tester, 'mf-08-resuelta-$tag');
+        await tester.pump(const Duration(seconds: 5));
+        await tapR(find.byKey(const Key('ficha-injury-add')));
+        await tapR(find.byKey(const Key('ficha-opt-joint-rodilla')));
+        await tapR(find.byKey(const Key('ficha-opt-side-izquierda')));
+        await tester.enterText(find.byKey(const Key('ficha-input-injury')), 'Me duele al correr más de 20 minutos');
+        FocusManager.instance.primaryFocus?.unfocus();
+        await settle(tester);
+        await _snap(tester, 'mf-09-agregar-$tag');
+        Navigator.of(tester.element(find.byKey(const Key('ficha-sheet-save')))).pop();
+        await settle(tester);
+        await tester.pump(const Duration(seconds: 5));
+        debugDisableShadows = true;
+        sem.dispose();
+      });
     });
 
     // Editar a mano, sin la IA (docs/app-ia/capturas/edicion-directa/).

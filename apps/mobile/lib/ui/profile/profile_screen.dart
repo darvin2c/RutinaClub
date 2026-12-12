@@ -229,6 +229,20 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
           ],
         ),
       ),
+      if (ref.watch(modeProvider) != AppMode.professional) ...[
+        const SectionLabel('Tu plan'),
+        SettingsGroup(
+          children: [
+            SettingsRow(
+              key: const Key('go-ficha'),
+              icon: Icons.assignment_ind_outlined,
+              title: 'Mi ficha',
+              subtitle: 'Objetivo, lesiones, horarios y comidas',
+              onTap: () => context.push('/perfil/ficha'),
+            ),
+          ],
+        ),
+      ],
       if (ref.watch(modeProvider) == AppMode.direct) ...[
         const SectionLabel('Tu entrenador IA'),
         SettingsGroup(
@@ -663,6 +677,8 @@ class SettingsRow extends StatelessWidget {
     return Semantics(
       button: true,
       label: '$title. $subtitle',
+      // La acción va aquí: excludeSemantics se lleva la del InkWell y TalkBack no podría abrirla.
+      onTap: onTap,
       excludeSemantics: true,
       child: InkWell(
         onTap: onTap,

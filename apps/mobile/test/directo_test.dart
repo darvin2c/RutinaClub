@@ -50,8 +50,9 @@ void main() {
       expect(find.textContaining('WhatsApp'), findsNothing, reason: 'no hay entrenador que le escriba');
       await tester.scrollUntilVisible(find.byKey(const Key('go-subscription')), 300, scrollable: find.byType(Scrollable).first);
       expect(find.text('Prueba gratis · quedan 9 días'), findsOneWidget);
+      await reveal(tester, find.byKey(const Key('go-catalog')));
       expect(find.byKey(const Key('go-catalog')), findsOneWidget);
-      await tester.tap(find.byKey(const Key('go-subscription')));
+      await tapIn(tester, find.byKey(const Key('go-subscription')));
       await settle(tester, 8);
       expect(find.byKey(const Key('subscription-trial')), findsOneWidget);
       expect(find.text('Te quedan 9 días'), findsOneWidget);

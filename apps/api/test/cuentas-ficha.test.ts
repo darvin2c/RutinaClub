@@ -264,6 +264,20 @@ describe("la ficha desde el equipo", () => {
       expect.arrayContaining(["level", "activity", "trainingLikes", "injuries"]),
     )
     expect(hist.data[0].by).toMatchObject({ id: karla.id })
+    // La confirmada por Karla: Sofía corrige el texto, pero no la da por resuelta (se lo cuenta a ella).
+    const confirmedId = inj.data.injuries[0].id
+    const ownResolve = await env.request("PATCH", `/api/me/injuries/${confirmedId}`, {
+      token: sofia.token,
+      json: { status: "resuelta" },
+    })
+    expect(ownResolve.status).toBe(403)
+    expect(ownResolve.data.error.details.reason).toBe("INJURY_CONFIRMED")
+    const ownText = await env.request("PATCH", `/api/me/injuries/${confirmedId}`, {
+      token: sofia.token,
+      json: { description: "Me molesta al bajar escaleras" },
+    })
+    expect(ownText.status).toBe(200)
+    expect(ownText.data.injuries[0]).toMatchObject({ status: "activa", description: "Me molesta al bajar escaleras" })
 
     const ask = await env.request("POST", `/api/clients/${sofia.id}/profile/ask`, {
       token: karla.token,

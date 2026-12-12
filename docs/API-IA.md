@@ -359,7 +359,7 @@ type RiskSignal = { id: string; kind: "dolor" | "condicion_medica" | "embarazo" 
 - 🏢 `GET /api/clients/:userId/profile/history?field=` → `[{ field, before, after, by, at }]`.
 - 🏢 `POST /api/clients/:userId/profile/ask` `{ fields: (keyof ClientProfile)[], note? }` → 202. Es el «Le pregunto» y el «Preguntarle a Sofía». Le manda al cliente el aviso `profile_requested` con las preguntas de esos campos. Cuando responde, se reanudan los hilos que esperaban esos datos (§4.4).
 - 🏢 `POST /api/clients/:userId/risk-signals/:id/close` `{ note }` → `RiskSignal` (equipo con acceso). «Ya lo revisé».
-- `POST /api/me/injuries` `InjuryInput` → `ClientProfile` · `PATCH /api/me/injuries/:id` `{ status?, description? }` → `ClientProfile`: el cliente anota una molestia o la marca resuelta.
+- `POST /api/me/injuries` `InjuryInput` → `ClientProfile` · `PATCH /api/me/injuries/:id` `{ status?, description? }` → `ClientProfile`: el cliente anota una molestia, corrige su texto o la marca resuelta. Una activa que confirmó un profesional (`confirmedBy` de otra persona) no la da por resuelta él: `403` con `reason: "INJURY_CONFIRMED"` (se lo cuenta a su profesional); el texto sí lo corrige. En la app, «Mi ficha» (Perfil) usa estas rutas y `PATCH /api/me/profile`.
 - 🏢 `POST /api/clients/:userId/injuries` `InjuryInput` → 201 `ClientProfile` (entra confirmada por quien la anota) · `PATCH /api/clients/:userId/injuries/:id` `InjuryPatch = { status?, description?, confirm? }` → `ClientProfile`.
 - Las lesiones no van en `PATCH .../profile`: tienen sus propias rutas (`ProfilePatch` no incluye `injuries`).
 - `PUT /api/me/parq` `ParqAnswers` → `Clearance` · `POST /api/me/clearance/attest` `{ confirm: true }` → `Clearance` (`self_attested`; las marcas siguen como señales de riesgo).
