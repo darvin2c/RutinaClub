@@ -43,7 +43,7 @@ import { forbidden, HttpError } from "../lib/http"
 import { aiContext, loadSubject } from "./ai-context"
 import { authorText, newRowId, usageRecorder } from "./ai-generate"
 import { ALARM_OPEN, PAIN_MENTION, PAIN_OPEN, type PainResult, screenText } from "./ai-pain"
-import type { RunHandle } from "./ai-runs"
+import { RunCanceled, type RunHandle } from "./ai-runs"
 import { addMessage, evaluate, messagesOut, planWorld, type ThreadRow } from "./ai-threads"
 import { buildAlternative, dayForDate, minutesFromText, overrideFor } from "./change-requests"
 import { COACH_MAX_PER_WEEK, withinDirectLimits } from "./coach-limits"
@@ -263,91 +263,118 @@ export function coachPlanJob(deps: Deps, ctx: OrgCtx, threadId: string, wanted: 
     }
     const made: { ref: PlanRef; cut: number }[] = []
     const needsPro: string[] = []
+    const failed: string[] = []
     if (kinds.includes("routine")) {
-      const world = await planWorld(deps, org, "routine", userId, null, "directo")
-      const r = await generateRoutine(world.exerciseList, world.routineCtx, decider, newRowId)
-      run.check()
-      const { draft, cut } = cutBlocked("routine", r.draft, world)
-      if (draft) {
-        const place = PLACE[world.routineCtx.equipment.places[0] ?? ""] ?? ""
-        await step({
-          key: "split",
-          label: `Rutina de ${draft.days.length} días${place ? ` ${place}` : ""}`,
-          detail: `Unos ${draft.sessionMinutes} minutos por sesión`,
-          status: "done",
-        })
-        const ref = await save(deps, org, userId, threadId, "routine", draft, now, today)
-        made.push({ ref, cut })
-      } else {
-        needsPro.push("tu rutina")
-        await step({ key: "split", label: "Rutina", detail: "Necesita un profesional", status: "skipped" })
-      }
-      await step({
-        key: "validate",
-        label: world.routineCtx.newToTraining
-          ? "Sin saltos ni impacto los primeros días"
-          : "Revisé que cada ejercicio te sirva",
-        detail: cut
-          ? `Quité ${cut} ${cut === 1 ? "ejercicio que no te conviene" : "ejercicios que no te convienen"}`
-          : null,
-        status: "done",
-      })
-    }
-    if (kinds.includes("diet")) {
-      const world = await planWorld(deps, org, "diet", userId, null, "directo")
-      if (!world.dietCtx) {
-        needsPro.push("tu dieta")
-        await step({ key: "energy", label: "Dieta", detail: "Me falta tu peso y tu talla", status: "skipped" })
-      } else {
-        const r = await generateDiet(world.foodList, world.dietCtx, decider, newRowId)
+      // Si esta parte falla (p. ej. el modelo no responde), lo ya hecho se queda y se dice qué faltó:
+      // al volver a pedir el plan solo se arma lo que falta (`missingPlans`).
+      try {
+        const world = await planWorld(deps, org, "routine", userId, null, "directo")
+        const r = await generateRoutine(world.exerciseList, world.routineCtx, decider, newRowId)
         run.check()
-        const { draft, cut } = cutBlocked("diet", r.draft, world)
+        const { draft, cut } = cutBlocked("routine", r.draft, world)
         if (draft) {
-          const avoid = world.dietCtx.avoidAllergens.includes("lactosa")
-            ? "sin lactosa "
-            : world.dietCtx.diet
-              ? `${world.dietCtx.diet} `
-              : ""
+          const place = PLACE[world.routineCtx.equipment.places[0] ?? ""] ?? ""
           await step({
-            key: "energy",
-            label: `Dieta ${avoid}de unas ${Math.round(draft.targets.kcal / 50) * 50} kcal`,
-            detail: `${draft.meals.length} comidas al día`,
+            key: "split",
+            label: `Rutina de ${draft.days.length} días${place ? ` ${place}` : ""}`,
+            detail: `Unos ${draft.sessionMinutes} minutos por sesión`,
             status: "done",
           })
-          const ref = await save(deps, org, userId, threadId, "diet", draft, now, today)
+          const ref = await save(deps, org, userId, threadId, "routine", draft, now, today)
           made.push({ ref, cut })
         } else {
-          needsPro.push("tu dieta")
-          await step({ key: "energy", label: "Dieta", detail: "Necesita un profesional", status: "skipped" })
+          needsPro.push("tu rutina")
+          await step({ key: "split", label: "Rutina", detail: "Necesita un profesional", status: "skipped" })
         }
+        await step({
+          key: "validate",
+          label: world.routineCtx.newToTraining
+            ? "Sin saltos ni impacto los primeros días"
+            : "Revisé que cada ejercicio te sirva",
+          detail: cut
+            ? `Quité ${cut} ${cut === 1 ? "ejercicio que no te conviene" : "ejercicios que no te convienen"}`
+            : null,
+          status: "done",
+        })
+      } catch (err) {
+        if (err instanceof RunCanceled) throw err
+        deps.log(`Plan del directo: falló tu rutina: ${(err as Error).stack ?? (err as Error).message}`)
+        failed.push("tu rutina")
+        await step({ key: "split", label: "Rutina", detail: "No se pudo armar ahora", status: "skipped" })
       }
     }
-    await step({
-      key: "apply",
-      label: "Cuándo revisar tu avance",
-      detail: `El ${addDays(today, 7)}: miro cómo entrenaste y ajusto si hace falta`,
-      status: "done",
-    })
+    if (kinds.includes("diet")) {
+      // Si esta parte falla (p. ej. el modelo no responde), lo ya hecho se queda y se dice qué faltó:
+      // al volver a pedir el plan solo se arma lo que falta (`missingPlans`).
+      try {
+        const world = await planWorld(deps, org, "diet", userId, null, "directo")
+        if (!world.dietCtx) {
+          needsPro.push("tu dieta")
+          await step({ key: "energy", label: "Dieta", detail: "Me falta tu peso y tu talla", status: "skipped" })
+        } else {
+          const r = await generateDiet(world.foodList, world.dietCtx, decider, newRowId)
+          run.check()
+          const { draft, cut } = cutBlocked("diet", r.draft, world)
+          if (draft) {
+            const avoid = world.dietCtx.avoidAllergens.includes("lactosa")
+              ? "sin lactosa "
+              : world.dietCtx.diet
+                ? `${world.dietCtx.diet} `
+                : ""
+            await step({
+              key: "energy",
+              label: `Dieta ${avoid}de unas ${Math.round(draft.targets.kcal / 50) * 50} kcal`,
+              detail: `${draft.meals.length} comidas al día`,
+              status: "done",
+            })
+            const ref = await save(deps, org, userId, threadId, "diet", draft, now, today)
+            made.push({ ref, cut })
+          } else {
+            needsPro.push("tu dieta")
+            await step({ key: "energy", label: "Dieta", detail: "Necesita un profesional", status: "skipped" })
+          }
+        }
+      } catch (err) {
+        if (err instanceof RunCanceled) throw err
+        deps.log(`Plan del directo: falló tu dieta: ${(err as Error).stack ?? (err as Error).message}`)
+        failed.push("tu dieta")
+        await step({ key: "energy", label: "Dieta", detail: "No se pudo armar ahora", status: "skipped" })
+      }
+    }
+    if (made.length)
+      await step({
+        key: "apply",
+        label: "Cuándo revisar tu avance",
+        detail: `El ${weekdayName(addDays(today, 7))} ${Number(addDays(today, 7).slice(8))} miro cómo entrenaste y ajusto si hace falta`,
+        status: "done",
+      })
     const parts: AiPart[] = [{ type: "steps", steps }]
     for (const m of made) parts.push({ type: "assigned", plan: m.ref, startDate: today, at: now.toISOString() })
-    if (needsPro.length)
-      parts.push({
-        type: "actions",
-        items: [
-          {
-            label: "Buscar un profesional",
-            action: "open_catalog",
-            query: subject.profile.goal ? { goal: subject.profile.goal } : {},
-          },
-        ],
+    const actions: Extract<AiPart, { type: "actions" }>["items"] = []
+    // Lo que no se pudo armar: «Reintentar» vuelve a pedir el plan (POST /api/me/coach/plan), que arma solo eso.
+    if (failed.length)
+      actions.push({
+        label: `Reintentar ${failed.length > 1 ? "lo que falta" : (failed[0] as string).replace("tu ", "la ")}`,
+        action: "retry_plan",
       })
+    if (needsPro.length)
+      actions.push({
+        label: "Buscar un profesional",
+        action: "open_catalog",
+        query: subject.profile.goal ? { goal: subject.profile.goal } : {},
+      })
+    if (actions.length) parts.push({ type: "actions", items: actions })
     const names = made.map((m) => m.ref.name)
+    const notNow = failed.length ? `No pude armar ${listEs(failed)} ahora; reinténtalo en un momento. ` : ""
     const base = made.length
       ? `Listo, ${subject.firstName}: ya tienes ${listEs(names)} en Mi plan. ${
           needsPro.length ? `Para ${listEs(needsPro)} te conviene un profesional. ` : ""
-        }En una semana miro cómo te fue y ajusto si hace falta.`
-      : `No puedo armar ${listEs(needsPro)} sola con lo que hay en tu ficha: te conviene un profesional.`
-    await reply(deps, run, org, threadId, meta, { base, parts, fixed: !made.length })
+        }${notNow}En una semana miro cómo te fue y ajusto si hace falta.`
+      : failed.length
+        ? `${notNow}${needsPro.length ? `Para ${listEs(needsPro)} te conviene un profesional.` : ""}`.trim()
+        : `No puedo armar ${listEs(needsPro)} sola con lo que hay en tu ficha: te conviene un profesional.`
+    // Si algo falló, el texto va tal cual: la app y la persona tienen que leer qué faltó.
+    await reply(deps, run, org, threadId, meta, { base, parts, fixed: !made.length || failed.length > 0 })
   }
 }
 

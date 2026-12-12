@@ -58,6 +58,28 @@ export function ranked(answer: ChoiceAnswer): string[] {
   )
 }
 
+/**
+ * Opciones con claves cortas (`a0`, `a1`…) en vez del id del catálogo: un UUID son ~20 tokens por opción y
+ * Jev cobra la entrada. `byShortKey` traduce la respuesta de vuelta a los ids.
+ */
+export const shortOptions = <T extends { id: string }>(items: T[], label: (t: T) => string) =>
+  Object.fromEntries(items.map((t, i) => [`a${i}`, label(t)]))
+
+export function byShortKey(answer: ChoiceAnswer | undefined, items: { id: string }[]): ChoiceAnswer | undefined {
+  if (!answer) return undefined
+  const idOf = (key: string) => (/^a\d+$/.test(key) ? items[Number(key.slice(1))]?.id : undefined)
+  return {
+    type: "choice",
+    choice: idOf(answer.choice) ?? answer.choice,
+    probabilities: Object.fromEntries(
+      Object.entries(answer.probabilities).flatMap(([k, v]) => {
+        const id = idOf(k)
+        return id ? [[id, v]] : []
+      }),
+    ),
+  }
+}
+
 // ─── Simulado ───────────────────────────────────────────────────────────────────────────────────
 
 const STOPWORDS = new Set([

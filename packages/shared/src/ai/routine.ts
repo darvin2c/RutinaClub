@@ -24,11 +24,13 @@ import {
   TIMED_PRESCRIPTION,
   VOLUME_MAX_WEEKLY_SETS,
 } from "./clinical"
-import { type Decider, MAX_CHOICE_OPTIONS, ranked } from "./decider"
+import { byShortKey, type Decider, MAX_CHOICE_OPTIONS, ranked, shortOptions } from "./decider"
 import { DAYS, DEFAULT_WEEKDAYS, LETTERS, PATTERN_FALLBACK, type Slot, SPLITS } from "./templates"
 
 export type CatalogExercise = {
   id: string
+  /** La clave del catálogo global (`remo-invertido`); null en los ejercicios propios. */
+  key: string | null
   name: string
   primaryMuscle: string
   equipment: string
@@ -83,6 +85,25 @@ export function allowedEquipment(equipment: RoutineContext["equipment"]): Set<st
   return out
 }
 
+/**
+ * Lo que un ejercicio pide además de su equipo principal: el catálogo dice «mancuernas» o «banda», pero
+ * hay ejercicios que sin banco o sin barra fija no se pueden hacer en casa. Solo los que de verdad lo
+ * necesitan (los «sentado» se hacen en una silla; los de apoyo, en una cama o una silla).
+ * `barra_fija` no es un equipo que se pueda marcar (la `barra` de la ficha es la olímpica): esos solo en el gym.
+ */
+export const EXTRA_EQUIPMENT: Record<string, string[]> = {
+  "press-de-banca-plano-con-mancuernas": ["banco"],
+  "press-inclinado-con-mancuernas": ["banco"],
+  "aperturas-planas-con-mancuernas": ["banco"],
+  "aperturas-inclinadas-con-mancuernas": ["banco"],
+  "remo-con-mancuernas-en-banco-inclinado": ["banco"],
+  "curl-inclinado-mancuernas": ["banco"],
+  "curl-arana": ["banco"],
+  "pullover-con-mancuerna": ["banco"],
+  "dominadas-asistidas-con-banda": ["barra_fija"],
+  "remo-invertido": ["barra_fija"],
+}
+
 export type FilterReason = "equipo" | "nivel" | "lesion" | "impacto" | "embarazo" | "sin_datos" | "no_le_gusta"
 
 /** Por qué un ejercicio NO sirve para este cliente (null: sirve). Mismas reglas para generar y para alternativas. */
@@ -91,6 +112,7 @@ export function excludedBecause(ex: CatalogExercise, ctx: RoutineContext): Filte
   if (!s) return "sin_datos"
   const equip = allowedEquipment(ctx.equipment)
   if (equip && !equip.has(ex.equipment)) return "equipo"
+  if (equip && (EXTRA_EQUIPMENT[ex.key ?? ""] ?? []).some((item) => !equip.has(item))) return "equipo"
   const level = ctx.level ?? "principiante"
   if (LEVEL_RANK[ex.level] > LEVEL_RANK[level]) return "nivel"
   if (ctx.injuredJoints.some((j) => s.jointLoad[j] >= INJURY_LOAD_MIN)) return "lesion"
@@ -274,7 +296,7 @@ export async function generateRoutine(
       {
         type: "choice" as const,
         instructions: `Elige el ejercicio de ${p.slot.pattern.replace("_", " ")} para el día ${LETTERS[p.dayIndex]}`,
-        options: Object.fromEntries(p.candidates.map((c) => [c.id, exerciseOption(c)])),
+        options: shortOptions(p.candidates, exerciseOption),
       },
     ]),
   )
@@ -297,7 +319,7 @@ export async function generateRoutine(
   }))
   const choices: RoutineChoice[] = []
   for (const p of planned) {
-    const answer = (chosen.answers as Record<string, import("./decider").ChoiceAnswer>)[p.id]
+    const answer = byShortKey((chosen.answers as Record<string, import("./decider").ChoiceAnswer>)[p.id], p.candidates)
     const order = answer ? ranked(answer) : p.candidates.map((c) => c.id)
     const day = usedInDay.get(p.dayIndex) ?? new Set<string>()
     const fresh = order.filter((id) => !day.has(id))

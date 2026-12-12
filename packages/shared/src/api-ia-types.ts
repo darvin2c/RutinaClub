@@ -270,12 +270,15 @@ export type AiPart =
       alarm: string | null
       joint: Joint | null
     }
-  /** Lo que se puede hacer después. `send` manda `request` como mensaje; `open_catalog` abre el catálogo con `query`. */
+  /**
+   * Lo que se puede hacer después. `send` manda `request` como mensaje; `open_catalog` abre el catálogo con
+   * `query`; `retry_plan` vuelve a pedir el plan (`POST /api/me/coach/plan`), que arma solo lo que faltó.
+   */
   | {
       type: "actions"
       items: {
         label: string
-        action: "open_today" | "open_catalog" | "keep_going" | "send"
+        action: "open_today" | "open_catalog" | "keep_going" | "send" | "retry_plan"
         request?: string
         query?: { joint?: Joint; goal?: string }
       }[]
