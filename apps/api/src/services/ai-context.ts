@@ -2,7 +2,19 @@
  * La ficha como contexto de la IA (docs/API-IA.md §3.4): lo que usará, lo que falta, y los contextos de
  * generación del motor (`RoutineContext`, `DietContext`). A Jev no va ningún nombre ni id (§17.2).
  */
-import { clientProfiles, exercises, foods, user, workoutSets, workouts } from "@easygym/db"
+import {
+  addDays,
+  checkins,
+  clientProfiles,
+  diets,
+  exercises,
+  foodLogs,
+  foods,
+  todayInZone,
+  user,
+  workoutSets,
+  workouts,
+} from "@easygym/db"
 import type { Actor } from "@easygym/shared/ai/clinical"
 import { bmi } from "@easygym/shared/ai/clinical"
 import type { CatalogFood, DietContext } from "@easygym/shared/ai/diet"
@@ -18,7 +30,7 @@ import type {
   Level,
   MissingField,
 } from "@easygym/shared/api-ia-types"
-import { and, asc, eq, gte, isNull, max, or, sql } from "drizzle-orm"
+import { and, asc, countDistinct, desc, eq, gte, isNull, max, or, sql } from "drizzle-orm"
 import type { Deps } from "../deps"
 import type { OrgRow } from "../lib/context"
 import { getProfile } from "./profile"
@@ -32,7 +44,21 @@ export type Subject = {
   profile: ClientProfile
   /** `allergies` null en la base: nunca se preguntó (distinto de «ninguna»). */
   allergiesAnswered: boolean
+  /**
+   * Lo que registró hace poco (regla 2 de PRODUCTO.md): su último check-in de los últimos 30 días y cuántos de los
+   * últimos 7 días registró comidas (null si no tiene dieta en este espacio).
+   */
+  recent: {
+    checkin: { date: string; weightKg: number | null; waistCm: number | null; note: string | null } | null
+    foodLogDays: number | null
+  }
 }
+
+/** El peso con el que se calcula: el del último check-in reciente si lo hay; si no, el de la ficha. */
+export const currentWeight = (s: Subject) => s.recent.checkin?.weightKg ?? s.profile.weightKg
+
+const MONTHS = ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic"]
+const shortDay = (d: string) => `${Number(d.slice(8, 10))} ${MONTHS[Number(d.slice(5, 7)) - 1]}`
 
 export async function loadSubject(deps: Deps, org: OrgRow, clientId: string): Promise<Subject> {
   const profile = await getProfile(deps.db, clientId, org.timezone)
@@ -48,6 +74,46 @@ export async function loadSubject(deps: Deps, org: OrgRow, clientId: string): Pr
     firstName: fullName.split(" ")[0] || fullName,
     profile,
     allergiesAnswered: raw?.allergies != null,
+    recent: await recentOf(deps, org, clientId),
+  }
+}
+
+async function recentOf(deps: Deps, org: OrgRow, clientId: string): Promise<Subject["recent"]> {
+  const today = todayInZone(org.timezone, deps.now())
+  const [ci] = await deps.db
+    .select({
+      date: checkins.date,
+      weightKg: checkins.weightKg,
+      measurements: checkins.measurements,
+      note: checkins.note,
+    })
+    .from(checkins)
+    .where(and(eq(checkins.clientId, clientId), gte(checkins.date, addDays(today, -30))))
+    .orderBy(desc(checkins.date), desc(checkins.createdAt))
+    .limit(1)
+  const [diet] = await deps.db
+    .select({ id: diets.id })
+    .from(diets)
+    .where(
+      and(eq(diets.orgId, org.id), eq(diets.clientId, clientId), eq(diets.active, true), eq(diets.isTemplate, false)),
+    )
+    .limit(1)
+  const [logs] = diet
+    ? await deps.db
+        .select({ days: countDistinct(foodLogs.date) })
+        .from(foodLogs)
+        .where(and(eq(foodLogs.orgId, org.id), eq(foodLogs.clientId, clientId), gte(foodLogs.date, addDays(today, -6))))
+    : []
+  return {
+    checkin: ci
+      ? {
+          date: ci.date,
+          weightKg: ci.weightKg,
+          waistCm: (ci.measurements as Record<string, number>).waistCm ?? null,
+          note: ci.note,
+        }
+      : null,
+    foodLogDays: diet ? Number(logs?.days ?? 0) : null,
   }
 }
 
@@ -187,7 +253,7 @@ export async function routineContextOf(
         }
       : null,
     pregnant: flags.has("pregnancy") || p.riskSignals.some((r) => r.kind === "embarazo"),
-    bmi: p.weightKg && p.heightCm ? Math.round(bmi(p.weightKg, p.heightCm) * 10) / 10 : null,
+    bmi: currentWeight(s) && p.heightCm ? Math.round(bmi(currentWeight(s) as number, p.heightCm) * 10) / 10 : null,
     newToTraining: (p.level ?? "principiante") === "principiante" && history.newToTraining,
     likes: p.trainingLikes,
     dislikes: p.trainingDislikes,
@@ -201,11 +267,12 @@ export async function routineContextOf(
 export function dietContextOf(s: Subject, actor: Actor, request: string | null, today: string): DietContext | null {
   const p = s.profile
   const age = ageOf(p.birthDate, today)
-  if (!p.weightKg || !p.heightCm || age == null || !p.sex) return null
+  const weightKg = currentWeight(s)
+  if (!weightKg || !p.heightCm || age == null || !p.sex) return null
   const diet = p.foodStyle.includes("vegana") ? "vegana" : p.foodStyle.includes("vegetariana") ? "vegetariana" : null
   return {
     actor,
-    body: { weightKg: p.weightKg, heightCm: p.heightCm, age, sex: p.sex },
+    body: { weightKg, heightCm: p.heightCm, age, sex: p.sex },
     goal: p.goal,
     activity: p.activity,
     trainingDays: p.daysPerWeek ?? 3,
@@ -258,9 +325,16 @@ export function aiContext(s: Subject, kind: AiKind, today: string): { uses: Cont
   const uses: ContextFact[] = []
   const missing: MissingField[] = []
   const age = ageOf(p.birthDate, today)
-  const fact = (key: string, label: string) => uses.push({ key, label, source: "ficha" })
+  const fact = (key: string, label: string, source: ContextFact["source"] = "ficha") =>
+    uses.push({ key, label, source })
   if (age != null) fact("age", `${age} años`)
-  if (p.weightKg) fact("weightKg", `${p.weightKg} kg`)
+  const ci = s.recent.checkin
+  if (ci?.weightKg) fact("weightKg", `${ci.weightKg} kg (check-in del ${shortDay(ci.date)})`, "registro")
+  else if (p.weightKg) fact("weightKg", `${p.weightKg} kg`)
+  if (ci?.waistCm) fact("waistCm", `Cintura ${ci.waistCm} cm (check-in del ${shortDay(ci.date)})`, "registro")
+  if (ci?.note) fact("checkinNote", `Nota del check-in: «${ci.note.slice(0, 80)}»`, "registro")
+  if (kind === "diet" && s.recent.foodLogDays != null)
+    fact("foodLogDays", `Registró comidas ${s.recent.foodLogDays} de los últimos 7 días`, "registro")
   if (p.goal) fact("goal", GOAL_LABEL[p.goal])
   const joints = injuredJoints(p)
   if (kind === "routine") {

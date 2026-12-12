@@ -372,7 +372,10 @@ type ProfileStep = { key: string; index: number; total: number; title: string; h
 - el resumen de comidas: kcal promedio, días con registro y patrones simples («cena tarde», «salta la media tarde»), calculados por reglas sobre las horas de los registros;
 - las señales de riesgo abiertas.
 
+Hoy se usa de verdad (auditoría del 12 de diciembre): la ficha; el último check-in de los últimos 30 días (su peso reemplaza al de la ficha en el cálculo de la dieta y del IMC, y su cintura y su nota se muestran); y, si tiene dieta en el espacio, cuántos de los últimos 7 días registró comidas. Los patrones de horario y la tendencia del peso siguen pendientes.
+
 - 🏢 `GET /api/ai/context?clientId=&kind=routine|diet` → `{ uses: ContextFact[], missing: MissingField[] }`. Es el bloque «Usará de su ficha / Falta en la ficha»:
+  Los datos del registro van con `source: "registro"`: «64 kg (check-in del 8 dic)», «Cintura 78 cm (check-in del 8 dic)», «Nota del check-in: «…»», «Registró comidas 3 de los últimos 7 días».
 
 ```ts
 type ContextFact = { key: string; label: string; source: "ficha" | "historial" | "registro" | "pedido" }   // "34 años", "Principiante", "Cena tarde y salta la media tarde"
