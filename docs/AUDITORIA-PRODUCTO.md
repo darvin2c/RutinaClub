@@ -16,16 +16,16 @@ Las rutas son relativas a `apps/api/src`, `apps/web/src` y `apps/mobile/lib`. La
 |---|---|---|---|
 | Quién la usa y marca | 7 | 0 | 0 |
 | Regla de oro de la IA | 19 | 3 | 0 |
-| App del profesional | 17 | 11 | 3 |
+| App del profesional | 17 | 12 | 2 |
 | App del cliente | 10 | 0 | 0 |
 | Usuario directo | 11 | 3 | 0 |
 | Catálogo | 13 | 4 | 1 |
-| Panel web | 13 | 2 | 3 |
+| Panel web | 17 | 1 | 0 |
 | Entrada a la app | 4 | 2 | 0 |
 | Modelo de negocio | 5 | 2 | 0 |
 | Camino a producción | 5 | 1 | 0 (y el correo, que bloquea abrir al público) |
 
-Las filas «→ arreglo» se cuentan con el estado que tenían al auditar; cambian a «hecho» cuando se integra su PR. Al día con lo integrado hasta #55; las decisiones de #48 ya cuentan como hechas.
+Las filas «→ arreglo» se cuentan con el estado que tenían al auditar; cambian a «hecho» cuando se integra su PR. Al día con lo integrado hasta #59; las decisiones de #48 ya cuentan como hechas.
 
 Lo más grave, en orden:
 
@@ -81,7 +81,7 @@ Lo más grave, en orden:
 | Promesa | Estado | Dónde | Prueba |
 |---|---|---|---|
 | Inicio, «Por aprobar»: ajustes que detectó la IA | hecho | `services/inbox.ts:288`, `routes/proposals.ts:59` / `ui/pro/home.dart:86` | `ai-bandeja.test.ts` «trae saludo, resumen, propuestas…»; Flutter «aprobar del mazo…» (falso) |
-| «Por aprobar»: rutinas y dietas nuevas | falta | La bandeja solo trae `proposals`: los borradores de hilos no aparecen, y la app no lista hilos abiertos (no usa `GET /api/ai/threads`) | — |
+| «Por aprobar»: rutinas y dietas nuevas | parcial (app) | API: `Inbox.drafts` (#54), los hilos con borrador listo sin aprobar. La app todavía no los muestra ni lista hilos abiertos (`GET /api/ai/threads`) | `ai-bandeja.test.ts` «"Por aprobar": rutinas y dietas nuevas» |
 | Cada propuesta trae el motivo en una línea | hecho | `routes/proposals.ts:140-186` / `proposal_screen.dart` | `ai-redaccion.test.ts` «el porqué de una propuesta…»; Flutter «abrir una propuesta: por qué…» |
 | Se aprueba, se edita o se descarta | hecho | `routes/proposals.ts:87,109,121` / `proposal_screen.dart:167` | `ai-propuestas.test.ts` (aprobar, «descartar guarda el motivo…», «editar abre un hilo…»); Flutter: aprobar y descartar, no editar |
 | Atención: quien no entrena hace X días (7) | hecho | `inbox.ts:196` / `home.dart:99` | `ai-bandeja.test.ts` «trae saludo…» (`no_workout`) |
@@ -178,15 +178,15 @@ Lo más grave, en orden:
 | Un cliente que entra al panel | parcial | Lo manda a crear una organización, en vez de decirle que lo suyo está en la app | `onboarding.test.tsx` «quien no tiene organización…» |
 | Reportes: clientes activos | hecho | `services/reports.ts:132` / tarjeta «Usuarios activos» | `cobro.test.ts` «usuarios, cumplimiento…»; e2e `reportes.spec.ts` |
 | Reportes: cumplimiento de rutinas | hecho | `reports.ts:69-130` y el gráfico de 8 semanas | Ídem; `panel.test.tsx` «cada barra dice hechas de planeadas…» |
-| Reportes: cumplimiento de dietas | falta | Los datos existen (`food_logs`, `diets`), pero no se calcula | — |
-| Reportes: retención | falta | Los datos existen (`client_use_days`, `client_active_month`, `clients.pausedAt`), pero no se calcula | — |
+| Reportes: cumplimiento de dietas | hecho (#57) | `services/reports.ts` › `dietComplianceByClient`: días con comidas sobre días con dieta vigente; tarjeta y columna «Dieta» | `cobro.test.ts` «cumplimiento de la dieta… y retención» |
+| Reportes: retención | hecho (#57) | `services/reports.ts` › `retention`: de quienes usaron la app en todo el período anterior, cuántos la usan en este; tarjeta «Retención» | `cobro.test.ts` «cumplimiento de la dieta… y retención» |
 | Reportes: carga de cada profesional | hecho | `reportsProfessionals` (clientes y sin entrenar 7 días) | `cobro.test.ts`; e2e `reportes.spec.ts` «…la tabla por profesional» |
-| Reportes: rendimiento de cada profesional | parcial | Cumplimiento, propuestas y tiempo hasta aprobar. A la nutricionista se le muestra el cumplimiento de entrenamiento de sus clientes, no el de la dieta | Ídem |
+| Reportes: rendimiento de cada profesional | hecho (#57) | Cumplimiento de entrenamiento de los que entrena y de dieta de los que alimenta, propuestas y tiempo hasta aprobar | Ídem |
 | Equipo: invitar | hecho | `routes/team.ts:250` (reenviar `:397`, cancelar `:358`) / `invite-dialog.tsx` | `team.test.ts`; `forms.test.tsx`; e2e `invitacion-equipo.spec.ts` |
 | Equipo: cambiar el rol | hecho | `team.ts:490` / `equipo.tsx` | `team.test.ts`; e2e «el dueño le cambia el rol» |
 | Equipo: quitar | hecho | `team.ts:551` / `equipo.tsx` | `accounts.test.ts` «… sus clientes quedan sin asignar»; e2e «el dueño lo quita del equipo» |
 | Equipo: asignar clientes a profesionales (API) | hecho | `PATCH /api/clients/:userId` `{ trainerId, nutritionistId }` (`routes/clients.ts:108`) | `cuentas-ficha.test.ts`; más el 403 y el 400 (ver «Arreglos») |
-| Equipo: asignar clientes a profesionales (pantalla) | falta → arreglo | El panel no llama a `/api/clients` y la app tampoco lo permite | — |
+| Equipo: asignar clientes a profesionales (pantalla) | hecho (#53) | Panel › Equipo › «Clientes» (`components/team-clients.tsx`): asignar, reasignar y filtrar los sin asignar (`GET /api/clients?missing=`) | `asignar.test.ts`, `forms.test.tsx` «Asignar clientes», e2e `asignar-clientes.spec.ts` |
 | Marca: nombre, logo y color | hecho | `routes/orgs.ts:148,190` / `routes/_app/marca.tsx` | `team.test.ts`; e2e `marca.spec.ts` (3), `panel.spec.ts` |
 | Ajustes de la organización | hecho (#50) | Zona horaria, «todo el equipo ve a todos» y fotos por día. Faltaban el distrito, `catalogEnabled` y `autoApproveEquipmentSwaps`, y ninguna prueba guardaba los ajustes | Ver «Arreglos» |
 | No se crean rutinas ni dietas en el panel | hecho | No hay rutas ni llamadas a `/api/routines` ni a `/api/diets` | e2e `panel.spec.ts` «…lo de clientes vive en la app» |
@@ -197,7 +197,7 @@ Lo más grave, en orden:
 | Promesa | Estado | Dónde | Prueba |
 |---|---|---|---|
 | «Tengo una invitación» como cliente | hecho | `auth/entry.dart`, `/invitacion` / `routes/team.ts:370,385` | Flutter `widgets_test` «enlace de invitación…», «código a mano…»; `team.test.ts` |
-| «Tengo una invitación» como miembro de un equipo | parcial (app) | La app dice «acéptala desde el panel web en la computadora» (`entry.dart:2118`). Las rutas para aceptarla ya existen | Solo el e2e del panel |
+| «Tengo una invitación» como miembro de un equipo | parcial (app) | La app dice «acéptala desde el panel web» (`entry.dart:2118`). La API ya las lista: `GET /api/me/invitations` (#56) | `team.test.ts` «mis invitaciones (aceptar dentro de la app)» |
 | «Soy entrenador o nutricionista» | hecho | `entry.dart` / `routes/onboarding.ts:32` | Flutter «soy entrenadora: su espacio…»; `catalogo.test.ts` «profesional independiente…» |
 | «Tengo un gym» | parcial (app) | `entry.dart` / `onboarding.ts:64`. La app todavía pide el tamaño del equipo, que la API ignora desde #45, y no pide el color de la marca | Flutter «tengo un gym: nombre, distrito y tamaño del equipo» |
 | «Quiero entrenar por mi cuenta» | hecho | `entry.dart` / `onboarding.ts:102` | Flutter «sin espacio no es un callejón…» |
@@ -211,7 +211,7 @@ Lo más grave, en orden:
 | La organización paga por los usuarios de su gym | hecho | `/api/billing/summary`, `/api/billing/users` | `cobro.test.ts` «cuenta por uso, reparte sin repetir…» |
 | El independiente paga por los suyos | hecho | El mismo conteo en los espacios `trainer` / `pro/my_plan_screen.dart` | Flutter «Mi plan: solo el dueño; conteos sin montos» |
 | El cliente de un profesional no paga | hecho (#49) | Al contratar por el catálogo sí se cumple. Pero **un directo que acepta una invitación** sigue con su espacio personal activo y cuenta también allí | Ver «Arreglos» |
-| El directo paga su cupo | parcial (decisión) | Cuenta en su espacio personal, con 14 días de prueba (`/api/me/subscription`). **Al vencer la prueba no se bloquea nada**, y la app no tiene pantalla de suscripción | `cobro.test.ts` «en su espacio personal cuenta desde que lo crea…»; `coach.test.ts` «none → trial de 14 días → lapsed…» |
+| El directo paga su cupo | parcial (app) | 14 días de prueba (`/api/me/subscription`). Al vencer (#52): el plan sigue y se entrena, el entrenador IA queda en pausa (`409 SUBSCRIPTION_LAPSED`), sin borrar nada. La app no tiene pantalla de suscripción | `coach.test.ts` «prueba vencida…» |
 | Al contratar por el catálogo, el cupo pasa al profesional | parcial | `hire.ts:452-490` quita el mes del espacio personal. El profesional lo cuenta desde el primer uso del cliente en su espacio, que es lo que pide el cobro por uso | `catalogo.test.ts` solo prueba el lado personal |
 | No hay montos | hecho | — | `cobro.test.ts` |
 
@@ -238,24 +238,17 @@ Lo más grave, en orden:
 | #49 | `409 NEEDS_CLEARANCE` en `POST /api/me/coach/plan`. Con un embarazo marcado, sin ajustes automáticos de la dieta. Al aceptar la invitación de un profesional, el espacio personal se pausa y deja de contar ese mes | integrado |
 | #51 | Pruebas de «Necesitan atención» en `/api/ai/inbox` (`no_food_log`, `checkin_pending`, `membership_expiring`) | integrado |
 | #55 | Regla 2 al generar: el último check-in (su peso calcula la dieta; cintura y nota) y los días con comidas en el contexto de la IA (`source: "registro"`) | integrado |
-| #52 | Prueba del directo vencida: el plan sigue y se entrena; el entrenador IA queda en pausa (`409 SUBSCRIPTION_LAPSED`, sin ajustes del vigilante) | abierto |
-| #53 | Equipo › Clientes: asignar y reasignar entrenador y nutricionista, y filtrar a los sin asignar (`GET /api/clients?missing=`) | abierto |
-| #54 | «Por aprobar» con rutinas y dietas nuevas: `Inbox.drafts`, los hilos con un borrador listo sin aprobar | abierto |
-| #56 | `GET /api/me/invitations`: las invitaciones por correo que esperan a la cuenta, para aceptarlas dentro de la app | abierto |
-| #57 | Reportes: cumplimiento de la dieta y retención (API, panel y §12.1); cada cumplimiento por profesional con los clientes que atiende en esa parte | abierto |
+| #52 | Prueba del directo vencida: el plan sigue y se entrena; el entrenador IA queda en pausa (`409 SUBSCRIPTION_LAPSED`, sin ajustes del vigilante) | integrado |
+| #53 | Equipo › Clientes: asignar y reasignar entrenador y nutricionista, y filtrar a los sin asignar (`GET /api/clients?missing=`) | integrado |
+| #54 | «Por aprobar» con rutinas y dietas nuevas: `Inbox.drafts`, los hilos con un borrador listo sin aprobar | integrado |
+| #56 | `GET /api/me/invitations`: las invitaciones por correo que esperan a la cuenta, para aceptarlas dentro de la app | integrado |
+| #57 | Reportes: cumplimiento de la dieta y retención (API, panel y §12.1); cada cumplimiento por profesional con los clientes que atiende en esa parte | integrado |
 | #58 | Estado en `GET /api/clients` (`propuesta`, `atencion`, `sin_plan`, `al_dia`) con las reglas de la bandeja, y filtro `?state=` | abierto |
 
-Sigue pendiente, con plan:
+| #60 | Regla 2, lo que faltaba: la tendencia del peso y los patrones de las comidas («Suele saltarse media tarde», «Cena tarde…») en el contexto de la IA, por reglas | abierto |
+| #61 | Las pruebas que faltaban: leer el pedido, lote con éxito, hilo de plantilla, aviso al aprobar un hilo, `runWatcherTick`, filtros del catálogo y cifras nocturnas | abierto |
 
-- **Regla 2, lo que falta:** la tendencia del peso y los patrones de horario de las comidas («cena tarde»), que §3.4 describe.
-- **Pruebas que faltan:**
-  - `POST /api/ai/requests/parse`;
-  - un lote con éxito;
-  - un hilo de plantilla;
-  - el aviso al cliente al aprobar un hilo;
-  - `runWatcherTick`;
-  - los filtros del catálogo;
-  - las cifras nocturnas de respuesta y cumplimiento.
+Con #58, #60 y #61 no queda nada de API ni panel en esta auditoría: lo que sigue es de la app (abajo) y el correo transaccional para abrir al público.
 
 ## Para la app (lista corta, por prioridad)
 
