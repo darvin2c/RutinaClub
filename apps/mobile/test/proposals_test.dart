@@ -47,9 +47,10 @@ void main() {
       expect(p.blocked, isFalse);
     });
 
-    test('check-in por revisar va como idea al chat; lo demás, una fila por cliente con lo más serio', () {
+    test('check-in por revisar va como idea a su ficha; lo demás, una fila por cliente con lo más serio', () {
       final home = homeFromInbox(_fx('inbox'));
-      final checkins = home.ideas.where((i) => i.chat).toList();
+      expect(home.summary, startsWith('Hoy entrena 1 de tus 4 clientes'));
+      final checkins = home.ideas.where((i) => i.checkin).toList();
       expect(checkins.map((i) => i.text), ['Lucía envió su check-in', 'Sofía envió su check-in']);
       expect(checkins.first.name, 'Lucía Fernández', reason: 'el avatar lleva sus dos iniciales');
       expect(home.attention.map((a) => a.name).toSet(), hasLength(home.attention.length), reason: 'sin repetir clientes');

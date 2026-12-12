@@ -376,7 +376,13 @@ export async function inboxFor(deps: Deps, ctx: OrgCtx): Promise<Inbox> {
   )
   const items = await proposalsOut(deps, tz, pending.slice(0, 20))
   const training = day.filter((d) => d.kind !== "checkin_review").length
-  const facts = { training, clients: people.length, proposals: pending.length, attention: attention.length }
+  // Personas, no cosas: Inicio agrupa la atención por cliente («Necesitan atención · 3»), y el resumen dice lo mismo.
+  const facts = {
+    training,
+    clients: people.length,
+    proposals: pending.length,
+    attention: new Set(attention.map((a) => a.client.id)).size,
+  }
   const summary = people.length ? await daySummary(deps, ctx, facts) : null
   const drafts = await readyDrafts(
     deps,
@@ -441,7 +447,7 @@ export function daySummaryText(f: Record<string, number>) {
         : `Hoy no hay sesiones planeadas entre tus ${n} clientes.`,
   ]
   if (f.proposals) parts.push(`Tienes ${plural(f.proposals, "propuesta", "propuestas")} por aprobar.`)
-  if (f.attention) parts.push(`${plural(f.attention, "cosa necesita", "cosas necesitan")} tu atención.`)
+  if (f.attention) parts.push(`${plural(f.attention, "cliente necesita", "clientes necesitan")} tu atención.`)
   return parts.join(" ")
 }
 

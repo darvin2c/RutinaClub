@@ -83,7 +83,7 @@ class _Body extends ConsumerWidget {
     final name = ref.watch(meProvider)?.firstName ?? home.firstName;
     final p = home.proposals;
     final items = <Widget>[
-      _Composer(name: name, ideas: home.ideas),
+      _Composer(name: name, ideas: home.ideas, summary: home.summary),
       const OpenThreadsStrip(),
       if (p.isNotEmpty) ...[
         SectionLabel('Por aprobar', trailing: '1 de ${home.proposalsTotal ?? p.length}'),
@@ -112,7 +112,10 @@ class _Body extends ConsumerWidget {
 
 /// "¿Qué armamos hoy?": se escribe o se dicta lo que se quiere, y abre el hilo con la IA.
 class _Composer extends ConsumerStatefulWidget {
-  const _Composer({required this.name, required this.ideas});
+  const _Composer({required this.name, required this.ideas, this.summary});
+
+  /// El día en una línea, de la API («Hoy entrenan 3 de tus 9 clientes…»).
+  final String? summary;
   final String name;
   final List<Idea> ideas;
 
@@ -156,6 +159,10 @@ class _ComposerState extends ConsumerState<_Composer> {
             header: true,
             child: Text('¿Qué armamos hoy,\n${widget.name}?', style: RcFont.title(31, color: g.foreground, height: 1.08)),
           ),
+          if (widget.summary case final s? when s.trim().isNotEmpty) ...[
+            const SizedBox(height: 10),
+            Muted(s.trim(), key: const Key('pro-day-summary'), size: 15.5),
+          ],
           const SizedBox(height: 18),
           Container(
             padding: const EdgeInsets.fromLTRB(18, 6, 8, 8),
@@ -213,8 +220,13 @@ class _ComposerState extends ConsumerState<_Composer> {
             if (i > 0) Divider(height: 1, color: g.border.withValues(alpha: 0.7)),
             _IdeaRow(
               idea: widget.ideas[i],
-              onTap: () => widget.ideas[i].chat
-                  ? context.push('/pro/mensajes/${widget.ideas[i].clientId}')
+              onTap: () => widget.ideas[i].checkin
+                  ? context.push(
+                      Uri(
+                        path: '/pro/cliente/${widget.ideas[i].clientId}',
+                        queryParameters: {'nombre': widget.ideas[i].name ?? ''},
+                      ).toString(),
+                    )
                   : _open(widget.ideas[i].request),
             ),
           ],

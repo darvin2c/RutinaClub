@@ -509,7 +509,7 @@ class Idea {
     required this.text,
     required this.action,
     required this.request,
-    this.chat = false,
+    this.checkin = false,
     this.name,
   });
   final String clientId;
@@ -517,8 +517,8 @@ class Idea {
   /// El nombre completo, para su avatar cuando el texto lleva solo el primero.
   final String? name;
 
-  /// Se resuelve en la conversación con el cliente, no con la IA (revisar su check-in).
-  final bool chat;
+  /// Un check-in por revisar: abre la ficha del cliente (con el check-in y para comentarlo), no la IA.
+  final bool checkin;
   final String initials;
   final String text;
   final String action;

@@ -80,3 +80,9 @@ Las pruebas que cuidan el pulido: `test/pulido_test.dart` (sin desbordes a 360 d
 ningún botón sin toque para TalkBack) y `test/pulido_fuentes_test.dart` (tres profesionales por
 pantalla a 412 dp). `flutter test --dart-define=PULIDO=true` corre toda la suite a 360 dp con la
 letra al 130 %.
+
+## inicio/
+
+`pro-inicio`: el resumen del día bajo el saludo («Hoy entrenan 3 de tus 9 clientes…»). Cuenta personas, no
+cosas, como «Necesitan atención». «Revisar» un check-in abre la ficha del cliente. Prueba:
+`test/inicio_resumen_test.dart`.

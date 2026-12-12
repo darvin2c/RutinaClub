@@ -189,7 +189,7 @@ ProHome homeFromInbox(Json j, {bool routines = true, bool diets = true, DateTime
       case 'create_routine' || 'create_diet':
         continue;
       case 'review_checkin':
-        ideas.add(Idea(clientId: id, initials: initials(name), text: '$first envió su check-in', action: 'Revisar', request: '', chat: true, name: name));
+        ideas.add(Idea(clientId: id, initials: initials(name), text: '$first envió su check-in', action: 'Revisar', request: '', checkin: true, name: name));
         continue;
     }
     (byClient[id] ??= []).add(a);
