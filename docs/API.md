@@ -142,12 +142,13 @@ Rutinas hechas con IA (`docs/API-IA.md` §4–5) suman `source: "ia" | "manual" 
 - `POST /api/workouts` `{ routineDayId }` → `Workout` (cliente)
 - `GET /api/workouts?clientId=&limit=20&cursor=` → `Workout[]` (del más nuevo al más antiguo; `limit` 1–100; paginado con `X-Next-Cursor`)
 - `GET /api/workouts/:id` → `Workout`
-- `PUT /api/workouts/:id/sets` `{ sets: [{ routineExerciseId, setNumber, weightKg, reps, done }] }` → `Workout` (cliente, sesión abierta)
+- `PUT /api/workouts/:id/sets` `{ sets: [{ routineExerciseId, setNumber, weightKg, reps, done }], replace? }` → `Workout` (cliente). Durante la sesión, o para corregir un entrenamiento ya terminado (aunque la membresía esté inactiva). Con `replace: true`, las series que no vienen se borran. Récords, racha y cumplimiento se calculan al leer, así que se recalculan solos.
+- `DELETE /api/workouts/:id` → 204 (cliente, solo lo suyo; terminado o a medias, con sus series)
 - `POST /api/workouts/:id/finish` → `Workout`
 
 ```ts
 type Workout = { id: string; clientId: string; routineDayId: string; dayName: string; startedAt: string; finishedAt: string | null
-  sets: { id: string; routineExerciseId: string; exerciseId: string; setNumber: number; weightKg: number | null; reps: number | null; done: boolean; previous: { weightKg: number|null; reps: number|null } | null }[] }
+  sets: { id: string; routineExerciseId: string; exerciseId: string; exerciseName: string; setNumber: number; weightKg: number | null; reps: number | null; done: boolean; previous: { weightKg: number|null; reps: number|null } | null }[] }
 ```
 
 ## Alimentos y dietas 🏢

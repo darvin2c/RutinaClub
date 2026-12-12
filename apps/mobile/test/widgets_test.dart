@@ -1026,6 +1026,58 @@ void main() {
     });
   });
 
+  group('Corregir lo entrenado', () {
+    testWidgets('Entreno lista lo hecho; corregir una serie, quitar otra y borrar el entrenamiento', (tester) async {
+      final api = demoApi();
+      final w = Map<String, dynamic>.from((fixture('workouts') as List).first as Map);
+      final id = w['id'] as String;
+      const re = '01a256db-0027-7455-a9d7-32d623184b82';
+      api.on('GET', '/api/workouts/$id', (_) => w);
+      api.on('PUT', '/api/workouts/$id/sets', (r) => {...w, 'sets': (r.json as Map)['sets']});
+      api.on('DELETE', '/api/workouts/$id', (_) => const FakeResponse(204));
+      await pumpApp(tester, api);
+      await tester.tap(find.text('Entreno').last);
+      await settle(tester);
+      await reveal(tester, find.byKey(Key('recent-workout-$id')));
+      expect(find.text('Lo que entrenaste'), findsOneWidget);
+      expect(find.textContaining('11 series · hasta'), findsOneWidget);
+      await tester.tap(find.byKey(Key('recent-workout-$id')));
+      await settle(tester);
+      // Sin nombre de la API, el de la rutina.
+      expect(find.text('Pierna 1'), findsWidgets);
+      expect(find.text('Sentadilla con barra'), findsOneWidget);
+
+      await tester.enterText(find.byKey(const Key('set-kg-$re-1')), '42.5');
+      await tester.tap(find.byKey(const Key('set-remove-$re-2')));
+      await settle(tester);
+      await reveal(tester, find.byKey(const Key('workout-edit-save')));
+      await tester.tap(find.byKey(const Key('workout-edit-save')));
+      await settle(tester);
+      final body = api.calls('PUT', '/api/workouts/$id/sets').single.json as Map;
+      expect(body['replace'], isTrue);
+      final sets = (body['sets'] as List).cast<Map>();
+      expect(sets, hasLength(10));
+      expect(sets.first, {'routineExerciseId': re, 'setNumber': 1, 'weightKg': 42.5, 'reps': 7, 'done': true});
+      expect(sets.where((x) => x['routineExerciseId'] == re && x['setNumber'] == 2), isEmpty);
+      expect(find.textContaining('Entrenamiento corregido'), findsOneWidget);
+      await tester.pump(const Duration(seconds: 5));
+      await settle(tester);
+
+      await reveal(tester, find.byKey(Key('recent-workout-$id')));
+      await tester.tap(find.byKey(Key('recent-workout-$id')));
+      await settle(tester);
+      await reveal(tester, find.byKey(const Key('workout-edit-delete')));
+      await tester.tap(find.byKey(const Key('workout-edit-delete')));
+      await settle(tester);
+      await tester.tap(find.text('Borrar').last);
+      await settle(tester);
+      expect(api.calls('DELETE', '/api/workouts/$id'), hasLength(1));
+      expect(find.textContaining('Entrenamiento borrado'), findsOneWidget);
+      await tester.pump(const Duration(seconds: 5));
+      await settle(tester);
+    });
+  });
+
   group('Comer', () {
     // A las 8:00 toca el desayuno, que ya tiene registros: la tarjeta lleva AHORA y sus kcal a la vez.
     testWidgets('intercambios con su cantidad, buscar con sugerencia, porción y registrar con aviso', (tester) => withClock(Clock.fixed(DateTime(2026, 12, 8, 8)), () async {

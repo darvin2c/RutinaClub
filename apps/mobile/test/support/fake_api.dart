@@ -175,6 +175,7 @@ FakeApi demoApi() {
     ..on('GET', '/api/me/plan', (_) => fixture('plan'))
     ..on('GET', '/api/food-logs', (_) => fixture('food_day'))
     ..on('GET', '/api/progress', (_) => fixture('progress'))
+    ..on('GET', '/api/workouts', (_) => fixture('workouts'))
     ..on('GET', '/api/checkins', (_) => fixture('checkins'))
     ..on('GET', '/api/clients/$userId', (_) => fixture('client'))
     ..on('GET', '/api/exchange-groups', (_) => fixture('exchange_groups'))

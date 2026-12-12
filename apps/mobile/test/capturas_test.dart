@@ -581,6 +581,25 @@ void main() {
       sem.dispose();
     });
 
+    testWidgets('entreno corregir $tag', skip: !_on, (tester) async {
+      _keepGoingOnOverflow();
+      final sem = tester.ensureSemantics();
+      debugDisableShadows = false;
+      final api = _demoApi(dark: dark);
+      final w = Map<String, dynamic>.from((fixture('workouts') as List).first as Map);
+      api.on('GET', '/api/workouts/${w['id']}', (_) => w);
+      await pumpApp(tester, api, size: size, textScale: scale);
+      await tap(tester, find.text('Entreno').last);
+      await reveal(tester, find.byKey(Key('recent-workout-${w['id']}')));
+      await _snap(tester, 'entreno-lista-$tag');
+      await tap(tester, find.byKey(Key('recent-workout-${w['id']}')));
+      await _snap(tester, 'entreno-corregir-$tag');
+      await reveal(tester, find.byKey(const Key('workout-edit-delete')));
+      await _snap(tester, 'entreno-corregir-abajo-$tag');
+      debugDisableShadows = true;
+      sem.dispose();
+    });
+
     testWidgets('directo $tag', skip: !_on, (tester) async {
       _keepGoingOnOverflow();
       final sem = tester.ensureSemantics();
