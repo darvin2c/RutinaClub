@@ -29,6 +29,19 @@ import { workoutRoutes } from "./routes/workouts"
 export function createApp(deps: Deps) {
   const app = new Hono<AppEnv>()
 
+  // Cabeceras de seguridad en todo: la API solo sirve JSON, SSE e imágenes ya normalizadas, nada que se
+  // ejecute ni se enmarque. Sin Cross-Origin-Resource-Policy: el panel puede vivir en otro sitio y muestra
+  // las fotos de la API.
+  app.use("*", async (c, next) => {
+    await next()
+    c.header("X-Content-Type-Options", "nosniff")
+    c.header("X-Frame-Options", "DENY")
+    c.header("Content-Security-Policy", "default-src 'none'; frame-ancestors 'none'; sandbox")
+    c.header("Referrer-Policy", "no-referrer")
+    c.header("Permissions-Policy", "camera=(), microphone=(), geolocation=()")
+    if (deps.config.production) c.header("Strict-Transport-Security", "max-age=31536000")
+  })
+
   app.use(
     "/api/*",
     cors({
