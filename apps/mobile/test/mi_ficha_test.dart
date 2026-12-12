@@ -48,7 +48,7 @@ void main() {
       // Un objetivo que no está en la ficha guiada (lo puso su profesional) se ve igual.
       for (final t in [
         'Mantenerme',
-        'Algo',
+        'Entreno a veces',
         'En casa · mancuernas y banda elástica',
         '3 días por semana · 45 min',
         'Lactosa',
@@ -104,8 +104,8 @@ void main() {
     await tap(tester, find.byKey(const Key('ficha-opt-level-avanzado')));
     await tap(tester, find.byKey(const Key('ficha-sheet-save')));
     expect(lastBody(api, 'PATCH', '/api/me/profile'), {'level': 'avanzado'});
-    await reveal(tester, find.text('Bastante'));
-    expect(find.text('Bastante'), findsOneWidget);
+    await reveal(tester, find.text('Entreno hace años'));
+    expect(find.text('Entreno hace años'), findsOneWidget);
     await reveal(tester, find.text('Mantenerme'));
     expect(find.text('Mantenerme'), findsOneWidget);
   });

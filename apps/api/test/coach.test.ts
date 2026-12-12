@@ -147,7 +147,7 @@ describe("plan inicial", () => {
     expect(again.data.error.details.reason).toBe("PLAN_EXISTS")
   })
 
-  it("primer plan: «Empiezo de cero» y «Algo» salen con ejercicios de principiante; el plan dice que lo armó la IA", async () => {
+  it("primer plan: «Empiezo de cero» y «Entreno a veces» salen con ejercicios de principiante; el plan dice que lo armó la IA", async () => {
     for (const [email, level] of [
       ["coach-cero@test.pe", "principiante"],
       ["coach-algo@test.pe", "intermedio"],

@@ -154,7 +154,8 @@ const goalLabels = {
   'rehabilitacion': 'Recuperarme de una lesión',
   'mantener': 'Mantenerme',
 };
-const levelLabels = {'principiante': 'Empiezo de cero', 'intermedio': 'Algo', 'avanzado': 'Bastante'};
+/// Las mismas que en la ficha guiada (`LEVEL_OPTIONS` de la API), para la persona y para su profesional.
+const levelLabels = {'principiante': 'Empiezo de cero', 'intermedio': 'Entreno a veces', 'avanzado': 'Entreno hace años'};
 const placeLabels = {'gym': 'En un gym', 'casa': 'En casa', 'aire_libre': 'Al aire libre'};
 const equipmentLabels = {
   'mancuernas': 'Mancuernas',
