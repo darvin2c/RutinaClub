@@ -243,12 +243,14 @@ Lo más grave, en orden:
 | #54 | «Por aprobar» con rutinas y dietas nuevas: `Inbox.drafts`, los hilos con un borrador listo sin aprobar | integrado |
 | #56 | `GET /api/me/invitations`: las invitaciones por correo que esperan a la cuenta, para aceptarlas dentro de la app | integrado |
 | #57 | Reportes: cumplimiento de la dieta y retención (API, panel y §12.1); cada cumplimiento por profesional con los clientes que atiende en esa parte | integrado |
-| #58 | Estado en `GET /api/clients` (`propuesta`, `atencion`, `sin_plan`, `al_dia`) con las reglas de la bandeja, y filtro `?state=` | abierto |
+| #58 | Estado en `GET /api/clients` (`propuesta`, `atencion`, `sin_plan`, `al_dia`) con las reglas de la bandeja, y filtro `?state=` | integrado |
+| #60 | Regla 2, lo que faltaba: la tendencia del peso y los patrones de las comidas («Suele saltarse media tarde», «Cena tarde…») en el contexto de la IA, por reglas | integrado |
+| #61 | Las pruebas que faltaban: leer el pedido, lote con éxito, hilo de plantilla, aviso al aprobar un hilo, `runWatcherTick`, filtros del catálogo y cifras nocturnas | integrado |
+| #63 | `GET /api/foods?q=` sin tildes ni mayúsculas («platano» encuentra «Plátano») | abierto |
+| #64 | App: biblioteca (alimentos de las Tablas Peruanas con macros por porción y plantillas, con «Usar como base en Crear con IA») y catálogo (filtros por especialidad y puntuación, idiomas, reportar reseña, sin `available`) | abierto |
+| #65 | La prueba del directo la arranca la API al crear el espacio personal (y en espacios viejos, al primer uso del entrenador): antes nadie la iniciaba y `SUBSCRIPTION_LAPSED` nunca llegaba | abierto |
 
-| #60 | Regla 2, lo que faltaba: la tendencia del peso y los patrones de las comidas («Suele saltarse media tarde», «Cena tarde…») en el contexto de la IA, por reglas | abierto |
-| #61 | Las pruebas que faltaban: leer el pedido, lote con éxito, hilo de plantilla, aviso al aprobar un hilo, `runWatcherTick`, filtros del catálogo y cifras nocturnas | abierto |
-
-Con #58, #60 y #61 no queda nada de API ni panel en esta auditoría: lo que sigue es de la app (abajo) y el correo transaccional para abrir al público.
+Con #58, #60 y #61 integrados, y #63 y #65 abiertos, no queda nada de API ni panel en esta auditoría: lo que sigue es de la app (abajo) y el correo transaccional para abrir al público.
 
 ## Para la app (lista corta, por prioridad)
 
@@ -264,15 +266,11 @@ Con #58, #60 y #61 no queda nada de API ni panel en esta auditoría: lo que sigu
 7. **El alta del gym.** Quitar el tamaño del equipo, que la API ignora desde #45, y pedir el color de la marca.
 8. **El directo:**
    - una pestaña o enlace a Progreso;
-   - la pantalla «Mi suscripción» (`subscription()` y `startTrial()` ya están en el repositorio, sin uso);
+   - la pantalla «Mi suscripción» (`subscription()` ya está en el repositorio; con #65 la prueba la arranca la API y `startTrial()` sobra);
    - mostrar el `409 NEEDS_CLEARANCE` cuando llegue.
 9. **Check-ins en la app del profesional.** Marcarlos revisados desde la app (`POST /api/checkins/:id/review`), y ver las fotos y todas las medidas en el progreso del cliente.
-10. **Biblioteca:** alimentos, plantillas propias y abrir la ficha del ejercicio.
-11. **Catálogo:**
-    - filtro por puntuación y por especialidad;
-    - quitar `available: true`, que la API no tiene;
-    - mostrar y editar los idiomas;
-    - botón para reportar una reseña.
+10. **Biblioteca:** alimentos y plantillas en #64 («Usar como base» queda completo con `fromTemplateId` en Crear con IA). Falta abrir la ficha del ejercicio.
+11. **Catálogo:** hecho en #64 (puntuación y especialidad, sin `available`, idiomas, reportar reseña).
 12. **Pruebas sobre `FakeApi`** de Inicio, Clientes, Biblioteca, el hilo y aprobar. Hoy todas usan los repositorios falsos.
 
 ## Decisiones (tomadas el 12 de diciembre; PRODUCTO.md ya actualizado)
