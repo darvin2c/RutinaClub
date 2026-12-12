@@ -80,5 +80,6 @@ describe("hilos adjust_* (D19: en el sitio)", () => {
       json: { kind: "adjust_diet", clientId: w.client.id },
     })
     expect(res.status).toBe(400)
+    expect(res.data.error.details).toEqual({ reason: "NO_PLAN" })
   })
 })

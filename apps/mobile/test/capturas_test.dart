@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:io';
 import 'dart:ui' as ui;
 
+import 'package:clock/clock.dart';
 import 'package:easygym/app.dart';
 import 'package:easygym/ui/direct/subscription_screen.dart' show mySubscriptionProvider;
 import 'package:flutter/rendering.dart' show OffsetLayer;
@@ -82,9 +83,9 @@ void main() {
     if (_on) await loadAppFonts();
   });
 
-  Future<void> go(WidgetTester tester, String path, {bool push = true}) async {
+  Future<void> go(WidgetTester tester, String path, {bool push = true, Object? extra}) async {
     final r = ProviderScope.containerOf(tester.element(find.byType(EasyGymApp))).read(routerProvider);
-    push ? r.push(path) : r.go(path);
+    push ? r.push(path, extra: extra) : r.go(path, extra: extra);
     await settle(tester);
   }
 
@@ -329,6 +330,46 @@ void main() {
       await _snap(tester, 'ficha-revisar-$tag');
       debugDisableShadows = true;
       sem.dispose();
+    });
+
+    testWidgets('ajuste $tag', skip: !_on, (tester) async {
+      await withClock(Clock.fixed(DateTime(2026, 12, 10, 10, 24)), () async {
+        _keepGoingOnOverflow();
+        final sem = tester.ensureSemantics();
+        debugDisableShadows = false;
+        systemDark(tester);
+        await pumpApp(tester, proApi(dark: dark), size: size, textScale: scale);
+        await go(tester, '/pro/hilo', extra: 'Ajusta la rutina de Sofía: menos piernas');
+        await _snap(tester, 'ajuste-rutina-$tag');
+        await go(tester, '/pro/hilo', extra: 'Ajusta la dieta de Milagros');
+        await _snap(tester, 'ajuste-sin-plan-$tag');
+        debugDisableShadows = true;
+        sem.dispose();
+        await tester.pumpWidget(const SizedBox());
+        await tester.pump(const Duration(seconds: 5));
+      });
+    });
+
+    testWidgets('plantilla $tag', skip: !_on, (tester) async {
+      await withClock(Clock.fixed(DateTime(2026, 12, 10, 10, 24)), () async {
+        _keepGoingOnOverflow();
+        final sem = tester.ensureSemantics();
+        debugDisableShadows = false;
+        systemDark(tester);
+        await pumpApp(tester, proApi(dark: dark), size: size, textScale: scale);
+        await go(tester, '/pro/hilo?plantilla=tpl-fullbody', extra: 'Arma una rutina a partir de mi plantilla «Full body 3 días».');
+        await _snap(tester, 'plantilla-pregunta-$tag');
+        final pick = find.byKey(const Key('answer-Elegir cliente'));
+        if (pick.evaluate().isNotEmpty) {
+          await tester.tap(pick);
+          await settle(tester);
+        }
+        await _snap(tester, 'plantilla-selector-$tag');
+        debugDisableShadows = true;
+        sem.dispose();
+        await tester.pumpWidget(const SizedBox());
+        await tester.pump(const Duration(seconds: 5));
+      });
     });
 
     testWidgets('directo $tag', skip: !_on, (tester) async {
