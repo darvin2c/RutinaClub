@@ -78,12 +78,14 @@ export function statsOut(s: typeof proStats.$inferSelect | undefined, tz: string
 export async function profileOut(deps: Deps, row: ProProfileRow, tz: string): Promise<ProProfile> {
   const staffOrgs = await staffOrgsOf(deps, row.userId)
   const [s] = await deps.db.select().from(proStats).where(eq(proStats.userId, row.userId))
+  const [u] = await deps.db.select({ image: user.image }).from(user).where(eq(user.id, row.userId))
   return {
     userId: row.userId,
     visible: row.visible,
     displayName: row.displayName,
     initials: initialsOf(row.displayName),
     color: row.color,
+    image: u?.image ?? null,
     disciplines: row.disciplines,
     headline: row.headline,
     bio: row.bio,
@@ -170,12 +172,12 @@ const JOINT_SPECIALTIES: Record<Joint, string[]> = {
 
 const fold = (s: string) => s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase()
 
-type Listed = { row: ProProfileRow; stats: typeof proStats.$inferSelect | undefined }
+type Listed = { row: ProProfileRow; stats: typeof proStats.$inferSelect | undefined; image: string | null }
 
 /** Los perfiles que pueden aparecer: visibles, aceptan clientes y su espacio de destino sigue siendo válido. */
 export async function listedProfiles(deps: Deps): Promise<Listed[]> {
   const rows = await deps.db
-    .select({ row: proProfiles, stats: proStats })
+    .select({ row: proProfiles, stats: proStats, image: user.image })
     .from(proProfiles)
     .leftJoin(proStats, eq(proStats.userId, proProfiles.userId))
     .innerJoin(user, eq(user.id, proProfiles.userId))
@@ -196,7 +198,7 @@ export async function listedProfiles(deps: Deps): Promise<Listed[]> {
     .filter((r) =>
       canHireInto(links.find((l) => l.userId === r.row.userId && l.org.id === r.row.hireOrgId) as StaffOrg | undefined),
     )
-    .map((r) => ({ row: r.row, stats: r.stats ?? undefined }))
+    .map((r) => ({ row: r.row, stats: r.stats ?? undefined, image: r.image ?? null }))
 }
 
 const scoreInput = (l: Listed): ScoreInput => ({
@@ -244,6 +246,8 @@ export async function searchProfessionals(
       displayName: l.row.displayName,
       initials: initialsOf(l.row.displayName),
       color: l.row.color,
+      image: l.image,
+      disciplines: l.row.disciplines,
       headline: l.row.headline,
       specialties: l.row.specialties,
       modality: l.row.modality,

@@ -970,7 +970,8 @@ Pasa con dolor, condición médica, embarazo o pérdida de peso rápida:
 ```ts
 type ProProfile = {
   userId: string; visible: boolean
-  displayName: string; initials: string; color: string          // sin fotos de personas: iniciales sobre su color
+  displayName: string; initials: string; color: string
+  image: string | null                                          // la foto de su cuenta; null: iniciales sobre su color
   disciplines: ("training" | "nutrition")[]; headline: string    // "Entrenadora · Coach Karla · Gym Titan"
   bio: string (≤ 600); specialties: Specialty[]                  // "rodilla_espalda", "bajar_grasa", "principiantes", "sin_lactosa"…
   goals: ("bajar_grasa" | "ganar_musculo" | "rehabilitacion" | "rendimiento")[]
@@ -999,7 +1000,7 @@ type ProStats = {                                                // de los últi
   - `near` es un distrito; las distancias salen de una tabla fija de centroides de los distritos de Lima.
 
 ```ts
-type ProCard = Pick<ProProfile, "userId" | "displayName" | "initials" | "color" | "headline" | "specialties" | "modality" | "districts"> & { stats: ProStats; distanceKm: number | null }
+type ProCard = Pick<ProProfile, "userId" | "displayName" | "initials" | "color" | "image" | "disciplines" | "headline" | "specialties" | "modality" | "districts"> & { stats: ProStats; distanceKm: number | null }
 ```
 
 - `GET /api/catalog/professionals/:userId` → `ProProfile & { reviews: Review[] /* 3 últimas */ }` · `GET .../reviews?cursor=` → `Review[]`.
