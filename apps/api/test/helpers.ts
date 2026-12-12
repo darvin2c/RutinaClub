@@ -140,10 +140,20 @@ export async function createTestEnv(options: { production?: boolean; ipFactor?: 
     }
   }
 
+  /** Crea la organización por el alta (§2.2): un gym, o el espacio de un profesional con las dos disciplinas. */
   async function createOrg(token: string, name: string, kind: "gym" | "trainer" = "gym") {
-    const res = await request("POST", "/api/orgs", { token, json: { name, kind } })
+    const res =
+      kind === "gym"
+        ? await request("POST", "/api/onboarding/gym", {
+            token,
+            json: { name, district: "Miraflores", teamSize: "1-3" },
+          })
+        : await request("POST", "/api/onboarding/professional", {
+            token,
+            json: { spaceName: name, disciplines: ["training", "nutrition"] },
+          })
     if (res.status !== 201) throw new Error(`org: ${res.status} ${JSON.stringify(res.data)}`)
-    return res.data as Org
+    return res.data.org as Org
   }
 
   /** Invita y acepta: devuelve la persona ya dentro de la organización. */

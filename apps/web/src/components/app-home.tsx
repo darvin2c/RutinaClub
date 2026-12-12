@@ -49,7 +49,11 @@ export function AppHome() {
             </li>
             <li className="flex gap-2">
               <Step n={3} />
-              <span>Elige {org.name} y empieza por lo que está por aprobar.</span>
+              <span>
+                {billing
+                  ? `Elige ${org.name}: desde ahí invitas a tus clientes y apruebas lo que te propone la IA.`
+                  : `Elige ${org.name} y empieza por lo que está por aprobar.`}
+              </span>
             </li>
           </ol>
           <div className="flex flex-wrap gap-2 pt-1">

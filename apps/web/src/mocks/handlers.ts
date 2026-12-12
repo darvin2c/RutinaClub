@@ -1,5 +1,6 @@
 // API simulada según docs/API.md y docs/API-IA.md. Solo para desarrollo (VITE_MOCK=1) y pruebas.
 import { DEFAULT_BRAND_COLOR, normalizeBrandColor } from "@easygym/shared"
+import { DISTRICTS, districtKey } from "@easygym/shared/districts"
 import { HttpResponse, http } from "msw"
 import type {
   BillingSummary,
@@ -201,6 +202,27 @@ export function createHandlers(db: Db, session: MockSession, base = "http://loca
     }
   }
 
+  /** Una organización nueva con la persona como dueña (el alta por camino). */
+  function createOrg(userId: string, kind: "gym" | "trainer", name: string, district: string | null) {
+    const o = {
+      id: id("org"),
+      name,
+      kind,
+      timezone: "America/Lima",
+      staffSeesAllClients: false,
+      dailyPhotoLimit: 6,
+      brandColor: DEFAULT_BRAND_COLOR,
+      appTheme: "light" as const,
+      logoUrl: null,
+      district,
+      catalogEnabled: false,
+      autoApproveEquipmentSwaps: false,
+    }
+    db.orgs.push(o)
+    db.members.push({ orgId: o.id, userId, role: "owner", clientStatus: null, trainerId: null, nutritionistId: null })
+    return o
+  }
+
   function setSession(x: UserRow) {
     session.userId = x.id
     return HttpResponse.json(
@@ -340,34 +362,28 @@ export function createHandlers(db: Db, session: MockSession, base = "http://loca
       }
       return HttpResponse.json(me)
     }),
-    http.post(u("/api/orgs"), async ({ request }) => {
+    // Alta por camino (docs/API-IA.md §2.2): `POST /api/orgs` se retiró.
+    http.post(u("/api/onboarding/gym"), async ({ request }) => {
       const x = user()
       if (!x) return err(401, "unauthenticated", "Tu sesión terminó.")
-      const body = (await request.json()) as { name: string; kind: "gym" | "trainer" }
-      const o = {
-        id: id("org"),
-        name: body.name,
-        kind: body.kind,
-        timezone: "America/Lima",
-        staffSeesAllClients: false,
-        dailyPhotoLimit: 6,
-        brandColor: DEFAULT_BRAND_COLOR,
-        appTheme: "light" as const,
-        logoUrl: null,
-        district: null,
-        catalogEnabled: false,
-        autoApproveEquipmentSwaps: false,
-      }
-      db.orgs.push(o)
-      db.members.push({
-        orgId: o.id,
-        userId: x.id,
-        role: "owner",
-        clientStatus: null,
-        trainerId: null,
-        nutritionistId: null,
-      })
-      return HttpResponse.json(orgOut(o))
+      const body = (await request.json()) as { name: string; district: string; teamSize: string; brandColor?: string }
+      if (!body.name?.trim() || !body.district?.trim() || !["1-3", "4-10", "10+"].includes(body.teamSize))
+        return err(400, "invalid", "Revisa los datos.")
+      const key = districtKey(body.district)
+      return HttpResponse.json(
+        { org: orgOut(createOrg(x.id, "gym", body.name.trim(), key ? DISTRICTS[key].name : body.district.trim())) },
+        { status: 201 },
+      )
+    }),
+    http.post(u("/api/onboarding/professional"), async ({ request }) => {
+      const x = user()
+      if (!x) return err(401, "unauthenticated", "Tu sesión terminó.")
+      const body = (await request.json()) as { spaceName: string; disciplines: string[] }
+      if (!body.spaceName?.trim() || !body.disciplines?.length) return err(400, "invalid", "Revisa los datos.")
+      return HttpResponse.json(
+        { org: orgOut(createOrg(x.id, "trainer", body.spaceName.trim(), null)) },
+        { status: 201 },
+      )
     }),
     http.get(u("/api/orgs/current"), ({ request }) => {
       const c = ctx(request)
@@ -383,7 +399,7 @@ export function createHandlers(db: Db, session: MockSession, base = "http://loca
         if (!hex) return err(400, "invalid", "El color no es válido.")
         c.org.brandColor = hex
       }
-      for (const k of ["name", "timezone", "staffSeesAllClients", "dailyPhotoLimit", "appTheme"] as const)
+      for (const k of ["name", "timezone", "staffSeesAllClients", "dailyPhotoLimit", "appTheme", "district"] as const)
         if (body[k] !== undefined) (c.org as Record<string, unknown>)[k] = body[k]
       return HttpResponse.json(orgOut(c.org))
     }),
@@ -567,7 +583,7 @@ export function createHandlers(db: Db, session: MockSession, base = "http://loca
       const out: BillingSummary = {
         month,
         closesOn: `${month}-28`,
-        activeToday: used.filter((x) => x.status === "active").length - 4,
+        activeToday: Math.max(0, used.filter((x) => x.status === "active").length - 4),
         joinedThisMonth: 6,
         fromCatalogThisMonth: catalog,
         billable: used.length,

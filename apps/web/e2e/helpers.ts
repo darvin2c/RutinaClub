@@ -31,6 +31,20 @@ export async function invite(page: Page, email: string, role?: "Entrenador" | "N
   return link.inputValue()
 }
 
+/**
+ * Recién registrado (en «¿Cómo trabajas?»): crea un gym con el asistente y salta la marca y el equipo hasta Reportes.
+ */
+export async function createGymInWizard(page: Page, name: string, district = "Miraflores") {
+  await page.getByRole("link", { name: /Tengo un gym/ }).click()
+  await page.getByLabel("Nombre del gym").fill(name)
+  await page.getByRole("combobox", { name: "Distrito" }).fill(district)
+  await page.getByText("1 a 3", { exact: true }).click()
+  await page.getByRole("button", { name: /Crear mi gym/ }).click()
+  await page.getByRole("button", { name: "Omitir por ahora" }).click()
+  await page.getByRole("button", { name: "Lo hago después" }).click()
+  await expect(page.getByRole("heading", { level: 1, name: "Reportes" })).toBeVisible({ timeout: 15_000 })
+}
+
 export const uniqueEmail = (prefix: string) => `${prefix}+${Date.now()}@demo.pe`
 
 /** La API simulada vive dentro de cada página: no sirve para varios navegadores ni para recargar. */

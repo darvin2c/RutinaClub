@@ -61,7 +61,10 @@ async function prepare() {
   const emptyEmail = "vacio.revision@demo.pe"
   const empty = await apiAs(emptyEmail, PASSWORD, "Andrés Nuevo")
   if (!(await staffOrg(empty))) {
-    await json(empty, "/api/orgs", undefined, { method: "POST", data: { name: "Gym Nuevo", kind: "gym" } })
+    await json(empty, "/api/onboarding/gym", undefined, {
+      method: "POST",
+      data: { name: "Gym Nuevo", district: "Miraflores", teamSize: "1-3" },
+    })
   }
   // Una invitación pendiente para la pantalla pública.
   const pending = await json<{ id: string; email: string }[]>(owner, "/api/invitations", titan.id)

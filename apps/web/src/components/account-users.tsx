@@ -8,6 +8,7 @@ import { Skeleton } from "@/components/ui/skeleton"
 import type { BillingSummary, BillingUser } from "@/lib/api-types"
 import { useBillingSummary, useBillingUsers } from "@/lib/queries"
 import { longDay, monthLong } from "@/lib/report-format"
+import { useOrg } from "@/lib/session"
 import { cn } from "@/lib/utils"
 
 /** Una cifra secundaria del panel: el número arriba, qué es abajo. */
@@ -39,8 +40,13 @@ export function breakdownText(b: BillingSummary["breakdown"]): string {
  * «Usuarios de tu cuenta» (§10.2): solo conteo, sin montos. Lo ven el dueño y los administradores de un gimnasio o
  * de un espacio de profesional; quien lo monta ya lo comprobó (`canSeeBilling`).
  */
+/** Nadie usó la app nunca ni hay invitados: una cuenta recién creada. */
+export const noUsersYet = (d: BillingSummary) =>
+  d.billable === 0 && d.activeToday === 0 && d.pendingInvitations === 0 && d.history.every((h) => h.billable === 0)
+
 export function AccountUsersCard({ className }: { className?: string }) {
   const summary = useBillingSummary()
+  const { org } = useOrg()
   const [open, setOpen] = useState(false)
   return (
     <Panel title="Usuarios de tu cuenta" className={cn("gap-1", className)}>
@@ -53,6 +59,19 @@ export function AccountUsersCard({ className }: { className?: string }) {
         </div>
       ) : summary.isError ? (
         <ErrorState error={summary.error} onRetry={() => summary.refetch()} />
+      ) : noUsersYet(summary.data) ? (
+        // Una cuenta nueva: en vez de ceros, qué se va a contar aquí.
+        <div className="flex flex-col items-start gap-2 pt-2" data-testid="billable">
+          <span className="mb-1 flex size-10 items-center justify-center rounded-lg bg-muted">
+            <UsersRoundIcon className="size-5 text-muted-foreground" aria-hidden />
+          </span>
+          <p className="font-semibold text-sm">Todavía nadie usa la app</p>
+          <p className="text-muted-foreground text-sm leading-relaxed">
+            Cada mes cuentas aquí a quienes abran la app al menos un día:{" "}
+            {org.kind === "gym" ? "los clientes de tus profesionales" : "tus clientes"} y los que lleguen del catálogo,
+            sin comisión.
+          </p>
+        </div>
       ) : (
         <>
           <dl className="flex flex-col gap-3">

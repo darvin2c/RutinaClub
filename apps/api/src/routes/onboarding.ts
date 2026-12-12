@@ -1,6 +1,7 @@
 import { clients, DISCIPLINES, memberships, orgs } from "@easygym/db"
 import { normalizeBrandColor } from "@easygym/shared"
 import type { OnboardingDirectResult, OnboardingResult } from "@easygym/shared/api-ia-types"
+import { DISTRICTS, districtKey } from "@easygym/shared/districts"
 import { and, eq } from "drizzle-orm"
 import { Hono } from "hono"
 import { z } from "zod"
@@ -68,10 +69,24 @@ export function onboardingRoutes(deps: Deps) {
         name: z.string().trim().min(1).max(120),
         district: z.string().trim().min(1).max(80),
         teamSize: z.enum(["1-3", "4-10", "10+"]),
+        brandColor: z.string().optional(),
       }),
     )
+    let brandColor: string | undefined
+    if (input.brandColor !== undefined) {
+      const color = normalizeBrandColor(input.brandColor)
+      if (!color) throw invalid("Ese color no es válido.", { brandColor: "Usa un color como #ff5a1f" })
+      brandColor = color
+    }
+    // Un distrito de Lima que reconocemos («surco», «SJL») se guarda con su nombre: así sirve para la cercanía del
+    // catálogo. Uno que no (otra ciudad), tal cual lo escribió.
+    const key = districtKey(input.district)
+    const district = key ? DISTRICTS[key].name : input.district
     const created = await deps.db.transaction(async (tx) => {
-      const [o] = await tx.insert(orgs).values({ name: input.name, kind: "gym", district: input.district }).returning()
+      const [o] = await tx
+        .insert(orgs)
+        .values({ name: input.name, kind: "gym", district, ...(brandColor ? { brandColor } : {}) })
+        .returning()
       const row = o as OrgRow
       await tx
         .insert(memberships)

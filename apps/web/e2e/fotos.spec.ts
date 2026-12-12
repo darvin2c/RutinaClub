@@ -1,5 +1,5 @@
 import { expect, type Locator, type Page, test } from "@playwright/test"
-import { apiAs, expectImageLoaded, inviteClientFromApp, MOCK, uniqueEmail } from "./helpers"
+import { apiAs, createGymInWizard, expectImageLoaded, inviteClientFromApp, MOCK, uniqueEmail } from "./helpers"
 
 test.skip(MOCK, "Las fotos de perfil (y su cookie) las sirve la API de verdad.")
 
@@ -38,9 +38,7 @@ async function setup(page: Page) {
   await page.getByLabel("Correo").fill(ownerEmail)
   await page.getByLabel("Contraseña").fill("demo1234")
   await page.getByRole("button", { name: "Crear cuenta" }).click()
-  await page.getByLabel("Nombre", { exact: true }).fill(`Gym Fotos ${Date.now()}`)
-  await page.getByRole("button", { name: "Crear" }).click()
-  await expect(page.getByRole("heading", { level: 1, name: "Reportes" })).toBeVisible({ timeout: 15_000 })
+  await createGymInWizard(page, `Gym Fotos ${Date.now()}`)
 
   // El cliente lo invita la app (el panel ya no invita clientes).
   const clientEmail = uniqueEmail("cliente-foto")

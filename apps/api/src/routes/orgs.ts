@@ -140,23 +140,8 @@ export function orgRoutes(deps: Deps) {
     })
   })
 
-  // Obsoleta: usa /api/onboarding/professional o /api/onboarding/gym (docs/API-IA.md §2.2). Se quita en la fase 5.
-  r.post("/orgs", auth, async (c) => {
-    c.header("Deprecation", "true")
-    const input = await body(c, z.object({ name: z.string().trim().min(1).max(120), kind: z.enum(["gym", "trainer"]) }))
-    const u = c.get("user")
-    const created = await deps.db.transaction(async (tx) => {
-      const [o] = await tx.insert(orgs).values({ name: input.name, kind: input.kind }).returning()
-      await tx.insert(memberships).values({
-        orgId: (o as typeof orgs.$inferSelect).id,
-        userId: u.id,
-        role: "owner",
-        disciplines: ["training", "nutrition"],
-      })
-      return o as typeof orgs.$inferSelect
-    })
-    return c.json(orgOut(created, deps.config), 201)
-  })
+  // `POST /api/orgs` se retiró (docs/API-IA.md §13): las organizaciones se crean con /api/onboarding/gym y
+  // /api/onboarding/professional.
 
   r.get("/orgs/current", auth, org, (c) => c.json(orgOut(c.get("ctx").org, deps.config)))
 

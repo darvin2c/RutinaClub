@@ -64,7 +64,7 @@ type ClientStatus = "active" | "inactive"
 - `PATCH /api/me` `{ name?, phone? }` → `Person`
 - `PUT /api/me/photo` (multipart `file`, JPG/PNG/WebP/HEIC ≤ 10 MB) → `Person`. Se recorta cuadrada (512 px, JPEG) y reemplaza la anterior. `DELETE /api/me/photo` → `Person` con `image: null`.
 - `GET /api/avatars/:userId/:file` → la foto (`image/jpeg`, `Cache-Control: private, max-age=31536000, immutable`: cada foto nueva tiene otra URL). La ve la persona y quien comparte alguna organización con ella; si no, 404. `Person.image` trae esta URL. Se borra al eliminar la cuenta.
-- `POST /api/orgs` `{ name, kind }` → `Org` (quien la crea queda `owner`)
+- ~~`POST /api/orgs`~~ retirado (404): las organizaciones se crean con `POST /api/onboarding/gym` y `/professional` (docs/API-IA.md §2.2 y §13)
 - 🏢 `GET /api/orgs/current` → `Org`
 - 🏢 `PATCH /api/orgs/current` `{ name?, timezone?, staffSeesAllClients?, dailyPhotoLimit?, brandColor?, appTheme? }` → `Org` (owner/admin). `brandColor` inválido → 400.
 - 🏢 `POST /api/orgs/current/logo` (multipart `file`) → `Org`; `DELETE /api/orgs/current/logo` → `Org`

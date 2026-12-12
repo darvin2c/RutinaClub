@@ -51,6 +51,29 @@ describe("registro por camino", () => {
     expect(team.data[0]).toMatchObject({ role: "owner", disciplines: ["training", "nutrition"] })
   })
 
+  it("gym: el color de la marca va en el alta, el distrito se reconoce y POST /api/orgs ya no existe", async () => {
+    const rosa = await env.signUp("gym-rosa@test.pe", "Rosa Lima")
+    const res = await env.request("POST", "/api/onboarding/gym", {
+      token: rosa.token,
+      json: { name: "Fuerza Norte", district: "sjl", teamSize: "1-3", brandColor: "#0891B2" },
+    })
+    expect(res.status).toBe(201)
+    expect(res.data.org).toMatchObject({ district: "San Juan de Lurigancho", brand: { color: "#0891b2" } })
+    // Otra ciudad: tal cual la escribió.
+    const otra = await env.request("POST", "/api/onboarding/gym", {
+      token: rosa.token,
+      json: { name: "Fuerza Arequipa", district: "Cayma, Arequipa", teamSize: "1-3" },
+    })
+    expect(otra.data.org.district).toBe("Cayma, Arequipa")
+    const bad = await env.request("POST", "/api/onboarding/gym", {
+      token: rosa.token,
+      json: { name: "Gym Rojo", district: "Lince", teamSize: "1-3", brandColor: "rojo" },
+    })
+    expect(bad.status).toBe(400)
+    const old = await env.request("POST", "/api/orgs", { token: rosa.token, json: { name: "Viejo", kind: "gym" } })
+    expect(old.status).toBe(404)
+  })
+
   it("usuario directo: espacio `personal`, ficha con lesión, PAR-Q y nada de invitar", async () => {
     const andrea = await env.signUp("directo-andrea@test.pe", "Andrea Quispe")
     const res = await env.request("POST", "/api/onboarding/direct", {
