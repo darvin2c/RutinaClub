@@ -586,6 +586,137 @@ void main() {
       sem.dispose();
     });
 
+    // La web, /funciones/tu-marca: la app con los colores de cada espacio (Coach Rosa en azul; Coach Karla en
+    // rosado y oscuro). Una sola medida, la del teléfono de la web.
+    testWidgets('marca $tag', skip: !_on || tag != '412', (tester) async {
+      await withClock(Clock.fixed(DateTime(2026, 12, 10, 10, 24)), () async {
+        _keepGoingOnOverflow();
+        final sem = tester.ensureSemantics();
+        debugDisableShadows = false;
+        final me = fixture('me') as Map<String, dynamic>;
+        final ms = (me['memberships'] as List).cast<Map<String, dynamic>>();
+        Map<String, dynamic> org(Map<String, dynamic> base, String id, String name, String color, String theme) => {
+          ...base['org'] as Map<String, dynamic>,
+          'id': id,
+          'name': name,
+          'kind': 'trainer',
+          'brand': {'color': color, 'appTheme': theme, 'logoUrl': null},
+        };
+        final rosa = org(ms[1], 'org-rosa', 'Coach Rosa', '#2563eb', 'light');
+        final rosaMe = {
+          'user': {'id': 'rosa', 'name': 'Rosa Quispe', 'email': 'rosa@correo.pe', 'phone': null, 'image': null},
+          'memberships': [
+            {'org': rosa, 'role': 'owner', 'clientStatus': null, 'disciplines': ['training', 'nutrition']},
+          ],
+        };
+
+        // 1. Crear el espacio: nombre, qué arma y el color azul.
+        await pumpApp(tester, demoApi(), signedIn: false, size: size, textScale: scale);
+        Future<void> type(String key, String text) async {
+          await tester.ensureVisible(find.byKey(Key(key)));
+          await tester.enterText(find.byKey(Key(key)), text);
+          await settle(tester, 4);
+        }
+
+        await tap(tester, find.byKey(const Key('go-start')));
+        await tap(tester, find.byKey(const Key('go-pro')));
+        await type('signup-name', 'Rosa Quispe');
+        await type('signup-email', 'rosa@correo.pe');
+        await type('signup-password', 'clave-segura-1');
+        await tap(tester, find.byKey(const Key('signup-submit')));
+        await type('space-name', 'Coach Rosa');
+        await tap(tester, find.byKey(const Key('discipline-both')));
+        await tap(tester, find.byKey(const Key('space-color-#2563eb')));
+        FocusManager.instance.primaryFocus?.unfocus();
+        await settle(tester, 10);
+        await _snap(tester, 'marca-espacio');
+        await tester.pumpWidget(const SizedBox());
+        await tester.pump(const Duration(seconds: 5));
+
+        // 2. Su inicio, sus clientes y su biblioteca en azul.
+        await pumpApp(tester, proApi()..on('GET', '/api/me', (_) => rosaMe), size: size, textScale: scale);
+        await _snap(tester, 'marca-inicio');
+        await go(tester, '/pro/clientes', push: false);
+        await _snap(tester, 'marca-clientes');
+        await go(tester, '/pro/biblioteca', push: false);
+        await _snap(tester, 'marca-biblioteca');
+        await tester.pumpWidget(const SizedBox());
+        await tester.pump(const Duration(seconds: 5));
+
+        // 3. La invitación que le llega a su cliente, con su color.
+        final invited = demoApi()
+          ..on('GET', '/api/me', (_) => {'user': {'id': 'u-dan', 'name': 'Daniel Ríos', 'email': 'daniel@correo.pe', 'phone': null, 'image': null}, 'memberships': []})
+          ..on('GET', '/api/public/invitations/inv-rosa', (_) => {
+            'id': 'inv-rosa',
+            'email': 'daniel@correo.pe',
+            'role': 'client',
+            'status': 'pending',
+            'expiresAt': DateTime(2026, 12, 17, 12).toUtc().toIso8601String(),
+            'org': {'name': 'Coach Rosa', 'kind': 'trainer', 'brand': {'color': '#2563eb', 'appTheme': 'light'}},
+            'invitedBy': {'name': 'Rosa Quispe', 'image': null},
+          });
+        await pumpApp(tester, invited, signedIn: false, size: size, textScale: scale);
+        await go(tester, '/invitacion/inv-rosa', push: false);
+        await _snap(tester, 'marca-invitacion');
+        await tester.pumpWidget(const SizedBox());
+        await tester.pump(const Duration(seconds: 5));
+
+        // 4. Su ficha, en azul: «¿Te duele algo?».
+        final client = demoApi()
+          ..on('GET', '/api/me', (_) => {
+            'user': {'id': 'u-dan', 'name': 'Daniel Ríos', 'email': 'daniel@correo.pe', 'phone': null, 'image': null},
+            'memberships': [
+              {'org': rosa, 'role': 'client', 'clientStatus': 'active'},
+            ],
+          })
+          ..on('GET', '/api/me/profile/questions', (_) => [
+            {
+              'key': 'lesiones', 'index': 1, 'total': 3, 'title': '¿Te duele algo o tuviste alguna lesión?',
+              'hint': 'La IA evita lo que te pueda hacer daño.',
+              'fields': [
+                {'key': 'injuries', 'kind': 'multi', 'label': 'Lesiones o molestias', 'optional': false, 'options': [
+                  for (final (v, l) in const [('ninguna', 'Ninguna'), ('rodilla', 'Rodilla'), ('espalda_baja', 'Espalda baja'), ('hombro', 'Hombro'), ('tobillo', 'Tobillo'), ('muneca', 'Muñeca'), ('otra', 'Otra')])
+                    {'value': v, 'label': l},
+                ]},
+                {'key': 'injuriesNote', 'kind': 'text', 'label': '¿Algo más que deba saber?', 'optional': true, 'placeholder': 'Por ejemplo: me operé el menisco en 2022'},
+              ],
+            },
+            for (final (k, title) in const [('dias', '¿Cuántos días puedes entrenar?'), ('alergias', '¿Alguna alergia?')])
+              {
+                'key': k, 'index': 0, 'total': 0, 'title': title, 'hint': null,
+                'fields': [
+                  {'key': k, 'kind': 'single', 'label': title, 'optional': false, 'options': [
+                    {'value': 'a', 'label': 'Sí'}, {'value': 'b', 'label': 'No'},
+                  ]},
+                ],
+              },
+          ]);
+        await pumpApp(tester, client, size: size, textScale: scale);
+        await go(tester, '/ficha', push: false);
+        await tap(tester, find.text('Rodilla'));
+        FocusManager.instance.primaryFocus?.unfocus();
+        await settle(tester, 10);
+        await _snap(tester, 'marca-ficha');
+        await tester.pumpWidget(const SizedBox());
+        await tester.pump(const Duration(seconds: 5));
+
+        // 5. Lucía con Coach Karla en rosado y oscuro, y sus dos espacios.
+        final lucia = clientApi()
+          ..on('GET', '/api/me', (_) => {
+            ...me,
+            'memberships': [ms[1], ms[0]],
+          });
+        await pumpApp(tester, lucia, withServices: demo4, size: size, textScale: scale);
+        await _snap(tester, 'hoy-oscuro');
+        await tap(tester, find.byKey(const Key('org-chip')));
+        await _snap(tester, 'organizaciones');
+        debugDisableShadows = true;
+        sem.dispose();
+        await tester.pumpWidget(const SizedBox());
+        await tester.pump(const Duration(seconds: 5));
+      });
+    });
+
     testWidgets('cliente $tag', skip: !_on, (tester) async {
       _keepGoingOnOverflow();
       final sem = tester.ensureSemantics();
