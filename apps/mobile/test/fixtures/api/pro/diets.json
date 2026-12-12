@@ -1,0 +1,231 @@
+[
+ {
+  "id": "01a26807-ddbb-73e7-b8eb-1c4cfa7725f1",
+  "name": "Déficit 1600 kcal",
+  "isTemplate": true,
+  "clientId": null,
+  "startDate": null,
+  "createdBy": {
+   "id": "01a26807-dd01-7f37-b55f-4fe8c6ca55c2",
+   "name": "Valeria Torres",
+   "kind": "person"
+  },
+  "kcalTarget": 1600,
+  "proteinG": 110,
+  "carbsG": 170,
+  "fatG": 50,
+  "notes": "Toma 2 litros de agua al día. Evita gaseosas y frituras.",
+  "meals": [
+   {
+    "id": "01a26807-ddbd-734d-8d3f-4891db9e11ef",
+    "order": 0,
+    "name": "Desayuno",
+    "time": "07:30",
+    "exchanges": {
+     "frutas": 1,
+     "huevos": 1,
+     "lacteos": 1,
+     "cereales": 1
+    },
+    "exampleMenu": "Avena con leche, 1 huevo sancochado y papaya."
+   },
+   {
+    "id": "01a26807-ddbd-734d-8d3f-4892dfe01ae9",
+    "order": 1,
+    "name": "Almuerzo",
+    "time": "13:00",
+    "exchanges": {
+     "carnes": 2,
+     "grasas": 1,
+     "cereales": 2,
+     "verduras": 2
+    },
+    "exampleMenu": "Pechuga a la plancha, 1 taza de arroz y ensalada con palta."
+   },
+   {
+    "id": "01a26807-ddbd-734d-8d3f-4893fdc006af",
+    "order": 2,
+    "name": "Media tarde",
+    "time": "16:30",
+    "exchanges": {
+     "frutas": 1,
+     "lacteos": 1
+    },
+    "exampleMenu": "Yogur natural y manzana."
+   },
+   {
+    "id": "01a26807-ddbd-734d-8d3f-48941974f7b9",
+    "order": 3,
+    "name": "Cena",
+    "time": "20:00",
+    "exchanges": {
+     "cereales": 1,
+     "pescados": 1,
+     "verduras": 2
+    },
+    "exampleMenu": "Atún con brócoli y 1 papa sancochada."
+   }
+  ],
+  "source": "manual",
+  "version": 1,
+  "approvedAt": null,
+  "energy": null,
+  "totals": null
+ },
+ {
+  "id": "01a26807-ddc0-7df0-aac9-61c6b749fde3",
+  "name": "Mantenimiento 2000 kcal",
+  "isTemplate": true,
+  "clientId": null,
+  "startDate": null,
+  "createdBy": {
+   "id": "01a26807-dd01-7f37-b55f-4fe8c6ca55c2",
+   "name": "Valeria Torres",
+   "kind": "person"
+  },
+  "kcalTarget": 2000,
+  "proteinG": 120,
+  "carbsG": 230,
+  "fatG": 65,
+  "notes": "Reparte bien las comidas. Fruta en vez de dulces.",
+  "meals": [
+   {
+    "id": "01a26807-ddc2-7888-9bc5-baa9b506baac",
+    "order": 0,
+    "name": "Desayuno",
+    "time": "07:30",
+    "exchanges": {
+     "frutas": 1,
+     "huevos": 1,
+     "lacteos": 1,
+     "cereales": 2
+    },
+    "exampleMenu": "Pan con huevo, leche y plátano."
+   },
+   {
+    "id": "01a26807-ddc2-7888-9bc5-baaaea1f2ba8",
+    "order": 1,
+    "name": "Media mañana",
+    "time": "10:30",
+    "exchanges": {
+     "frutas": 1
+    },
+    "exampleMenu": "Una manzana."
+   },
+   {
+    "id": "01a26807-ddc2-7888-9bc5-baabc2c58200",
+    "order": 2,
+    "name": "Almuerzo",
+    "time": "13:00",
+    "exchanges": {
+     "carnes": 2,
+     "grasas": 1,
+     "cereales": 3,
+     "verduras": 2
+    },
+    "exampleMenu": "Lomo saltado con arroz y ensalada."
+   },
+   {
+    "id": "01a26807-ddc2-7888-9bc5-baac21f807a7",
+    "order": 3,
+    "name": "Cena",
+    "time": "20:00",
+    "exchanges": {
+     "carnes": 1,
+     "cereales": 2,
+     "verduras": 1
+    },
+    "exampleMenu": "Tallarín saltado de pollo."
+   }
+  ],
+  "source": "manual",
+  "version": 1,
+  "approvedAt": null,
+  "energy": null,
+  "totals": null
+ },
+ {
+  "id": "01a26807-ddc3-7255-b8d9-b9bac924635b",
+  "name": "Volumen 2600 kcal",
+  "isTemplate": true,
+  "clientId": null,
+  "startDate": null,
+  "createdBy": {
+   "id": "01a26807-dd01-7f37-b55f-4fe8c6ca55c2",
+   "name": "Valeria Torres",
+   "kind": "person"
+  },
+  "kcalTarget": 2600,
+  "proteinG": 150,
+  "carbsG": 320,
+  "fatG": 80,
+  "notes": "No te saltes comidas. Agrega un batido después de entrenar.",
+  "meals": [
+   {
+    "id": "01a26807-ddc4-7e4a-a613-7fe4d46f24ce",
+    "order": 0,
+    "name": "Desayuno",
+    "time": "07:00",
+    "exchanges": {
+     "frutas": 1,
+     "huevos": 2,
+     "lacteos": 1,
+     "cereales": 3
+    },
+    "exampleMenu": "Avena con plátano, 2 huevos y pan."
+   },
+   {
+    "id": "01a26807-ddc4-7e4a-a613-7fe58c7588ec",
+    "order": 1,
+    "name": "Media mañana",
+    "time": "10:30",
+    "exchanges": {
+     "lacteos": 1,
+     "cereales": 1
+    },
+    "exampleMenu": "Yogur con avena."
+   },
+   {
+    "id": "01a26807-ddc4-7e4a-a613-7fe64b30859e",
+    "order": 2,
+    "name": "Almuerzo",
+    "time": "13:00",
+    "exchanges": {
+     "carnes": 3,
+     "grasas": 1,
+     "cereales": 4,
+     "verduras": 2
+    },
+    "exampleMenu": "Arroz con pollo y ensalada con palta."
+   },
+   {
+    "id": "01a26807-ddc4-7e4a-a613-7fe718ebcc75",
+    "order": 3,
+    "name": "Media tarde",
+    "time": "17:00",
+    "exchanges": {
+     "frutas": 1,
+     "lacteos": 1
+    },
+    "exampleMenu": "Batido de plátano."
+   },
+   {
+    "id": "01a26807-ddc5-7e6a-b797-4bb953092c39",
+    "order": 4,
+    "name": "Cena",
+    "time": "20:30",
+    "exchanges": {
+     "carnes": 2,
+     "cereales": 2,
+     "verduras": 1
+    },
+    "exampleMenu": "Seco de res con frejoles."
+   }
+  ],
+  "source": "manual",
+  "version": 1,
+  "approvedAt": null,
+  "energy": null,
+  "totals": null
+ }
+]
