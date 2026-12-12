@@ -560,11 +560,25 @@ class _NoClients extends StatelessWidget {
       icon: Icons.person_add_alt_1_rounded,
       title: 'Aún no tienes clientes',
       text: 'Invita al primero con un enlace. Cuando llene su ficha, aparece aquí y le armas su plan con la IA.',
-      action: BrandButton(
-        key: const Key('no-clients-invite'),
-        label: 'Invitar a un cliente',
-        icon: Icons.person_add_alt_1_rounded,
-        onTap: () => showInviteClient(context),
+      action: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          BrandButton(
+            key: const Key('no-clients-invite'),
+            label: 'Invitar a un cliente',
+            icon: Icons.person_add_alt_1_rounded,
+            onTap: () => showInviteClient(context),
+          ),
+          const SizedBox(height: 10),
+          // Mientras tanto, lo que sí puede armar sin nadie: una plantilla para su biblioteca.
+          OutlinedButton.icon(
+            key: const Key('no-clients-template'),
+            onPressed: () => context.push('/pro/hilo?nueva=plantilla'),
+            icon: const Icon(Icons.auto_awesome_rounded),
+            label: const Text('Armar una plantilla con la IA', style: TextStyle(fontWeight: FontWeight.w800)),
+            style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(48), foregroundColor: context.grays.foreground),
+          ),
+        ],
       ),
     ),
   );

@@ -302,6 +302,19 @@ void main() {
       });
     });
 
+    testWidgets('mientras tanto, arma una plantilla con la IA desde Inicio', (tester) async {
+      await withClock(Clock.fixed(today), () async {
+        await pumpApp(tester, fresh(), withServices: withRealPro);
+        await settle(tester, 30);
+        await open(tester, find.byKey(const Key('no-clients-template')));
+        final opened = tester.widget<ThreadScreen>(find.byType(ThreadScreen));
+        expect(opened.newTemplate, isTrue);
+        expect(find.text('Plantilla nueva'), findsOneWidget);
+        await tester.pumpWidget(const SizedBox());
+        await tester.pump(const Duration(seconds: 5));
+      });
+    });
+
     testWidgets('Clientes y Mensajes vacíos lo dicen, sin «0 activos» ni una tarjeta en blanco', (tester) async {
       await withClock(Clock.fixed(today), () async {
         await pumpApp(tester, fresh(), withServices: withRealPro);
