@@ -174,6 +174,18 @@ function portionOptions(food: Pick<FoodRow, "portions">) {
   }))
 }
 
+const ACCENTS = "áàäâéèëêíìïîóòöôúùüûñ"
+const PLAIN = "aaaaeeeeiiiioooouuuun"
+/** El nombre sin mayúsculas ni tildes, en SQL (`translate` funciona igual en Postgres y en PGlite). */
+const foldedName = sql`translate(lower(${foods.name}), ${ACCENTS}, ${PLAIN})`
+const foldSearch = (s: string) =>
+  [...s.toLowerCase()]
+    .map((ch) => {
+      const i = ACCENTS.indexOf(ch)
+      return i >= 0 ? PLAIN[i] : ch
+    })
+    .join("")
+
 export function nutritionRoutes(deps: Deps) {
   const r = new Hono<AppEnv>()
   const auth = requireAuth(deps)
@@ -269,8 +281,9 @@ export function nutritionRoutes(deps: Deps) {
     const conds: (SQL | undefined)[] = [or(isNull(foods.orgId), eq(foods.orgId, ctx.org.id))]
     const term = q.q?.trim()
     if (term) {
-      // Cada palabra debe aparecer (sin importar el orden).
-      for (const word of term.split(/\s+/).slice(0, 5)) conds.push(ilike(foods.name, `%${likeEscape(word)}%`))
+      // Cada palabra debe aparecer (sin importar el orden, las mayúsculas ni las tildes: «platano» → «Plátano»).
+      for (const word of foldSearch(term).split(/\s+/).slice(0, 5))
+        conds.push(sql`${foldedName} like ${`%${likeEscape(word)}%`}`)
     }
     if (q.group) conds.push(eq(foods.group, q.group))
     if (q.dishes) conds.push(eq(foods.isDish, true))
@@ -279,7 +292,7 @@ export function nutritionRoutes(deps: Deps) {
       .from(foods)
       .where(and(...conds))
       .orderBy(
-        ...(term ? [desc(ilike(foods.name, `${likeEscape(term)}%`))] : []),
+        ...(term ? [desc(sql`${foldedName} like ${`${likeEscape(foldSearch(term))}%`}`)] : []),
         asc(foods.catalogRank),
         asc(foods.name),
         asc(foods.id),
