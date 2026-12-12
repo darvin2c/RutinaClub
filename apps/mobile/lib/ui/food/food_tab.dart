@@ -17,7 +17,9 @@ import '../../state/mode.dart';
 import '../../state/session.dart' show modeProvider;
 import '../../state/services.dart';
 import '../common.dart';
+import '../../pro/models.dart' show DraftKind;
 import '../direct/coach_screen.dart' show requestCoachPlan;
+import '../direct/plan_edit_screen.dart' show EditMyPlanButton;
 import '../fx/brand_fx.dart';
 import '../fx/glass_sheet.dart';
 import '../fx/kit.dart';
@@ -131,6 +133,10 @@ class _FoodTabState extends ConsumerState<FoodTab> {
                             eyebrow: DateFormat("EEEE d 'de' MMMM", 'es_PE').format(now),
                             title: 'Comer',
                             subtitle: diet == null ? null : dietSubtitle(diet),
+                            // El directo edita su plan de comidas a mano (por alimentos; el de intercambios no).
+                            trailing: diet != null && diet.meals.any((m) => m.items.isNotEmpty) && ref.watch(modeProvider) == AppMode.direct
+                                ? const EditMyPlanButton(kind: DraftKind.diet)
+                                : null,
                           ),
                         ),
                         // El directo sin dieta (p. ej. su entrenador IA armó la rutina y la dieta quedó pendiente).

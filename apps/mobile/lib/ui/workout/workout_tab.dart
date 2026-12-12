@@ -12,7 +12,9 @@ import '../../state/mode.dart';
 import '../../state/services.dart';
 import '../../state/session.dart';
 import '../common.dart';
+import '../../pro/models.dart' show DraftKind;
 import '../direct/coach_screen.dart' show requestCoachPlan;
+import '../direct/plan_edit_screen.dart' show EditMyPlanButton;
 import '../fx/kit.dart';
 import '../shell.dart';
 import 'exercise_sheet.dart';
@@ -75,7 +77,22 @@ class WorkoutTab extends ConsumerWidget {
                 return Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    Text(routine.name, style: const TextStyle(fontSize: 26, fontWeight: FontWeight.w800, letterSpacing: -0.4)),
+                    Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Expanded(
+                          child: Text(
+                            routine.name,
+                            style: const TextStyle(fontSize: 26, fontWeight: FontWeight.w800, letterSpacing: -0.4),
+                          ),
+                        ),
+                        // El directo edita su rutina a mano (sin la IA); con un profesional, se le pide a él.
+                        if (ref.watch(modeProvider) == AppMode.direct) ...[
+                          const SizedBox(width: 10),
+                          const EditMyPlanButton(kind: DraftKind.routine),
+                        ],
+                      ],
+                    ),
                     if ((routine.description ?? '').isNotEmpty) Muted(routine.description!),
                     if (ref.watch(planAuthorProvider).name case final by when by.isNotEmpty) Muted('Con $by', size: 12),
                     const SizedBox(height: 12),

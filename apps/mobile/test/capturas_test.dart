@@ -601,6 +601,53 @@ void main() {
       sem.dispose();
     });
 
+    testWidgets('directo editar $tag', skip: !_on, (tester) async {
+      _keepGoingOnOverflow();
+      final sem = tester.ensureSemantics();
+      debugDisableShadows = false;
+      Object? ed(String name) => jsonDecode(File('test/fixtures/api/pro/edicion/$name.json').readAsStringSync());
+      final ids = (ed('ids')! as Map).cast<String, String>();
+      final draft = ids['draftId']!, row0 = ids['row0']!;
+      final warning = ((ed('warn-add')! as Map)['warnings'] as List).first as Map;
+      final api = directApi(dark: dark)
+        ..on('POST', '/api/me/plan/edit', (_) => {'threadId': 't-self', 'draftId': draft, 'version': (ed('thread')! as Map)['version']})
+        ..on('DELETE', '/api/ai/drafts/$draft/rows/$row0', (_) => ed('remove'))
+        ..on(
+          'POST',
+          '/api/me/plan/edit/t-self/apply',
+          (_) => FakeResponse(409, {
+            'error': {
+              'code': 'conflict',
+              'message': warning['message'],
+              'details': {'reason': 'SAFETY_BLOCK', 'warnings': [warning]},
+            },
+          }),
+        );
+      systemDark(tester);
+      await pumpApp(tester, api, withServices: demo4, size: size, textScale: scale);
+      await tap(tester, find.text('Entreno').last);
+      await _snap(tester, 'directo-entreno-editar-$tag');
+      await tap(tester, find.byKey(const Key('edit-my-routine')));
+      await settle(tester, 30);
+      await _snap(tester, 'directo-editar-$tag');
+      await reveal(tester, find.byKey(Key('row-$row0')));
+      await tester.drag(find.byKey(Key('row-$row0')), const Offset(-600, 0));
+      await settle(tester, 30);
+      await _snap(tester, 'directo-editar-quitado-$tag');
+      await tap(tester, find.byKey(const Key('plan-edit-save')));
+      await settle(tester, 30);
+      await _snap(tester, 'directo-editar-bloqueado-$tag');
+      await tester.tap(find.byTooltip('Volver'));
+      await settle(tester);
+      await _snap(tester, 'directo-editar-salir-$tag');
+      await tap(tester, find.text('Descartar').last);
+      await tap(tester, find.text('Comer').last);
+      await _snap(tester, 'directo-comer-editar-$tag');
+      debugDisableShadows = true;
+      sem.dispose();
+      await tester.pump(const Duration(seconds: 7));
+    });
+
     testWidgets('directo $tag', skip: !_on, (tester) async {
       _keepGoingOnOverflow();
       final sem = tester.ensureSemantics();

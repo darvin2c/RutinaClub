@@ -1,6 +1,7 @@
 /**
  * Entrenador IA del usuario directo (docs/API-IA.md §8.2): solo en su espacio `personal` (🏢 con `X-Org-Id`).
- * El usuario directo no usa `/api/ai/*` (esas rutas le responden 403).
+ * El usuario directo no usa `/api/ai/*` (esas rutas le responden 403), salvo las de editar a mano su propio borrador
+ * (ver `services/self-edit.ts`).
  */
 import { aiMessages, aiRuns, startOfDayInZone, todayInZone } from "@easygym/db"
 import { and, count, desc, eq, gt, lt, or } from "drizzle-orm"
@@ -25,6 +26,7 @@ import {
   subscriptionOf,
 } from "../services/coach"
 import { latestParq } from "../services/profile"
+import { applySelfEdit, discardSelfEdit, openSelfEdit } from "../services/self-edit"
 import { requireGenerationQuota } from "./ai"
 
 /** Días de prueba del entrenador IA. */
@@ -88,7 +90,7 @@ export function coachRoutes(deps: Deps) {
     // Con rutina y dieta vigentes no se rehace: los cambios se piden en el chat.
     const kinds = await missingPlans(deps, ctx.org.id, ctx.user.id)
     if (!kinds.length)
-      throw new HttpError("conflict", "Ya tienes tu plan. Si quieres cambiar algo, cuéntamelo en el chat.", {
+      throw new HttpError("conflict", "Ya tienes tu plan. Edítalo en Mi plan o cuéntame en el chat qué cambiar.", {
         reason: "PLAN_EXISTS",
       })
     if (await activeRun(deps, thread.id))
@@ -103,6 +105,31 @@ export function coachRoutes(deps: Deps) {
       coachPlanJob(deps, ctx, thread.id, kinds),
     )
     return c.json({ threadId: thread.id, runId }, 202)
+  })
+
+  // ─── Editar a mano su plan (sin la IA y sin aprobación de nadie) ─────────────────────────────────────────────
+  r.post("/me/plan/edit", auth, org, async (c) => {
+    const ctx = c.get("ctx")
+    await requireCoach(deps, ctx)
+    const input = await body(c, z.object({ kind: z.enum(["routine", "diet"]) }))
+    return c.json(await openSelfEdit(deps, ctx, input.kind))
+  })
+
+  r.post("/me/plan/edit/:threadId/apply", auth, org, async (c) => {
+    const ctx = c.get("ctx")
+    await requireCoach(deps, ctx)
+    const input = await body(
+      c,
+      z.object({ version: z.number().int().min(1), idempotencyKey: z.string().min(8).max(100) }),
+    )
+    return c.json(await applySelfEdit(deps, ctx, c.req.param("threadId"), input))
+  })
+
+  r.post("/me/plan/edit/:threadId/discard", auth, org, async (c) => {
+    const ctx = c.get("ctx")
+    await requireCoach(deps, ctx)
+    await discardSelfEdit(deps, ctx, c.req.param("threadId"))
+    return c.body(null, 204)
   })
 
   r.post("/me/coach/messages", auth, aiBurst, org, async (c) => {

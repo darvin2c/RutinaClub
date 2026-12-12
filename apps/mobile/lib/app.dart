@@ -34,6 +34,7 @@ import 'ui/catalog/profile_screen.dart';
 import 'ui/catalog/request_screen.dart';
 import 'ui/catalog/review_screen.dart';
 import 'ui/direct/coach_screen.dart';
+import 'ui/direct/plan_edit_screen.dart';
 import 'ui/pro/home.dart';
 import 'ui/pro/lists.dart';
 import 'ui/pro/library_screen.dart';
@@ -209,6 +210,11 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(path: '/avisos/ajustes', pageBuilder: (_, s) => _authPage(s, const NotificationPrefsScreen())),
       GoRoute(path: '/perfil', builder: (_, _) => const ProfileScreen()),
       GoRoute(path: '/perfil/ficha', pageBuilder: (_, s) => _authPage(s, const MyFichaScreen())),
+      GoRoute(
+        path: '/mi-plan/editar',
+        builder: (_, s) =>
+            PlanEditScreen(kind: s.uri.queryParameters['tipo'] == 'dieta' ? DraftKind.diet : DraftKind.routine),
+      ),
       GoRoute(path: '/perfil/contrasena', pageBuilder: (_, s) => _authPage(s, const PasswordScreen())),
       GoRoute(path: '/perfil/sesiones', pageBuilder: (_, s) => _authPage(s, const SessionsScreen())),
       GoRoute(path: '/perfil/eliminar', pageBuilder: (_, s) => _authPage(s, const DeleteAccountScreen())),
