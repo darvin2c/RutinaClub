@@ -1,5 +1,6 @@
 // Crear un plan nuevo desde un borrador (aprobar el de la IA, heredar o copiar un plan al dejar a un profesional).
 import { dietMealItems, dietMeals, diets, routineDays, routineExercises, routines } from "@easygym/db"
+import { DEFAULT_WEEKDAYS } from "@easygym/shared/ai/templates"
 import type { DietDraft, RoutineDraft } from "@easygym/shared/api-ia-types"
 import { and, eq } from "drizzle-orm"
 import type { Deps } from "../deps"
@@ -20,10 +21,13 @@ export type PlanMeta = {
 /**
  * La rutina empezando en `startDate`: si el primer día no cae en ese día de la semana, se corren todos con el mismo
  * espaciado (lun/mié/vie que empieza un sábado queda sáb/lun/mié). Así nunca dice «Día A · lunes» si empieza hoy.
+ * Solo con los días por defecto: si los eligió el cliente (`preferred`) o el profesional los movió, se respetan.
  */
-export function startingOn(d: RoutineDraft, startDate: string): RoutineDraft {
-  const first = d.days[0]?.weekday
-  if (!first) return d
+export function startingOn(d: RoutineDraft, startDate: string, preferred: number[] = []): RoutineDraft {
+  const days = d.days.map((x) => x.weekday)
+  const same = (a: (number | null)[], b: number[]) => a.length === b.length && a.every((x, i) => x === b[i])
+  if (!same(days, DEFAULT_WEEKDAYS[days.length] ?? []) || same(days, preferred)) return d
+  const first = days[0] as number
   const start = ((new Date(`${startDate}T12:00:00Z`).getUTCDay() + 6) % 7) + 1
   const shift = (start - first + 7) % 7
   if (!shift) return d

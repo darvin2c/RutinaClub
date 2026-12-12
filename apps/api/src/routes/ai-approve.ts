@@ -218,10 +218,11 @@ export function aiApproveRoutes(deps: Deps) {
               keepProposalId: thread.proposalId,
             })
           : 1
-      // Un plan nuevo empieza en la fecha elegida: sus días se rotulan desde ahí, y la versión aprobada lo dice igual.
+      // Un plan nuevo empieza en la fecha elegida: sus días (los por defecto) se rotulan desde ahí, y la versión
+      // aprobada lo dice igual.
       let routine = current.content as RoutineDraft
       if (!base && kind === "routine" && thread.clientId) {
-        routine = startingOn(routine, input.startDate)
+        routine = startingOn(routine, input.startDate, world.routineCtx.weekdays)
         if (routine !== current.content)
           await tx.update(aiDraftVersions).set({ content: routine }).where(eq(aiDraftVersions.id, current.id))
       }

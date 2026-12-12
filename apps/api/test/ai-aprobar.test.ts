@@ -183,4 +183,44 @@ describe("la rutina asignada: días desde la fecha de inicio y un solo cálculo 
     const got = (await env.request("GET", `/api/routines/${made.data.id}`, as(trainer))).data
     expect(got.days[0].estMinutes).toBe(estimateDayMinutes(rows.map((r) => ({ ...r, restS: r.restSeconds }))))
   })
+
+  it("con una fila editada, los minutos del borrador aprobado y de la rutina siguen siendo los mismos", async () => {
+    const id = await newRoutineThread()
+    const t = (await env.request("GET", `/api/ai/threads/${id}`, as(trainer))).data
+    const row = t.version.content.days[0].rows[0]
+    const edited = await env.request("PATCH", `/api/ai/drafts/${t.draft.id}/rows/${row.rowId}`, {
+      ...as(trainer),
+      json: { sets: row.sets + 2 },
+      headers: { "if-match": String(t.version.number) },
+    })
+    expect(edited.status).toBe(200)
+    const body = { version: edited.data.number, startDate: today(), clientNote: "", idempotencyKey: "minutos-editado" }
+    const ok = await env.request("POST", `/api/ai/threads/${id}/approve`, { ...as(trainer), json: body })
+    expect(ok.status).toBe(200)
+    const after = (await env.request("GET", `/api/ai/threads/${id}`, as(trainer))).data
+    const draftMinutes = after.version.content.days.map((d: { estMinutes: number }) => d.estMinutes)
+    expect(draftMinutes[0]).toBeGreaterThan(t.version.content.days[0].estMinutes)
+    const client = (await env.request("GET", "/api/me/plan", as(sofia))).data
+    expect(client.routine.days.map((d: { estMinutes: number }) => d.estMinutes)).toEqual(draftMinutes)
+  })
+
+  it("si el cliente eligió sus días, se respetan aunque empiece otro día", async () => {
+    const set = (preferredWeekdays: number[]) =>
+      env.request("PATCH", `/api/clients/${sofia.id}/profile`, { ...as(owner), json: { preferredWeekdays } })
+    expect((await set([1, 3, 5])).status).toBe(200)
+    try {
+      const id = await newRoutineThread()
+      const t = (await env.request("GET", `/api/ai/threads/${id}`, as(trainer))).data
+      expect(t.version.content.days.map((d: { weekday: number }) => d.weekday)).toEqual([1, 3, 5])
+      let start = today()
+      while (weekdayOf(start) !== 6) start = addDays(start, 1)
+      const body = { version: t.version.number, startDate: start, clientNote: "", idempotencyKey: "dias-elegidos" }
+      const ok = await env.request("POST", `/api/ai/threads/${id}/approve`, { ...as(trainer), json: body })
+      expect(ok.status).toBe(200)
+      const plan = (await env.request("GET", `/api/routines/${ok.data.plan.id}`, as(trainer))).data
+      expect(plan.days.map((d: { weekday: number }) => d.weekday)).toEqual([1, 3, 5])
+    } finally {
+      await set([])
+    }
+  })
 })
