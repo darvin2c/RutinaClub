@@ -52,18 +52,14 @@ export function rowProblems(rows: { email: string }[], alreadyInvited: string[])
 }
 
 /** Filas iniciales según el tamaño del equipo que contó en el paso 1. */
-export function initialRows(teamSize: "1-3" | "4-10" | "10+" | undefined): number {
-  return teamSize === "10+" ? 3 : teamSize === "4-10" ? 2 : 1
-}
 
-export function TeamInvites({ teamSize }: { teamSize?: "1-3" | "4-10" | "10+" }) {
+/** Arranca con una fila; «Agregar otra persona» suma más. */
+export function TeamInvites() {
   const uid = useId()
   const invite = useInvite()
   const invitations = useInvitations()
   const team = useTeam()
-  const [rows, setRows] = useState<Row[]>(() =>
-    Array.from({ length: initialRows(teamSize) }, (_, i) => newRow(i === 1 ? "nutritionist" : "trainer")),
-  )
+  const [rows, setRows] = useState<Row[]>(() => [newRow("trainer")])
   const [links, setLinks] = useState<Record<string, string>>({})
   const [sending, setSending] = useState(false)
 

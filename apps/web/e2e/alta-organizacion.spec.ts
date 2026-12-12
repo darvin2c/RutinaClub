@@ -34,7 +34,6 @@ test("gym: registro, datos, marca y dos profesionales; Reportes muestra los prim
   // Sin datos no avanza.
   await page.getByRole("button", { name: /Crear mi gym/ }).click()
   await expect(page.getByText("Escribe el nombre de tu gym.")).toBeVisible()
-  await expect(page.getByText("Elige cuántos son.")).toBeVisible()
 
   await page.getByLabel("Nombre del gym").fill(gym)
   const district = page.getByRole("combobox", { name: "Distrito" })
@@ -42,7 +41,6 @@ test("gym: registro, datos, marca y dos profesionales; Reportes muestra los prim
   await page.getByRole("option", { name: /Santiago de Surco/ }).click()
   await expect(district).toHaveValue("Santiago de Surco")
   await expect(page.getByText("Santiago de Surco, Lima")).toBeVisible()
-  await page.getByText("4 a 10", { exact: true }).click()
   await page.getByRole("button", { name: /Crear mi gym/ }).click()
 
   // Marca: color, fondo oscuro y la vista previa al lado.
@@ -54,12 +52,14 @@ test("gym: registro, datos, marca y dos profesionales; Reportes muestra los prim
   await page.getByRole("button", { name: "Oscuro" }).click()
   await page.getByRole("button", { name: /Guardar y seguir/ }).click()
 
-  // Equipo: dos filas (por «4 a 10»), un error por fila y la lista de enviadas.
+  // Equipo: arranca con una fila; «Agregar otra persona» suma la segunda. Un error por fila y la lista de enviadas.
   await expect(page.getByRole("heading", { level: 1, name: "Invita a tu equipo" })).toBeVisible()
   await expect(page.getByRole("button", { name: "Lo hago después" })).toBeVisible()
+  await expect(page.getByLabel("Correo de la persona 2")).toHaveCount(0)
   const trainer = uniqueEmail("alta-entrenador")
   const nutri = uniqueEmail("alta-nutri")
   await page.getByLabel("Correo de la persona 1").fill(trainer)
+  await page.getByRole("button", { name: "Agregar otra persona" }).click()
   await page.getByLabel("Correo de la persona 2").fill("no-es-correo")
   await page.getByRole("button", { name: /Enviar invitaciones/ }).click()
   await expect(page.getByText("Escribe un correo válido.")).toBeVisible()
@@ -109,7 +109,6 @@ test("volver a los datos corrige la organización: no se crea otra", async ({ pa
   await page.getByRole("link", { name: /Tengo un gym/ }).click()
   await page.getByLabel("Nombre del gym").fill("Gym Rosa")
   await page.getByRole("combobox", { name: "Distrito" }).fill("Arequipa")
-  await page.getByText("1 a 3", { exact: true }).click()
   await page.getByRole("button", { name: /Crear mi gym/ }).click()
   await expect(page.getByRole("heading", { level: 1, name: "Ponle tu marca" })).toBeVisible()
 

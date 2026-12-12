@@ -68,7 +68,8 @@ export function onboardingRoutes(deps: Deps) {
       z.object({
         name: z.string().trim().min(1).max(120),
         district: z.string().trim().min(1).max(80),
-        teamSize: z.enum(["1-3", "4-10", "10+"]),
+        // Ya no se pide (no se usaba): se acepta y se ignora mientras la app lo siga mandando.
+        teamSize: z.string().optional(),
         brandColor: z.string().optional(),
       }),
     )

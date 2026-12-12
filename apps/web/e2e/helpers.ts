@@ -38,7 +38,6 @@ export async function createGymInWizard(page: Page, name: string, district = "Mi
   await page.getByRole("link", { name: /Tengo un gym/ }).click()
   await page.getByLabel("Nombre del gym").fill(name)
   await page.getByRole("combobox", { name: "Distrito" }).fill(district)
-  await page.getByText("1 a 3", { exact: true }).click()
   await page.getByRole("button", { name: /Crear mi gym/ }).click()
   await page.getByRole("button", { name: "Omitir por ahora" }).click()
   await page.getByRole("button", { name: "Lo hago después" }).click()

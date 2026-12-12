@@ -240,7 +240,7 @@ Cada llamada deja una fila en `ai_usage` (§16).
 Primero se crea la cuenta con Better Auth (`/api/auth/sign-up/email`) y después se elige el camino:
 
 - `POST /api/onboarding/professional` `{ spaceName, disciplines: ("training"|"nutrition")[], brandColor? }` → `{ org: Org }`. Crea un espacio `trainer` con la persona como `owner` y sus disciplinas.
-- `POST /api/onboarding/gym` `{ name, district, teamSize: "1-3"|"4-10"|"10+", brandColor? }` → `{ org: Org }`. Crea un espacio `gym` con la persona como `owner`. `district` va a `orgs.district`, que sirve para la cercanía del catálogo: un distrito de Lima reconocido («surco», «sjl») se guarda con su nombre («Santiago de Surco»); otro texto, tal cual. `brandColor` inválido → 400.
+- `POST /api/onboarding/gym` `{ name, district, brandColor? }` → `{ org: Org }`. Crea un espacio `gym` con la persona como `owner`. `district` va a `orgs.district`, que sirve para la cercanía del catálogo: un distrito de Lima reconocido («surco», «sjl») se guarda con su nombre («Santiago de Surco»); otro texto, tal cual. `brandColor` inválido → 400. `teamSize` ya no se pide: si llega (versiones viejas de la app), se ignora.
 - `POST /api/onboarding/direct` `{ profile: ProfileAnswers, parq: ParqAnswers }` → `{ org: Org, profile: ClientProfile, clearance: Clearance }`. Crea el espacio `personal`, la ficha y el filtro de salud (§2.4). **No genera el plan**: eso lo hace `POST /api/me/coach/plan` (§8.2), para poder mostrar los pasos en vivo.
 - Invitación por correo: igual que hoy, `POST /api/invitations/:id/accept`.
 - **Invitación por enlace (D5)**:

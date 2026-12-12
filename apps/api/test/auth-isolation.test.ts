@@ -52,7 +52,7 @@ describe("autenticación", () => {
 
   it("valida con zod: 400 invalid con details", async () => {
     const u = await env.signUp("dani@test.pe")
-    const res = await env.request("POST", "/api/onboarding/gym", { token: u.token, json: { name: "", teamSize: "50" } })
+    const res = await env.request("POST", "/api/onboarding/gym", { token: u.token, json: { name: "", district: "" } })
     expect(res.status).toBe(400)
     expect(res.data.error.code).toBe("invalid")
     expect(res.data.error.details.length).toBeGreaterThan(0)

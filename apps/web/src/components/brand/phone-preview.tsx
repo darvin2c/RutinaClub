@@ -1,34 +1,57 @@
 import { brandPalette } from "@easygym/shared"
 import {
-  CameraIcon,
+  ArrowRightIcon,
+  ArrowRightLeftIcon,
+  BellIcon,
   ChevronDownIcon,
-  ChevronRightIcon,
   DumbbellIcon,
   FlameIcon,
   HomeIcon,
+  MessageSquareIcon,
   PlayIcon,
+  TimerIcon,
   TrendingUpIcon,
   UtensilsIcon,
 } from "lucide-react"
 import type { CSSProperties } from "react"
 import { initials } from "@/lib/format"
 
+/**
+ * Lo que muestra la vista previa: la pantalla Hoy de la app del cliente tal como está hoy (pulido B,
+ * docs/app-ia/pulido/b/cliente-hoy-412.jpg). Cuando la app cambie, se actualiza aquí y en `PhonePreview`.
+ */
+export const PREVIEW_TODAY = {
+  client: { name: "Lucía", initials: "LF" },
+  streakDays: 6,
+  workout: {
+    name: "Torso 2",
+    minutes: 23,
+    professional: "Karla Mendoza",
+    rows: [
+      { name: "Press inclinado con mancuernas", dose: "3×8–10" },
+      { name: "Jalón al pecho", dose: "3×8–10" },
+      { name: "Elevaciones laterales con mancuernas", dose: "3×12–15" },
+    ],
+    more: 1,
+  },
+  review: { title: "¿Cómo te va con Karla?", text: "Tu reseña ayuda a otros a elegir." },
+  tabs: [
+    { icon: HomeIcon, label: "Hoy" },
+    { icon: DumbbellIcon, label: "Entreno" },
+    { icon: UtensilsIcon, label: "Comer" },
+    { icon: TrendingUpIcon, label: "Progreso" },
+    { icon: MessageSquareIcon, label: "Mensajes" },
+  ],
+} as const
+
 const GRAYS = {
-  light: { bg: "#f8f8f8", surface: "#ffffff", border: "#e7e7e7", text: "#181818", muted: "#545454", track: "#ededed" },
-  dark: { bg: "#111111", surface: "#1e1e1e", border: "#303030", text: "#f4f4f4", muted: "#a2a2a2", track: "#303030" },
+  light: { bg: "#f6f5f4", surface: "#ffffff", border: "#ebe9e7", text: "#16181d", muted: "#5b5f66", ink: "#1d2026" },
+  dark: { bg: "#121316", surface: "#1d1f24", border: "#2c2f36", text: "#f4f4f5", muted: "#a3a6ad", ink: "#2a2e36" },
 }
 
-const WEEK = [
-  { d: "L", state: "done" },
-  { d: "M", state: "today" },
-  { d: "M", state: "" },
-  { d: "J", state: "" },
-  { d: "V", state: "" },
-  { d: "S", state: "" },
-  { d: "D", state: "" },
-] as const
+const DAYS = ["L", "M", "M", "J", "V", "S", "D"]
 
-/** Imita la pantalla Hoy de la app del cliente con la paleta y el fondo elegidos. */
+/** Imita la pantalla Hoy de la app del cliente con el color, el logo y el fondo elegidos. */
 export function PhonePreview({
   color,
   theme,
@@ -40,216 +63,220 @@ export function PhonePreview({
   orgName: string
   logoUrl: string | null
 }) {
-  const palette = brandPalette(color)
-  const t = theme === "dark" ? palette.dark : palette.light
+  const t = theme === "dark" ? brandPalette(color).dark : brandPalette(color).light
   const g = GRAYS[theme]
+  // Sobre el color va letra blanca en negrita; en un color muy claro, la tinta que da la paleta.
+  const onFill = t.fillForeground
+  const whiteInk = onFill.toLowerCase() === "#ffffff"
   const today = new Date()
   const monday = new Date(today)
   monday.setDate(today.getDate() - ((today.getDay() + 6) % 7))
-  const kcal = 1450
-  const goal = 2000
-  const circ = 2 * Math.PI * 38
+  const todayIndex = (today.getDay() + 6) % 7
   const card: CSSProperties = { background: g.surface, border: `1px solid ${g.border}` }
+  const veil = whiteInk ? "rgba(255,255,255,0.2)" : "rgba(0,0,0,0.08)"
+  const w = PREVIEW_TODAY.workout
 
   return (
     <div
-      className="flex h-[780px] w-[360px] max-w-full flex-col overflow-hidden rounded-[44px] border-[10px] border-[#181818] font-sans shadow-[0_24px_48px_rgba(0,0,0,0.16)] dark:shadow-[0_0_0_1px_rgba(255,255,255,0.14),0_24px_48px_rgba(0,0,0,0.5)]"
-      style={{ background: g.bg, color: g.text }}
+      className="relative flex h-[780px] w-[360px] max-w-full flex-col overflow-hidden rounded-[44px] border-[10px] border-[#181818] font-sans shadow-[0_24px_48px_rgba(0,0,0,0.16)] dark:shadow-[0_0_0_1px_rgba(255,255,255,0.14),0_24px_48px_rgba(0,0,0,0.5)]"
+      style={{
+        background: `linear-gradient(180deg, color-mix(in srgb, ${t.fill} ${theme === "dark" ? 10 : 9}%, ${g.bg}) 0%, ${g.bg} 34%)`,
+        color: g.text,
+      }}
       role="img"
       aria-label={`Vista previa de la app de tus clientes, fondo ${theme === "dark" ? "oscuro" : "claro"}`}
+      data-testid="phone-preview"
     >
-      <div className="flex flex-1 flex-col gap-3.5 overflow-hidden px-4 pt-4">
-        <div className="flex items-center justify-between gap-2.5">
-          <span className="flex h-12 items-center gap-2.5 rounded-full pr-3.5 pl-1.5" style={card}>
+      <div className="flex flex-1 flex-col gap-3.5 overflow-hidden px-3.5 pt-4">
+        {/* Espacio, avisos y perfil. */}
+        <div className="flex items-center justify-between gap-2">
+          <span className="flex h-11 min-w-0 items-center gap-2 rounded-full pr-3 pl-1.5" style={card}>
             {logoUrl ? (
               <img
                 src={logoUrl}
                 alt=""
                 data-testid="preview-logo"
-                className="size-9 rounded-full bg-white object-contain"
+                className="size-8 shrink-0 rounded-full bg-white object-contain"
               />
             ) : (
               <span
-                className="flex size-9 items-center justify-center rounded-full font-bold text-[13px]"
-                style={{ background: t.fill, color: t.fillForeground }}
+                className="flex size-8 shrink-0 items-center justify-center rounded-full font-bold text-[12px]"
+                style={{ background: t.fill, color: onFill }}
               >
                 {initials(orgName || "Gym")}
               </span>
             )}
-            <span className="flex flex-col leading-tight">
-              <span className="max-w-[150px] truncate font-semibold text-sm">{orgName || "Tu gym"}</span>
-              <span className="text-[11px]" style={{ color: g.muted }}>
-                Tu organización
+            <span className="flex min-w-0 flex-col leading-tight">
+              <span className="max-w-[130px] truncate font-bold text-[13px]">{orgName || "Tu gym"}</span>
+              <span className="text-[10px]" style={{ color: g.muted }}>
+                Tu espacio
               </span>
             </span>
-            <ChevronDownIcon className="size-4" />
+            <ChevronDownIcon className="size-3.5 shrink-0" />
+          </span>
+          <span className="flex items-center gap-2">
+            <span className="flex size-10 items-center justify-center rounded-full" style={card}>
+              <BellIcon className="size-4" />
+            </span>
+            <span
+              className="flex size-10 items-center justify-center rounded-full font-bold text-[13px]"
+              style={{ background: t.fill, color: onFill }}
+            >
+              {PREVIEW_TODAY.client.initials}
+            </span>
           </span>
         </div>
 
-        <div className="flex items-end justify-between">
+        <div className="flex items-end justify-between gap-2">
           <div className="flex flex-col gap-0.5">
-            <span className="text-[13px]" style={{ color: g.muted }}>
+            <span className="font-semibold text-[10.5px] uppercase tracking-[0.08em]" style={{ color: g.muted }}>
               {today.toLocaleDateString("es-PE", { weekday: "long", day: "numeric", month: "long" })}
             </span>
-            <span className="font-bold text-[28px] tracking-tight">Hola, Lucía</span>
+            <span className="font-bold font-marca text-[27px] leading-none tracking-tight">
+              Hola, {PREVIEW_TODAY.client.name}
+            </span>
           </div>
-          <span
-            className="flex h-8 items-center gap-1.5 rounded-full px-3 font-bold text-[13px]"
-            style={{ background: t.soft, color: t.softForeground }}
-          >
-            <FlameIcon className="size-3.5" />
-            12 días
+          <span className="flex h-9 items-center gap-1 rounded-full px-3 text-[12px]" style={card}>
+            <FlameIcon className="size-4 text-[#ff7a00]" fill="#ffb020" />
+            <b className="text-[14px]">{PREVIEW_TODAY.streakDays}</b>
+            <span style={{ color: g.muted }}>días</span>
           </span>
         </div>
 
-        <div className="grid grid-cols-7 gap-1.5 rounded-[18px] px-2 py-2.5" style={card}>
-          {WEEK.map((w, i) => {
+        {/* La semana: hoy relleno con el color. */}
+        <div className="grid grid-cols-7 gap-1">
+          {DAYS.map((d, i) => {
             const date = new Date(monday)
             date.setDate(monday.getDate() + i)
-            const isToday = w.state === "today"
+            const isToday = i === todayIndex
             return (
-              <div
-                key={`${w.d}-${date.getDate()}`}
-                className="flex flex-col items-center gap-1.5 rounded-xl py-1.5"
-                style={{ background: isToday ? t.fill : "transparent" }}
+              <span
+                key={`${d}-${date.getDate()}`}
+                className="flex flex-col items-center gap-0.5 rounded-xl pt-1.5 pb-2"
+                style={isToday ? { background: t.fill, color: onFill } : card}
               >
-                <span className="font-semibold text-[11px]" style={{ color: isToday ? t.fillForeground : g.muted }}>
-                  {w.d}
+                <span className="font-semibold text-[9.5px]" style={{ color: isToday ? onFill : g.muted }}>
+                  {d}
                 </span>
-                <span className="font-bold text-[15px]" style={{ color: isToday ? t.fillForeground : g.text }}>
-                  {date.getDate()}
-                </span>
+                <span className="font-bold text-[14px]">{date.getDate()}</span>
                 <span
-                  className="size-1.5 rounded-full"
-                  style={{ background: w.state === "done" ? t.primary : isToday ? t.fillForeground : "transparent" }}
+                  className="size-1 rounded-full"
+                  style={{ background: i === 0 && !isToday ? t.primary : "transparent" }}
                 />
-              </div>
+              </span>
             )
           })}
         </div>
 
+        {/* Hoy toca: el entrenamiento del día sobre el color del gym. */}
         <section
-          className="flex flex-col gap-3 rounded-3xl p-5"
-          style={{ background: t.fill, color: t.fillForeground }}
+          className="flex flex-col gap-3 rounded-[28px] px-4 pt-4 pb-4"
+          style={{
+            background: `linear-gradient(150deg, color-mix(in srgb, ${t.fill} 86%, white) 0%, ${t.fill} 48%, color-mix(in srgb, ${t.fill} 88%, black) 100%)`,
+            color: onFill,
+            boxShadow: `0 10px 24px color-mix(in srgb, ${t.fill} 28%, transparent)`,
+          }}
+          aria-label="Hoy toca"
         >
           <div className="flex items-center justify-between">
-            <span className="font-bold text-[11px] uppercase tracking-wider opacity-90">Entrenamiento de hoy</span>
             <span
-              className="rounded-xl px-2.5 py-1 font-semibold text-[11px]"
-              style={{ background: "rgba(127,127,127,0.22)" }}
+              className="rounded-lg px-2 py-1 font-bold text-[9.5px] tracking-[0.08em]"
+              style={{ background: veil }}
             >
-              Semana 3 de 8
+              HOY TOCA
+            </span>
+            <span
+              className="flex items-center gap-1 rounded-lg px-2 py-1 font-bold text-[10px]"
+              style={{ background: veil }}
+            >
+              <TimerIcon className="size-3" />
+              {w.minutes} min
             </span>
           </div>
-          <div className="flex flex-col gap-1">
-            <span className="font-bold text-[26px] leading-tight tracking-tight">Pierna · Día 1</span>
-            <span className="text-[13px] opacity-90">6 ejercicios · 55 min · con Diego</span>
+          <div className="flex flex-col gap-0.5">
+            <span className="font-bold font-marca text-[34px] leading-none tracking-tight">{w.name}</span>
+            <span className="font-medium text-[12px]">
+              {w.rows.length + w.more} ejercicios · con {w.professional}
+            </span>
           </div>
-          <span
-            className="flex h-12 items-center justify-center gap-2 rounded-2xl font-bold text-[15px]"
-            style={{ background: t.fillForeground, color: t.fill }}
-          >
-            <PlayIcon className="size-4" fill="currentColor" />
-            Empezar entrenamiento
-          </span>
-        </section>
-
-        <section className="flex flex-col gap-3 rounded-3xl p-4" style={card}>
-          <div className="flex items-center gap-4">
-            <svg width="88" height="88" viewBox="0 0 92 92" aria-hidden className="shrink-0">
-              <title>Calorías de hoy</title>
-              <circle cx="46" cy="46" r="38" fill="none" stroke={g.track} strokeWidth="10" />
-              <circle
-                cx="46"
-                cy="46"
-                r="38"
-                fill="none"
-                stroke={t.primary}
-                strokeWidth="10"
-                strokeLinecap="round"
-                strokeDasharray={`${(kcal / goal) * circ} ${circ}`}
-                transform="rotate(-90 46 46)"
-              />
-              <text x="46" y="46" textAnchor="middle" fontSize="17" fontWeight="700" fill={g.text}>
-                1,450
-              </text>
-              <text x="46" y="61" textAnchor="middle" fontSize="10" fill={g.muted}>
-                de 2,000
-              </text>
-            </svg>
-            <div className="flex flex-1 flex-col gap-2">
-              <div className="flex items-baseline justify-between">
-                <span className="font-bold text-sm">Dieta de hoy</span>
-                <span className="text-[11px]" style={{ color: g.muted }}>
-                  quedan 550 kcal
+          <ol className="flex flex-col gap-1.5">
+            {w.rows.map((r, i) => (
+              <li key={r.name} className="flex items-center gap-2.5">
+                <span
+                  className="flex size-5 shrink-0 items-center justify-center rounded-full font-bold text-[10px]"
+                  style={{ background: veil }}
+                >
+                  {i + 1}
                 </span>
-              </div>
-              {[
-                ["Proteína", "92 / 140 g", 66],
-                ["Carbohidratos", "160 / 220 g", 73],
-                ["Grasas", "41 / 60 g", 68],
-              ].map(([name, val, pct]) => (
-                <div key={name} className="flex flex-col gap-0.5">
-                  <div className="flex justify-between text-[11px]">
-                    <span style={{ color: g.muted }}>{name}</span>
-                    <span className="font-semibold">{val}</span>
-                  </div>
-                  <div className="h-1.5 rounded-full" style={{ background: g.track }}>
-                    <div className="h-1.5 rounded-full" style={{ width: `${pct}%`, background: t.primary }} />
-                  </div>
-                </div>
-              ))}
-            </div>
-          </div>
+                <span className="flex-1 font-semibold text-[12.5px] leading-tight">{r.name}</span>
+                <span className="font-bold text-[11px]">{r.dose}</span>
+              </li>
+            ))}
+            <li className="pl-[30px] font-medium text-[11px]">+{w.more} más</li>
+          </ol>
           <span
-            className="flex h-12 items-center justify-center gap-2 rounded-2xl font-bold text-sm"
-            style={{ background: t.soft, color: t.softForeground }}
+            className="flex h-12 items-center gap-2.5 rounded-2xl pr-4 pl-1.5 font-bold text-[14px]"
+            style={{ background: whiteInk ? "#ffffff" : g.ink, color: whiteInk ? t.fill : "#ffffff" }}
           >
-            <CameraIcon className="size-5" />
-            Foto del plato
+            <span
+              className="flex size-9 items-center justify-center rounded-full"
+              style={{ background: whiteInk ? t.fill : "#ffffff", color: whiteInk ? onFill : g.ink }}
+            >
+              <PlayIcon className="size-4" fill="currentColor" />
+            </span>
+            <span className="flex-1">Empezar entrenamiento</span>
+            <ArrowRightIcon className="size-4" />
+          </span>
+          <span
+            className="flex h-11 items-center justify-center gap-2 rounded-2xl font-bold text-[13px]"
+            style={
+              whiteInk
+                ? { background: `color-mix(in srgb, ${g.ink} 88%, transparent)`, color: "#ffffff" }
+                : { background: "rgba(255,255,255,0.55)", color: onFill }
+            }
+          >
+            <ArrowRightLeftIcon className="size-4" />
+            Pedir un cambio
           </span>
         </section>
 
-        <section className="flex items-center gap-3 rounded-[20px] px-3.5 py-3" style={card}>
-          <span
-            className="flex size-10 shrink-0 items-center justify-center rounded-xl"
-            style={{ background: t.soft, color: t.softForeground }}
-          >
-            <TrendingUpIcon className="size-5" />
-          </span>
-          <span className="flex flex-1 flex-col">
-            <span className="font-semibold text-sm">Check-in semanal</span>
-            <span className="text-xs" style={{ color: g.muted }}>
-              Peso, medidas y fotos
+        <section className="flex items-center gap-3 rounded-[22px] px-4 py-3" style={card}>
+          <span className="flex flex-1 flex-col gap-0.5">
+            <span className="font-bold text-[13.5px]">{PREVIEW_TODAY.review.title}</span>
+            <span className="text-[11px]" style={{ color: g.muted }}>
+              {PREVIEW_TODAY.review.text}
             </span>
           </span>
-          <ChevronRightIcon className="size-4" style={{ color: g.muted }} />
+          <span
+            className="rounded-xl px-3.5 py-2.5 font-bold text-[13px]"
+            style={{ background: t.fill, color: onFill }}
+          >
+            Puntuar
+          </span>
         </section>
       </div>
+
+      {/* Barra flotante: la pestaña activa, rellena con el color y letra en negrita. */}
       <nav
-        className="grid h-[72px] shrink-0 grid-cols-4 px-2"
-        style={{ background: g.surface, borderTop: `1px solid ${g.border}` }}
+        className="absolute inset-x-2.5 bottom-2.5 grid h-[62px] grid-cols-5 items-center gap-0.5 rounded-[26px] px-1.5"
+        style={{ ...card, boxShadow: "0 8px 20px rgba(0,0,0,0.12)" }}
+        aria-label="Pestañas de la app"
       >
-        {[
-          { icon: HomeIcon, label: "Hoy", active: true },
-          { icon: DumbbellIcon, label: "Entreno" },
-          { icon: UtensilsIcon, label: "Dieta" },
-          { icon: TrendingUpIcon, label: "Progreso" },
-        ].map(({ icon: Icon, label, active }) => (
-          <span
-            key={label}
-            className="flex flex-col items-center justify-center gap-1 text-[11px]"
-            style={{ color: active ? t.softForeground : g.muted, fontWeight: active ? 700 : 400 }}
-          >
+        {PREVIEW_TODAY.tabs.map(({ icon: Icon, label }, i) => {
+          const active = i === 0
+          return (
             <span
-              className="flex h-[30px] w-14 items-center justify-center rounded-full"
-              style={{ background: active ? t.soft : "transparent" }}
+              key={label}
+              className="flex h-[50px] flex-col items-center justify-center gap-0.5 rounded-[20px] text-[10px]"
+              style={
+                active ? { background: t.fill, color: onFill, fontWeight: 700 } : { color: g.muted, fontWeight: 500 }
+              }
             >
-              <Icon className="size-5" />
+              <Icon className="size-[18px]" />
+              {label}
             </span>
-            {label}
-          </span>
-        ))}
+          )
+        })}
       </nav>
     </div>
   )

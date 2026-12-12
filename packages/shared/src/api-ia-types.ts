@@ -17,7 +17,7 @@ import type {
 // ── Cuentas y espacios (§2) ─────────────────────────────────────────────────
 
 export type OnboardingProfessionalInput = { spaceName: string; disciplines: Discipline[]; brandColor?: string }
-export type OnboardingGymInput = { name: string; district: string; teamSize: "1-3" | "4-10" | "10+" }
+export type OnboardingGymInput = { name: string; district: string; brandColor?: string }
 export type InjuryInput = { joint: Joint | "otra"; side?: Injury["side"]; description: string; since?: string | null }
 export type OnboardingDirectInput = { profile: ProfilePatch & { injuries?: InjuryInput[] }; parq: ParqAnswers }
 export type OnboardingResult = { org: Org }
