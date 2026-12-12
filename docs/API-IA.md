@@ -867,6 +867,7 @@ type Inbox = {
   greeting: { name: string; date: string }
   summary: { text: string; writtenBy: "luna" | "plantilla"; facts: Record<string, number> } | null   // "Hoy entrenan 14 de tus 31…" (cacheado 1 h)
   proposals: { total: number; items: Proposal[] }     // ORDEN DEL MAZO: risk → client_waiting → más antigua primero
+  drafts: { total: number; items: AiThread[] }       // rutinas y dietas nuevas con borrador listo, sin aprobar (20 más recientes)
   hireRequests: HireRequest[]                         // §9
   attention: { client: { id: string; name: string; image: string | null }
     kind: "no_workout" | "no_food_log" | "checkin_pending" | "membership_expiring" | "no_plan" | "profile_incomplete" | "pain_mentioned"

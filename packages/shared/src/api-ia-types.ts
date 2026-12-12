@@ -577,6 +577,8 @@ export type Inbox = {
   greeting: { name: string; date: string }
   summary: { text: string; writtenBy: "luna" | "plantilla"; facts: Record<string, number> } | null
   proposals: { total: number; items: Proposal[] }
+  /** Rutinas y dietas nuevas con un borrador listo, sin aprobar ni descartar (las 20 más recientes). */
+  drafts: { total: number; items: AiThread[] }
   hireRequests: HireRequest[]
   attention: {
     client: PersonFace

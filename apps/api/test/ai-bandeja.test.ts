@@ -116,6 +116,40 @@ describe("«Necesitan atención» en la bandeja (§6.4)", () => {
   })
 })
 
+describe("«Por aprobar»: rutinas y dietas nuevas (§6.4)", () => {
+  it("un borrador listo sin aprobar aparece para quien lo ve; al aprobarlo, sale; otro entrenador no lo ve", async () => {
+    const x = await iaWorld("bjdr", { env: w.env })
+    const other = await x.env.join(x.owner.token, x.orgId, "bjdr-otro@test.pe", "trainer")
+    const as = (who: { token: string }) => ({ token: who.token, org: x.orgId })
+    const drafts = async (who: { token: string }) => (await x.env.request("GET", "/api/ai/inbox", as(who))).data.drafts
+
+    const res = await x.env.request("POST", "/api/ai/threads", {
+      ...as(x.trainer),
+      json: {
+        kind: "routine",
+        clientId: x.client.id,
+        facts: [{ field: "injuries", label: "Lesiones", value: [], confidence: 1, saveToProfile: true }],
+      },
+    })
+    expect(res.status).toBe(201)
+    await x.env.deps.aiRuns.idle()
+    const mine = await drafts(x.trainer)
+    expect(mine.total).toBe(1)
+    expect(mine.items[0]).toMatchObject({ id: res.data.id, kind: "routine", client: { id: x.client.id } })
+    // La dueña ve a todos; otro entrenador sin ese cliente, no.
+    expect((await drafts(x.owner)).total).toBe(1)
+    expect((await drafts(other)).total).toBe(0)
+
+    const t = (await x.env.request("GET", `/api/ai/threads/${res.data.id}`, as(x.trainer))).data
+    const ok = await x.env.request("POST", `/api/ai/threads/${t.id}/approve`, {
+      ...as(x.trainer),
+      json: { version: t.version.number, startDate: day(0), clientNote: "", idempotencyKey: `k-${t.id}` },
+    })
+    expect(ok.status).toBe(200)
+    expect((await drafts(x.trainer)).total).toBe(0)
+  })
+})
+
 describe("respuesta sugerida (§11.1)", () => {
   it("solo con un mensaje del cliente sin responder; se guarda por mensaje", async () => {
     const m = await say("No podré ir mañana en la mañana, ¿puedo cambiar el horario?")
