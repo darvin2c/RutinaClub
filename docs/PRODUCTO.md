@@ -5,6 +5,8 @@ rutinas y dietas, y para que sus clientes las cumplan. **Todo se crea desde la a
 ayuda de la IA. El panel web es una excepción: solo para organizaciones, para ver
 reportes y manejar su equipo.
 
+Decisiones del 12 de diciembre de 2026 (auditoría, [AUDITORIA-PRODUCTO.md](AUDITORIA-PRODUCTO.md)): el panel del independiente, las cifras del catálogo, la segunda excepción de la regla de oro, cómo se decide la atención y qué pasa al vencer la prueba del directo.
+
 Esto reemplaza al diseño anterior, donde todo se creaba en el panel y la app solo servía
 al cliente.
 
@@ -13,7 +15,7 @@ al cliente.
 | Tipo de usuario | Dónde trabaja | Qué hace |
 |---|---|---|
 | **Organización** (gym) | App + panel web | Dueño o administrador. En la app hace lo mismo que un entrenador. En el panel ve los reportes y maneja su equipo (entrenadores, nutricionistas e invitaciones). |
-| **Entrenador independiente** | Solo la app | Su propio espacio con sus clientes. Crea con IA, aprueba y hace el seguimiento. No tiene panel. |
+| **Entrenador independiente** | App + panel web reducido | Su propio espacio con sus clientes. Crea con IA, aprueba y hace el seguimiento en la app. En el panel solo tiene Marca, Usuarios de su cuenta y Ajustes, sin los Reportes de equipo. |
 | **Entrenador o nutricionista de un gym** | Solo la app | Lo mismo, con los clientes que el gym le asigna. |
 | **Cliente final** | Solo la app | Cumple su rutina y su dieta, registra comidas con foto, hace check-ins y escribe a su profesional. |
 | **Usuario directo (sin profesional)** | Solo la app | Descarga la app por su cuenta y paga él mismo. La IA hace de entrenador y de nutricionista: arma su rutina y su dieta y las va ajustando. |
@@ -23,14 +25,17 @@ al cliente.
 
 ## Regla de oro de la IA
 
-1. **La IA propone y el profesional aprueba.** Nada generado por la IA le llega al cliente sin la aprobación del entrenador o del nutricionista. La única excepción es el usuario directo, que no tiene profesional. Ver más abajo.
+1. **La IA propone y el profesional aprueba.** Nada generado por la IA le llega al cliente sin la aprobación del entrenador o del nutricionista. Hay dos excepciones:
+   - el usuario directo, que no tiene profesional (ver más abajo);
+   - el reemplazo simple de equipo: si al cliente le falta un equipo ese día, la IA lo cambia por un ejercicio del mismo movimiento y se aplica solo por ese día. Viene apagado, lo activa la organización en Ajustes, y nunca aplica con dolor, una lesión o un cambio permanente.
 2. **Se le pide a la IA con contexto.** El profesional escribe o dicta lo que sabe, por ejemplo: «Lucía, 4 días, quiere bajar grasa, le duele la rodilla derecha, entrena en casa con mancuernas». La IA suma lo que ya sabe del cliente: su ficha, su historial, sus check-ins y sus comidas.
 3. **La IA vigila y ajusta sola con el tiempo.** Detecta series que no se completan, pesos estancados, comidas fuera del plan, check-ins con cambios o mensajes de dolor. Con eso **prepara una propuesta de ajuste** que queda esperando la aprobación del profesional.
 4. **Modelos:**
-   - **Jev** para todo lo que sea clasificar o decidir: elegir ejercicios y alimentos del catálogo, decidir si un cliente necesita atención, detectar riesgo y estimar porciones de la foto.
+   - **Jev** para todo lo que sea clasificar o decidir: elegir ejercicios y alimentos del catálogo, detectar riesgo y estimar porciones de la foto.
+   - **Quién necesita atención** no lo decide un modelo: son reglas deterministas (días sin entrenar, sin registrar comidas, check-ins sin revisar, membresías por vencer, ficha incompleta, molestias mencionadas), predecibles y con prueba.
    - **ChatGPT Luna** para todo lo que sea redactar: explicaciones, resúmenes de check-in, sugerencias de respuesta y notas para el cliente.
    - Las dos se usan siempre, cada una en su papel; ninguna es respaldo de la otra.
-5. **La IA solo elige del catálogo real:** 194 ejercicios y 1631 alimentos de las Tablas Peruanas (INS/CENAN). No inventa ejercicios ni alimentos, y las calorías salen de la tabla.
+5. **La IA solo elige del catálogo real:** los ejercicios del catálogo y los alimentos de las Tablas Peruanas (INS/CENAN) más algunas recetas propias. Las cifras salen de los datos (`packages/db/seed/data`), no de este documento. No inventa ejercicios ni alimentos, y las calorías salen de la tabla.
 
 ## La app del profesional (entrenador, nutricionista o dueño)
 
@@ -71,7 +76,7 @@ Lo que ya existe, con mejoras:
 - **Mensajes** con su profesional.
 - **Pedir un cambio:** por ejemplo «hoy no tengo barra» o «me duele el hombro». La IA prepara la alternativa y el profesional la aprueba.
   - Mientras espera, el cliente no ve la alternativa de la IA: solo que su profesional lo está revisando.
-  - Los reemplazos simples de equipo pueden aprobarse solos si la organización lo activa (apagado por defecto).
+  - Los reemplazos simples de equipo pueden aprobarse solos si la organización lo activa (apagado por defecto). Es la segunda excepción de la regla de oro.
 
 ## La app del usuario directo (venta al usuario final)
 - **Ingreso:** «Quiero entrenar por mi cuenta». Un cuestionario guiado recoge su objetivo, nivel, lesiones, equipo, días, preferencias y alergias. Incluye un filtro de salud tipo PAR-Q.
@@ -101,10 +106,11 @@ Lo que ya existe, con mejoras:
 - **Orden del catálogo:** puntuación, cumplimiento real de sus clientes, tiempo de respuesta y cercanía. No es solo pagar para salir arriba.
 - **Sin comisión:** el catálogo es un canal para que los profesionales consigan clientes. Cada cliente nuevo es un usuario más por el que paga el profesional (ver «Modelo de negocio»).
 
-## El panel web (solo organizaciones)
+## El panel web (organizaciones; el independiente, reducido)
 - **Reportes:** clientes activos, cumplimiento de rutinas y dietas, retención, y la carga y el rendimiento de cada entrenador.
 - **Equipo:** invitar, cambiar rol, quitar y asignar clientes a profesionales.
 - **Marca y ajustes** de la organización.
+- El **profesional independiente** entra al panel solo para Marca, Usuarios de su cuenta y Ajustes; no tiene Reportes ni Equipo.
 - No se crean rutinas ni dietas en el panel; eso se hace en la app.
 
 ## Entrada a la app
@@ -121,6 +127,11 @@ Lo que ya existe, con mejoras:
   - el entrenador independiente, por los suyos;
   - el cliente final de un profesional no le paga nada a Rutina Club.
 - **Única excepción:** el usuario directo, sin profesional, paga su propio cupo.
+- **Al vencer la prueba del directo** sin suscribirse:
+  - su plan sigue visible y puede seguir entrenando el último plan aprobado;
+  - el entrenador IA queda en pausa (sin chat nuevo ni ajustes) hasta que se suscriba;
+  - no se borra nada;
+  - la app se lo dice con un mensaje amable, sin montos, y el botón «Seguir con mi entrenador IA».
 - **Al contratar en el catálogo,** el usuario directo pasa a ser cliente del profesional y su cupo lo paga desde entonces el profesional.
 - **Los montos no se definen aquí.**
 

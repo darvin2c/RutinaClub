@@ -651,9 +651,9 @@ Hoy un ejercicio solo tiene músculo, equipo y nivel, y un alimento no tiene al�
 
 1. Se construyen **fuera de línea**, con reglas y una pasada de Jev para sugerir.
 2. **Una persona los revisa** y quedan en `seed/data/*.json` versionado.
-3. Una prueba exige que los 194 ejercicios y los alimentos aptos para planes tengan todos los campos.
+3. Una prueba exige que todos los ejercicios y los alimentos aptos para planes tengan todos los campos.
 
-| Ejercicios (194) | Tipo | Para qué |
+| Ejercicios (todos los del catálogo) | Tipo | Para qué |
 |---|---|---|
 | `pattern` | `MovementPattern`: `sentadilla`, `bisagra`, `zancada`, `empuje_h`, `empuje_v`, `jalon_h`, `jalon_v`, `core_estabilidad`, `core_rotacion`, `gemelo`, `aislamiento_brazo`, `aislamiento_pierna`, `cardio`, `movilidad` | Plantillas por día y reemplazos parecidos |
 | `jointLoad` | `Record<Joint, 0 \| 1 \| 2 \| 3>` | Excluir lo que carga una lesión |
@@ -672,7 +672,7 @@ Hoy un ejercicio solo tiene músculo, equipo y nivel, y un alimento no tiene al�
 
 **Tamaños medidos del catálogo y su efecto en Jev** (`choice` admite hasta 255 opciones):
 
-- Ejercicios: **194 → caben en una sola pregunta**. Aun así, siempre se filtran antes por seguridad, equipo y patrón; en la práctica quedan entre 5 y 40 por hueco.
+- Ejercicios: **unos 200 → caben en una sola pregunta** (la cifra sale de los datos). Aun así, siempre se filtran antes por seguridad, equipo y patrón; en la práctica quedan entre 5 y 40 por hueco.
 - Alimentos: **1631**, por grupo:
 
 | carnes | cereales | pescados | frutas | verduras | tuberculos | leguminosas | otros | grasas | bebidas | lacteos | azucares | huevos |
