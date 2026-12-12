@@ -255,7 +255,13 @@ class _IdeaRow extends StatelessWidget {
               ),
             ),
             const SizedBox(width: 8),
-            Text(idea.action, style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: b.primary)),
+            ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 120),
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Text(idea.action, maxLines: 1, style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: b.primary)),
+              ),
+            ),
           ],
         ),
       ),

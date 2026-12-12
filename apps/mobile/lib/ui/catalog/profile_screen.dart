@@ -82,13 +82,16 @@ class _Body extends ConsumerWidget {
                         ),
                       ),
                       const SizedBox(height: 10),
-                      ProInitials(initials: p.card.initials, color: p.card.color, size: 92, solid: true),
+                      ProInitials(initials: p.card.initials, color: p.card.color, size: 92, image: p.card.image, name: p.card.displayName),
                       const SizedBox(height: 18),
                       Semantics(header: true, child: Text(p.card.displayName, style: RcFont.title(34, color: g.foreground))),
                       const SizedBox(height: 4),
                       Muted(p.card.headline, size: 16),
                       const SizedBox(height: 18),
-                      Row(
+                      // Mismo alto para las cuatro aunque una etiqueta ocupe dos líneas.
+                      IntrinsicHeight(
+                        child: Row(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
                           _Stat(
                             value: s.rating == null ? 'Nuevo' : ratingText(s.rating!),
@@ -101,6 +104,7 @@ class _Body extends ConsumerWidget {
                           const SizedBox(width: 8),
                           _Stat(value: s.compliancePct == null ? '—' : '${s.compliancePct} %', label: 'cumplen su plan'),
                         ],
+                        ),
                       ),
                     ],
                   ),
@@ -182,7 +186,7 @@ class _Body extends ConsumerWidget {
   }
 
   Future<void> _allReviews(BuildContext context, ProProfile p) =>
-      showGlassSheet<void>(context, builder: (_) => _AllReviews(profile: p));
+      showGlassSheet<void>(context, builder: (_) => Padding(padding: sheetPadding, child: _AllReviews(profile: p)));
 }
 
 class _Stat extends StatelessWidget {
@@ -312,7 +316,7 @@ class _AllReviews extends ConsumerWidget {
 
 /// "Contratar a Karla": lo que verá ella, el mensaje y el aviso de que su cupo pasa a su cuenta.
 Future<void> showHireSheet(BuildContext context, ProProfile profile) =>
-    showGlassSheet<void>(context, barrierLabel: 'Cerrar contratar', builder: (_) => _HireSheet(profile: profile));
+    showGlassSheet<void>(context, barrierLabel: 'Cerrar contratar', builder: (_) => Padding(padding: sheetPadding, child: _HireSheet(profile: profile)));
 
 class _HireSheet extends ConsumerStatefulWidget {
   const _HireSheet({required this.profile});

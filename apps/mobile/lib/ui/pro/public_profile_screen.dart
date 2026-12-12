@@ -128,7 +128,7 @@ class _EditorState extends ConsumerState<_Editor> {
   }
 
   Future<void> _pickDistricts() async {
-    final picked = await showGlassSheet<List<String>>(context, builder: (_) => _DistrictSheet(initial: _districts));
+    final picked = await showGlassSheet<List<String>>(context, builder: (_) => Padding(padding: sheetPadding, child: _DistrictSheet(initial: _districts)));
     if (picked != null && mounted) {
       setState(
         () => _districts
@@ -387,7 +387,7 @@ class _MyReviews extends ConsumerWidget {
   final String userId;
 
   Future<void> _reply(BuildContext context, WidgetRef ref, Review r) async {
-    final text = await showGlassSheet<String>(context, builder: (_) => _ReplySheet(review: r));
+    final text = await showGlassSheet<String>(context, builder: (_) => Padding(padding: sheetPadding, child: _ReplySheet(review: r)));
     if (text == null || text.trim().isEmpty) return;
     try {
       await ref.read(servicesProvider).catalog.reply(r.id, text.trim());

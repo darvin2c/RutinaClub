@@ -12,6 +12,8 @@ import 'package:intl/intl.dart';
 
 import 'fake_api.dart';
 
+const pulido = bool.fromEnvironment('PULIDO');
+
 Future<void> initFormats() async {
   await initializeDateFormatting('es_PE');
   Intl.defaultLocale = 'es_PE';
@@ -26,8 +28,18 @@ Future<Services> pumpApp(
   PickImage? pickImage,
   PushService? push,
   Services Function(Services base)? withServices,
+  Size? size,
+  double? textScale,
 }) async {
-  await tester.binding.setSurfaceSize(const Size(400, 860));
+  // Con --dart-define=PULIDO=true toda la suite corre a 360 dp y con la letra al 130 % (la barrida
+  // del pulido: cada desborde sale con "The relevant error-causing widget was: … archivo:línea").
+  final s = size ?? (pulido ? const Size(360, 740) : const Size(400, 860));
+  await tester.binding.setSurfaceSize(s);
+  final scale = textScale ?? (pulido ? 1.3 : null);
+  if (scale != null) {
+    tester.platformDispatcher.textScaleFactorTestValue = scale;
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+  }
   Shown.forget();
   addTearDown(() => tester.binding.setSurfaceSize(null));
   final base = fakeServices(api, secure: MemoryStore({if (signedIn) 'auth.token': 'tok-123'}), local: local, push: push);

@@ -124,7 +124,7 @@ class _ReviewScreenState extends ConsumerState<ReviewScreen> {
               Center(
                 child: pro == null
                     ? const SizedBox(height: 76)
-                    : ProInitials(initials: pro.card.initials, color: pro.card.color, size: 76),
+                    : ProInitials(initials: pro.card.initials, color: pro.card.color, size: 76, image: pro.card.image, name: pro.card.displayName),
               ),
               const SizedBox(height: 16),
               Text('¿Cómo te va con ${r.firstName}?', textAlign: TextAlign.center, style: RcFont.title(28, color: g.foreground)),

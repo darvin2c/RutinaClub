@@ -95,6 +95,9 @@ class ProStats {
   );
 }
 
+/// Lo que hace un profesional, en sustantivo (no "entrenadora": no sabemos su género).
+const disciplineNouns = {'training': 'Entrenamiento', 'nutrition': 'Nutrición'};
+
 /// Una fila del catálogo.
 class ProCard {
   const ProCard({
@@ -108,6 +111,8 @@ class ProCard {
     this.districts = const [],
     this.stats = const ProStats(),
     this.distanceKm,
+    this.disciplines = const [],
+    this.image,
   });
   final String userId;
   final String displayName;
@@ -124,6 +129,19 @@ class ProCard {
   final ProStats stats;
   final double? distanceKm;
 
+  /// `training` | `nutrition` (pedido a la API en ProCard; vacío mientras no llegue).
+  final List<String> disciplines;
+
+  /// Su foto, si la API la manda; si no, sus iniciales.
+  final String? image;
+
+  /// "Entrenamiento · Surco y online": qué hace y dónde atiende, sin adivinar su género.
+  String get roleLine {
+    final what = [for (final d in disciplines) ?disciplineNouns[d]];
+    final where = modalityText(modality, districts);
+    return [if (what.isNotEmpty) what.join(' y '), if (where.isNotEmpty) where].join(' · ');
+  }
+
   String get firstName => displayName.split(' ').first;
 
   factory ProCard.fromJson(Json j) => ProCard(
@@ -137,6 +155,8 @@ class ProCard {
     districts: strings(j['districts']),
     stats: ProStats.fromJson(asJson(j['stats'])),
     distanceKm: toDouble(j['distanceKm']),
+    disciplines: strings(j['disciplines']),
+    image: str(j['image']),
   );
 }
 

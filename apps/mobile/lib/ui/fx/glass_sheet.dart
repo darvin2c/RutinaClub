@@ -10,6 +10,9 @@ import 'motion.dart';
 
 /// Hoja de vidrio: el fondo se desenfoca y oscurece y la hoja sube con resorte desde abajo.
 /// Se abre sobre el navegador raíz, así queda por encima de la barra flotante.
+/// El margen del contenido de una hoja (la hoja no lo pone: cada una decide su ancho).
+const sheetPadding = EdgeInsets.fromLTRB(22, 14, 22, 18);
+
 Future<T?> showGlassSheet<T>(BuildContext context, {required WidgetBuilder builder, String barrierLabel = 'Cerrar'}) {
   HapticFeedback.lightImpact();
   final reduced = Motion.reduced(context);
@@ -59,7 +62,9 @@ class GlassSheet extends StatelessWidget {
     return Align(
       alignment: Alignment.bottomCenter,
       child: Padding(
-        padding: EdgeInsets.fromLTRB(12, 0, 12, 12 + bottom),
+        // Arriba deja la barra de estado y un respiro: una hoja alta (letra grande, pantalla
+        // chica) se desplaza por dentro en vez de desbordarse.
+        padding: EdgeInsets.fromLTRB(12, MediaQuery.paddingOf(context).top + 24, 12, 12 + bottom),
         child: Material(
           type: MaterialType.transparency,
           child: DecoratedBox(
@@ -81,7 +86,7 @@ class GlassSheet extends StatelessWidget {
                     decoration: BoxDecoration(color: g.border, borderRadius: BorderRadius.circular(3)),
                   ),
                 ),
-                child,
+                Flexible(child: child),
               ],
             ),
           ),

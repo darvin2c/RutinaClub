@@ -806,8 +806,8 @@ void main() {
       // entrenador IA y el catálogo).
       await settle(tester);
       expect(find.byKey(const Key('today-list')), findsOneWidget);
-      expect(find.text('Profesionales'), findsOneWidget);
-      expect(find.text('Entrenador'), findsOneWidget);
+      expect(find.byKey(const Key('tab-/profesionales')), findsOneWidget);
+      expect(find.byKey(const Key('tab-/entrenador')), findsOneWidget);
       expect(find.text('Mensajes'), findsNothing);
     });
 

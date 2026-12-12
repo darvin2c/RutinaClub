@@ -148,27 +148,32 @@ class MacroLine extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.end,
-            children: [
-              Expanded(
-                child: Text(
-                  label,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
+          // El nombre arriba y la cifra abajo: en una columna angosta (tres macros a 360 dp, letra
+          // grande) la cifra se achica antes que cortarse.
+          Text(
+            label,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: g.mutedForeground),
+          ),
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            alignment: Alignment.centerLeft,
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.end,
+              children: [
+                RollingNumber(
+                  '${value.round()}',
+                  memory: memory,
+                  style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: over ? RingPainter.overColor : null),
+                ),
+                Text(
+                  t > 0 ? ' / ${t.round()} g' : ' g',
                   style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: g.mutedForeground),
                 ),
-              ),
-              RollingNumber(
-                '${value.round()}',
-                memory: memory,
-                style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: over ? RingPainter.overColor : null),
-              ),
-              Text(
-                t > 0 ? ' / ${t.round()} g' : ' g',
-                style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: g.mutedForeground),
-              ),
-            ],
+              ],
+            ),
           ),
           const SizedBox(height: 6),
           GrowBar(

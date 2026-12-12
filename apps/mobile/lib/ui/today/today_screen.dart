@@ -634,11 +634,11 @@ class _GlassPill extends StatelessWidget {
 }
 
 /// Para quien recién llega: registrar su punto de partida, con la marca y un botón claro.
-class _FirstStep extends StatelessWidget {
+class _FirstStep extends ConsumerWidget {
   const _FirstStep();
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final b = context.brand;
     return Pressable(
       key: const Key('first-step'),
@@ -684,7 +684,9 @@ class _FirstStep extends StatelessWidget {
             ),
             const SizedBox(height: 6),
             Text(
-              'Peso, medidas y una foto. Así verás cuánto avanzas desde hoy, y tu equipo también.',
+              ref.watch(modeProvider) == AppMode.direct
+                  ? 'Peso, medidas y una foto. Así verás cuánto avanzas desde hoy, y tu entrenador IA ajusta tu plan con eso.'
+                  : 'Peso, medidas y una foto. Así verás cuánto avanzas desde hoy, y tu equipo también.',
               style: TextStyle(
                 fontSize: 14.5,
                 height: 1.4,
@@ -932,9 +934,15 @@ class _NutritionCard extends StatelessWidget {
                   children: [
                     Icon(Icons.photo_camera_rounded, color: b.fillForeground),
                     const SizedBox(width: 10),
-                    Text(
-                      'Foto del plato',
-                      style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: b.fillForeground),
+                    Flexible(
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: Text(
+                          'Foto del plato',
+                          maxLines: 1,
+                          style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: b.fillForeground),
+                        ),
+                      ),
                     ),
                   ],
                 ),

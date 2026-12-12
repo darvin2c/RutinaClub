@@ -172,7 +172,7 @@ class _ProRequestScreenState extends ConsumerState<ProRequestScreen> {
   }
 
   Future<void> _reject(HireRequest r) async {
-    final reason = await showGlassSheet<String>(context, builder: (_) => _RejectSheet(name: r.fromFirst));
+    final reason = await showGlassSheet<String>(context, builder: (_) => Padding(padding: sheetPadding, child: _RejectSheet(name: r.fromFirst)));
     if (reason == null || !mounted) return;
     setState(() => _busy = true);
     try {

@@ -31,6 +31,7 @@ class _CatalogScreenState extends ConsumerState<CatalogScreen> {
   late CatalogQuery _query = CatalogQuery(joint: widget.joint, goal: widget.goal);
   late final _text = TextEditingController();
   Timer? _debounce;
+  var _scrolled = false;
 
   @override
   void didUpdateWidget(CatalogScreen old) {
@@ -96,7 +97,9 @@ class _CatalogScreenState extends ConsumerState<CatalogScreen> {
     context,
     builder: (context) => ConstrainedBox(
       constraints: BoxConstraints(maxHeight: MediaQuery.sizeOf(context).height * 0.6),
-      child: Column(
+      child: Padding(
+        padding: sheetPadding,
+        child: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -116,6 +119,7 @@ class _CatalogScreenState extends ConsumerState<CatalogScreen> {
           ),
         ],
       ),
+      ),
     ),
   );
 
@@ -125,117 +129,154 @@ class _CatalogScreenState extends ConsumerState<CatalogScreen> {
     final q = _query;
     final results = ref.watch(catalogSearchProvider(q));
     final pending = ref.watch(myHireRequestsProvider).value?.where((r) => r.pending).firstOrNull;
-    return RefreshIndicator(
-      onRefresh: () async {
-        ref
-          ..invalidate(catalogSearchProvider(q))
-          ..invalidate(myHireRequestsProvider);
-        await ref.read(catalogSearchProvider(q).future).catchError((_) => const CatalogPage<ProCard>([]));
-      },
-      child: ListView(
-        key: const Key('catalog'),
-        padding: const EdgeInsets.fromLTRB(20, 18, 20, 140),
-        children: [
-          Semantics(header: true, child: Text('Profesionales', style: RcFont.title(34, color: g.foreground))),
-          const SizedBox(height: 14),
-          TextField(
-            key: const Key('catalog-search'),
-            controller: _text,
-            onChanged: _typed,
-            textInputAction: TextInputAction.search,
-            style: const TextStyle(fontSize: 16.5),
-            decoration: InputDecoration(
-              hintText: 'rodilla, bajar grasa, nutrición…',
-              prefixIcon: const Icon(Icons.search_rounded),
-              filled: true,
-              fillColor: g.card,
-              contentPadding: const EdgeInsets.symmetric(vertical: 18),
-              border: OutlineInputBorder(borderRadius: BorderRadius.circular(20), borderSide: BorderSide(color: g.border)),
-              enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(20), borderSide: BorderSide(color: g.border)),
-            ),
+    // Arriba, fijos: el título, el buscador y los filtros; abajo corren los resultados (nunca por
+    // debajo de la hora). Al bajar, una línea separa la cabecera.
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        AnimatedContainer(
+          duration: const Duration(milliseconds: 180),
+          decoration: BoxDecoration(
+            color: g.canvas,
+            border: Border(bottom: BorderSide(color: _scrolled ? g.border : g.canvas)),
           ),
-          const SizedBox(height: 12),
-          SingleChildScrollView(
-            scrollDirection: Axis.horizontal,
-            clipBehavior: Clip.none,
-            child: Row(
-              children: [
-                _FilterPill(
-                  key: const Key('filter-goal'),
-                  icon: Icons.track_changes_rounded,
-                  label: q.goal == null ? 'Objetivo' : goalLabel(q.goal!),
-                  on: q.goal != null,
-                  onTap: _pickGoal,
+          padding: const EdgeInsets.fromLTRB(20, 12, 20, 12),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Semantics(header: true, child: Text('Profesionales', style: RcFont.title(30, color: g.foreground))),
+              const SizedBox(height: 12),
+              TextField(
+                key: const Key('catalog-search'),
+                controller: _text,
+                onChanged: _typed,
+                textInputAction: TextInputAction.search,
+                style: const TextStyle(fontSize: 16),
+                decoration: InputDecoration(
+                  hintText: 'Rodilla, bajar grasa, nutrición…',
+                  prefixIcon: const Icon(Icons.search_rounded),
+                  isDense: true,
+                  filled: true,
+                  fillColor: g.card,
+                  contentPadding: const EdgeInsets.symmetric(vertical: 15),
+                  border: OutlineInputBorder(borderRadius: BorderRadius.circular(18), borderSide: BorderSide(color: g.border)),
+                  enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(18), borderSide: BorderSide(color: g.border)),
                 ),
-                const SizedBox(width: 8),
-                _FilterPill(
-                  key: const Key('filter-district'),
-                  icon: Icons.place_outlined,
-                  label: q.district ?? 'Distrito',
-                  on: q.district != null,
-                  onTap: _pickDistrict,
+              ),
+              const SizedBox(height: 10),
+              SingleChildScrollView(
+                scrollDirection: Axis.horizontal,
+                clipBehavior: Clip.none,
+                child: Row(
+                  children: [
+                    _FilterPill(
+                      key: const Key('filter-goal'),
+                      icon: Icons.track_changes_rounded,
+                      label: q.goal == null ? 'Objetivo' : goalLabel(q.goal!),
+                      on: q.goal != null,
+                      onTap: _pickGoal,
+                    ),
+                    const SizedBox(width: 8),
+                    _FilterPill(
+                      key: const Key('filter-district'),
+                      icon: Icons.place_outlined,
+                      label: q.district ?? 'Distrito',
+                      on: q.district != null,
+                      onTap: _pickDistrict,
+                    ),
+                    const SizedBox(width: 8),
+                    _FilterPill(
+                      key: const Key('filter-modality'),
+                      clears: false,
+                      icon: Icons.videocam_outlined,
+                      label: switch (q.modality) {
+                        'presencial' => 'Presencial',
+                        'online' => 'Online',
+                        _ => 'Presencial y online',
+                      },
+                      on: q.modality != null,
+                      onTap: _cycleModality,
+                    ),
+                  ],
                 ),
-                const SizedBox(width: 8),
-                _FilterPill(
-                  key: const Key('filter-modality'),
-                  label: switch (q.modality) {
-                    'presencial' => 'Presencial',
-                    'online' => 'Online',
-                    _ => 'Presencial y online',
-                  },
-                  on: q.modality != null,
-                  onTap: _cycleModality,
-                ),
-              ],
-            ),
+              ),
+            ],
           ),
-          if (q.joint != null) ...[
-            const SizedBox(height: 14),
-            _CoachHint(
-              joint: jointLabels[q.joint] ?? q.joint!,
-              onClear: () => setState(() => _query = _query.copyWith(clearJoint: true)),
-            ),
-          ],
-          if (pending != null) ...[
-            const SizedBox(height: 14),
-            _PendingRequest(request: pending),
-          ],
-          const SizedBox(height: 18),
-          AsyncBody<CatalogPage<ProCard>>(
-            value: results,
-            onRetry: () => ref.invalidate(catalogSearchProvider(q)),
-            loading: const SkeletonRows(rows: 3),
-            builder: (page) {
-              final list = page.items;
-              if (list.isEmpty) return _Empty(filtered: !q.isEmpty);
-              final n = list.length;
-              final count = '$n ${n == 1 ? 'profesional' : 'profesionales'}${q.district == null ? '' : ' cerca de ${q.district}'}';
-              return Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
+        ),
+        Expanded(
+          child: NotificationListener<ScrollUpdateNotification>(
+            onNotification: (n) {
+              final scrolled = n.metrics.pixels > 2;
+              if (scrolled != _scrolled) setState(() => _scrolled = scrolled);
+              return false;
+            },
+            child: RefreshIndicator(
+              onRefresh: () async {
+                ref
+                  ..invalidate(catalogSearchProvider(q))
+                  ..invalidate(myHireRequestsProvider);
+                await ref.read(catalogSearchProvider(q).future).catchError((_) => const CatalogPage<ProCard>([]));
+              },
+              child: ListView(
+                key: const Key('catalog'),
+                padding: const EdgeInsets.fromLTRB(16, 14, 16, 140),
                 children: [
-                  Padding(padding: const EdgeInsets.fromLTRB(2, 0, 2, 12), child: Muted(count, size: 15)),
-                  for (final c in list) ...[
-                    ProCardTile(card: c, onTap: () => context.push('/profesional/${c.userId}')),
+                  if (q.joint != null) ...[
+                    _CoachHint(
+                      joint: jointLabels[q.joint] ?? q.joint!,
+                      onClear: () => setState(() => _query = _query.copyWith(clearJoint: true)),
+                    ),
                     const SizedBox(height: 12),
                   ],
-                  const SizedBox(height: 4),
-                  const Muted(
-                    'El orden sale de sus reseñas, de cuánto cumplen sus clientes, de qué tan rápido responden y de qué tan cerca están. Nadie paga por aparecer primero.',
-                    size: 13,
+                  if (pending != null) ...[_PendingRequest(request: pending), const SizedBox(height: 12)],
+                  AsyncBody<CatalogPage<ProCard>>(
+                    value: results,
+                    onRetry: () => ref.invalidate(catalogSearchProvider(q)),
+                    loading: const SkeletonRows(rows: 3),
+                    builder: (page) {
+                      final list = page.items;
+                      if (list.isEmpty) return _Empty(filtered: !q.isEmpty);
+                      final n = list.length;
+                      final count = '$n ${n == 1 ? 'profesional' : 'profesionales'}${q.district == null ? '' : ' cerca de ${q.district}'}';
+                      return Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          Padding(
+                            padding: const EdgeInsets.fromLTRB(4, 0, 4, 10),
+                            child: Text(count, style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: g.mutedForeground)),
+                          ),
+                          for (final c in list) ...[
+                            ProCardTile(card: c, onTap: () => context.push('/profesional/${c.userId}')),
+                            const SizedBox(height: 10),
+                          ],
+                          const SizedBox(height: 8),
+                          const Padding(
+                            padding: EdgeInsets.symmetric(horizontal: 4),
+                            child: Muted(
+                              'El orden sale de sus reseñas, de cuánto cumplen sus clientes, de qué tan rápido responden y de qué tan cerca están. Nadie paga por aparecer primero.',
+                              size: 13,
+                            ),
+                          ),
+                        ],
+                      );
+                    },
                   ),
                 ],
-              );
-            },
+              ),
+            ),
           ),
-        ],
-      ),
+        ),
+      ],
     );
   }
 }
 
 class _FilterPill extends StatelessWidget {
-  const _FilterPill({super.key, required this.label, required this.on, required this.onTap, this.icon});
+  const _FilterPill({super.key, required this.label, required this.on, required this.onTap, this.icon, this.clears = true});
   final String label;
+
+  /// Activo, tocarlo lo quita (la modalidad, en cambio, rota).
+  final bool clears;
   final bool on;
   final VoidCallback onTap;
   final IconData? icon;
@@ -254,15 +295,16 @@ class _FilterPill extends StatelessWidget {
           customBorder: const StadiumBorder(),
           onTap: onTap,
           child: Padding(
-            padding: EdgeInsets.fromLTRB(icon == null ? 18 : 14, 11, 18, 11),
+            padding: EdgeInsets.fromLTRB(icon == null ? 16 : 12, 12, 16, 12),
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                if (icon != null) ...[Icon(icon, size: 19, color: on ? Colors.white : g.foreground), const SizedBox(width: 7)],
+                if (icon != null) ...[Icon(icon, size: 18, color: on ? Colors.white : g.foreground), const SizedBox(width: 6)],
                 Text(
                   label,
-                  style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: on ? Colors.white : g.foreground),
+                  style: TextStyle(fontSize: 14.5, fontWeight: FontWeight.w700, color: on ? Colors.white : g.foreground),
                 ),
+                if (on && clears) ...[const SizedBox(width: 6), const Icon(Icons.close_rounded, size: 16, color: Colors.white)],
               ],
             ),
           ),

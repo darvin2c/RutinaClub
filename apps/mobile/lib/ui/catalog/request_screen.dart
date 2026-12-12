@@ -306,7 +306,9 @@ Future<void> _whatTheySee(BuildContext context, HireRequest r) => showGlassSheet
   context,
   builder: (context) {
     final s = r.snapshot;
-    return Column(
+    return Padding(
+      padding: sheetPadding,
+      child: Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -330,6 +332,7 @@ Future<void> _whatTheySee(BuildContext context, HireRequest r) => showGlassSheet
           size: 14,
         ),
       ],
+      ),
     );
   },
 );

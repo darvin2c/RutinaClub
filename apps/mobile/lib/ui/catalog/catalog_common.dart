@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../catalog/models.dart';
 import '../../core/theme/app_theme.dart';
 import '../common.dart';
+import '../fx/brand_fx.dart';
 
 /// "#E91E63" → su color; el naranja de Rutina Club si no se entiende.
 Color proColor(String hex) {
@@ -21,30 +22,28 @@ Color proColor(String hex) {
   );
 }
 
-/// Sin fotos de personas: sus iniciales sobre su color ([solid]: el color lleno, letras blancas).
+/// Su foto en un círculo o, sin foto, sus iniciales sobre el degradado de la marca (igual que
+/// [PersonAvatar] en el resto de la app). [solid] y [color] quedan por compatibilidad.
 class ProInitials extends StatelessWidget {
-  const ProInitials({super.key, required this.initials, required this.color, this.size = 64, this.solid = false});
+  const ProInitials({super.key, required this.initials, required this.color, this.size = 64, this.solid = false, this.image, this.name});
   final String initials;
   final String color;
   final double size;
   final bool solid;
+  final String? image;
+  final String? name;
 
   @override
   Widget build(BuildContext context) {
-    final t = proTones(context, color);
+    if (image != null && image!.isNotEmpty) return ExcludeSemantics(child: PersonAvatar(name: name ?? initials, image: image, size: size));
+    final b = context.brand;
     return ExcludeSemantics(
       child: Container(
         width: size,
         height: size,
         alignment: Alignment.center,
-        decoration: BoxDecoration(
-          color: solid ? proColor(color) : t.soft,
-          borderRadius: BorderRadius.circular(size * 0.3),
-        ),
-        child: Text(
-          initials,
-          style: RcFont.title(size * 0.36, color: solid ? Colors.white : t.ink, height: 1),
-        ),
+        decoration: BoxDecoration(shape: BoxShape.circle, gradient: b.heroGradient),
+        child: Text(initials, style: RcFont.title(size * 0.36, color: b.fillForeground, height: 1)),
       ),
     );
   }
@@ -122,6 +121,8 @@ class IconLine extends StatelessWidget {
 }
 
 /// La fila de un profesional en el catálogo.
+/// Una fila del catálogo: quién es y dónde atiende, cómo lo puntúan, en qué se especializa y
+/// "Ver perfil". Compacta: entran tres por pantalla.
 class ProCardTile extends StatelessWidget {
   const ProCardTile({super.key, required this.card, required this.onTap});
   final ProCard card;
@@ -131,70 +132,162 @@ class ProCardTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = card;
     final s = c.stats;
-    final where = modalityText(c.modality, c.districts);
+    final g = context.grays;
+    final b = context.brand;
+    final role = c.roleLine;
     final response = responseText(s.responseMedianMinutes);
+    final rating = s.rating;
     return Semantics(
       button: true,
-      label: '${c.displayName}, ${c.headline}',
+      label: [
+        c.displayName,
+        role,
+        if (rating != null) '${ratingText(rating)} estrellas, ${s.reviewsCount} reseñas' else 'Nuevo',
+      ].where((t) => t.isNotEmpty).join(', '),
+      excludeSemantics: true,
       child: Material(
-        color: context.grays.card,
-        borderRadius: BorderRadius.circular(26),
+        color: g.card,
+        borderRadius: BorderRadius.circular(24),
         child: InkWell(
           key: Key('pro-${c.userId}'),
-          borderRadius: BorderRadius.circular(26),
+          borderRadius: BorderRadius.circular(24),
           onTap: onTap,
           child: Padding(
-            padding: const EdgeInsets.fromLTRB(16, 16, 16, 16),
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
+            padding: const EdgeInsets.fromLTRB(16, 16, 12, 12),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                ProInitials(initials: c.initials, color: c.color, size: 60),
-                const SizedBox(width: 14),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(c.displayName, style: RcFont.title(19, color: context.grays.foreground)),
-                      const SizedBox(height: 2),
-                      Muted(c.headline, size: 14.5, maxLines: 2),
-                      const SizedBox(height: 8),
-                      Wrap(
-                        spacing: 12,
-                        runSpacing: 4,
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    ProInitials(initials: c.initials, color: c.color, size: 52, image: c.image, name: c.displayName),
+                    const SizedBox(width: 14),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          if (s.rating != null)
-                            IconLine(
-                              icon: Icons.star_rounded,
-                              iconColor: Stars.gold,
-                              bold: ratingText(s.rating!),
-                              text: '(${s.reviewsCount})',
-                            )
-                          else
-                            const IconLine(icon: Icons.auto_awesome_rounded, text: 'Nuevo en Rutina Club'),
-                          if (where.isNotEmpty)
-                            IconLine(
-                              icon: c.modality.contains('presencial') ? Icons.place_outlined : Icons.language_rounded,
-                              text: c.distanceKm != null && c.distanceKm! >= 1 && c.modality.contains('presencial')
-                                  ? '$where · ${c.distanceKm!.round()} km'
-                                  : where,
+                          Text(
+                            c.displayName,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: RcFont.title(19, color: g.foreground, height: 1.15),
+                          ),
+                          if (role.isNotEmpty) ...[
+                            const SizedBox(height: 3),
+                            Text(
+                              role,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: g.mutedForeground),
                             ),
+                          ],
+                          const SizedBox(height: 8),
+                          Row(
+                            children: [
+                              if (rating != null) ...[
+                                const Icon(Icons.star_rounded, size: 19, color: Stars.gold),
+                                const SizedBox(width: 3),
+                                Text(ratingText(rating), style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: g.foreground)),
+                                const SizedBox(width: 5),
+                                Flexible(
+                                  child: Text(
+                                    s.reviewsCount == 1 ? '1 reseña' : '${s.reviewsCount} reseñas',
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: TextStyle(fontSize: 13.5, color: g.mutedForeground),
+                                  ),
+                                ),
+                              ] else ...[
+                                Icon(Icons.auto_awesome_rounded, size: 16, color: b.primary),
+                                const SizedBox(width: 5),
+                                Flexible(
+                                  child: Text(
+                                    'Nuevo en Rutina Club',
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700, color: b.primary),
+                                  ),
+                                ),
+                              ],
+                              if (response != null) ...[
+                                const SizedBox(width: 8),
+                                Text('·', style: TextStyle(color: g.mutedForeground)),
+                                const SizedBox(width: 8),
+                                Flexible(
+                                  child: Text(
+                                    'Responde en $response',
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: TextStyle(fontSize: 12.5, color: g.mutedForeground),
+                                  ),
+                                ),
+                              ],
+                            ],
+                          ),
                         ],
                       ),
-                      if (response != null) ...[
-                        const SizedBox(height: 4),
-                        IconLine(icon: Icons.schedule_rounded, text: 'Responde en $response'),
-                      ],
-                      if (c.specialties.isNotEmpty) ...[
-                        const SizedBox(height: 10),
-                        Wrap(spacing: 6, runSpacing: 6, children: [for (final t in c.specialties.take(3)) Tag(specialtyLabel(t))]),
-                      ],
-                    ],
-                  ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 12),
+                Row(
+                  children: [
+                    // Una sola línea: si no entran enteras, se recortan con "…" (la tarjeta no crece).
+                    Expanded(
+                      child: Row(
+                        children: [
+                          for (final (i, t) in c.specialties.take(2).indexed) ...[
+                            if (i > 0) const SizedBox(width: 6),
+                            Flexible(child: _Specialty(specialtyLabel(t))),
+                          ],
+                        ],
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    // El toque es toda la tarjeta; esto lo dice con palabras.
+                    ExcludeSemantics(
+                      child: Container(
+                        height: 36,
+                        padding: const EdgeInsets.symmetric(horizontal: 14),
+                        alignment: Alignment.center,
+                        decoration: BoxDecoration(color: b.fill, borderRadius: BorderRadius.circular(18)),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Text('Ver perfil', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w800, color: b.fillForeground)),
+                            const SizedBox(width: 2),
+                            Icon(Icons.chevron_right_rounded, size: 20, color: b.fillForeground),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
               ],
             ),
           ),
         ),
+      ),
+    );
+  }
+}
+
+/// Una especialidad: en el tono suave de la marca, no gris.
+class _Specialty extends StatelessWidget {
+  const _Specialty(this.text);
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    final b = context.brand;
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+      decoration: BoxDecoration(color: b.soft, borderRadius: BorderRadius.circular(12)),
+      child: Text(
+        text,
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
+        style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: b.softForeground),
       ),
     );
   }
