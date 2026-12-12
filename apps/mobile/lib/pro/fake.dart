@@ -116,6 +116,10 @@ class FakeProRepository implements ProRepository {
   @override
   Future<ProHome> home() async => ProHome(
     firstName: firstName,
+    summary: () {
+      final n = proposals.where((p) => !_done.contains(p.id)).length;
+      return 'Hoy entrenan 3 de tus 9 clientes.${n == 0 ? '' : ' Tienes $n ${n == 1 ? 'propuesta' : 'propuestas'} por aprobar.'} 4 clientes necesitan tu atención.';
+    }(),
     ideas: const [
       Idea(
         clientId: 'sofia',

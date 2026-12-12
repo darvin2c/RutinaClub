@@ -37,6 +37,10 @@ describe("bandeja «Por aprobar» e Inicio (§6.4)", () => {
     expect(res.status).toBe(200)
     expect(res.data.greeting).toMatchObject({ date: expect.any(String) })
     expect(res.data.summary).toMatchObject({ writtenBy: "plantilla", facts: { clients: 1 } })
+    // La atención del resumen cuenta personas, como Inicio (aunque una tenga varias cosas).
+    const people = new Set(res.data.attention.map((a: { client: { id: string } }) => a.client.id)).size
+    expect(res.data.summary.facts.attention).toBe(people)
+    expect(res.data.summary.text).toMatch(/1 cliente necesita tu atención/)
     expect(res.data.proposals).toEqual({ total: 0, items: [] })
     expect(res.data.hireRequests).toEqual([])
     expect(res.data.attention).toEqual(
@@ -50,13 +54,13 @@ describe("bandeja «Por aprobar» e Inicio (§6.4)", () => {
 
   it("resumen del día: concuerda en singular y plural", () => {
     expect(daySummaryText({ training: 0, clients: 4, proposals: 2, attention: 1 })).toBe(
-      "Hoy no hay sesiones planeadas entre tus 4 clientes. Tienes 2 propuestas por aprobar. 1 cosa necesita tu atención.",
+      "Hoy no hay sesiones planeadas entre tus 4 clientes. Tienes 2 propuestas por aprobar. 1 cliente necesita tu atención.",
     )
     expect(daySummaryText({ training: 1, clients: 3, proposals: 1, attention: 0 })).toBe(
       "Hoy entrena 1 de tus 3 clientes. Tienes 1 propuesta por aprobar.",
     )
     expect(daySummaryText({ training: 0, clients: 1, proposals: 0, attention: 2 })).toBe(
-      "Hoy tu cliente no tiene sesión planeada. 2 cosas necesitan tu atención.",
+      "Hoy tu cliente no tiene sesión planeada. 2 clientes necesitan tu atención.",
     )
   })
 
