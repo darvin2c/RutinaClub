@@ -48,6 +48,9 @@ function idsFor(path: string): Record<string, string> | null {
     const before = path.slice(0, m.index)
     if (name === "draftId") set(name, B.draft)
     else if (name === "rowId") set(name, B.row)
+    else if (name === "dayKey") set(name, B.day)
+    // La comida de un borrador de rutina no existe; lo que cuenta es que el borrador es de otro espacio.
+    else if (name === "mealRowId") set(name, B.row)
     else if (name === "number") p[name] = "1"
     else if (name === "runId") set(name, B.run)
     else if (name === "userId" && before.endsWith("/team/")) set(name, v.trainer.id)
@@ -123,6 +126,7 @@ beforeAll(async () => {
   const thread = (await env.request("GET", `/api/ai/threads/${B.thread}`, as(v.trainer))).data
   B.draft = thread.draft?.id ?? thread.version?.draftId
   B.row = JSON.stringify(thread).match(/"rowId":"([^"]+)"/)?.[1] as string
+  B.day = thread.version?.content?.days?.[0]?.key
   B.run = JSON.stringify(thread).match(/"runId":"([^"]+)"/)?.[1] as string
   // Lo que registra la clienta: un check-in, un entrenamiento, una foto del plato y un pedido de cambio.
   const form = new FormData()

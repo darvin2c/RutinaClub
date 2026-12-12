@@ -438,7 +438,7 @@ const JOINT_LABEL: Record<Joint, string> = {
   tobillo: "tobillo",
   cuello: "cuello",
 }
-const ALLERGEN_LABEL: Record<Allergen, string> = {
+export const ALLERGEN_LABEL: Record<Allergen, string> = {
   lactosa: "lactosa",
   gluten: "gluten",
   mariscos: "mariscos",

@@ -34,7 +34,7 @@ import {
   clientInOrg,
   currentVersion,
   type DraftContent,
-  diffDrafts,
+  diffEdit,
   draftKindOf,
   evaluateChange,
   loadThread,
@@ -309,7 +309,8 @@ export function aiApproveRoutes(deps: Deps) {
         .select({ content: aiDraftVersions.content })
         .from(aiDraftVersions)
         .where(and(eq(aiDraftVersions.draftId, (draft as { id: string }).id), eq(aiDraftVersions.number, 1)))
-      const changes = base ? diffDrafts(kind, base.content as DraftContent, current.content as DraftContent) : []
+      // Con lo de la estructura (días agregados o quitados, renombrados, filas movidas): lo que se hizo a mano.
+      const changes = base ? diffEdit(kind, base.content as DraftContent, current.content as DraftContent) : []
       const text = adjustNoteBase(kind, subject.firstName, changes)
       const out = await authorText(deps, null, meta, "proposal_note", { text, firstName: subject.firstName }, 70, null)
       const note = { text: out.text, writtenBy: out.writtenBy }

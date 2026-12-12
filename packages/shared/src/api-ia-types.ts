@@ -358,12 +358,28 @@ export type DietDraft = {
 
 export type RowChange = {
   rowId: string
-  op: "replace" | "update" | "add" | "remove"
+  /** `move`: cambió de lugar (en su día o a otro), `fields: ["order"]`; solo en ediciones a mano. */
+  op: "replace" | "update" | "add" | "remove" | "move"
   where: string
   before: RoutineRow | DietItem | null
   after: RoutineRow | DietItem | null
   fields: string[]
 }
+/** Un día de la rutina o una comida de la dieta: `name` y `weekday` (rutina) o `time` (dieta). */
+export type SectionShape = { name: string; weekday?: number | null; time?: string }
+/**
+ * Un cambio de un día o una comida (agregar, quitar, renombrar, moverlo de día de la semana o de hora). Va en
+ * `DraftVersion.changes` junto a los de las filas; se distingue porque tiene `section` y no `rowId`.
+ */
+export type SectionChange = {
+  section: string
+  op: "add" | "remove" | "update"
+  where: string
+  before: SectionShape | null
+  after: SectionShape | null
+  fields: ("name" | "weekday" | "time")[]
+}
+export type DraftChange = RowChange | SectionChange
 
 export type SafetyCode =
   | "ALLERGEN"
@@ -401,7 +417,7 @@ export type DraftVersion = {
   content: RoutineDraft | DietDraft
   why: string | null
   cause: "generate" | "regenerate" | "chat" | "row" | "undo" | "restore" | "proposal" | "template"
-  changes: RowChange[]
+  changes: DraftChange[]
   warnings: SafetyWarning[]
   overrides: { code: string; reason: string; by: PersonRef }[]
   createdBy: { kind: "ai" } | { kind: "person"; id: string; name: string }
@@ -444,6 +460,9 @@ export type DietItemPatch = { foodId?: string; portion?: { label: string; count:
 export type DraftRowAdd =
   | ({ where: { dayKey: string }; exerciseId: string } & RoutineRowPatch)
   | { where: { mealRowId: string }; foodId: string; portion?: { label: string; count: number } }
+export type DraftRowMove = { to?: { dayKey: string } | { mealRowId: string }; index: number }
+export type DraftDayInput = { name?: string; focus?: string | null; weekday?: number | null }
+export type DraftMealInput = { name?: string; time?: string }
 export type Alternative = {
   exerciseId?: string
   foodId?: string
@@ -451,6 +470,8 @@ export type Alternative = {
   detail: string
   macros?: Macros
   warnings: SafetyWarning[]
+  /** En la búsqueda del catálogo (`GET …/catalog`): por qué no le conviene a este cliente («Carga la rodilla»). */
+  caution?: string | null
 }
 export type DraftRegenerate = { scope: "all" | { dayKey: string } | { mealRowId: string }; request?: string }
 export type DraftOverride = { code: SafetyCode; rowId?: string; reason: string }
