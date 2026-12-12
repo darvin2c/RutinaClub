@@ -11,6 +11,7 @@ import 'state/notifications.dart';
 import 'state/session.dart';
 import 'ui/ficha/ficha_screen.dart';
 import 'ui/boot_screen.dart';
+import 'ui/direct/subscription_screen.dart';
 import 'ui/direct/direct_home.dart';
 import 'ui/auth/auth_screens.dart';
 import 'ui/food/food_tab.dart';
@@ -294,6 +295,7 @@ final routerProvider = Provider<GoRouter>((ref) {
         ],
       ),
       GoRoute(path: '/directo', builder: (_, _) => const DirectHomeScreen()),
+      GoRoute(path: '/suscripcion', builder: (_, _) => const SubscriptionScreen()),
       GoRoute(
         path: '/entrenador',
         builder: (_, s) => CoachScreen(initial: s.uri.queryParameters['pregunta']),

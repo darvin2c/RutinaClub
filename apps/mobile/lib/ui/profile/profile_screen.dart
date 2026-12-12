@@ -1,3 +1,4 @@
+import 'package:clock/clock.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -13,6 +14,7 @@ import '../../state/services.dart';
 import '../../state/session.dart';
 import '../auth/auth_screens.dart' show AuthField, authMessage;
 import '../brand/rc_logo.dart';
+import '../direct/subscription_screen.dart' show mySubscriptionProvider, subscriptionSummary;
 import '../common.dart';
 import '../food/photo_screen.dart' show pickImageProvider;
 import '../fx/brand_fx.dart';
@@ -224,6 +226,28 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
           ],
         ),
       ),
+      if (ref.watch(modeProvider) == AppMode.direct) ...[
+        const SectionLabel('Tu entrenador IA'),
+        SettingsGroup(
+          children: [
+            SettingsRow(
+              key: const Key('go-subscription'),
+              icon: Icons.auto_awesome_outlined,
+              title: 'Mi suscripción',
+              subtitle: ref.watch(mySubscriptionProvider).whenOrNull(data: (s) => subscriptionSummary(s, clock.now())) ??
+                  'Prueba, activa o en pausa',
+              onTap: () => context.push('/suscripcion'),
+            ),
+            SettingsRow(
+              key: const Key('go-catalog'),
+              icon: Icons.search_rounded,
+              title: 'Buscar un profesional',
+              subtitle: 'Un entrenador o nutricionista de verdad',
+              onTap: () => context.go('/profesionales'),
+            ),
+          ],
+        ),
+      ],
       if (ref.watch(modeProvider) == AppMode.professional) ...[
         const SectionLabel('Tu trabajo'),
         SettingsGroup(

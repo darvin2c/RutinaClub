@@ -234,6 +234,7 @@ class Routine {
     this.description,
     this.startDate,
     required this.createdByName,
+    this.byAi = false,
     required this.days,
   });
 
@@ -245,6 +246,7 @@ class Routine {
       description: str(j['description']),
       startDate: str(j['startDate']),
       createdByName: str(asJson(j['createdBy'])['name']) ?? '',
+      byAi: str(asJson(j['createdBy'])['kind']) == 'ai',
       days: days,
     );
   }
@@ -254,6 +256,9 @@ class Routine {
   final String? description;
   final String? startDate;
   final String createdByName;
+
+  /// La armó el entrenador IA del directo (`createdBy.kind: 'ai'`): su autor no es una persona.
+  final bool byAi;
   final List<RoutineDay> days;
 
   RoutineDay? dayById(String? id) {
@@ -268,7 +273,7 @@ class Routine {
         'name': name,
         'description': description,
         'startDate': startDate,
-        'createdBy': {'name': createdByName},
+        'createdBy': {'name': createdByName, if (byAi) 'kind': 'ai'},
         'days': days.map((d) => d.toJson()).toList(),
       };
 }
