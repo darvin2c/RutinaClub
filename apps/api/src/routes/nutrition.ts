@@ -12,7 +12,7 @@ import {
   user,
 } from "@easygym/db"
 import type { DietInput, FoodLog, FoodLogDay, Macros, PhotoAnalysis } from "@easygym/shared/api-types"
-import { and, asc, count, desc, eq, ilike, isNotNull, isNull, or, type SQL, sql } from "drizzle-orm"
+import { and, asc, count, desc, eq, isNotNull, isNull, or, type SQL, sql } from "drizzle-orm"
 import { Hono } from "hono"
 import { uuidv7 } from "uuidv7"
 import { z } from "zod"
