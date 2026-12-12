@@ -310,6 +310,13 @@ void main() {
       await _toastsGone(tester);
     });
 
+    testWidgets('Mi plan sin el conteo en la API: lo dice con calma, sin error', (tester) async {
+      await pumpApp(tester, proApi());
+      _router(tester).push('/pro/plan');
+      await settle(tester);
+      expect(find.byKey(const Key('plan-soon')), findsOneWidget);
+    });
+
     testWidgets('Mi plan: solo el dueño; conteos sin montos', (tester) async {
       await pumpApp(tester, proApi(role: 'trainer'), withServices: demo4);
       _router(tester).push('/perfil');

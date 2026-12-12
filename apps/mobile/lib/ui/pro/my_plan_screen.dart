@@ -37,11 +37,23 @@ class MyPlanScreen extends ConsumerWidget {
     return Scaffold(
       backgroundColor: context.grays.canvas,
       appBar: const ProAppBar(title: 'Mi plan'),
-      body: AsyncBody<BillingSummary>(
+      body: AsyncBody<BillingSummary?>(
         value: summary,
         onRetry: () => ref.invalidate(billingSummaryProvider),
         loading: const Padding(padding: EdgeInsets.all(20), child: SkeletonRows(rows: 5)),
-        builder: (s) => _Body(summary: s),
+        builder: (s) => s == null
+            ? const Center(
+                key: Key('plan-soon'),
+                child: Padding(
+                  padding: EdgeInsets.all(28),
+                  child: Muted(
+                    'Muy pronto verás aquí cuántos usuarios activos tienes y cuántos se cobran este mes.',
+                    size: 16,
+                    align: TextAlign.center,
+                  ),
+                ),
+              )
+            : _Body(summary: s),
       ),
     );
   }

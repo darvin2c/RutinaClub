@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../core/api/api_client.dart';
 import '../catalog/models.dart';
 import 'services.dart';
 
@@ -42,6 +43,12 @@ final myProProfileProvider = FutureProvider.autoDispose<ProProfile?>(
   (ref) => ref.watch(servicesProvider).catalog.myProfile(),
 );
 
-final billingSummaryProvider = FutureProvider.autoDispose<BillingSummary>(
-  (ref) => ref.watch(servicesProvider).billing.summary(),
-);
+/// null mientras la API no publica el conteo (404).
+final billingSummaryProvider = FutureProvider.autoDispose<BillingSummary?>((ref) async {
+  try {
+    return await ref.watch(servicesProvider).billing.summary();
+  } on ApiException catch (e) {
+    if (e.status == 404) return null;
+    rethrow;
+  }
+});
