@@ -29,6 +29,7 @@ En CI, Lighthouse móvil (`lighthouserc.json`) corre 3 veces cada página y toma
 
 ## Pendiente
 
+- Cabeceras: `scripts/cabeceras.mjs` corre después del build y escribe `dist/_headers` (Cloudflare Pages) con HSTS y una Content-Security-Policy sin `unsafe-inline` en scripts: los scripts en línea de `Base.astro` entran por su hash, calculado sobre el HTML armado. No escribas `public/_headers` a mano.
 - Las cifras del catálogo (ejercicios y alimentos) no se escriben a mano: se cuentan del seed de `@easygym/db` (`packages/db/seed/data`) en cada build. En las páginas usa `CATALOGO` (`src/lib/site.ts`); en las guías, `{{ejercicios}}` y `{{alimentos}}` (`scripts/catalogo.mjs`). `check.mjs` falla si alguna página dice otra cifra.
 - La app no está en Google Play todavía: las acciones llevan a `/contacto` para pedir el enlace. Cuando esté, pon el enlace en `PLAY` (`src/lib/site.ts`) y todas las acciones pasan a «Descarga la app».
 - El catálogo de profesionales dice «abre pronto»: cámbialo cuando esté en la app.
