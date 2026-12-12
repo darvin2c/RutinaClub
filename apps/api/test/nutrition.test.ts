@@ -65,6 +65,16 @@ describe("dieta → registrar comida → totales", () => {
 
     // Buscar alimentos
     const rice = (await env.request("GET", "/api/foods?q=arroz blanco", C)).data[0]
+    // Sin tildes ni mayúsculas: «platano» encuentra «Plátano»; «PLÁTANO» también.
+    const names = async (q: string) =>
+      ((await env.request("GET", `/api/foods?q=${encodeURIComponent(q)}`, C)).data as { name: string }[]).map(
+        (f) => f.name,
+      )
+    const plain = await names("platano")
+    expect(plain.length).toBeGreaterThan(0)
+    expect(plain.every((n) => /pl[aá]tano/i.test(n))).toBe(true)
+    expect(plain.some((n) => n.includes("Plátano"))).toBe(true)
+    expect(await names("PLÁTANO")).toEqual(plain)
     expect(rice.name).toMatch(/Arroz blanco/)
     const dishes = await env.request("GET", "/api/foods?dishes=true&limit=5", C)
     expect(dishes.data.every((f: { isDish: boolean }) => f.isDish)).toBe(true)
