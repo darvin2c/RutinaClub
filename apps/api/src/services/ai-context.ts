@@ -6,7 +6,9 @@ import {
   addDays,
   checkins,
   clientProfiles,
+  dietMeals,
   diets,
+  diffDays,
   exercises,
   foodLogs,
   foods,
@@ -30,10 +32,11 @@ import type {
   Level,
   MissingField,
 } from "@easygym/shared/api-ia-types"
-import { and, asc, countDistinct, desc, eq, gte, isNull, max, or, sql } from "drizzle-orm"
+import { and, asc, countDistinct, desc, eq, gte, isNotNull, isNull, max, or, sql } from "drizzle-orm"
 import type { Deps } from "../deps"
 import type { OrgRow } from "../lib/context"
 import { getProfile } from "./profile"
+import { localClock } from "./reminders"
 
 export type AiKind = "routine" | "diet"
 
@@ -51,7 +54,81 @@ export type Subject = {
   recent: {
     checkin: { date: string; weightKg: number | null; waistCm: number | null; note: string | null } | null
     foodLogDays: number | null
+    /** Peso de los check-ins de las últimas 8 semanas: del primero al último (≥ 14 días entre ellos). */
+    weightTrend: WeightTrend | null
+    /** Patrones de las comidas de los últimos 14 días, por reglas («Suele saltarse Media tarde»). */
+    mealPatterns: string[]
   }
+}
+
+export type WeightTrend = { fromKg: number; toKg: number; deltaKg: number; weeks: number }
+
+/** Tendencia del peso: hace falta al menos dos check-ins con peso separados por 14 días o más. */
+export function weightTrendOf(points: { date: string; weightKg: number }[]): WeightTrend | null {
+  const sorted = [...points].sort((a, b) => a.date.localeCompare(b.date))
+  const first = sorted[0]
+  const last = sorted.at(-1)
+  if (!first || !last || first === last) return null
+  const days = diffDays(first.date, last.date)
+  if (days < 14) return null
+  return {
+    fromKg: first.weightKg,
+    toKg: last.weightKg,
+    deltaKg: Math.round((last.weightKg - first.weightKg) * 10) / 10,
+    weeks: Math.round(days / 7),
+  }
+}
+
+const kg = (n: number) => `${String(Math.abs(n)).replace(".", ",")} kg`
+export function weightTrendLabel(t: WeightTrend) {
+  const span = `${t.weeks} ${t.weeks === 1 ? "semana" : "semanas"}`
+  if (Math.abs(t.deltaKg) < 0.5) return `Peso estable en ${span} (${kg(t.toKg)})`
+  return `${t.deltaKg < 0 ? "Bajó" : "Subió"} ${kg(t.deltaKg)} en ${span} (de ${kg(t.fromKg)} a ${kg(t.toKg)})`
+}
+
+const MEAL_MIN_DAYS = 4
+const LATE_MIN = 90
+const toMinutes = (hhmm: string) => {
+  const [h, m] = hhmm.split(":").map(Number)
+  return (h ?? 0) * 60 + (m ?? 0)
+}
+const hhmm = (min: number) => `${String(Math.floor(min / 60)).padStart(2, "0")}:${String(min % 60).padStart(2, "0")}`
+const foldMeal = (s: string) =>
+  s
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase()
+    .trim()
+
+/**
+ * Patrones de las comidas, por reglas sobre los registros (sin IA): con al menos 4 días con algún registro,
+ * - «Suele saltarse X»: una comida del plan sin registro en 70 % o más de esos días;
+ * - «X tarde»: una comida registrada 3 días o más, con la hora mediana 90 min o más después de la del plan.
+ * `minutes`: minuto del día (hora local) en que se registró.
+ */
+export function mealPatternsOf(
+  meals: { name: string; time: string }[],
+  logs: { date: string; mealName: string; minutes: number }[],
+): string[] {
+  const days = new Set(logs.map((l) => l.date))
+  if (days.size < MEAL_MIN_DAYS) return []
+  const out: string[] = []
+  for (const m of meals) {
+    const mine = logs.filter((l) => foldMeal(l.mealName) === foldMeal(m.name))
+    const logged = new Set(mine.map((l) => l.date))
+    if ((days.size - logged.size) / days.size >= 0.7) {
+      out.push(`Suele saltarse ${m.name.toLowerCase()}`)
+      continue
+    }
+    if (logged.size < 3) continue
+    // Por día, el primer registro de esa comida.
+    const firstByDay = [...logged].map((d) => Math.min(...mine.filter((l) => l.date === d).map((l) => l.minutes)))
+    const sorted = firstByDay.sort((a, b) => a - b)
+    const median = sorted[Math.floor(sorted.length / 2)] as number
+    if (median - toMinutes(m.time) >= LATE_MIN)
+      out.push(`${m.name} tarde: suele registrarla a las ${hhmm(median)} (plan: ${m.time})`)
+  }
+  return out
 }
 
 /** El peso con el que se calcula: el del último check-in reciente si lo hay; si no, el de la ficha. */
@@ -91,6 +168,10 @@ async function recentOf(deps: Deps, org: OrgRow, clientId: string): Promise<Subj
     .where(and(eq(checkins.clientId, clientId), gte(checkins.date, addDays(today, -30))))
     .orderBy(desc(checkins.date), desc(checkins.createdAt))
     .limit(1)
+  const weights = await deps.db
+    .select({ date: checkins.date, weightKg: checkins.weightKg })
+    .from(checkins)
+    .where(and(eq(checkins.clientId, clientId), gte(checkins.date, addDays(today, -56)), isNotNull(checkins.weightKg)))
   const [diet] = await deps.db
     .select({ id: diets.id })
     .from(diets)
@@ -104,7 +185,25 @@ async function recentOf(deps: Deps, org: OrgRow, clientId: string): Promise<Subj
         .from(foodLogs)
         .where(and(eq(foodLogs.orgId, org.id), eq(foodLogs.clientId, clientId), gte(foodLogs.date, addDays(today, -6))))
     : []
+  let mealPatterns: string[] = []
+  if (diet) {
+    const meals = await deps.db
+      .select({ name: dietMeals.name, time: dietMeals.time })
+      .from(dietMeals)
+      .where(eq(dietMeals.dietId, diet.id))
+      .orderBy(asc(dietMeals.order))
+    const recentLogs = await deps.db
+      .select({ date: foodLogs.date, mealName: foodLogs.mealName, at: foodLogs.createdAt })
+      .from(foodLogs)
+      .where(and(eq(foodLogs.orgId, org.id), eq(foodLogs.clientId, clientId), gte(foodLogs.date, addDays(today, -13))))
+    mealPatterns = mealPatternsOf(
+      meals,
+      recentLogs.map((l) => ({ date: l.date, mealName: l.mealName, minutes: localClock(l.at, org.timezone).minutes })),
+    )
+  }
   return {
+    weightTrend: weightTrendOf(weights.map((w) => ({ date: w.date, weightKg: w.weightKg as number }))),
+    mealPatterns,
     checkin: ci
       ? {
           date: ci.date,
@@ -333,8 +432,11 @@ export function aiContext(s: Subject, kind: AiKind, today: string): { uses: Cont
   else if (p.weightKg) fact("weightKg", `${p.weightKg} kg`)
   if (ci?.waistCm) fact("waistCm", `Cintura ${ci.waistCm} cm (check-in del ${shortDay(ci.date)})`, "registro")
   if (ci?.note) fact("checkinNote", `Nota del check-in: «${ci.note.slice(0, 80)}»`, "registro")
+  if (s.recent.weightTrend) fact("weightTrend", weightTrendLabel(s.recent.weightTrend), "historial")
   if (kind === "diet" && s.recent.foodLogDays != null)
     fact("foodLogDays", `Registró comidas ${s.recent.foodLogDays} de los últimos 7 días`, "registro")
+  if (kind === "diet" && s.recent.mealPatterns.length)
+    fact("mealPatterns", s.recent.mealPatterns.join(" · "), "registro")
   if (p.goal) fact("goal", GOAL_LABEL[p.goal])
   const joints = injuredJoints(p)
   if (kind === "routine") {
