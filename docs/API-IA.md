@@ -73,6 +73,23 @@ Diseño de datos y endpoints para el producto del 10 de diciembre de 2026 (`docs
 - **Motor.** La meta de kcal queda 3 puntos debajo del déficit máximo del actor (`DEFICIT_MARGIN_PCT`): con IMC ≥ 25 el directo pedía justo el 20 % y la suma de porciones lo pasaba, así que su propia dieta salía bloqueada.
 - Migración `0008_entrenador_ia`.
 
+**Fase 5 (§10, §12, retiro del §13 en el panel): implementada**, con estas precisiones:
+
+- **Señal de uso.** Al resolver `X-Org-Id` con rol `client`, o en cualquier pedido autenticado de quien tiene espacio `personal`, se marca el día (`client_use_days`) y el mes (`client_active_month`, con `first_use_at` y `origin`). Solo si el cliente está `active` en ese espacio. Se escribe una vez por día por persona y espacio (caché en memoria que se olvida al reactivar, contratar, volver al personal o crear el espacio personal). Un fallo al marcar no corta el pedido.
+- **Qué no cuenta:** aceptar la invitación (cuenta desde su primer pedido en el espacio), el equipo y el uso en pausa. Crear el espacio personal (`/onboarding/direct`) sí cuenta. Al contratar, el personal pierde su mes en curso **y** sus días de uso de ese mes (D4).
+- **Corte:** `orgs.usage_since` (la fecha de la migración en los espacios que ya existían; la de creación en los nuevos). `history[].definition` es `estado` para los meses anteriores al de `usage_since` y `uso` desde ese mes. Una fila vieja sin `first_use_at` toma el primer uso real si la persona usa la app ese mes.
+- **Se retira el job por estado** (`job:active-clients`, `runActiveClientsJob`). La pasada diaria queda solo para los números del catálogo.
+- `GET /api/billing/summary?month=` (mes futuro → 400) y `GET /api/billing/users?month=&limit=&cursor=` (`X-Next-Cursor`, por orden de primer uso). Owner o admin de un `gym` o `trainer`; un espacio `personal` → 403 (usa `/api/me/subscription`). `breakdown` reparte `billable` sin repetir: `catalog` (llegó del catálogo), `pausedAfterUse` (hoy no está activo) y `activeAndUsed` (el resto). `joinedThisMonth` cuenta filas de `clients` creadas ese mes; `pendingInvitations`, invitaciones de cliente pendientes y vigentes. Sin montos.
+- `GET /api/reports/overview?period=week|month|quarter&from=` y `GET /api/reports/professionals?period=&from=`: solo `gym`, owner o admin (otro → 403). `from` es cualquier día del período (por defecto hoy); `range` es el período entero (semana lunes–domingo, mes o trimestre calendario) y `previous` el anterior.
+  - `activeUsers`: personas distintas con un día de uso en el rango; `delta` contra el anterior.
+  - `compliance`: por cliente activo con rutina vigente, entrenamientos terminados sobre los planeados (días de su rutina por semana, prorrateados a los días transcurridos del rango), tope 100; promedio redondeado. `weeklyCompliance`: las 8 semanas que terminan en la del fin del rango (o la actual).
+  - `proposals`: decididas en el rango por `decidedAt`; `reviewed` no cuenta las `auto_applied`. `timeToApprove`: mediana de minutos de creación a decisión de las aprobadas (con o sin cambios).
+  - `summary`: frases que arma el código (`bullets`, siempre iguales para los mismos números) y un texto que Luna redacta con ellas (propósito `report_summary`, plantilla de respaldo). Se guarda por período (`report_summaries`) y se vuelve a redactar solo si cambian las frases. `null` si el período no tiene uso, propuestas ni cumplimiento.
+  - `professionals`: cada persona del equipo con sus clientes activos asignados (`trainerId` o `nutritionistId`), su cumplimiento promedio, sus decisiones (`decidedBy`), su mediana y `inactive7d` (sus clientes sin entrenar en los últimos 7 días).
+- `GET /api/team` suma `catalog: { visible, rating } | null` y `lastActiveAt` (la sesión usada más reciente).
+- `GET /api/dashboard` y `GET /api/billing/usage` siguen respondiendo, con `Deprecation: true`.
+- Migración `0009_cobro_por_uso` (en el plan del §14 figuraba como 0010).
+
 Todo lo de `docs/API.md` sigue valiendo (convenciones, errores, paginación, `X-Org-Id` 🏢, SSE, avisos) salvo lo que este documento cambia o retira en el §13.
 
 ## Índice
@@ -1290,7 +1307,7 @@ Siguen la numeración de `packages/db/drizzle`. Cada una es una migración de Dr
 | 0007 | `hilos_ia` | **`ai_threads`**, **`ai_messages`**, **`ai_drafts`**, **`ai_draft_versions`** (`content` jsonb; único por `draft_id`, `number`), **`ai_runs`**, **`ai_run_events`** (`run_id`, `seq`, `type`, `data`; se purga a las 24 h), **`ai_usage`** |
 | 0008 | `propuestas` | **`ai_proposals`** (`dedupe_key` único, `base_version`, `evidence`, `changes`, `applies_to`…), **`change_requests`**, **`reply_suggestions`** (`message_id` único), **`ai_summaries`** (`kind`, `subject_id`, `input_hash`, `text`, `facts`) |
 | 0009 | `catalogo_profesionales` | **`pro_profiles`**, **`pro_stats`**, **`hire_requests`**, **`reviews`**, **`review_history`**, **`review_reports`** |
-| 0010 | `cobro_por_uso` | `client_active_month`: `first_use_at`, `origin` |
+| 0009 (real) | `cobro_por_uso` | `client_active_month`: `first_use_at`, `origin`; **`client_use_days`**; `orgs.usage_since`; **`report_summaries`** |
 | 0011 | `limpieza` (aparte, después de que salgan la app y el panel nuevos) | Borra `clients.goal`, `height_cm`, `birth_date` y `sex` |
 
 `notifications.kind` (el enum del texto) suma los tipos del §19. Ninguna tabla nueva usa `ON DELETE CASCADE` sobre `user` para un historial que deba quedar anónimo: siguen la regla de `delete-user` (§17.3).
@@ -1430,7 +1447,8 @@ Solo las ve el equipo con acceso y la propia persona. **Nunca** salen en el cat�
 | `reviews`, `review_history`, `review_reports` escritas | **Se borran** y se recalcula el rating | Las recibidas se borran | — |
 | `client_assignments` | Quedan con el id anónimo | Quedan con el id anónimo | Se borran |
 | `ai_usage` | `userId` y `clientId` → null | `userId` → null | Se borran |
-| `client_active_month` | Queda con el id anónimo (base del cobro) | — | Se borra |
+| `client_active_month`, `client_use_days` | Quedan con el id anónimo (base del cobro) | — | Se borran |
+| `report_summaries` | — | — | Se borran |
 | Espacio `personal` | **Se borra entero** (no tiene a nadie más) | — | — |
 
 ---
