@@ -209,10 +209,10 @@ class _DirectNoRoutineState extends ConsumerState<_DirectNoRoutine> {
               ? null
               : () async {
                   setState(() => _asking = true);
-                  final open = await requestCoachPlan(context, ref);
+                  final r = await requestCoachPlan(context, ref);
                   if (!mounted) return;
                   setState(() => _asking = false);
-                  if (open && context.mounted) await context.push('/entrenador');
+                  if (r.open && context.mounted) await context.push('/entrenador');
                 },
         ),
       ],
