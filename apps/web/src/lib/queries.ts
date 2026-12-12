@@ -10,6 +10,9 @@ import { api, apiPage } from "./api"
 import type {
   BillingSummary,
   BillingUser,
+  ClientPatch,
+  ClientRow,
+  ClientsQuery,
   Invitation,
   Me,
   MePatch,
@@ -32,6 +35,7 @@ export const qk = {
   reportsPros: (period: Period, from: string | undefined) => ["reports", "professionals", period, from ?? ""] as const,
   billing: ["billing", "summary"] as const,
   billingUsers: ["billing", "users"] as const,
+  clients: (filter: ClientsQuery) => ["clients", filter] as const,
 }
 
 // ---------- Organización ----------
@@ -172,6 +176,35 @@ export function useRemoveMember() {
     ...optimistic<TeamMember[], string>(qc, qk.team, (list, id) => list.filter((m) => m.person.id !== id), [
       ["reports"],
     ]),
+  })
+}
+
+// ---------- Clientes: quién los atiende (§12) ----------
+
+/** Los clientes activos de la organización con su entrenador y su nutricionista, en páginas de 50. */
+export const useClients = (filter: ClientsQuery) =>
+  useInfiniteQuery({
+    queryKey: qk.clients(filter),
+    queryFn: ({ pageParam }) =>
+      apiPage<ClientRow>("/api/clients", {
+        query: { status: "active", ...filter, q: filter.q || undefined, limit: 50, cursor: pageParam },
+      }),
+    initialPageParam: undefined as string | undefined,
+    getNextPageParam: (last) => last.nextCursor ?? undefined,
+    placeholderData: keepPreviousData,
+  })
+
+/** Asigna o quita al entrenador o al nutricionista de un cliente; refresca la lista, el equipo y Reportes. */
+export function useAssignClient() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: ({ userId, patch }: { userId: string; patch: Pick<ClientPatch, "trainerId" | "nutritionistId"> }) =>
+      api<ClientRow>(`/api/clients/${userId}`, { method: "PATCH", body: patch }),
+    onSettled: () => {
+      qc.invalidateQueries({ queryKey: ["clients"] })
+      qc.invalidateQueries({ queryKey: qk.team })
+      qc.invalidateQueries({ queryKey: ["reports"] })
+    },
   })
 }
 

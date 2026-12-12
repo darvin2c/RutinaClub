@@ -180,7 +180,8 @@ function newUser(id: string, name: string) {
 }
 
 describe("alta de la organización", () => {
-  it("gym: datos, marca y equipo; termina en Reportes con los primeros pasos", async () => {
+  // El flujo más largo de la suite (unos 2 s aquí): con margen para los runners lentos de la CI.
+  it("gym: datos, marca y equipo; termina en Reportes con los primeros pasos", { timeout: 20_000 }, async () => {
     newUser("u_nueva", "Lucía Nueva")
     const { router, user } = await renderApp("/crear-organizacion")
     expect(await screen.findByRole("heading", { level: 1, name: "¿Cómo trabajas?" })).toBeInTheDocument()
