@@ -38,7 +38,9 @@ Sin tocar el VPS ni Cloudflare, y sin secretos reales.
 | Cabeceras en `/api/health` | nosniff, `X-Frame-Options DENY`, CSP `default-src 'none'`, `Referrer-Policy`, `Permissions-Policy`, **HSTS**, `Vary: Origin` |
 | **Alta del gym desde el panel** | crear cuenta → «¿Cómo trabajas?» → datos del gym (Bellavista, Callao) → marca azul → invitar a una entrenadora → Reportes con «3 de 5 listos». **Sin respuestas 4xx/5xx ni errores en la consola** |
 | Correos del alta | «Confirma tu correo» a la dueña y «Marta Ríos te invita a Gym Ensayo Callao» a la entrenadora, por SMTP |
-| **Profesional que se une** | con las mismas llamadas que la app: Bearer, sin `Origin` (ver abajo). Abre la invitación pública (200), crea su cuenta (200) y acepta (200) |
+| **Profesional que se une** | primero con las llamadas de la app: Bearer, sin `Origin` (ver abajo). Abre la invitación pública (200), crea su cuenta (200) y acepta (200) |
+| **Profesional desde la app real** (APK de perfil en el emulador, `API_URL=http://10.0.2.2:3301`) | Lucía pega el enlace del correo → la invitación sale **con el color del gym** (azul, elegido en el panel) → «Crear cuenta y unirme» → entra a Inicio de Gym Ensayo Callao |
+| **Primer plan con IA desde la app** | la dueña le asigna a Rosa. Lucía escribe «Rutina de 4 dias para Rosa, fuerza y gluteos» → borrador de 4 días con el catálogo real (201 ejercicios) → «Listo para asignar» → desliza → «Rosa ya lo ve». A Rosa le llega el aviso con la nota de Lucía |
 | Invitar a la primera clienta | 201. En producción la respuesta trae `link: null`: el enlace solo va por correo, y la clienta lo toma de ahí |
 | La clienta se une | crea su cuenta (200) y acepta (200) |
 | **Primer plan con IA** | ficha de la clienta (200) → pedir rutina (201) → **borrador v1 en 0,6 s** → aprobar (200) |
@@ -47,11 +49,23 @@ Sin tocar el VPS ni Cloudflare, y sin secretos reales.
 | Log de la API después de todo | **ni la clave de Postgres, ni `BETTER_AUTH_SECRET`, ni un token de enlace** |
 | Volver a desplegar (`up --force-recreate migrate api`) | idempotente: el catálogo no se duplica y las cuentas, los gyms y la rutina siguen ahí |
 
+## Capturas
+
+| Panel: datos del gym | Panel: Reportes al terminar el alta |
+|---|---|
+| ![](ensayo/panel-datos-gym.webp) | ![](ensayo/panel-reportes.webp) |
+
+| App: la invitación, con la marca del gym | Inicio sin clientes | Borrador de la IA | Asignado |
+|---|---|---|---|
+| ![](ensayo/app-invitacion.webp) | ![](ensayo/app-inicio-sin-clientes.webp) | ![](ensayo/app-borrador-ia.webp) | ![](ensayo/app-asignado.webp) |
+
 ## Lo que falló o se encontró
 
 1. **Los comandos de Compose «a mano» sin `--env-file` fallan.** Pasaba en `DESPLIEGUE.md` (Registros) y en la primera versión de `CORREO.md`. Sin el archivo, Compose no puede interpolar `${DATABASE_URL:?…}` ni `${CLOUDFLARE_TUNNEL_TOKEN:?…}`. En el VPS no hay `.env` en la raíz, así que el dueño se lo habría topado al primer `logs`. **Arreglado** en este PR (DESPLIEGUE.md) y en #94 (CORREO.md, `.env.example`, `probar-correo`).
 2. **El log de inicio decía `API de Rutina Club en http://localhost:8787`**, que es la dirección dentro del contenedor. Confunde al revisar el VPS. **Arreglado:** ahora dice el puerto y la dirección pública.
-3. **La app en el emulador no se pudo completar.** El APK de perfil contra `http://10.0.2.2:3301` y el `vite preview` los detuvo el sistema por falta de memoria. En ese momento corrían, de otro agente, un emulador (`Reparto`, 2 GB) y dos daemons de Gradle, y no se tocaron. Por eso el paso «profesional desde la app» se hizo con las **mismas llamadas HTTP que hace la app**, con `node:http`: sin `Origin` ni `sec-fetch-*`, con Bearer y `X-Org-Id`. Falta repetirlo con la app de verdad cuando haya memoria. Basta con el APK de perfil con `--dart-define=API_URL=http://10.0.2.2:3301`: el release no admite http, y en producción la API va por https.
+3. **La app en el emulador, en dos tiempos.** El primer intento de compilar el APK, y el `vite preview`, los detuvo el sistema por falta de memoria: el emulador y Gradle los estaba usando el agente de la app. Mientras tanto, el paso se hizo con las mismas llamadas HTTP de la app. Cuando el emulador quedó libre se repitió con la app de verdad, y funcionó entero.
+   - Se usó el APK de **perfil** con `--dart-define=API_URL=http://10.0.2.2:3301`: el release no admite http, y en producción la API va por https.
+   - Se vio algo para el agente de la app: **con 0 clientes, Inicio dice «Todo al día · Tus clientes tienen su plan…»**, que no es cierto. Ese vacío ya lo está cambiando.
 4. **No es un fallo, pero conviene saberlo: `fetch` de Node se ve como un navegador.** Manda `sec-fetch-mode: cors`, así que sin `Origin` better-auth responde `403 MISSING_OR_NULL_ORIGIN`. La app (dart:io) no manda esas cabeceras y entra sin problema. Para scripts contra producción: `node:http`, o `Origin` igual a `WEB_ORIGIN`.
 5. **Para el agente web** (fuera de la API):
    - El `_headers` del panel en Pages no tiene `Content-Security-Policy` ni HSTS.
