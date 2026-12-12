@@ -282,14 +282,14 @@ Medianos, con plan, para después:
     - botón para reportar una reseña.
 12. **Pruebas sobre `FakeApi`** de Inicio, Clientes, Biblioteca, el hilo y aprobar. Hoy todas usan los repositorios falsos.
 
-## Decisiones pendientes (no se cambió PRODUCTO.md)
+## Decisiones (tomadas el 12 de diciembre; PRODUCTO.md ya actualizado)
 
-| Tema | Hoy | Recomendación |
+| Tema | Hoy | Decisión |
 |---|---|---|
-| ¿El entrenador independiente tiene panel? | El documento dice que no. El panel le da Marca, Ajustes y Usuarios de tu cuenta, y la app no tiene dónde editar la marca | Dejarle el panel para su marca y sus usuarios del mes, y corregir el documento. Moverlo todo a la app es más trabajo y no le quita nada |
-| 194 ejercicios | El catálogo tiene 201 y el sitio ya dice 201 | Corregir a 201 en PRODUCTO.md y API-IA.md, y fijar los conteos exactos en `seed-data.test` |
-| 1631 alimentos «de las Tablas Peruanas» | 1615 son del INS/CENAN y 16 son recetas propias | Decir «1631 alimentos (1615 de las Tablas Peruanas y 16 recetas)» |
-| Reemplazos simples (D6): segunda excepción a la regla 1 | Apagado de fábrica; solo por un día; nunca con riesgo | Nombrarla en la regla 1 del documento como excepción explícita |
-| «Jev decide si un cliente necesita atención» | Son reglas fijas, sin Jev | Corregir el documento: las reglas son predecibles y se pueden probar. Jev ya decide el riesgo y las porciones |
-| Qué pasa al vencer la prueba del directo | Nada se bloquea | Decidir antes de cobrar al directo: por ejemplo, la IA deja de ajustar, pero el plan sigue visible |
-| El directo invitado por un profesional | Ahora se pausa su espacio personal (ver «Arreglos») | Confirmar que es lo esperado: igual que al contratar por el catálogo |
+| ¿El entrenador independiente tiene panel? | El documento dice que no. El panel le da Marca, Ajustes y Usuarios de tu cuenta, y la app no tiene dónde editar la marca | Tiene panel solo para Marca, Usuarios de su cuenta y Ajustes, sin Reportes de equipo |
+| 194 ejercicios | El catálogo tiene 201 y el sitio ya dice 201 | El documento no fija números: salen de los datos (201 hoy) |
+| 1631 alimentos «de las Tablas Peruanas» | 1615 son del INS/CENAN y 16 son recetas propias | Igual: salen de los datos (1615 INS/CENAN + 16 recetas) |
+| Reemplazos simples (D6): segunda excepción a la regla 1 | Apagado de fábrica; solo por un día; nunca con riesgo | Segunda excepción de la regla de oro, apagada por defecto y activable por la organización |
+| «Jev decide si un cliente necesita atención» | Son reglas fijas, sin Jev | Se documenta como reglas deterministas, no como modelo |
+| Qué pasa al vencer la prueba del directo | Nada se bloquea | El plan sigue visible y se puede entrenar el último aprobado; el entrenador IA queda en pausa (sin chat ni ajustes) hasta suscribirse; no se borra nada; mensaje amable sin montos con «Seguir con mi entrenador IA» |
+| El directo invitado por un profesional | Ahora se pausa su espacio personal (ver «Arreglos») | Igual que al contratar por el catálogo (#49) |
