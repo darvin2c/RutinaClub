@@ -11,6 +11,7 @@ import 'state/notifications.dart';
 import 'state/session.dart';
 import 'ui/ficha/ficha_screen.dart';
 import 'ui/ficha/mi_ficha.dart';
+import 'ui/pro/client_ficha.dart';
 import 'ui/boot_screen.dart';
 import 'ui/direct/subscription_screen.dart';
 import 'ui/direct/direct_home.dart';
@@ -286,6 +287,13 @@ final routerProvider = Provider<GoRouter>((ref) {
         builder: (_, s) => FoodScreen(food: s.extra! as Food),
       ),
       GoRoute(path: '/pro/biblioteca/plantilla/:id', builder: (_, s) => TemplateScreen(id: s.pathParameters['id']!)),
+      GoRoute(
+        path: '/pro/cliente/:id/ficha',
+        builder: (_, s) => ClientFichaScreen(
+          clientId: s.pathParameters['id']!,
+          name: s.uri.queryParameters['nombre'] ?? '',
+        ),
+      ),
       GoRoute(
         path: '/pro/cliente/:id',
         builder: (_, s) => ClientProgressScreen(

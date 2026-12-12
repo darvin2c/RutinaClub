@@ -28,6 +28,8 @@ class FichaEditScreen extends StatefulWidget {
     required this.title,
     required this.subtitle,
     this.lockConfirmed = true,
+    this.self = true,
+    this.footer = const [],
     this.onSaved,
   });
 
@@ -35,6 +37,12 @@ class FichaEditScreen extends StatefulWidget {
   final String title;
   final String subtitle;
   final bool lockConfirmed;
+
+  /// La ficha propia («tú»); si no, la de un cliente («él/ella»).
+  final bool self;
+
+  /// Lo que va al final (p. ej. las notas del equipo).
+  final List<Widget> footer;
 
   /// Tras cada cambio guardado (p. ej. para refrescar la sesión).
   final VoidCallback? onSaved;
@@ -101,7 +109,7 @@ class _FichaEditScreenState extends State<FichaEditScreen> {
           const _FichaSkeleton()
         else ...[
           _injuries(p),
-          const SectionLabel('Lo que buscas'),
+          SectionLabel(_v(widget.self, 'Lo que buscas', 'Lo que busca')),
           SettingsGroup(
             children: [
               SettingsRow(
@@ -109,7 +117,7 @@ class _FichaEditScreenState extends State<FichaEditScreen> {
                 icon: Icons.flag_outlined,
                 title: 'Objetivo',
                 subtitle: _goalSummary(p),
-                onTap: () => _edit((p) => _GoalSheet(profile: p)),
+                onTap: () => _edit((p) => _GoalSheet(profile: p, self: widget.self)),
               ),
               SettingsRow(
                 key: const Key('ficha-edit-level'),
@@ -118,7 +126,7 @@ class _FichaEditScreenState extends State<FichaEditScreen> {
                 subtitle: levelLabels[p.level] ?? 'Sin responder',
                 onTap: () => _edit(
                   (p) => _ChoiceSheet(
-                    title: '¿Cuánto has entrenado?',
+                    title: _v(widget.self, '¿Cuánto has entrenado?', '¿Cuánto ha entrenado?'),
                     field: 'level',
                     options: levelLabels,
                     value: p.level,
@@ -127,7 +135,7 @@ class _FichaEditScreenState extends State<FichaEditScreen> {
               ),
             ],
           ),
-          const SectionLabel('Cómo entrenas'),
+          SectionLabel(_v(widget.self, 'Cómo entrenas', 'Cómo entrena')),
           SettingsGroup(
             children: [
               SettingsRow(
@@ -135,18 +143,18 @@ class _FichaEditScreenState extends State<FichaEditScreen> {
                 icon: Icons.place_outlined,
                 title: 'Dónde y con qué',
                 subtitle: _placeSummary(p),
-                onTap: () => _edit((p) => _PlaceSheet(profile: p)),
+                onTap: () => _edit((p) => _PlaceSheet(profile: p, self: widget.self)),
               ),
               SettingsRow(
                 key: const Key('ficha-edit-time'),
                 icon: Icons.schedule_rounded,
                 title: 'Días y tiempo',
                 subtitle: _timeSummary(p),
-                onTap: () => _edit((p) => _TimeSheet(profile: p)),
+                onTap: () => _edit((p) => _TimeSheet(profile: p, self: widget.self)),
               ),
             ],
           ),
-          const SectionLabel('Cómo comes'),
+          SectionLabel(_v(widget.self, 'Cómo comes', 'Cómo come')),
           SettingsGroup(
             children: [
               SettingsRow(
@@ -154,18 +162,18 @@ class _FichaEditScreenState extends State<FichaEditScreen> {
                 icon: Icons.no_food_outlined,
                 title: 'Alergias o intolerancias',
                 subtitle: p.allergies.isEmpty ? 'Ninguna' : _join([for (final a in p.allergies) allergyLabels[a] ?? a]),
-                onTap: () => _edit((p) => _AllergySheet(profile: p)),
+                onTap: () => _edit((p) => _AllergySheet(profile: p, self: widget.self)),
               ),
               SettingsRow(
                 key: const Key('ficha-edit-food'),
                 icon: Icons.restaurant_outlined,
-                title: 'Lo que prefieres',
+                title: _v(widget.self, 'Lo que prefieres', 'Lo que prefiere'),
                 subtitle: _foodSummary(p),
-                onTap: () => _edit((p) => _FoodSheet(profile: p)),
+                onTap: () => _edit((p) => _FoodSheet(profile: p, self: widget.self)),
               ),
             ],
           ),
-          const SectionLabel('Tu cuerpo'),
+          SectionLabel(_v(widget.self, 'Tu cuerpo', 'Su cuerpo')),
           SettingsGroup(
             children: [
               SettingsRow(
@@ -173,10 +181,11 @@ class _FichaEditScreenState extends State<FichaEditScreen> {
                 icon: Icons.straighten_rounded,
                 title: 'Talla, peso y edad',
                 subtitle: _bodySummary(p),
-                onTap: () => _edit((p) => _BodySheet(profile: p)),
+                onTap: () => _edit((p) => _BodySheet(profile: p, self: widget.self)),
               ),
             ],
           ),
+          ...widget.footer,
           const SizedBox(height: 28),
         ],
       ],
@@ -264,7 +273,7 @@ class _FichaEditScreenState extends State<FichaEditScreen> {
   Future<void> _addInjury() async {
     final out = await showGlassSheet<({String joint, String? side, String description})>(
       context,
-      builder: (_) => const _InjurySheet(),
+      builder: (_) => _InjurySheet(self: widget.self),
     );
     if (out == null) return;
     await _save(
@@ -277,13 +286,13 @@ class _FichaEditScreenState extends State<FichaEditScreen> {
     final locked = widget.lockConfirmed && i.confirmedBy != null && i.active;
     final out = await showGlassSheet<({String? status, String? description})>(
       context,
-      builder: (_) => _InjurySheet(injury: i, locked: locked),
+      builder: (_) => _InjurySheet(injury: i, locked: locked, self: widget.self),
     );
     if (out == null) return;
     await _save(
       () => widget.api.updateInjury(i.id, status: out.status, description: out.description),
       done: switch (out.status) {
-        'resuelta' => 'Listo, ya no te molesta.',
+        'resuelta' => _v(widget.self, 'Listo, ya no te molesta.', 'Listo, quedó resuelta.'),
         'activa' => 'Volvió a la lista.',
         _ => 'Guardado.',
       },
@@ -336,6 +345,9 @@ class _FichaEditScreenState extends State<FichaEditScreen> {
     return parts.isEmpty ? 'Sin responder' : parts.join(' · ');
   }
 }
+
+/// «Tú» o «él/ella» según de quién es la ficha.
+String _v(bool self, String you, String them) => self ? you : them;
 
 String _num(double v) => v == v.roundToDouble() ? v.toStringAsFixed(0) : v.toStringAsFixed(1);
 String _kg(double v) => '${_num(v)} kg';
@@ -599,8 +611,9 @@ class _ChoiceSheetState extends State<_ChoiceSheet> {
 }
 
 class _GoalSheet extends StatefulWidget {
-  const _GoalSheet({required this.profile});
+  const _GoalSheet({required this.profile, this.self = true});
   final ClientProfile profile;
+  final bool self;
 
   @override
   State<_GoalSheet> createState() => _GoalSheetState();
@@ -639,7 +652,7 @@ class _GoalSheetState extends State<_GoalSheet> {
 
   @override
   Widget build(BuildContext context) => _Sheet(
-    title: '¿Qué quieres lograr?',
+    title: _v(widget.self, '¿Qué quieres lograr?', '¿Qué quiere lograr?'),
     onSave: _goal == null ? null : _submit,
     children: [
       _Pills(field: 'goal', options: goalLabels, chosen: {?_goal}, onTap: (v) => setState(() => _goal = v)),
@@ -652,7 +665,7 @@ class _GoalSheetState extends State<_GoalSheet> {
           child: Text(_error!, style: TextStyle(fontWeight: FontWeight.w700, color: RcClaro.errorTexto)),
         ),
       const SizedBox(height: 16),
-      const _FieldLabel('En tus palabras (opcional)'),
+      _FieldLabel(_v(widget.self, 'En tus palabras (opcional)', 'En sus palabras (opcional)')),
       _TextBox(
         fieldKey: const Key('ficha-input-goal-detail'),
         controller: _detail,
@@ -665,8 +678,9 @@ class _GoalSheetState extends State<_GoalSheet> {
 }
 
 class _PlaceSheet extends StatefulWidget {
-  const _PlaceSheet({required this.profile});
+  const _PlaceSheet({required this.profile, this.self = true});
   final ClientProfile profile;
+  final bool self;
 
   @override
   State<_PlaceSheet> createState() => _PlaceSheetState();
@@ -689,8 +703,8 @@ class _PlaceSheetState extends State<_PlaceSheet> {
   Widget build(BuildContext context) {
     final gym = _places.contains('gym');
     return _Sheet(
-      title: '¿Dónde entrenas?',
-      hint: 'Así se eligen ejercicios que puedas hacer donde estás.',
+      title: _v(widget.self, '¿Dónde entrenas?', '¿Dónde entrena?'),
+      hint: _v(widget.self, 'Así se eligen ejercicios que puedas hacer donde estás.', 'Así se eligen ejercicios que pueda hacer donde está.'),
       onSave: _places.isEmpty
           ? null
           : () {
@@ -710,7 +724,7 @@ class _PlaceSheetState extends State<_PlaceSheet> {
         _Pills(field: 'places', options: placeLabels, chosen: _places, onTap: (v) => _toggle(_places, v)),
         if (!gym) ...[
           const SizedBox(height: 20),
-          const _FieldLabel('Qué tienes'),
+          _FieldLabel(_v(widget.self, 'Qué tienes', 'Qué tiene')),
           _Pills(field: 'items', options: equipmentLabels, chosen: _items, onTap: (v) => _toggle(_items, v)),
         ],
         const SizedBox(height: 20),
@@ -727,8 +741,9 @@ class _PlaceSheetState extends State<_PlaceSheet> {
 }
 
 class _TimeSheet extends StatefulWidget {
-  const _TimeSheet({required this.profile});
+  const _TimeSheet({required this.profile, this.self = true});
   final ClientProfile profile;
+  final bool self;
 
   @override
   State<_TimeSheet> createState() => _TimeSheetState();
@@ -772,8 +787,9 @@ class _TimeSheetState extends State<_TimeSheet> {
 }
 
 class _AllergySheet extends StatefulWidget {
-  const _AllergySheet({required this.profile});
+  const _AllergySheet({required this.profile, this.self = true});
   final ClientProfile profile;
+  final bool self;
 
   @override
   State<_AllergySheet> createState() => _AllergySheetState();
@@ -807,8 +823,9 @@ class _AllergySheetState extends State<_AllergySheet> {
 }
 
 class _FoodSheet extends StatefulWidget {
-  const _FoodSheet({required this.profile});
+  const _FoodSheet({required this.profile, this.self = true});
   final ClientProfile profile;
+  final bool self;
 
   @override
   State<_FoodSheet> createState() => _FoodSheetState();
@@ -826,7 +843,7 @@ class _FoodSheetState extends State<_FoodSheet> {
 
   @override
   Widget build(BuildContext context) => _Sheet(
-    title: '¿Cómo comes?',
+    title: _v(widget.self, '¿Cómo comes?', '¿Cómo come?'),
     onSave: () {
       final dislikes = [
         for (final x in _dislikes.text.split(','))
@@ -838,7 +855,7 @@ class _FoodSheetState extends State<_FoodSheet> {
       });
     },
     children: [
-      const _FieldLabel('Prefieres'),
+      _FieldLabel(_v(widget.self, 'Prefieres', 'Prefiere')),
       _Pills(
         field: 'foodStyle',
         options: foodStyleLabels,
@@ -846,15 +863,16 @@ class _FoodSheetState extends State<_FoodSheet> {
         onTap: (v) => setState(() => _styles.contains(v) ? _styles.remove(v) : _styles.add(v)),
       ),
       const SizedBox(height: 20),
-      const _FieldLabel('No te gusta'),
+      _FieldLabel(_v(widget.self, 'No te gusta', 'No le gusta')),
       _TextBox(fieldKey: const Key('ficha-input-dislikes'), controller: _dislikes, hint: 'hígado, olluco (sepáralos con comas)'),
     ],
   );
 }
 
 class _BodySheet extends StatefulWidget {
-  const _BodySheet({required this.profile});
+  const _BodySheet({required this.profile, this.self = true});
   final ClientProfile profile;
+  final bool self;
 
   @override
   State<_BodySheet> createState() => _BodySheetState();
@@ -916,7 +934,7 @@ class _BodySheetState extends State<_BodySheet> {
   Widget build(BuildContext context) {
     final g = context.grays;
     return _Sheet(
-      title: 'Tu cuerpo',
+      title: _v(widget.self, 'Tu cuerpo', 'Su cuerpo'),
       hint: 'Con esto se calculan las calorías.',
       onSave: _submit,
       children: [
@@ -996,8 +1014,9 @@ class _BodySheetState extends State<_BodySheet> {
 /// Agregar una molestia (sin [injury]) o corregirla: su descripción, darla por resuelta o, si ya
 /// estaba resuelta, decir que volvió.
 class _InjurySheet extends StatefulWidget {
-  const _InjurySheet({this.injury, this.locked = false});
+  const _InjurySheet({this.injury, this.locked = false, this.self = true});
   final Injury? injury;
+  final bool self;
 
   /// La confirmó su profesional: la persona corrige el texto, pero no la da por resuelta.
   final bool locked;
@@ -1056,7 +1075,7 @@ class _InjurySheetState extends State<_InjurySheet> {
             ),
           ],
           const SizedBox(height: 18),
-          const _FieldLabel('¿Qué sientes?'),
+          _FieldLabel(_v(widget.self, '¿Qué sientes?', '¿Qué siente?')),
           _TextBox(
             fieldKey: const Key('ficha-input-injury'),
             controller: _text,
@@ -1079,7 +1098,7 @@ class _InjurySheetState extends State<_InjurySheet> {
         if (i.active && !widget.locked)
           BrandButton(
             key: const Key('ficha-injury-resolve'),
-            label: 'Ya no me molesta',
+            label: _v(widget.self, 'Ya no me molesta', 'Ya no le molesta'),
             icon: Icons.check_circle_outline_rounded,
             secondary: true,
             height: 48,

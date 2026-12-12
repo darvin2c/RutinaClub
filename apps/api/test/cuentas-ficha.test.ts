@@ -319,6 +319,24 @@ describe("la ficha desde el equipo", () => {
     const [p] = await env.db.select().from(clientProfiles).where(eq(clientProfiles.userId, c.id))
     expect(p).toMatchObject({ goalDetail: "Bajar 4 kg para marzo", heightCm: 160, sex: "f" })
   })
+
+  it("las notas del cliente son del equipo: el cliente no las lee en su propia ficha", async () => {
+    const owner = await env.signUp("notas-dueno@test.pe")
+    const org = await env.createOrg(owner.token, "Gym Notas")
+    const karla = await env.join(owner.token, org.id, "notas-karla@test.pe", "trainer")
+    const c = await env.join(karla.token, org.id, "notas-cli@test.pe", "client")
+    const saved = await env.request("PATCH", `/api/clients/${c.id}`, {
+      token: karla.token,
+      org: org.id,
+      json: { notes: "Le cuesta madrugar; mejor tarde." },
+    })
+    expect(saved.data.notes).toBe("Le cuesta madrugar; mejor tarde.")
+    const staff = await env.request("GET", `/api/clients/${c.id}`, { token: owner.token, org: org.id })
+    expect(staff.data.notes).toBe("Le cuesta madrugar; mejor tarde.")
+    const own = await env.request("GET", `/api/clients/${c.id}`, { token: c.token, org: org.id })
+    expect(own.status).toBe(200)
+    expect(own.data.notes).toBeNull()
+  })
 })
 
 describe("invitación por enlace", () => {

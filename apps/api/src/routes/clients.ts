@@ -153,6 +153,8 @@ export function clientRoutes(deps: Deps) {
     const detail = await buildClientDetail(deps, ctx.org, row)
     // El mismo estado que en la lista (al día, atención, sin plan, propuesta), para la ficha en la app.
     const [withState] = withStates([detail], await clientStates(deps, ctx, [detail.person.id]))
+    // Las notas son del equipo: el cliente que pide su propia ficha no las ve.
+    if (ctx.role === "client" && withState) return c.json({ ...withState, notes: null })
     return c.json(withState)
   })
 
