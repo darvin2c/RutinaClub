@@ -74,6 +74,8 @@ String? routeForNotification(String kind, {Map<String, String> data = const {}, 
       'hire_request' => data['hireRequestId'] == null ? '/pro/solicitudes' : '/pro/solicitud/${data['hireRequestId']}',
       'hire_decided' => data['hireRequestId'] == null ? '/hoy' : '/solicitud/${data['hireRequestId']}',
       'review_received' => '/pro/perfil-publico',
+      // Una señal de alarma o un «sí» nuevo en su salud: a la ficha del cliente.
+      'risk_flag' when data['clientId'] != null => '/pro/cliente/${data['clientId']}',
       'plan_auto_adjusted' => '/hoy',
       'checkin_reminder' => '/progreso/checkin',
       'checkin_reviewed' => '/progreso',

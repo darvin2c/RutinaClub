@@ -1,4 +1,12 @@
-import { clientAssignments, clientInjuries, clientProfiles, orgs, parqResponses, riskSignals } from "@easygym/db"
+import {
+  clientAssignments,
+  clientInjuries,
+  clientProfiles,
+  notifications,
+  orgs,
+  parqResponses,
+  riskSignals,
+} from "@easygym/db"
 import { and, eq } from "drizzle-orm"
 import { beforeAll, describe, expect, it } from "vitest"
 import { createTestEnv, type TestEnv } from "./helpers"
@@ -152,6 +160,76 @@ describe("registro por camino", () => {
     const redo = await env.request("PUT", "/api/me/parq", { token: p.token, json: NO_PARQ })
     expect(redo.data.status).toBe("clear")
     expect((await env.request("GET", "/api/me/profile", { token: p.token })).data.riskSignals).toHaveLength(0)
+  })
+
+  it("Actualizar mi salud: sin cambios no pasa nada; solo un «sí» nuevo vuelve a pedir el visto bueno", async () => {
+    const p = await env.signUp("directo-salud@test.pe", "Elsa Salud")
+    await env.request("POST", "/api/onboarding/direct", {
+      token: p.token,
+      json: { profile: { goal: "energia" }, parq: { ...NO_PARQ, bloodPressure: true } },
+    })
+    await env.request("POST", "/api/me/clearance/attest", { token: p.token, json: { confirm: true } })
+    const signals = async () =>
+      (await env.request("GET", "/api/me/profile", { token: p.token })).data.riskSignals.map(
+        (r: { id: string }) => r.id,
+      )
+    const before = await signals()
+    // Lo mismo otra vez: sigue con su visto bueno y la misma señal (no es un aviso nuevo).
+    const same = await env.request("PUT", "/api/me/parq", { token: p.token, json: { ...NO_PARQ, bloodPressure: true } })
+    expect(same.data).toMatchObject({ status: "self_attested", flags: ["bloodPressure"] })
+    expect(await signals()).toEqual(before)
+    expect((await env.request("POST", "/api/me/coach/plan", { token: p.token })).data?.error?.reason).not.toBe(
+      "NEEDS_CLEARANCE",
+    )
+    // Un «sí» nuevo: vuelve a pedirlo, como en el alta; la señal de antes sigue y se abre otra.
+    const more = await env.request("PUT", "/api/me/parq", {
+      token: p.token,
+      json: { ...NO_PARQ, bloodPressure: true, joints: true },
+    })
+    expect(more.data).toMatchObject({ status: "needs_clearance", flags: ["bloodPressure", "joints"], attestedAt: null })
+    const after = await signals()
+    expect(after).toHaveLength(2)
+    expect(after).toEqual(expect.arrayContaining(before))
+    // Quitar una marca no la desbloquea sola (sigue lo que había) y cierra solo esa señal.
+    const fewer = await env.request("PUT", "/api/me/parq", { token: p.token, json: { ...NO_PARQ, joints: true } })
+    expect(fewer.data).toMatchObject({ status: "needs_clearance", flags: ["joints"] })
+    expect(await signals()).toHaveLength(1)
+  })
+
+  it("Actualizar mi salud: un «sí» nuevo le avisa a su profesional; sin cambios, nada", async () => {
+    const owner = await env.signUp("salud-owner@test.pe", "Olga Dueña")
+    const orgId = (await env.createOrg(owner.token, "Gym Salud")).id
+    const trainer = await env.join(owner.token, orgId, "salud-trainer@test.pe", "trainer")
+    const tomas = await env.join(
+      owner.token,
+      orgId,
+      "salud-tomas@test.pe",
+      "client",
+      await env.signUp("salud-tomas@test.pe", "Tomás Ruiz"),
+    )
+    await env.request("PATCH", `/api/clients/${tomas.id}`, {
+      token: owner.token,
+      org: orgId,
+      json: { trainerId: trainer.id },
+    })
+    const flags = async () => {
+      await env.deps.notifier.idle()
+      return env.db
+        .select()
+        .from(notifications)
+        .where(and(eq(notifications.userId, trainer.id), eq(notifications.kind, "risk_flag")))
+    }
+    await env.request("PUT", "/api/me/parq", { token: tomas.token, json: NO_PARQ })
+    expect(await flags()).toHaveLength(0)
+    const res = await env.request("PUT", "/api/me/parq", { token: tomas.token, json: { ...NO_PARQ, chestPain: true } })
+    expect(res.data.status).toBe("needs_clearance")
+    const sent = await flags()
+    expect(sent).toHaveLength(1)
+    expect(sent[0]).toMatchObject({ orgId, title: "Tomás actualizó su salud" })
+    expect(sent[0]?.body).toMatch(/dolor en el pecho al moverse/)
+    // Lo mismo otra vez: ningún aviso más.
+    await env.request("PUT", "/api/me/parq", { token: tomas.token, json: { ...NO_PARQ, chestPain: true } })
+    expect(await flags()).toHaveLength(1)
   })
 })
 

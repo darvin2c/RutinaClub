@@ -139,7 +139,33 @@ class _ConfirmSheet extends StatelessWidget {
     final g = b.grays;
     const red = LinearGradient(colors: [Color(0xffef4444), Color(0xffb91c1c)]);
     final accent = danger ? red : b.heroGradient;
-    return Padding(
+    Widget button(String label, {required bool primary}) => Semantics(
+      button: true,
+      child: Pressable(
+        onTap: () => Navigator.pop(context, primary),
+        child: Container(
+          constraints: const BoxConstraints(minHeight: 56),
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+          alignment: Alignment.center,
+          decoration: primary
+              ? BoxDecoration(gradient: accent, borderRadius: BorderRadius.circular(18), boxShadow: b.lift)
+              : BoxDecoration(color: g.secondary, borderRadius: BorderRadius.circular(18)),
+          child: Text(
+            label,
+            textAlign: TextAlign.center,
+            style: TextStyle(
+              fontSize: 16,
+              fontWeight: FontWeight.w800,
+              color: primary ? (danger ? Colors.white : b.fillForeground) : g.foreground,
+            ),
+          ),
+        ),
+      ),
+    );
+    final confirmButton = button(confirm, primary: true);
+    final cancelButton = button(cancel, primary: false);
+    // Con letra grande en un teléfono chico puede no caber: se desliza en vez de cortarse.
+    return SingleChildScrollView(
       padding: const EdgeInsets.fromLTRB(22, 14, 22, 18),
       child: Column(
         mainAxisSize: MainAxisSize.min,
@@ -170,53 +196,20 @@ class _ConfirmSheet extends StatelessWidget {
             style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: g.mutedForeground),
           ),
           const SizedBox(height: 22),
-          Row(
-            children: [
-              Expanded(
-                child: Semantics(
-                  button: true,
-                  child: Pressable(
-                    onTap: () => Navigator.pop(context, false),
-                    child: Container(
-                      height: 56,
-                      alignment: Alignment.center,
-                      decoration: BoxDecoration(color: g.secondary, borderRadius: BorderRadius.circular(18)),
-                      child: Text(
-                        cancel,
-                        style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: g.foreground),
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-              const SizedBox(width: 10),
-              Expanded(
-                child: Semantics(
-                  button: true,
-                  child: Pressable(
-                    onTap: () => Navigator.pop(context, true),
-                    child: Container(
-                      height: 56,
-                      alignment: Alignment.center,
-                      decoration: BoxDecoration(
-                        gradient: accent,
-                        borderRadius: BorderRadius.circular(18),
-                        boxShadow: b.lift,
-                      ),
-                      child: Text(
-                        confirm,
-                        style: TextStyle(
-                          fontSize: 16,
-                          fontWeight: FontWeight.w800,
-                          color: danger ? Colors.white : b.fillForeground,
-                        ),
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-            ],
-          ),
+          // Con etiquetas largas («Ya tengo su visto bueno») van una sobre otra, la principal arriba: lado a lado no
+          // caben a 360 con letra grande.
+          if (confirm.length + cancel.length > 26) ...[
+            confirmButton,
+            const SizedBox(height: 10),
+            cancelButton,
+          ] else
+            Row(
+              children: [
+                Expanded(child: cancelButton),
+                const SizedBox(width: 10),
+                Expanded(child: confirmButton),
+              ],
+            ),
         ],
       ),
     );

@@ -992,6 +992,48 @@ void main() {
       });
     });
 
+    // Actualizar mi salud: el filtro de salud otra vez (docs/app-ia/capturas/salud/).
+    testWidgets('salud $tag', skip: !_on, (tester) async {
+      await withClock(Clock.fixed(DateTime(2026, 12, 12, 10, 24)), () async {
+        _keepGoingOnOverflow();
+        final sem = tester.ensureSemantics();
+        debugDisableShadows = false;
+        Future<void> tapR(Finder f) async {
+          await reveal(tester, f);
+          await tap(tester, f);
+        }
+
+        final api = directApi(dark: dark);
+        withSalud(api, withFicha(api), status: 'self_attested', flags: ['bloodPressure']);
+        await pumpApp(tester, api, withServices: demo4, size: size, textScale: scale);
+        await go(tester, '/perfil');
+        await tapR(find.byKey(const Key('go-ficha')));
+        await reveal(tester, find.byKey(const Key('ficha-edit-health')));
+        await Scrollable.ensureVisible(tester.element(find.byKey(const Key('ficha-edit-health'))), alignment: 0.6);
+        await settle(tester);
+        await _snap(tester, 'sa-01-ficha-$tag');
+        await tapR(find.byKey(const Key('ficha-edit-health')));
+        await _snap(tester, 'sa-02-preguntas-$tag');
+        for (final k in ['heart', 'chestPain', 'dizziness', 'bloodPressure', 'joints', 'pregnancy']) {
+          await tapR(find.byKey(Key('ficha-opt-parq-$k-${k == 'bloodPressure' || k == 'joints' ? 'si' : 'no'}')));
+        }
+        await reveal(tester, find.byKey(const Key('ficha-sheet-save')));
+        await _snap(tester, 'sa-03-respondidas-$tag');
+        await tapR(find.byKey(const Key('ficha-sheet-save')));
+        await _snap(tester, 'sa-04-visto-bueno-$tag');
+        await tap(tester, find.text('Lo consulto y vuelvo'));
+        await tester.pump(const Duration(seconds: 5));
+        await settle(tester);
+        await reveal(tester, find.byKey(const Key('ficha-edit-health')));
+        await Scrollable.ensureVisible(tester.element(find.byKey(const Key('ficha-edit-health'))), alignment: 0.6);
+        await settle(tester);
+        await _snap(tester, 'sa-05-pendiente-$tag');
+        await tester.pump(const Duration(seconds: 5));
+        debugDisableShadows = true;
+        sem.dispose();
+      });
+    });
+
     // La ficha del cliente para su profesional (docs/app-ia/capturas/ficha-cliente/).
     testWidgets('ficha del cliente $tag', skip: !_on, (tester) async {
       await withClock(Clock.fixed(DateTime(2026, 12, 12, 10, 24)), () async {

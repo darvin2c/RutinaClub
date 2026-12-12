@@ -96,6 +96,33 @@ class ClientFichaCard extends ConsumerWidget {
                   ],
                 ),
               ),
+          // Lo que marcó en su filtro de salud: le llegó un aviso si fue algo nuevo.
+          if (profile?.parq case final c? when c.flags.isNotEmpty)
+            Padding(
+              key: const Key('client-ficha-health'),
+              padding: const EdgeInsets.only(bottom: 6),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Padding(
+                    padding: const EdgeInsets.only(top: 1),
+                    child: Icon(Icons.favorite_border_rounded, size: 18, color: b.softForeground),
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text.rich(
+                      TextSpan(
+                        children: [
+                          const TextSpan(text: 'Salud', style: TextStyle(fontWeight: FontWeight.w800)),
+                          TextSpan(text: ' · Marcó ${parqList(c.flags)}'),
+                        ],
+                      ),
+                      style: TextStyle(fontSize: 14.5, height: 1.35, color: g.foreground),
+                    ),
+                  ),
+                ],
+              ),
+            ),
           const SizedBox(height: 8),
           BrandButton(
             key: const Key('client-ficha-open'),
