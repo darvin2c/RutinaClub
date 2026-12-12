@@ -68,6 +68,20 @@ test.describe("dueño del gimnasio", () => {
     await page.getByRole("button", { name: "Mes", exact: true }).click()
     await page.getByRole("button", { name: "Período anterior" }).click()
     await expect(page.getByRole("region", { name: "Usuarios activos" })).toContainText(new RegExp(`vs\\. ${MONTH}`))
+    // En un período pasado, esa columna sigue siendo el estado de hoy: lo dice.
+    await expect(page.getByRole("columnheader", { name: "Sin entrenar +7 días (hoy)" })).toBeVisible()
+  })
+
+  test("el oficio del perfil público reemplaza al rol: Karla es «Entrenadora»", async ({ page }) => {
+    // El mes en curso: la columna no necesita aclarar «(hoy)».
+    await expect(page.getByRole("columnheader", { name: "Sin entrenar +7 días", exact: true })).toBeVisible()
+    const karla = page.getByRole("row").filter({ hasText: "Karla Mendoza" })
+    await expect(karla).toContainText("Entrenadora")
+    await page.getByRole("link", { name: "Equipo", exact: true }).click()
+    const member = page.getByTestId("team-member").filter({ hasText: "Karla Mendoza" })
+    await expect(member.getByRole("cell", { name: "Entrenadora", exact: true })).toBeVisible()
+    // Sin oficio escrito, el rol de siempre.
+    await expect(page.getByTestId("team-member").filter({ hasText: "Martín Salazar" })).toContainText("Dueño")
   })
 
   test("el resumen lleva a Equipo con la persona que tarda en aprobar resaltada", async ({ page }) => {

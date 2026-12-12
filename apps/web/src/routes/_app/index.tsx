@@ -128,7 +128,7 @@ function ReportsPage() {
           </div>
         </>
       )}
-      <Professionals query={pros} />
+      <Professionals query={pros} past={canGoNext} />
     </PageShell>
   )
 }
@@ -665,7 +665,10 @@ function Idle({ n }: { n: number }) {
   return <span className={cn("text-[15px] tabular-nums", n > 0 && "font-bold text-warning")}>{n}</span>
 }
 
-function Professionals({ query }: { query: ReturnType<typeof useReportsProfessionals> }) {
+/**
+ * `past`: el período ya terminó. «Sin entrenar +7 días» siempre es el estado de hoy, así que entonces lo dice.
+ */
+function Professionals({ query, past }: { query: ReturnType<typeof useReportsProfessionals>; past: boolean }) {
   const rows = query.data ? professionalsToShow(query.data) : []
   const th = "whitespace-nowrap px-3 py-3 font-semibold text-muted-foreground text-sm"
   return (
@@ -702,7 +705,7 @@ function Professionals({ query }: { query: ReturnType<typeof useReportsProfessio
                   <span className="flex min-w-0 flex-col">
                     <span className="truncate font-bold text-[15px]">{r.person.name}</span>
                     <span className="text-muted-foreground text-sm">
-                      {ROLE_LABEL[r.role]} · {r.clients} {r.clients === 1 ? "cliente" : "clientes"}
+                      {r.title ?? ROLE_LABEL[r.role]} · {r.clients} {r.clients === 1 ? "cliente" : "clientes"}
                     </span>
                   </span>
                 </span>
@@ -715,7 +718,7 @@ function Professionals({ query }: { query: ReturnType<typeof useReportsProfessio
                   <span className="text-[15px] tabular-nums">
                     {r.timeToApproveMedianMinutes === null ? "—" : formatMinutes(r.timeToApproveMedianMinutes)}
                   </span>
-                  <span className="text-muted-foreground">Sin entrenar 7 días</span>
+                  <span className="text-muted-foreground">Sin entrenar 7 días{past ? " (hoy)" : ""}</span>
                   <Idle n={r.inactive7d} />
                 </span>
               </li>
@@ -730,7 +733,7 @@ function Professionals({ query }: { query: ReturnType<typeof useReportsProfessio
                   <th className={th}>Cumplimiento</th>
                   <th className={th}>Propuestas de la IA</th>
                   <th className={cn(th, "text-right")}>Tiempo hasta aprobar</th>
-                  <th className={cn(th, "pr-1 text-right")}>Sin entrenar +7 días</th>
+                  <th className={cn(th, "pr-1 text-right")}>Sin entrenar +7 días{past ? " (hoy)" : ""}</th>
                 </tr>
               </thead>
               <tbody>
@@ -741,7 +744,7 @@ function Professionals({ query }: { query: ReturnType<typeof useReportsProfessio
                         <PersonAvatar name={r.person.name} image={r.person.image} className="size-10" />
                         <span className="flex min-w-0 flex-col">
                           <span className="truncate font-bold text-[15px]">{r.person.name}</span>
-                          <span className="text-muted-foreground text-sm">{ROLE_LABEL[r.role]}</span>
+                          <span className="text-muted-foreground text-sm">{r.title ?? ROLE_LABEL[r.role]}</span>
                         </span>
                       </span>
                     </td>

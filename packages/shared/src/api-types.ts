@@ -120,6 +120,8 @@ export type TeamMember = {
   clientsCount: number
   disciplines: Discipline[]
   /** Su perfil del catálogo (§9): null si no tiene. */
+  /** Su oficio del perfil público («Entrenadora»); null: mostrar el rol. */
+  title: string | null
   catalog: { visible: boolean; rating: number | null } | null
   /** Última vez que usó una sesión (app o panel). */
   lastActiveAt: string | null

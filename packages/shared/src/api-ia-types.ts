@@ -794,6 +794,8 @@ export type ReportsOverview = {
 export type ReportsProfessional = {
   person: PersonFace & { email: string }
   role: Role
+  /** Su oficio del perfil público («Entrenadora»); null: mostrar el rol. */
+  title: string | null
   clients: number
   compliance: number | null
   proposals: { approved: number; edited: number; discarded: number }

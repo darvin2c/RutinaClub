@@ -96,6 +96,7 @@ describe("Equipo", () => {
     const row = (role: "owner" | "trainer", clients: number) => ({
       person: { id: role, name: role, image: null, email: "" },
       role,
+      title: null,
       clients,
       compliance: null,
       proposals: { approved: 0, edited: 0, discarded: 0 },
