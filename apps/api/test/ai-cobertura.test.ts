@@ -160,6 +160,34 @@ describe("varios clientes: de quiénes no es el plan", () => {
   })
 })
 
+describe("varios clientes: sin filtrar nombres", () => {
+  it("un cliente (o alguien de otra org) no obtiene nombres de nadie mandando ids", async () => {
+    const other = await w.env.signUp("cov-ajeno-dueno@test.pe", "Dueña Ajena")
+    const otherOrg = await w.env.createOrg(other.token, "Gym Ajeno")
+    const stranger = await w.env.join(
+      other.token,
+      otherOrg.id,
+      "cov-ajeno@test.pe",
+      "client",
+      await w.env.signUp("cov-ajeno@test.pe", "Persona Secreta"),
+    )
+    // Un cliente del espacio: no es del equipo, 403 sin detalles.
+    const asClient = await w.env.request("POST", "/api/ai/threads/batch", {
+      ...as(w.client),
+      json: { kind: "routine", clientIds: [rosa.id, stranger.id] },
+    })
+    expect(asClient.status).toBe(403)
+    expect(JSON.stringify(asClient.data)).not.toMatch(/Rosa|Huam|Secreta/)
+    // Del equipo, con un id de otra org: 404, sin su nombre.
+    const asTrainer = await w.env.request("POST", "/api/ai/threads/batch", {
+      ...as(w.trainer),
+      json: { kind: "diet", clientIds: [w.client.id, stranger.id] },
+    })
+    expect(asTrainer.status).toBe(404)
+    expect(JSON.stringify(asTrainer.data)).not.toMatch(/Secreta/)
+  })
+})
+
 describe("plantilla (hilo sin cliente)", () => {
   it("genera, se guarda como plantilla y no avisa a nadie", async () => {
     const res = await w.env.request("POST", "/api/ai/threads", {
