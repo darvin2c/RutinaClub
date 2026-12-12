@@ -21,6 +21,7 @@ import 'fx/glass_sheet.dart';
 import 'fx/kit.dart';
 import 'fx/motion.dart';
 import 'pro/discipline_picker.dart';
+import 'team/invitations.dart';
 
 /// Una pestaña de la barra inferior.
 typedef NavTab = ({String path, String label, IconData icon, IconData selected});
@@ -270,7 +271,12 @@ class TopBar extends ConsumerWidget {
                 child: Padding(
                   key: const Key('app-logo'),
                   padding: const EdgeInsets.only(left: 6),
-                  child: RcLogo(capHeight: 21, ink: RcInk.of(context)),
+                  // Con el sobre de una invitación, a 360 dp con letra grande el logo se achica.
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    alignment: Alignment.centerLeft,
+                    child: RcLogo(capHeight: 21, ink: RcInk.of(context)),
+                  ),
                 ),
               ),
             )
@@ -329,6 +335,7 @@ class TopBar extends ConsumerWidget {
                 child: Icon(Icons.cloud_off_rounded, color: g.mutedForeground),
               ),
             ),
+          const InvitationsButton(),
           const BellButton(),
           const SizedBox(width: 8),
           Material(
@@ -392,6 +399,7 @@ class OrgAvatar extends ConsumerWidget {
 Future<void> showOrgPicker(BuildContext context, WidgetRef ref) async {
   final session = ref.read(sessionProvider);
   final unread = ref.read(unreadProvider);
+  final pending = ref.read(pendingInvitationsProvider).value ?? const <PublicInvitation>[];
   final picked = await showGlassSheet<String>(
     context,
     builder: (context) => Padding(
@@ -404,6 +412,12 @@ Future<void> showOrgPicker(BuildContext context, WidgetRef ref) async {
             padding: EdgeInsets.fromLTRB(6, 0, 6, 12),
             child: Text('Tus espacios', style: TextStyle(fontSize: 22, fontWeight: FontWeight.w800, letterSpacing: -0.5)),
           ),
+          // Las que esperan van primero: al aceptarla, ese espacio aparece en la lista de abajo.
+          for (final inv in pending)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 10),
+              child: InvitationCard(invitation: inv, onTap: () => Navigator.pop(context, '__inv__${inv.id}')),
+            ),
           for (var i = 0; i < session.memberships.length; i++)
             Entrance(
               index: i,
@@ -446,6 +460,8 @@ Future<void> showOrgPicker(BuildContext context, WidgetRef ref) async {
   if (picked == null || !context.mounted) return;
   if (picked == '__invite__') {
     context.push('/invitacion');
+  } else if (picked.startsWith('__inv__')) {
+    context.push('/invitacion/${Uri.encodeComponent(picked.substring(7))}');
   } else if (picked != session.activeOrgId) {
     HapticFeedback.mediumImpact();
     await ref.read(sessionProvider.notifier).selectOrg(picked);
@@ -595,7 +611,9 @@ class _NoOrgViewState extends ConsumerState<NoOrgView> {
     setState(() => _busy = true);
     try {
       await ref.read(sessionProvider.notifier).refresh();
-      if (mounted && ref.read(sessionProvider).memberships.isEmpty) {
+      ref.invalidate(pendingInvitationsProvider);
+      final pending = await ref.read(pendingInvitationsProvider.future);
+      if (mounted && ref.read(sessionProvider).memberships.isEmpty && pending.isEmpty) {
         showToast(context, 'Todavía no estás en ningún gym.');
       }
     } catch (_) {
@@ -654,6 +672,7 @@ class _NoOrgViewState extends ConsumerState<NoOrgView> {
     final session = ref.watch(sessionProvider);
     final me = ref.watch(meProvider);
     final email = session.me?.user.email ?? '';
+    final pending = ref.watch(pendingInvitationsProvider).value ?? const <PublicInvitation>[];
     final items = <Widget>[
       Center(
         child: EmptyPlate(
@@ -670,11 +689,26 @@ class _NoOrgViewState extends ConsumerState<NoOrgView> {
       ),
       const SizedBox(height: 8),
       Text(
-        'Tu cuenta está lista. Falta que tu gym o tu entrenador te invite para ver tu plan.',
+        pending.isEmpty
+            ? 'Tu cuenta está lista. Falta que tu gym o tu entrenador te invite para ver tu plan.'
+            : 'Tu cuenta está lista y ya te invitaron: únete y entras.',
         textAlign: TextAlign.center,
         style: TextStyle(fontSize: 15.5, height: 1.4, fontWeight: FontWeight.w500, color: g.mutedForeground),
       ),
       const SizedBox(height: 26),
+      // Ya lo invitaron a este correo: la invitación está aquí, sin buscar el enlace.
+      if (pending.isNotEmpty) ...[
+        Padding(
+          padding: const EdgeInsets.fromLTRB(4, 0, 4, 10),
+          child: Text(
+            pending.length == 1 ? 'Te están esperando' : 'Te invitaron a ${pending.length} espacios',
+            style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800),
+          ),
+        ),
+        for (final inv in pending)
+          Padding(padding: const EdgeInsets.only(bottom: 10), child: InvitationCard(invitation: inv)),
+        const SizedBox(height: 16),
+      ],
       ...[
         Surface(
           child: Column(

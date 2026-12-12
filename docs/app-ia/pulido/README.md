@@ -39,6 +39,12 @@ Después, en `pro-biblioteca-*` el antes es la base 1346f06: a 360 dp/130 % la f
 Las pruebas: `test/biblioteca_test.dart` y `test/catalogo_filtros_test.dart` (incluyen 360 dp/130 % sin
 desbordes y todo tocable para TalkBack; pasan también con `--dart-define=PULIDO=true`).
 
+`invitaciones/`: aceptar una invitación de equipo en la app (ítem 2 de la cola), antes (base) y después,
+en las tres condiciones: el sobre en la barra de arriba (`equipo-inicio`), las invitaciones primero en
+«Tus espacios» (`equipo-selector`), la invitación de entrenador que antes mandaba al panel web
+(`equipo-invitacion`) y la pantalla sin espacio con la invitación que espera (`equipo-sin-espacio`).
+Prueba: `test/invitaciones_test.dart`.
+
 `antes-despues/`: cada pantalla con el antes (commit d39b42a) a la izquierda y el después a la derecha,
 en tres condiciones:
 
