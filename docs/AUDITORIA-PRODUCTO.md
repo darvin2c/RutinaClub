@@ -14,18 +14,18 @@ Las rutas son relativas a `apps/api/src`, `apps/web/src` y `apps/mobile/lib`. La
 
 | Área | hecho | parcial | falta |
 |---|---|---|---|
-| Quién la usa y marca | 6 | 1 | 0 |
-| Regla de oro de la IA | 14 | 6 | 2 |
-| App del profesional | 15 | 13 | 3 |
-| App del cliente | 9 | 1 | 0 |
-| Usuario directo | 9 | 5 | 0 |
-| Catálogo | 12 | 5 | 1 |
-| Panel web | 11 | 3 | 4 |
+| Quién la usa y marca | 7 | 0 | 0 |
+| Regla de oro de la IA | 19 | 3 | 0 |
+| App del profesional | 17 | 11 | 3 |
+| App del cliente | 10 | 0 | 0 |
+| Usuario directo | 11 | 3 | 0 |
+| Catálogo | 13 | 4 | 1 |
+| Panel web | 13 | 2 | 3 |
 | Entrada a la app | 4 | 2 | 0 |
-| Modelo de negocio | 4 | 3 | 0 |
+| Modelo de negocio | 5 | 2 | 0 |
 | Camino a producción | 5 | 1 | 0 (y el correo, que bloquea abrir al público) |
 
-Las filas «→ arreglo» se cuentan con el estado que tenían al auditar; cambian a «hecho» cuando se integra su PR.
+Las filas «→ arreglo» se cuentan con el estado que tenían al auditar; cambian a «hecho» cuando se integra su PR. Al día con lo integrado hasta #55; las decisiones de #48 ya cuentan como hechas.
 
 Lo más grave, en orden:
 
@@ -44,7 +44,7 @@ Lo más grave, en orden:
 | Se crean los 5 tipos: gym, entrenador independiente, equipo de un gym, cliente y directo | hecho | `routes/onboarding.ts:32,64,102`, `routes/team.ts:250` / `ui/auth/entry.dart` | `cuentas-ficha.test.ts` «profesional independiente…», «gym: con distrito…», «usuario directo…»; Flutter `pro_test` «Entrada por caminos (API real)» |
 | El dueño del gym hace en la app lo mismo que un entrenador | hecho | `pro_shell.dart` | `cuentas-ficha.test.ts` «gym: con distrito; el dueño puede armar rutinas y dietas» |
 | Profesional de un gym: ve solo a sus clientes asignados | hecho | `lib/access.ts` (`visibleClientsWhere`) | `team.test.ts` «trainer ve solo a sus clientes…» |
-| El entrenador independiente no tiene panel | parcial (decisión) | El panel le da Inicio, Marca, Ajustes y Usuarios de tu cuenta (`lib/permissions.ts`). La app no tiene dónde editar la marca, así que hoy el panel es su único camino | `panel.test.tsx` «el dueño de un espacio de profesional: Inicio, Marca y Ajustes» |
+| El entrenador independiente no tiene panel | hecho (decidido en #48) | El panel le da Inicio, Marca, Ajustes y Usuarios de tu cuenta (`lib/permissions.ts`). La app no tiene dónde editar la marca, así que hoy el panel es su único camino | `panel.test.tsx` «el dueño de un espacio de profesional: Inicio, Marca y Ajustes» |
 | Una persona en varios espacios, cada uno por separado | hecho | `/api/me` (membresías) + `X-Org-Id` / cambio de espacio en `shell.dart` | `auth-isolation.test.ts` «una persona en dos organizaciones…»; `demo-and-ai.test.ts` «dueño, equipo y Lucía en dos organizaciones»; Flutter «…al pasar al espacio donde es cliente ve Hoy» |
 | Marca por espacio: nombre, logo y color | hecho | `routes/orgs.ts:148,190` / `models/org.dart`, `shell.dart` | `team.test.ts` «ajustes y marca: solo owner/admin…»; e2e `marca.spec.ts`; Flutter «cambiar de organización cambia la marca…» |
 | Sin color elegido, el naranja de Rutina Club | hecho | migración 0003, `schema.ts` (`#ff5a1f`) / `lib/brand.ts` / `rutina_club_marca.dart` | `color-de-fabrica.test.ts` (3); `logic.test.ts` «de fábrica, el naranja…»; Flutter `brand_test.dart` |
@@ -54,10 +54,10 @@ Lo más grave, en orden:
 | Promesa | Estado | Dónde | Prueba |
 |---|---|---|---|
 | 1. Nada de la IA llega al cliente sin la aprobación del profesional | hecho | `/api/ai/*` cerrado al cliente, `services/ai-approve.ts:88` | `ai-hilos.test.ts` «todas las rutas /api/ai/* como cliente → 403», «…el cliente recién ahí ve el plan» |
-| …la única excepción es el usuario directo | parcial (decisión) | `services/coach.ts`. Hay una segunda excepción: los reemplazos simples de equipo con `autoApproveEquipmentSwaps` (D6, `services/change-requests.ts:552`), que PRODUCTO.md sí menciona en «La app del cliente» | `coach.test.ts` «genera rutina y dieta como directo, se aprueban solas…»; `ai-pedidos.test.ts` «D6: con el interruptor…» |
+| …la única excepción es el usuario directo | hecho (decidido en #48) | `services/coach.ts`. Hay una segunda excepción: los reemplazos simples de equipo con `autoApproveEquipmentSwaps` (D6, `services/change-requests.ts:552`), que PRODUCTO.md sí menciona en «La app del cliente» | `coach.test.ts` «genera rutina y dieta como directo, se aprueban solas…»; `ai-pedidos.test.ts` «D6: con el interruptor…» |
 | 2. El pedido lleva contexto en texto | hecho | `routes/ai.ts:215` (parse), `:378` | Sin prueba de API de `POST /api/ai/requests/parse` |
 | …la IA suma la ficha y el historial | hecho | `services/ai-context.ts:171-196,256` | `ai-hilos.test.ts` «con la ficha completa…»; `shared engine.test` «intermedio con récord…» |
-| …la IA suma los check-ins y las comidas al generar | falta | `ai-context.ts` no lee `checkins` ni `food_logs`; solo los usa el vigilante | — |
+| …la IA suma los check-ins y las comidas al generar | hecho (#55) | `ai-context.ts` › `recentOf`: el último check-in (su peso calcula la dieta) y los días con comidas. Falta la tendencia del peso y los patrones de horario | `ai-contexto.test.ts` |
 | 3. Vigila: series que no se completan | hecho | `services/watcher.ts:106` | `ai-propuestas.test.ts` «sets_incomplete y easy_completion…» |
 | Vigila: pesos estancados | hecho | `watcher.ts:199` | `ai-revision.test.ts` «load_stall: 3 semanas…» (función pura) |
 | Vigila: comidas fuera del plan | hecho | `watcher.ts:443` | `ai-revision.test.ts` «food_off_plan…» (función pura) |
@@ -66,13 +66,13 @@ Lo más grave, en orden:
 | Vigila sola con el tiempo (03:00 cada día y al registrar algo) | parcial | `jobs/watcher.ts:16`, `routes/tracking.ts:645,664`, `routes/workouts.ts:426` | `runWatcherTick` sin prueba: las reglas se prueban llamando a `watchClient` a mano |
 | La propuesta queda esperando la aprobación | hecho | `routes/proposals.ts` | `ai-propuestas.test.ts` «aprobar aplica en el sitio…», «…el cliente no ve propuestas (D1)» |
 | 4. Jev elige ejercicios y alimentos | hecho | `shared/ai/routine.ts:240`, `diet.ts:211`, `ai/decider.ts:20` | `ai-hilos.test.ts` «lesión de rodilla…»; `engine.test` |
-| Jev decide si un cliente necesita atención | falta (decisión) | `services/inbox.ts:160-228` y el vigilante usan reglas fijas; Jev no participa | — |
+| Jev decide si un cliente necesita atención | hecho (decidido en #48) | `services/inbox.ts:160-228` y el vigilante usan reglas fijas; Jev no participa | — |
 | Jev detecta riesgo | hecho | `ai-pain.ts:56` | `ai-dolor.test.ts` «señal de alarma…» |
 | Jev estima porciones de la foto | hecho | `routes/nutrition.ts:590`, `ai/jev.ts` | `demo-and-ai.test.ts` «Jev: arma el pedido…» |
 | Luna redacta explicaciones, resúmenes, sugerencias y notas | hecho | `ai/author.ts` | `ai-autor.test.ts` (3); `ai-bandeja.test.ts`; `ai-redaccion.test.ts` |
 | Las dos siempre, cada una en su papel; ninguna respalda a la otra | parcial | `ai/index.ts:17-39`: las dos, o las dos simuladas; si Luna falla se usa una plantilla, nunca Jev | `aiFromEnv` y `JevDecider` sin prueba |
-| 5. 194 ejercicios | parcial (decisión) | `seed/data/exercises.json` tiene **201** (medido al cargar en un Postgres vacío). El sitio ya dice 201 | `seed-data.test` solo exige ≥160 |
-| 1631 alimentos de las Tablas Peruanas (INS/CENAN) | parcial | `foods.json` tiene 1631: 1615 de la TPCA 2023 del INS/CENAN y **16 recetas propias de Rutina Club** | `seed-data.test` «usa los alimentos del INS…» (>1000) |
+| 5. 194 ejercicios | hecho (decidido en #48) | `seed/data/exercises.json` tiene **201** (medido al cargar en un Postgres vacío). El sitio ya dice 201 | `seed-data.test` solo exige ≥160 |
+| 1631 alimentos de las Tablas Peruanas (INS/CENAN) | hecho (decidido en #48) | `foods.json` tiene 1631: 1615 de la TPCA 2023 del INS/CENAN y **16 recetas propias de Rutina Club** | `seed-data.test` «usa los alimentos del INS…» (>1000) |
 | No inventa ejercicios ni alimentos | hecho | `ai/decider.ts:52` (rechaza opciones que no existen) | `demo-and-ai.test.ts` «Jev: más de 255 opciones…» |
 | Las calorías salen de la tabla | hecho | `shared/ai/diet.ts` | `ai-hilos.test.ts` «…totales = suma de los alimentos de la tabla»; `nutrition.test.ts` «flujo completo con cálculo desde la tabla» |
 
@@ -85,9 +85,9 @@ Lo más grave, en orden:
 | Cada propuesta trae el motivo en una línea | hecho | `routes/proposals.ts:140-186` / `proposal_screen.dart` | `ai-redaccion.test.ts` «el porqué de una propuesta…»; Flutter «abrir una propuesta: por qué…» |
 | Se aprueba, se edita o se descarta | hecho | `routes/proposals.ts:87,109,121` / `proposal_screen.dart:167` | `ai-propuestas.test.ts` (aprobar, «descartar guarda el motivo…», «editar abre un hilo…»); Flutter: aprobar y descartar, no editar |
 | Atención: quien no entrena hace X días (7) | hecho | `inbox.ts:196` / `home.dart:99` | `ai-bandeja.test.ts` «trae saludo…» (`no_workout`) |
-| Atención: quien no registra comidas (3 días) | parcial | `inbox.ts:203` | Solo en `/api/dashboard`, que se retira (§13) |
+| Atención: quien no registra comidas (3 días) | hecho (#51) | `inbox.ts:203` | `ai-bandeja.test.ts` «"Necesitan atención" en la bandeja» |
 | Atención: check-ins sin revisar | parcial | `inbox.ts:180` / la app lo muestra como idea que abre el chat; no puede marcarlo revisado (no llama `POST /api/checkins/:id/review`) | Solo en `/api/dashboard`; Flutter «check-in por revisar va como idea al chat…» |
-| Atención: membresías por vencer | parcial | `inbox.ts:209` | Solo en `/api/dashboard` |
+| Atención: membresías por vencer | hecho (#51) | `inbox.ts:209` | `ai-bandeja.test.ts` «"Necesitan atención" en la bandeja» |
 | Un resumen corto del día | parcial | API `inbox.ts:314-360`. La app lo recibe (`ProHome.summary`) y no lo muestra | `ai-bandeja.test.ts` «resumen del día: concuerda…» |
 | Crear con IA para un cliente | hecho | `routes/ai.ts:378` / `thread_screen.dart` | `ai-hilos.test.ts` «generar una rutina»; Flutter «de la idea al cliente…» (falso) |
 | …para varios clientes | parcial | API `routes/ai.ts:356` (lote). La app no lo usa | La API solo prueba el tope diario (429) |
@@ -125,7 +125,7 @@ Lo más grave, en orden:
 | Mensajes con su profesional | hecho | `tracking.ts:307-520` / `messages_tab.dart` | `tracking.test.ts` «hilo entre cliente y su equipo…»; Flutter «el hilo llega en vivo…» |
 | Pedir un cambio: la IA prepara la alternativa y el profesional la aprueba | hecho | `routes/change-requests.ts:25`, `services/change-requests.ts` / `today/change_request.dart` | `ai-pedidos.test.ts` «crea el pedido, avisa al profesional…», «al aprobar: cambio solo por hoy…» |
 | Mientras espera, el cliente no ve la alternativa | hecho | La respuesta no trae la propuesta | `ai-pedidos.test.ts` (D1: claves exactas, `override` null) |
-| Los reemplazos simples de equipo se aprueban solos si la organización lo activa (apagado por defecto) | parcial → arreglo | API `change-requests.ts:547-575`, apagado por defecto (`schema.ts:118`). **No había interruptor** en el panel ni en la app | `ai-pedidos.test.ts` «D6: con el interruptor…». Ver «Arreglos» |
+| Los reemplazos simples de equipo se aprueban solos si la organización lo activa (apagado por defecto) | hecho (#50) | API `change-requests.ts:547-575`, apagado por defecto (`schema.ts:118`). **No había interruptor** en el panel ni en la app | `ai-pedidos.test.ts` «D6: con el interruptor…». Ver «Arreglos» |
 
 ## La app del usuario directo
 
@@ -133,14 +133,14 @@ Lo más grave, en orden:
 |---|---|---|---|
 | Ingreso «Quiero entrenar por mi cuenta» | hecho | `routes/onboarding.ts:105` / `auth/entry.dart`, `ficha/ficha_screen.dart` | Flutter `pro_test` «por mi cuenta: ficha guiada, filtro de salud…» |
 | Cuestionario: objetivo, nivel, lesiones, equipo, días, preferencias y alergias | hecho | `services/profile.ts:582-605` | `cuentas-ficha.test.ts` «preguntas del servidor: … 6 al directo con el PAR-Q al final» |
-| Filtro de salud PAR-Q | parcial → arreglo | Se guarda y abre señales (`profile.ts:398`), pero la API **no exige el visto bueno**: `POST /api/me/coach/plan` arma el plan aunque esté en `needs_clearance`, contra el contrato (§2.4: 409 `NEEDS_CLEARANCE`). Solo lo frena la app | Ver «Arreglos» |
+| Filtro de salud PAR-Q | hecho (#49) | Se guarda y abre señales (`profile.ts:398`), pero la API **no exige el visto bueno**: `POST /api/me/coach/plan` arma el plan aunque esté en `needs_clearance`, contra el contrato (§2.4: 409 `NEEDS_CLEARANCE`). Solo lo frena la app | Ver «Arreglos» |
 | La IA aplica los planes sin aprobación profesional | hecho | `services/coach.ts:189,1032` / `direct/coach_screen.dart` | `coach.test.ts` «genera rutina y dieta como directo, se aprueban solas…» |
 | Progresiones prudentes | hecho | `services/coach-limits.ts:56-84` | `coach.test.ts` «dentro de los límites se aplica solo…», «límites como función pura» |
 | No baja de un mínimo de calorías | hecho | `coach-limits.ts:93` (más un déficit máximo del 20 %) | `coach.test.ts` «límites como función pura» |
 | No indica nada médico | hecho | `ai/author.ts:141` (términos vetados) | `ai-autor.test.ts` «… sin términos médicos» |
 | Con dolor: no ajusta sola y recomienda un profesional | hecho | `coach.ts:786-850` | `coach.test.ts` «dolor: pausa lo que carga esa zona, bloquea y recomienda un profesional…», «señal de alarma» |
 | Con una condición médica (un «sí» en el PAR-Q) | parcial → arreglo | Los ajustes automáticos siguen; solo se recortan ejercicios intensos | Ver «Arreglos» |
-| Con embarazo | parcial → arreglo | Contado en el chat, bloquea todo (`coach.ts:798`). **Marcado en el PAR-Q no frena los ajustes de la dieta**, contra §2.4 («sin ajustes automáticos de dieta») | Ver «Arreglos» |
+| Con embarazo | hecho (#49) | Contado en el chat, bloquea todo (`coach.ts:798`). **Marcado en el PAR-Q no frena los ajustes de la dieta**, contra §2.4 («sin ajustes automáticos de dieta») | Ver «Arreglos» |
 | Con una pérdida de peso muy rápida | parcial | `watcher.ts:402` y `coachApply` | `ai-revision.test.ts` «weight_fast abre la señal…», en un gym, no en el espacio personal |
 | El resto igual: Hoy, Entrenar, Comer y chat con la IA | hecho | `ui/shell.dart:40-44`, `/me/coach/*` | Flutter `catalog_test` «rutas: el directo tiene catálogo y entrenador…»; `coach.test.ts` «una pregunta: Luna responde…» |
 | Progreso del directo | parcial (app) | `/progreso` existe, pero **no hay pestaña** en la barra del directo ni enlace desde Hoy | — |
@@ -151,7 +151,7 @@ Lo más grave, en orden:
 | Promesa | Estado | Dónde | Prueba |
 |---|---|---|---|
 | Aparecen los independientes que eligen aparecer | hecho | `services/pro-profiles.ts:60`, `PUT /api/me/pro-profile` / `pro/public_profile_screen.dart` | `catalogo.test.ts` «búsqueda: … oculto o sin cupo no aparece»; Flutter «perfil público: guardar visible…» |
-| Aparecen los profesionales de un gym | parcial → arreglo | Hace falta que el gym active `catalogEnabled`, y **no había interruptor** ni en el panel ni en la app | `catalogo.test.ts` (lo activa por base de datos). Ver «Arreglos» |
+| Aparecen los profesionales de un gym | hecho (#50) | Hace falta que el gym active `catalogEnabled`, y **no había interruptor** ni en el panel ni en la app | `catalogo.test.ts` (lo activa por base de datos). Ver «Arreglos» |
 | Perfil: foto, especialidad, modalidad y zona | hecho | `pro-profiles.ts` / `catalog/profile_screen.dart` | `catalogo.test.ts` «búsqueda…»; Flutter «perfil y fila del catálogo…» |
 | Perfil: idiomas | parcial (app) | La API los guarda y los devuelve. La app no los muestra, y el profesional no los edita (fijo en `['es']`) | — |
 | Estrellas de 1 a 5 y número de reseñas | hecho | `services/reviews.ts:372` / `profile_screen.dart` | `catalogo.test.ts` «puntuar tras 2 semanas…» |
@@ -188,9 +188,9 @@ Lo más grave, en orden:
 | Equipo: asignar clientes a profesionales (API) | hecho | `PATCH /api/clients/:userId` `{ trainerId, nutritionistId }` (`routes/clients.ts:108`) | `cuentas-ficha.test.ts`; más el 403 y el 400 (ver «Arreglos») |
 | Equipo: asignar clientes a profesionales (pantalla) | falta → arreglo | El panel no llama a `/api/clients` y la app tampoco lo permite | — |
 | Marca: nombre, logo y color | hecho | `routes/orgs.ts:148,190` / `routes/_app/marca.tsx` | `team.test.ts`; e2e `marca.spec.ts` (3), `panel.spec.ts` |
-| Ajustes de la organización | parcial → arreglo | Zona horaria, «todo el equipo ve a todos» y fotos por día. Faltaban el distrito, `catalogEnabled` y `autoApproveEquipmentSwaps`, y ninguna prueba guardaba los ajustes | Ver «Arreglos» |
+| Ajustes de la organización | hecho (#50) | Zona horaria, «todo el equipo ve a todos» y fotos por día. Faltaban el distrito, `catalogEnabled` y `autoApproveEquipmentSwaps`, y ninguna prueba guardaba los ajustes | Ver «Arreglos» |
 | No se crean rutinas ni dietas en el panel | hecho | No hay rutas ni llamadas a `/api/routines` ni a `/api/diets` | e2e `panel.spec.ts` «…lo de clientes vive en la app» |
-| Las rutas de crear planes avisan que se retiran (§13) | falta → arreglo | Solo `/api/dashboard` y `/api/billing/usage` llevaban `Deprecation: true` | Ver «Arreglos» |
+| Las rutas de crear planes avisan que se retiran (§13) | hecho (#50) | Solo `/api/dashboard` y `/api/billing/usage` llevaban `Deprecation: true` | Ver «Arreglos» |
 
 ## Entrada a la app
 
@@ -210,7 +210,7 @@ Lo más grave, en orden:
 | Se cobra por usuario de la app (por uso en el mes, sin montos) | hecho | `services/usage.ts`, `services/billing.ts` | `cobro.test.ts` «aceptar la invitación no cuenta; su primer pedido… sí», «cuenta por uso…»; sin `S/`, `amount`, `price` ni `monto` |
 | La organización paga por los usuarios de su gym | hecho | `/api/billing/summary`, `/api/billing/users` | `cobro.test.ts` «cuenta por uso, reparte sin repetir…» |
 | El independiente paga por los suyos | hecho | El mismo conteo en los espacios `trainer` / `pro/my_plan_screen.dart` | Flutter «Mi plan: solo el dueño; conteos sin montos» |
-| El cliente de un profesional no paga | parcial → arreglo | Al contratar por el catálogo sí se cumple. Pero **un directo que acepta una invitación** sigue con su espacio personal activo y cuenta también allí | Ver «Arreglos» |
+| El cliente de un profesional no paga | hecho (#49) | Al contratar por el catálogo sí se cumple. Pero **un directo que acepta una invitación** sigue con su espacio personal activo y cuenta también allí | Ver «Arreglos» |
 | El directo paga su cupo | parcial (decisión) | Cuenta en su espacio personal, con 14 días de prueba (`/api/me/subscription`). **Al vencer la prueba no se bloquea nada**, y la app no tiene pantalla de suscripción | `cobro.test.ts` «en su espacio personal cuenta desde que lo crea…»; `coach.test.ts` «none → trial de 14 días → lapsed…» |
 | Al contratar por el catálogo, el cupo pasa al profesional | parcial | `hire.ts:452-490` quita el mes del espacio personal. El profesional lo cuenta desde el primer uso del cliente en su espacio, que es lo que pide el cobro por uso | `catalogo.test.ts` solo prueba el lado personal |
 | No hay montos | hecho | — | `cobro.test.ts` |
@@ -233,21 +233,21 @@ Lo más grave, en orden:
 
 | PR | Qué arregla | Estado |
 |---|---|---|
-| #47 | La semilla demo no corre en producción; la API exige sus variables; la CI comprueba migraciones limpias sin personas; `.env.example` completo | abierto |
-| Ajustes y §13 | En Ajustes del panel: el distrito, «Reemplazos simples de equipo, sin esperar» (D6, apagado de fábrica) y, solo para gyms, «Recibir clientes del catálogo». `Deprecation: true` en `POST/PUT /api/routines`, `/api/diets` y sus `assign`, y en `PATCH /api/clients/:userId` con campos de la ficha. Pruebas: guardar Ajustes, la cabecera, y que asignar clientes da 403 al entrenador y 400 con un rol equivocado | en curso |
-| Directo: seguridad y cobro | `409 NEEDS_CLEARANCE` en `POST /api/me/coach/plan`. Con un embarazo marcado en el PAR-Q, sin ajustes automáticos de la dieta. Al aceptar la invitación de un profesional, el espacio personal se pausa y deja de contar ese mes, como al contratar | en curso |
-| Asignar clientes en el panel | Clientes de la organización con su entrenador y su nutricionista; asignar y reasignar; ver los «sin asignar»; al quitar a alguien, ofrecer reasignar a sus clientes | en curso |
-| Pruebas de la bandeja | `/api/ai/inbox` con `no_food_log`, `checkin_pending` y `membership_expiring`, que hoy solo se prueban en `/api/dashboard`, la ruta que se retira | en curso |
+| #47 | La semilla demo no corre en producción; la API exige sus variables; la CI comprueba migraciones limpias sin personas; `.env.example` completo | integrado |
+| #50 | En Ajustes del panel: el distrito, «Reemplazos simples de equipo, sin esperar» (D6, apagado de fábrica) y, solo para gyms, «Recibir clientes del catálogo». `Deprecation: true` en las rutas que se retiran (§13) | integrado |
+| #49 | `409 NEEDS_CLEARANCE` en `POST /api/me/coach/plan`. Con un embarazo marcado, sin ajustes automáticos de la dieta. Al aceptar la invitación de un profesional, el espacio personal se pausa y deja de contar ese mes | integrado |
+| #51 | Pruebas de «Necesitan atención» en `/api/ai/inbox` (`no_food_log`, `checkin_pending`, `membership_expiring`) | integrado |
+| #55 | Regla 2 al generar: el último check-in (su peso calcula la dieta; cintura y nota) y los días con comidas en el contexto de la IA (`source: "registro"`) | integrado |
+| #52 | Prueba del directo vencida: el plan sigue y se entrena; el entrenador IA queda en pausa (`409 SUBSCRIPTION_LAPSED`, sin ajustes del vigilante) | abierto |
+| #53 | Equipo › Clientes: asignar y reasignar entrenador y nutricionista, y filtrar a los sin asignar (`GET /api/clients?missing=`) | abierto |
+| #54 | «Por aprobar» con rutinas y dietas nuevas: `Inbox.drafts`, los hilos con un borrador listo sin aprobar | abierto |
+| #56 | `GET /api/me/invitations`: las invitaciones por correo que esperan a la cuenta, para aceptarlas dentro de la app | abierto |
+| #57 | Reportes: cumplimiento de la dieta y retención (API, panel y §12.1); cada cumplimiento por profesional con los clientes que atiende en esa parte | abierto |
+| #58 | Estado en `GET /api/clients` (`propuesta`, `atencion`, `sin_plan`, `al_dia`) con las reglas de la bandeja, y filtro `?state=` | abierto |
 
-Medianos, con plan, para después:
+Sigue pendiente, con plan:
 
-- **Reportes: dietas y retención.**
-  - El cumplimiento de la dieta son los días con registro de comidas sobre los días con dieta activa, por cliente y por profesional. A la nutricionista se le muestra el suyo.
-  - La retención es el porcentaje de quienes usaron la app el período anterior y la siguen usando en este.
-  - Hay que actualizar §12.1.
-- **«Por aprobar» con rutinas y dietas nuevas.** La bandeja suma los hilos con un borrador listo sin aprobar, incluidos los del lote.
-- **Regla 2 al generar.** `aiContext` suma los últimos check-ins (peso, medidas y nota) y la adherencia a las comidas, como datos que la IA muestra que usa.
-- **Estado en `/api/clients`.** Al día, atención, sin plan o por aprobar, con la misma lógica de la bandeja, para que la app no lo adivine.
+- **Regla 2, lo que falta:** la tendencia del peso y los patrones de horario de las comidas («cena tarde»), que §3.4 describe.
 - **Pruebas que faltan:**
   - `POST /api/ai/requests/parse`;
   - un lote con éxito;
@@ -260,8 +260,8 @@ Medianos, con plan, para después:
 ## Para la app (lista corta, por prioridad)
 
 1. **El dictado por voz real.** Hoy, en producción, siempre «dicta» la misma frase de prueba (`FakeDictation`).
-2. **Aceptar en la app una invitación de equipo.** Hoy la manda al panel web. `POST /api/invitations/:id/accept` y `/by-code/:code/accept` ya existen.
-3. **Volver a los borradores.** Una lista de hilos abiertos (`GET /api/ai/threads`): hoy, lo que no se aprobó no se puede retomar.
+2. **Aceptar en la app una invitación de equipo.** Hoy la manda al panel web. Con #56, `GET /api/me/invitations` las lista; se aceptan con `POST /api/invitations/:id/accept` (o `/by-code/:code/accept` las del enlace).
+3. **Volver a los borradores.** `Inbox.drafts` (#54) en Inicio y la lista de hilos abiertos (`GET /api/ai/threads`): hoy, lo que no se aprobó no se puede retomar.
 4. **Crear con IA completo:**
    - el ajuste del plan vigente (hoy responde «llega pronto»);
    - para varios clientes (`/api/ai/threads/batch`);
