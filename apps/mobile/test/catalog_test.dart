@@ -2,7 +2,9 @@ import 'package:easygym/app.dart';
 import 'package:easygym/catalog/fake.dart';
 import 'package:easygym/catalog/models.dart';
 import 'package:easygym/models/json.dart' show dayKey;
+import 'package:easygym/models/notification.dart';
 import 'package:easygym/models/training.dart';
+import 'package:easygym/state/notifications.dart' show OpenRequest;
 import 'package:easygym/pro/ai_thread.dart';
 import 'package:easygym/pro/insights.dart';
 import 'package:easygym/state/mode.dart';
@@ -206,6 +208,17 @@ void main() {
       expect((s.billable, s.pausedAfterUse, s.pendingInvitations), (14, 2, 3));
       expect(s.history.first.byUse, isFalse);
       expect(s.history.last.byUse, isTrue);
+    });
+
+    test('avisos de la fase 4: a la solicitud de cada lado, a las reseñas y a Hoy', () {
+      expect(routeForNotification('hire_request', data: {'hireRequestId': 'hr1'}), '/pro/solicitud/hr1');
+      expect(routeForNotification('hire_decided', data: {'hireRequestId': 'hr1', 'status': 'accepted'}), '/solicitud/hr1');
+      expect(routeForNotification('message', data: {'hireRequestId': 'hr1'}), '/solicitud/hr1');
+      expect(routeForNotification('message', data: {'hireRequestId': 'hr1'}, pro: true), '/pro/solicitud/hr1');
+      expect(routeForNotification('message'), '/mensajes');
+      expect(routeForNotification('review_received'), '/pro/perfil-publico');
+      expect(routeForNotification('plan_auto_adjusted'), '/hoy');
+      expect(OpenRequest.fromData({'kind': 'hire_request', 'hireRequestId': 'hr1'}).data['hireRequestId'], 'hr1');
     });
 
     test('rutas: el directo tiene catálogo y entrenador, no Mensajes; el cliente al revés', () {

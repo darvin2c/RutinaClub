@@ -371,14 +371,15 @@ class EasyGymApp extends ConsumerWidget {
     final path = router.routerDelegate.currentConfiguration.uri.path;
     if (path == '/avisos') return;
     final here = n.orgId == null || n.orgId == ref.read(activeOrgIdProvider);
-    if (here && routeForNotification(n.kind) == path) return;
+    final pro = ref.read(modeProvider) == AppMode.professional;
+    if (here && routeForNotification(n.kind, data: n.data, pro: pro) == path) return;
     final overlay = router.routerDelegate.navigatorKey.currentState?.overlay;
     if (overlay == null) return;
     showNotificationBanner(
       overlay,
       BrandColors.of(ref.read(brandProvider)),
       n,
-      onOpen: () => openRequest(ref, router, OpenRequest(kind: n.kind, orgId: n.orgId, notificationId: n.id)),
+      onOpen: () => openRequest(ref, router, OpenRequest(kind: n.kind, orgId: n.orgId, notificationId: n.id, data: n.data)),
     );
   }
 

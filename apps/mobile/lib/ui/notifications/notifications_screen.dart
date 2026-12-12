@@ -9,11 +9,16 @@ import '../../core/format.dart';
 import '../../core/push.dart';
 import '../../core/theme/app_theme.dart';
 import '../../models/notification.dart';
+import '../../state/catalog.dart';
 import '../../state/data.dart';
+import '../../state/mode.dart';
 import '../../state/notifications.dart';
 import '../../state/services.dart';
 import '../../state/session.dart';
 import '../auth/auth_screens.dart' show FormScaffold;
+import '../catalog/request_screen.dart' show enterHiredSpace;
+import '../direct/coach_screen.dart' show coachStateProvider;
+import '../pro/home.dart' show proHomeProvider;
 import '../common.dart';
 import '../profile/profile_screen.dart' show SectionLabel, SettingsGroup;
 import '../fx/brand_fx.dart';
@@ -136,7 +141,7 @@ Future<void> askPushInContext(BuildContext context, {required String reason, req
 Future<void> openNotification(BuildContext context, WidgetRef ref, AppNotification n) async {
   if (n.unread) ref.read(inboxProvider.notifier).markRead([n.id]).ignore();
   if (n.route == null) return; // p. ej. la membresía: el aviso ya lo dice todo
-  await openRequest(ref, GoRouter.of(context), OpenRequest(kind: n.kind, orgId: n.orgId));
+  await openRequest(ref, GoRouter.of(context), OpenRequest(kind: n.kind, orgId: n.orgId, data: n.data));
 }
 
 /// Abre la pantalla de un aviso (tocado en el sistema, en el aviso dentro de la app o en la
@@ -152,8 +157,13 @@ Future<void> openRequest(WidgetRef ref, GoRouter router, OpenRequest r) async {
     final unread = ref.read(unreadProvider.notifier);
     ref.read(servicesProvider).notifications.markRead([id]).then((_) => unread.refresh(), onError: (_) {}).ignore();
   }
+  // Aceptada: ya es cliente del profesional, en su espacio.
+  if (r.kind == 'hire_decided' && r.data['status'] == 'accepted') {
+    await enterHiredSpace(ref, hireOrgId: r.data['orgId']);
+  }
   refreshFor(ref, r.kind);
-  goToNotificationRoute(router, routeForNotification(r.kind) ?? '/avisos');
+  final pro = ref.read(modeProvider) == AppMode.professional;
+  goToNotificationRoute(router, routeForNotification(r.kind, data: r.data, pro: pro) ?? '/avisos');
 }
 
 /// Lo que cambió según el aviso (el plan, los check-ins) se vuelve a pedir: la pantalla que abre
@@ -165,6 +175,17 @@ void refreshFor(WidgetRef ref, String kind) {
     case 'checkin_reviewed':
       ref.invalidate(checkinsProvider);
       ref.invalidate(progressProvider);
+    case 'plan_auto_adjusted':
+      ref.invalidate(planProvider);
+      ref.invalidate(coachStateProvider);
+    case 'hire_request':
+      ref.invalidate(incomingRequestsProvider);
+      ref.invalidate(proHomeProvider);
+    case 'hire_decided':
+      ref.invalidate(myHireRequestsProvider);
+    case 'review_received':
+      ref.invalidate(myProProfileProvider);
+      ref.invalidate(proReviewsProvider);
   }
 }
 

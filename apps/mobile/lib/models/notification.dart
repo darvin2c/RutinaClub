@@ -61,12 +61,20 @@ class AppNotification {
       );
 
   /// Adónde lleva al tocarlo (null: se queda en la bandeja).
-  String? get route => routeForNotification(kind);
+  String? get route => routeForNotification(kind, data: data);
 }
 
-/// La pantalla que abre cada tipo de aviso, tanto desde la bandeja como desde el push.
-String? routeForNotification(String kind) => switch (kind) {
+/// La pantalla que abre cada tipo de aviso, tanto desde la bandeja como desde el push. Con [pro],
+/// lo de una solicitud del catálogo se abre del lado del profesional.
+String? routeForNotification(String kind, {Map<String, String> data = const {}, bool pro = false}) => switch (kind) {
+      // Un mensaje del hilo corto de una solicitud, no del chat.
+      'message' when data['hireRequestId'] != null =>
+        pro ? '/pro/solicitud/${data['hireRequestId']}' : '/solicitud/${data['hireRequestId']}',
       'message' => '/mensajes',
+      'hire_request' => data['hireRequestId'] == null ? '/pro/solicitudes' : '/pro/solicitud/${data['hireRequestId']}',
+      'hire_decided' => data['hireRequestId'] == null ? '/hoy' : '/solicitud/${data['hireRequestId']}',
+      'review_received' => '/pro/perfil-publico',
+      'plan_auto_adjusted' => '/hoy',
       'checkin_reminder' => '/progreso/checkin',
       'checkin_reviewed' => '/progreso',
       'routine_assigned' || 'routine_changed' || 'workout_reminder' => '/entreno',
