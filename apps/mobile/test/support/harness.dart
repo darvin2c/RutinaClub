@@ -87,6 +87,7 @@ Future<Services> pumpApp(
     tester.platformDispatcher.textScaleFactorTestValue = scale;
     addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
   }
+  if (pulido) _reportOverflows(tester);
   Shown.forget();
   addTearDown(() => tester.binding.setSurfaceSize(null));
   final base = fakeServices(api, secure: MemoryStore({if (signedIn) 'auth.token': 'tok-123'}), local: local, push: push);
@@ -131,4 +132,22 @@ Future<void> hold(WidgetTester tester, Finder finder, {Duration duration = const
   }
   await g.up();
   await tester.pump();
+}
+
+/// En el barrido (PULIDO=true) cada desborde se anuncia en el momento, con su `lib/…:línea`: al
+/// final de la prueba el árbol ya se desmontó y Flutter lo reporta sin ubicación. La CI cuenta
+/// estas líneas (tool/barrido.sh) y falla con una sola.
+void _reportOverflows(WidgetTester tester) {
+  final prev = FlutterError.onError;
+  FlutterError.onError = (d) {
+    final text = d.toString();
+    if (text.contains('overflowed by')) {
+      final at = RegExp(r'lib/[\w/]+\.dart:\d+').firstMatch(text)?.group(0) ?? 'sin ubicación';
+      final by = RegExp(r'overflowed by [\d.]+ pixels on the \w+').firstMatch(text)?.group(0) ?? '';
+      // ignore: avoid_print
+      print('DESBORDE $at · $by · ${tester.testDescription}');
+    }
+    prev?.call(d);
+  };
+  addTearDown(() => FlutterError.onError = prev);
 }
