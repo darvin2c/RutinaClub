@@ -13,7 +13,7 @@ En CI, Lighthouse móvil (`lighthouserc.json`) corre 3 veces cada página y toma
 
 ## Capturas del producto
 
-- **App con IA** (`src/assets/ia`): recortes de `docs/app-ia/capturas`, solo la mitad de la **app real** (sin el marco del prototipo): la mitad derecha en `fase2` y `fase3` (646 × 1400) y la izquierda en la fase 1 (415 × 900). Las de Gym Titan van en naranja en todo el sitio; las de colores propios (`marca-*`, Coach Rosa en azul) y `hoy-oscuro`/`organizaciones` (Coach Karla en rosado) van **solo** en `/funciones/tu-marca`.
+- **App con IA** (`src/assets/ia`): recortes de `docs/app-ia/capturas`, solo la mitad de la **app real** (sin el marco del prototipo): la mitad derecha en `fase2` y `fase3` (646 × 1400) y la izquierda en la fase 1 (415 × 900). Las de Gym Titan van en naranja en todo el sitio. Las de colores propios van **solo** en `/funciones/tu-marca`: `marca-*` (Coach Rosa en azul) y `hoy-oscuro`/`organizaciones` (Lucía con Coach Karla en rosado). Esas ocho salen de `docs/app-ia/capturas/marca` (1080 × 2399, la prueba `marca` de `capturas_test.dart`; ver su README), recortadas al centro a 1080 × 2340, la proporción del marco.
 - No hay capturas del panel: el panel quedó solo para reportes y equipo y la web lo cuenta con texto. Tampoco del catálogo de profesionales (abre en la fase 4): la página usa fotos y texto, sin pantallas inventadas.
 - **App del cliente** (`src/assets/app`): APK `--profile` en el emulador, entrando como lucia@demo.pe (foto del plato, sesión, progreso).
 - **Fotos** (`src/assets/fotos`): con licencia libre, créditos en `CREDITOS.md` y en `/creditos`.
