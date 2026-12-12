@@ -137,6 +137,8 @@ describe("plan inicial", () => {
     ])
     expect(last.parts.filter((p: { type: string }) => p.type === "assigned")).toHaveLength(2)
     expect(last.body).toMatch(/^Listo, Andrea: ya tienes/)
+    // La fecha de la revisión, como se dice: lunes 14 + 7 = lunes 21.
+    expect((steps.at(-1) as { detail?: string }).detail).toBe("El lunes 21 miro cómo entrenaste y ajusto si hace falta")
     // Ya tiene plan: se pide en el chat.
     const again = await req("POST", "/api/me/coach/plan", andrea)
     expect(again.status).toBe(409)

@@ -345,7 +345,7 @@ export function coachPlanJob(deps: Deps, ctx: OrgCtx, threadId: string, wanted: 
       await step({
         key: "apply",
         label: "Cuándo revisar tu avance",
-        detail: `El ${addDays(today, 7)}: miro cómo entrenaste y ajusto si hace falta`,
+        detail: `El ${weekdayName(addDays(today, 7))} ${Number(addDays(today, 7).slice(8))} miro cómo entrenaste y ajusto si hace falta`,
         status: "done",
       })
     const parts: AiPart[] = [{ type: "steps", steps }]
