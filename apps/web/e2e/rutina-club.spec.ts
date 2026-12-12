@@ -21,7 +21,7 @@ test("Gym Titan, sin color elegido, va en el naranja de fábrica con letra blanc
   test.skip(MOCK, "la semilla demo de la API real")
   await signIn(page)
   await page.getByRole("link", { name: "Equipo", exact: true }).click()
-  const invite = page.getByRole("button", { name: "Invitar profesional" })
+  const invite = page.locator("header").getByRole("button", { name: "Invitar profesional" })
   await expect(invite).toHaveCSS("background-color", ORANGE)
   await expect(invite).toHaveCSS("color", WHITE)
   await expect(invite).toHaveCSS("font-weight", "700")

@@ -10,11 +10,14 @@ import { useBillingSummary, useBillingUsers } from "@/lib/queries"
 import { longDay, monthLong } from "@/lib/report-format"
 import { cn } from "@/lib/utils"
 
-function Row({ label, value, muted }: { label: string; value: number; muted?: boolean }) {
+/** Una cifra secundaria del panel: el número arriba, qué es abajo. */
+function Stat({ label, value, muted }: { label: string; value: number; muted?: boolean }) {
   return (
-    <div className="flex items-baseline justify-between gap-3 border-b py-3 last:border-b-0">
-      <dt className="text-sm">{label}</dt>
-      <dd className={cn("font-extrabold text-xl tabular-nums", muted && "text-muted-foreground")}>{value}</dd>
+    <div className="flex flex-col-reverse gap-1 rounded-lg bg-muted/70 px-3 py-2.5">
+      <dt className="text-muted-foreground text-xs">{label}</dt>
+      <dd className={cn("font-bold font-marca text-2xl tabular-nums leading-none", muted && "text-muted-foreground")}>
+        {value}
+      </dd>
     </div>
   )
 }
@@ -52,15 +55,26 @@ export function AccountUsersCard({ className }: { className?: string }) {
         <ErrorState error={summary.error} onRetry={() => summary.refetch()} />
       ) : (
         <>
-          <dl className="flex flex-col">
-            <Row label="Activos hoy" value={summary.data.activeToday} />
-            <Row label={`Usaron la app en ${monthLong(summary.data.month)}`} value={summary.data.billable} />
-            <Row label="Invitados sin entrar" value={summary.data.pendingInvitations} muted />
+          <dl className="flex flex-col gap-3">
+            {/* La cifra que se cobra manda: grande y en el color del gym. */}
+            <div className="flex flex-col gap-1 pt-1" data-testid="billable">
+              <dt className="font-semibold text-sm">Usaron la app en {monthLong(summary.data.month)}</dt>
+              <dd className="flex items-baseline gap-3">
+                <span className="font-bold font-marca text-[3.25rem] text-primary tabular-nums leading-none tracking-tight">
+                  {summary.data.billable}
+                </span>
+                <span className="text-muted-foreground text-sm leading-snug">Es lo que se cobra este mes</span>
+              </dd>
+            </div>
+            <div className="grid grid-cols-2 gap-2">
+              <Stat label="Activos hoy" value={summary.data.activeToday} />
+              <Stat label="Invitados sin entrar" value={summary.data.pendingInvitations} muted />
+            </div>
           </dl>
-          <p className="text-muted-foreground text-xs">{breakdownText(summary.data.breakdown)}</p>
-          <p className="mt-3 border-primary border-l-[3px] py-0.5 pl-3 text-sm leading-relaxed">
-            Pagas por cada usuario que usó la app en el mes: los de tus profesionales y los que llegan del catálogo, sin
-            comisión.
+          <p className="mt-2 text-muted-foreground text-xs leading-relaxed">{breakdownText(summary.data.breakdown)}</p>
+          <p className="mt-3 border-primary-fill border-l-[3px] py-0.5 pl-3 text-sm leading-relaxed">
+            Cuenta quien abrió la app al menos un día del mes: los clientes de tus profesionales y los que llegan del
+            catálogo, sin comisión.
           </p>
           <Button variant="outline" className="mt-4 w-full" onClick={() => setOpen(true)}>
             Ver usuarios del mes

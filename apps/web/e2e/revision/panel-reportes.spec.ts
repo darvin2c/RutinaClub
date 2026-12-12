@@ -92,6 +92,27 @@ test("capturas: panel reducido a Reportes y Equipo", async ({ browser }) => {
         if (mobile) await page.getByRole("button", { name: "Abrir menú" }).first().click()
       },
     },
+    {
+      name: "11-reportes-detalle-semana",
+      path: "/",
+      full: false,
+      open: async (page) => {
+        const bar = page.getByRole("list", { name: "Cumplimiento por semana" }).getByRole("button").last()
+        await bar.scrollIntoViewIfNeeded()
+        await bar.hover()
+        await expect(page.getByRole("tooltip")).toBeVisible()
+      },
+    },
+    {
+      name: "12-equipo-persona-resaltada",
+      path: "/",
+      full: false,
+      open: async (page) => {
+        await page.getByRole("link", { name: /Ver a .+ en Equipo/ }).click()
+        await expect(page.locator("[data-focused]").first()).toBeAttached()
+        await page.waitForTimeout(600)
+      },
+    },
     { name: "07-marca", path: "/marca" },
     { name: "08-ajustes", path: "/ajustes" },
   ])

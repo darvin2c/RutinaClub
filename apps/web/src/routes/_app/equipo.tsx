@@ -1,7 +1,8 @@
 import { createFileRoute } from "@tanstack/react-router"
-import { BriefcaseIcon, EllipsisVerticalIcon, Trash2Icon, UserPlusIcon } from "lucide-react"
-import { useState } from "react"
+import { BriefcaseIcon, EllipsisVerticalIcon, MailPlusIcon, Trash2Icon, UserPlusIcon } from "lucide-react"
+import { useEffect, useRef, useState } from "react"
 import { toast } from "sonner"
+import { z } from "zod"
 import { AccountUsersCard } from "@/components/account-users"
 import { CopyLink, InviteDialog } from "@/components/invite-dialog"
 import { EmptyState, ErrorState, Forbidden, LoadingRows, PageHeader, PageShell, Pill } from "@/components/page"
@@ -45,7 +46,11 @@ import { formatDecimal, lastUse, longDay, teamSubtitle, todayIn } from "@/lib/re
 import { useOrg } from "@/lib/session"
 import { cn } from "@/lib/utils"
 
-export const Route = createFileRoute("/_app/equipo")({ component: TeamPage })
+export const Route = createFileRoute("/_app/equipo")({
+  // `persona`: viene del resumen de Reportes; resalta a esa persona y la trae a la vista.
+  validateSearch: z.object({ persona: z.string().optional().catch(undefined) }),
+  component: TeamPage,
+})
 
 const STAFF_ROLES: Role[] = ["trainer", "nutritionist", "admin"]
 const PROFESSIONALS: Role[] = ["trainer", "nutritionist"]
@@ -107,9 +112,9 @@ function TeamContent() {
         }
       />
       <div className="flex flex-wrap items-start gap-4">
-        <section className="flex min-w-0 flex-[3_1_560px] flex-col gap-6 rounded-xl border bg-card p-5">
+        <section className="flex min-w-0 flex-[3_1_560px] flex-col gap-5 rounded-xl border bg-card p-5">
           <Members query={team} />
-          <PendingInvitations />
+          <PendingInvitations onInvite={() => setInviting(true)} />
         </section>
         <AccountUsersCard className="flex-[1.3_1_300px] p-5" />
       </div>
@@ -123,6 +128,16 @@ function Members({ query }: { query: ReturnType<typeof useTeam> }) {
   // Aquí y no en cada fila: al quitar a alguien su fila se va enseguida (optimista) y el aviso tiene que llegar igual.
   const changeRole = useChangeRole()
   const removeMember = useRemoveMember()
+  const { persona } = Route.useSearch()
+  const listRef = useRef<HTMLDivElement>(null)
+  const loaded = query.isSuccess
+  // Con `?persona=`: trae a la vista su fila (la tabla) o su ficha (el celular), la que se vea.
+  useEffect(() => {
+    if (!loaded || !persona) return
+    const found = listRef.current?.querySelectorAll<HTMLElement>(`[data-person="${CSS.escape(persona)}"]`) ?? []
+    const visible = [...found].find((el) => el.offsetParent !== null)
+    visible?.scrollIntoView({ block: "center", behavior: "smooth" })
+  }, [loaded, persona])
   const now = new Date()
   const th = "whitespace-nowrap px-3 pb-3 font-semibold text-muted-foreground text-sm"
   if (query.isPending) return <LoadingRows rows={4} />
@@ -153,8 +168,9 @@ function Members({ query }: { query: ReturnType<typeof useTeam> }) {
       />
     )
   }
+  const focusRow = "bg-primary-soft/70 shadow-[inset_3px_0_0_var(--primary-fill)]"
   return (
-    <>
+    <div ref={listRef} className="contents">
       {/* En el celular, una lista: todo a la vista y el menú siempre a mano (sin desplazar la tabla). */}
       <ul className="-mx-1 flex flex-col md:hidden">
         {query.data.map((m) => {
@@ -163,8 +179,13 @@ function Members({ query }: { query: ReturnType<typeof useTeam> }) {
           return (
             <li
               key={m.person.id}
-              className="flex items-start gap-3 border-b px-1 py-3 last:border-b-0"
+              className={cn(
+                "flex items-start gap-3 border-b px-1 py-3 transition-colors last:border-b-0",
+                persona === m.person.id && cn(focusRow, "rounded-lg border-b-transparent px-3"),
+              )}
               data-testid="team-member-card"
+              data-person={m.person.id}
+              data-focused={persona === m.person.id || undefined}
             >
               <PersonAvatar name={m.person.name} image={m.person.image} className="size-10" />
               <span className="flex min-w-0 flex-1 flex-col gap-1">
@@ -207,8 +228,15 @@ function Members({ query }: { query: ReturnType<typeof useTeam> }) {
               const isMe = m.person.id === me.user.id
               const works = PROFESSIONALS.includes(m.role)
               return (
-                <tr key={m.person.id} className="border-b last:border-b-0" data-testid="team-member">
-                  <td className="py-3 pr-3 pl-1">
+                <tr
+                  key={m.person.id}
+                  className={cn("border-b transition-colors last:border-b-0", persona === m.person.id && focusRow)}
+                  data-testid="team-member"
+                  data-person={m.person.id}
+                  data-focused={persona === m.person.id || undefined}
+                  aria-current={persona === m.person.id || undefined}
+                >
+                  <td className={cn("py-3 pr-3 pl-1", persona === m.person.id && "pl-3")}>
                     <span className="flex items-center gap-3">
                       <PersonAvatar name={m.person.name} image={m.person.image} className="size-10" />
                       <span className="flex min-w-0 flex-col">
@@ -235,7 +263,7 @@ function Members({ query }: { query: ReturnType<typeof useTeam> }) {
           </tbody>
         </table>
       </div>
-    </>
+    </div>
   )
 }
 
@@ -304,7 +332,7 @@ function MemberActions({
 export const staffInvitations = (list: Invitation[]) =>
   list.filter((i) => i.role !== "client" && (i.status === "pending" || !i.status))
 
-function PendingInvitations() {
+function PendingInvitations({ onInvite }: { onInvite: () => void }) {
   const { org } = useOrg()
   const invitations = useInvitations()
   const cancel = useCancelInvitation()
@@ -314,14 +342,31 @@ function PendingInvitations() {
   const today = todayIn(org.timezone)
 
   return (
-    <div className="flex flex-col gap-2">
-      <h2 className="font-bold text-lg tracking-tight">Invitaciones pendientes</h2>
+    <div className="flex flex-col gap-3 border-t pt-5">
+      <h2 className="font-bold text-[15px] tracking-tight">Invitaciones pendientes</h2>
       {invitations.isPending ? (
         <LoadingRows rows={2} />
       ) : invitations.isError ? (
         <ErrorState error={invitations.error} onRetry={() => invitations.refetch()} />
       ) : pending.length === 0 ? (
-        <p className="text-muted-foreground text-sm">No hay invitaciones pendientes.</p>
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-3 rounded-xl border border-dashed p-4">
+          <span
+            aria-hidden
+            className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-primary-soft text-primary-soft-foreground"
+          >
+            <MailPlusIcon className="size-5" />
+          </span>
+          <span className="flex min-w-0 flex-[1_1_220px] flex-col">
+            <span className="font-semibold text-sm">Nadie está esperando entrar</span>
+            <span className="text-muted-foreground text-sm">
+              Invita a un entrenador o nutricionista por correo o con un enlace para WhatsApp.
+            </span>
+          </span>
+          <Button variant="outline" onClick={onInvite} className="max-sm:w-full">
+            <UserPlusIcon />
+            Invitar profesional
+          </Button>
+        </div>
       ) : (
         <ul className="flex flex-col">
           {pending.map((inv) => {

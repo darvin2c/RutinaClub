@@ -146,7 +146,7 @@ test("Ajustes: el dueño pasa la organización a alguien del equipo y queda como
   test.skip(MOCK, "Necesita dos navegadores.")
   await newOwner(page, "pasar")
   await page.getByRole("link", { name: "Equipo", exact: true }).click()
-  await page.getByRole("button", { name: "Invitar profesional" }).click()
+  await page.locator("header").getByRole("button", { name: "Invitar profesional" }).click()
   const staffEmail = uniqueEmail("nuevo-dueno")
   const link = await invite(page, staffEmail, "Entrenador")
   await page.keyboard.press("Escape")

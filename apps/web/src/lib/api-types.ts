@@ -4,6 +4,7 @@ import type { ApiError, BrandTokensOut, MeResponse } from "@easygym/shared/api-t
 export type {
   BillingSummary,
   BillingUser,
+  ReportHighlight,
   ReportsOverview,
   ReportsProfessional,
 } from "@easygym/shared/api-ia-types"

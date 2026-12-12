@@ -32,7 +32,7 @@ test.afterAll(async () => {
 
 test("acepta una invitación de entrenador creando su cuenta: su trabajo está en la app", async ({ browser }) => {
   await owner.getByRole("link", { name: "Equipo", exact: true }).click()
-  await owner.getByRole("button", { name: "Invitar profesional" }).click()
+  await owner.locator("header").getByRole("button", { name: "Invitar profesional" }).click()
   const link = await invite(owner, email, "Entrenador")
   await owner.keyboard.press("Escape")
   await expect(owner.getByText(email)).toBeVisible()
@@ -82,7 +82,7 @@ test("el dueño lo quita del equipo", async () => {
 
 test("reenvía y cancela una invitación pendiente", async () => {
   const pending = uniqueEmail("pendiente")
-  await owner.getByRole("button", { name: "Invitar profesional" }).click()
+  await owner.locator("header").getByRole("button", { name: "Invitar profesional" }).click()
   await invite(owner, pending, "Nutricionista")
   await owner.keyboard.press("Escape")
   await owner.getByRole("button", { name: `Reenviar invitación a ${pending}` }).click()
