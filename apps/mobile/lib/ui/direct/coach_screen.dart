@@ -81,7 +81,7 @@ class _CoachScreenState extends ConsumerState<CoachScreen> {
         ..clear()
         ..addAll(list);
       // Las acciones de lo viejo ya no se ofrecen: solo las de la última respuesta.
-      _settled.addAll([for (final m in list.take(list.length - 1)) m.id]);
+      if (list.length > 1) _settled.addAll([for (final m in list.take(list.length - 1)) m.id]);
       unawaited(_sub?.cancel());
       _sub = coach.watch().listen(_onEvent, onError: (_) {});
       setState(() => _loading = false);
@@ -430,7 +430,7 @@ class TodayOverrideCard extends StatelessWidget {
                 children: [
                   Icon(Icons.schedule_rounded, size: 19, color: g.mutedForeground),
                   const SizedBox(width: 10),
-                  Muted('${part.restBetweenRoundsS} s de descanso entre vueltas', size: 14.5),
+                  Expanded(child: Muted('${part.restBetweenRoundsS} s de descanso entre vueltas', size: 14.5)),
                 ],
               ),
             ),

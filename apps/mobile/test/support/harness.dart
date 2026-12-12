@@ -25,11 +25,14 @@ Future<Services> pumpApp(
   KeyValueStore? local,
   PickImage? pickImage,
   PushService? push,
+  Services Function(Services base)? withServices,
 }) async {
   await tester.binding.setSurfaceSize(const Size(400, 860));
   Shown.forget();
   addTearDown(() => tester.binding.setSurfaceSize(null));
-  final services = fakeServices(api, secure: MemoryStore({if (signedIn) 'auth.token': 'tok-123'}), local: local, push: push);
+  final base = fakeServices(api, secure: MemoryStore({if (signedIn) 'auth.token': 'tok-123'}), local: local, push: push);
+  // Una prueba puede cambiar repositorios (p. ej. los de muestra de la fase 4).
+  final services = withServices == null ? base : withServices(base);
   await tester.pumpWidget(
     ProviderScope(
       retry: (_, _) => null,

@@ -139,12 +139,21 @@ class _ProRequestScreenState extends ConsumerState<ProRequestScreen> {
     try {
       await ref.read(servicesProvider).catalog.sendRequestMessage(widget.id, text, asPro: true);
       ref.invalidate(hireMessagesProvider(_key));
+      await ref.read(hireMessagesProvider(_key).future);
+      _toEnd();
     } catch (e) {
       if (mounted) showToast(context, ApiException.from(e).message, error: true);
     } finally {
       if (mounted) setState(() => _sending = false);
     }
   }
+
+  /// Lo recién escrito queda a la vista.
+  void _toEnd() => WidgetsBinding.instance.addPostFrameCallback((_) {
+    if (_scroll.hasClients) {
+      _scroll.animateTo(_scroll.position.maxScrollExtent, duration: const Duration(milliseconds: 300), curve: Curves.easeOutCubic);
+    }
+  });
 
   Future<void> _accept(HireRequest r) async {
     setState(() => _busy = true);
@@ -270,7 +279,7 @@ class _ProRequestScreenState extends ConsumerState<ProRequestScreen> {
     final messages = ref.watch(hireMessagesProvider(_key)).value ?? const <HireMessage>[];
     final intro = r.aiSummary ?? _fallbackIntro(r);
     return ListView(
-      key: const Key('pro-request'),
+      key: const Key('pro-hire-request'),
       controller: _scroll,
       padding: const EdgeInsets.fromLTRB(20, 20, 20, 24),
       children: [

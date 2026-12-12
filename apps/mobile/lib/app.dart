@@ -154,10 +154,12 @@ final routerProvider = Provider<GoRouter>((ref) {
       if (path == '/hoy' && mode == AppMode.client && ref.read(sessionProvider).askProfile) return '/ficha';
       // El directo: con su espacio ya creado, su app es la de las pestañas; sin él (ficha a medias),
       // solo su inicio, que es la ficha.
+      // Con el visto bueno médico pendiente, también su inicio (ahí lo da).
       if (mode == AppMode.direct) {
-        final personal = ref.read(sessionProvider).active?.org.kind == 'personal';
-        if (personal && path == '/directo') return '/hoy';
-        if (!personal && _directTabs.any((t) => path == t || path.startsWith('$t/'))) return '/directo';
+        final s = ref.read(sessionProvider);
+        final ready = s.active?.org.kind == 'personal' && !(s.me?.clearance?.needsClearance ?? false);
+        if (ready && path == '/directo') return '/hoy';
+        if (!ready && _directTabs.any((t) => path == t || path.startsWith('$t/'))) return '/directo';
       }
       // Cada modo tiene su app: si la ruta es de otra (p. ej. cambió de espacio), va a su inicio.
       if (!mode.owns(path)) return mode.home;

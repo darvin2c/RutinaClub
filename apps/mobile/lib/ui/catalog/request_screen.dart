@@ -55,6 +55,13 @@ class _Body extends ConsumerStatefulWidget {
 
 class _BodyState extends ConsumerState<_Body> {
   var _sending = false;
+  final _scroll = ScrollController();
+
+  @override
+  void dispose() {
+    _scroll.dispose();
+    super.dispose();
+  }
 
   HireRequest get r => widget.request;
   ({String id, bool asPro}) get _key => (id: r.id, asPro: false);
@@ -64,6 +71,13 @@ class _BodyState extends ConsumerState<_Body> {
     try {
       await ref.read(servicesProvider).catalog.sendRequestMessage(r.id, text);
       ref.invalidate(hireMessagesProvider(_key));
+      await ref.read(hireMessagesProvider(_key).future);
+      // Lo recién escrito queda a la vista.
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (_scroll.hasClients) {
+          _scroll.animateTo(_scroll.position.maxScrollExtent, duration: const Duration(milliseconds: 300), curve: Curves.easeOutCubic);
+        }
+      });
     } catch (e) {
       if (mounted) showToast(context, ApiException.from(e).message, error: true);
       // Ya se decidió mientras escribía: la pantalla cambia a lo que pasó.
@@ -132,6 +146,7 @@ class _BodyState extends ConsumerState<_Body> {
         Expanded(
           child: ListView(
             key: const Key('hire-request'),
+            controller: _scroll,
             padding: const EdgeInsets.fromLTRB(24, 8, 24, 20),
             children: [
               Center(

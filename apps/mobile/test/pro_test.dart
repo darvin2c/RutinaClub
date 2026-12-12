@@ -802,8 +802,13 @@ void main() {
 
       await tapKey(tester, 'clearance-attest');
       expect(api.calls('POST', '/api/me/clearance/attest').single.json, {'confirm': true});
-      expect(find.byKey(const Key('direct-home')), findsOneWidget);
-      expect(find.byKey(const Key('direct-clearance')), findsNothing);
+      // Con su espacio y el visto bueno, su app: Hoy con sus pestañas (sin Mensajes, con su
+      // entrenador IA y el catálogo).
+      await settle(tester);
+      expect(find.byKey(const Key('today-list')), findsOneWidget);
+      expect(find.text('Profesionales'), findsOneWidget);
+      expect(find.text('Entrenador'), findsOneWidget);
+      expect(find.text('Mensajes'), findsNothing);
     });
 
     testWidgets('sin espacio no es un callejón: por su cuenta abre la ficha; como profesional elige qué arma', (tester) async {

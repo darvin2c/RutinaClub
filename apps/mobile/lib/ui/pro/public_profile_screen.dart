@@ -141,7 +141,7 @@ class _EditorState extends ConsumerState<_Editor> {
   @override
   Widget build(BuildContext context) {
     final options = _hireOptions();
-    final saved = p;
+    final saved = widget.initial;
     return ListView(
       key: const Key('public-profile'),
       padding: const EdgeInsets.fromLTRB(20, 8, 20, 40),
