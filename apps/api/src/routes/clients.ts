@@ -126,6 +126,14 @@ export function clientRoutes(deps: Deps) {
         })
         .strict(),
     )
+    // La ficha se edita en PATCH /clients/:userId/profile (§13): estos cuatro campos se retiran de aquí.
+    if (
+      input.goal !== undefined ||
+      input.heightCm !== undefined ||
+      input.birthDate !== undefined ||
+      input.sex !== undefined
+    )
+      c.header("Deprecation", "true")
     const managerOnly = ["status", "endsAt", "membershipEndsAt", "trainerId", "nutritionistId"] as const
     if (!isManager(ctx.role) && managerOnly.some((k) => input[k] !== undefined))
       throw forbidden("Solo el dueño o un administrador cambia el estado o la asignación.")

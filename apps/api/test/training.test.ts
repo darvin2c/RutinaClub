@@ -48,6 +48,8 @@ describe("rutina → asignar → entrenar → récord", () => {
     expect(bad.status).toBe(400)
     const tpl = await env.request("POST", "/api/routines", { ...T, json: input })
     expect(tpl.status).toBe(201)
+    // Se retira (§13): crear y editar planes pasa a los hilos de la IA; leer se queda.
+    expect(tpl.headers.get("deprecation")).toBe("true")
     expect(tpl.data).toMatchObject({
       name: "Fuerza básica",
       isTemplate: true,
@@ -67,6 +69,7 @@ describe("rutina → asignar → entrenar → récord", () => {
       json: { clientId: client.id, startDate: "2026-12-01" },
     })
     expect(assigned.status).toBe(201)
+    expect(assigned.headers.get("deprecation")).toBe("true")
     expect(assigned.data).toMatchObject({ isTemplate: false, clientId: client.id, startDate: "2026-12-01" })
     expect(assigned.data.id).not.toBe(tpl.data.id)
 
@@ -84,7 +87,9 @@ describe("rutina → asignar → entrenar → récord", () => {
     expect(plan.data.streakDays).toBe(0)
     const dayA = plan.data.routine.days[0]
     expect(plan.data.nextDayId).toBe(dayA.id)
-    expect((await env.request("GET", "/api/routines", C)).data[0].id).toBe(assigned.data.id)
+    const mine = await env.request("GET", "/api/routines", C)
+    expect(mine.data[0].id).toBe(assigned.data.id)
+    expect(mine.headers.get("deprecation")).toBeNull()
     expect((await env.request("GET", "/api/me/plan", T)).status).toBe(403)
 
     // Entrenar

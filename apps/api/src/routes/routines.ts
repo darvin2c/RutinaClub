@@ -7,7 +7,7 @@ import { z } from "zod"
 import type { Deps } from "../deps"
 import { getAccessibleClient, resolveClientId } from "../lib/access"
 import { type AppEnv, type OrgCtx, requireAuth, requireOrg, requireRole } from "../lib/context"
-import { body, forbidden, notFound, query, zBoolString, zDay } from "../lib/http"
+import { body, deprecated, forbidden, notFound, query, zBoolString, zDay } from "../lib/http"
 import { likeEscape } from "../lib/page"
 import { iso } from "../lib/serialize"
 import { afterPlanChanged } from "../services/change-requests"
@@ -319,7 +319,7 @@ export function routineRoutes(deps: Deps) {
     return c.json(await routinesOut(deps, rows))
   })
 
-  r.post("/routines", auth, org, async (c) => {
+  r.post("/routines", auth, org, deprecated, async (c) => {
     const ctx = c.get("ctx")
     requireRole(ctx, [...WRITE_ROUTINES], "Solo el equipo de entrenamiento crea rutinas.")
     const input = (await body(c, routineInput)) as RoutineInput
@@ -351,7 +351,7 @@ export function routineRoutes(deps: Deps) {
     return c.json(out)
   })
 
-  r.put("/routines/:id", auth, org, async (c) => {
+  r.put("/routines/:id", auth, org, deprecated, async (c) => {
     const ctx = c.get("ctx")
     requireRole(ctx, [...WRITE_ROUTINES], "Solo el equipo de entrenamiento edita rutinas.")
     const row = await loadRoutine(ctx, c.req.param("id"))
@@ -395,7 +395,7 @@ export function routineRoutes(deps: Deps) {
     return c.body(null, 204)
   })
 
-  r.post("/routines/:id/assign", auth, org, async (c) => {
+  r.post("/routines/:id/assign", auth, org, deprecated, async (c) => {
     const ctx = c.get("ctx")
     requireRole(ctx, [...WRITE_ROUTINES], "Solo el equipo de entrenamiento asigna rutinas.")
     const source = await loadRoutine(ctx, c.req.param("id"))

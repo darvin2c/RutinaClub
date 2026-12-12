@@ -358,3 +358,36 @@ describe("visibilidad de entrenador vs dueño y equipo", () => {
     expect((await env.app.request(url.pathname)).status).toBe(404)
   })
 })
+
+describe("asignar clientes (panel, §12)", () => {
+  it("solo el dueño o un administrador asigna, y a alguien con el rol que corresponde; la ficha por aquí se retira", async () => {
+    const owner = await env.signUp("asig-dueno@test.pe", "Dueña")
+    const org = await env.createOrg(owner.token, "Gym Asigna")
+    const trainer = await env.join(owner.token, org.id, "asig-trainer@test.pe", "trainer")
+    const nutri = await env.join(owner.token, org.id, "asig-nutri@test.pe", "nutritionist")
+    const client = await env.join(owner.token, org.id, "asig-cliente@test.pe", "client")
+    const O = { token: owner.token, org: org.id }
+    const path = `/api/clients/${client.id}`
+
+    // La nutricionista no va como entrenadora.
+    expect((await env.request("PATCH", path, { ...O, json: { trainerId: nutri.id } })).status).toBe(400)
+
+    const ok = await env.request("PATCH", path, { ...O, json: { trainerId: trainer.id, nutritionistId: nutri.id } })
+    expect(ok.status).toBe(200)
+    expect(ok.headers.get("deprecation")).toBeNull()
+    const list = await env.request("GET", "/api/clients", O)
+    const row = list.data.find((r: { person: { id: string } }) => r.person.id === client.id)
+    expect(row).toMatchObject({ trainer: { id: trainer.id }, nutritionist: { id: nutri.id } })
+    // Ahora el entrenador lo ve entre los suyos.
+    const mine = await env.request("GET", "/api/clients", { token: trainer.token, org: org.id })
+    expect(ids(mine.data)).toContain(client.id)
+    // Un entrenador no reparte clientes, ni los suyos (a uno ajeno ni lo ve: 404).
+    const byTrainer = await env.request("PATCH", path, { token: trainer.token, org: org.id, json: { trainerId: null } })
+    expect(byTrainer.status).toBe(403)
+
+    // Cambiar la ficha por esta ruta todavía funciona, pero avisa que se retira (§13).
+    const old = await env.request("PATCH", path, { ...O, json: { goal: "Bajar grasa" } })
+    expect(old.status).toBe(200)
+    expect(old.headers.get("deprecation")).toBe("true")
+  })
+})

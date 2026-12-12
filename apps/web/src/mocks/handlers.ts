@@ -398,7 +398,16 @@ export function createHandlers(db: Db, session: MockSession, base = "http://loca
         if (!hex) return err(400, "invalid", "El color no es válido.")
         c.org.brandColor = hex
       }
-      for (const k of ["name", "timezone", "staffSeesAllClients", "dailyPhotoLimit", "appTheme", "district"] as const)
+      for (const k of [
+        "name",
+        "timezone",
+        "staffSeesAllClients",
+        "dailyPhotoLimit",
+        "appTheme",
+        "district",
+        "catalogEnabled",
+        "autoApproveEquipmentSwaps",
+      ] as const)
         if (body[k] !== undefined) (c.org as Record<string, unknown>)[k] = body[k]
       return HttpResponse.json(orgOut(c.org))
     }),

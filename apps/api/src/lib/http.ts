@@ -1,4 +1,4 @@
-import type { Context } from "hono"
+import type { Context, MiddlewareHandler } from "hono"
 import type { ContentfulStatusCode } from "hono/utils/http-status"
 import { z } from "zod"
 
@@ -75,3 +75,12 @@ export const zBoolString = z
   .enum(["true", "false", "1", "0"])
   .optional()
   .transform((v) => v === "true" || v === "1")
+
+/**
+ * Ruta que se retira (docs/API-IA.md §13): responde igual, con `Deprecation: true`, hasta que la app y el panel
+ * nuevos dejen de usarla y pase a 404.
+ */
+export const deprecated: MiddlewareHandler = async (c, next) => {
+  await next()
+  c.res.headers.set("Deprecation", "true")
+}

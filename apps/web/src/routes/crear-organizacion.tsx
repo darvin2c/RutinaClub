@@ -19,7 +19,7 @@ import { z } from "zod"
 import { AppThemeField, ColorField, LogoField } from "@/components/brand/brand-fields"
 import { PhonePreview } from "@/components/brand/phone-preview"
 import { FieldShell, FormError, fieldError, TextField } from "@/components/form"
-import { DistrictInput, provinceOf, recognizedDistrict } from "@/components/onboarding/district-input"
+import { DistrictField, recognizedDistrict } from "@/components/onboarding/district-input"
 import { pendingProfessionals, TeamInvites } from "@/components/onboarding/team-invites"
 import { PlatformCard, WizardLayout } from "@/components/onboarding/wizard-layout"
 import { Button, buttonVariants } from "@/components/ui/button"
@@ -402,38 +402,6 @@ function GymDetails({ me, created, search }: { me: Me; created: Membership | nul
         </WizardLayout>
       )}
     </form.Subscribe>
-  )
-}
-
-function DistrictField({ field }: { field: Parameters<typeof fieldError>[0] }) {
-  const error = fieldError(field)
-  const value = field.state.value as string
-  const known = recognizedDistrict(value)
-  const hintId = useId()
-  return (
-    <FieldShell
-      field={field}
-      label="Distrito"
-      hint={
-        known ? (
-          <span id={hintId} className="flex items-center gap-1 font-semibold text-success">
-            <CheckIcon className="size-3.5" strokeWidth={3} aria-hidden />
-            {known}, {provinceOf(known)}
-          </span>
-        ) : (
-          <span id={hintId}>Te ayuda a que te encuentren clientes cerca. Si no es de Lima, escríbelo igual.</span>
-        )
-      }
-    >
-      <DistrictInput
-        id={field.name}
-        value={value}
-        onChange={(v) => field.handleChange(v)}
-        onBlur={field.handleBlur}
-        invalid={!!error}
-        describedBy={error ? `${field.name}-error` : hintId}
-      />
-    </FieldShell>
   )
 }
 

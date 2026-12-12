@@ -3,6 +3,8 @@ import { render, screen, waitFor, within } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import { describe, expect, it, vi } from "vitest"
 import { InviteDialog } from "@/components/invite-dialog"
+import { SidebarProvider } from "@/components/ui/sidebar"
+import { SettingsContent } from "@/routes/_app/ajustes"
 import { SignInForm } from "@/routes/entrar"
 import { renderWithOrg } from "@/test/render"
 import { mock } from "@/test/setup"
@@ -65,5 +67,44 @@ describe("Invitar", () => {
       .getAllByRole("option")
       .map((o) => o.textContent)
     expect(roles).toEqual(["Entrenador", "Nutricionista", "Administrador", "Dueño"])
+  })
+})
+
+describe("Ajustes", () => {
+  it("guarda el distrito y los interruptores de pedidos de cambio y del catálogo, apagados de fábrica", async () => {
+    const { user } = await renderWithOrg(
+      <SidebarProvider>
+        <SettingsContent />
+      </SidebarProvider>,
+    )
+    const swaps = screen.getByRole("switch", { name: /Reemplazos simples de equipo/ })
+    const catalog = screen.getByRole("switch", { name: /Recibir clientes del catálogo/ })
+    expect(swaps).not.toBeChecked()
+    expect(screen.getByRole("button", { name: "Guardar" })).toBeDisabled()
+    await user.click(swaps)
+    await user.click(catalog)
+    const district = screen.getByLabelText("Distrito")
+    await user.clear(district)
+    await user.type(district, "surco")
+    await user.click(screen.getByRole("button", { name: "Guardar" }))
+    // La demo trae el catálogo prendido: el clic lo apaga.
+    await waitFor(() =>
+      expect(mock.ref.db.orgs[0]).toMatchObject({
+        autoApproveEquipmentSwaps: true,
+        catalogEnabled: false,
+        district: "Santiago de Surco",
+      }),
+    )
+  })
+
+  it("el espacio de un profesional no tiene el catálogo del gym", async () => {
+    ;(mock.ref.db.orgs[0] as { kind: string }).kind = "trainer"
+    await renderWithOrg(
+      <SidebarProvider>
+        <SettingsContent />
+      </SidebarProvider>,
+    )
+    expect(screen.getByRole("switch", { name: /Reemplazos simples de equipo/ })).toBeInTheDocument()
+    expect(screen.queryByRole("switch", { name: /Recibir clientes del catálogo/ })).toBeNull()
   })
 })
