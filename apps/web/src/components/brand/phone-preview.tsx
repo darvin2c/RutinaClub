@@ -53,7 +53,7 @@ export function PhonePreview({
 
   return (
     <div
-      className="flex h-[780px] w-[360px] max-w-full flex-col overflow-hidden rounded-[44px] border-[10px] border-[#181818] font-sans shadow-[0_24px_48px_rgba(0,0,0,0.16)]"
+      className="flex h-[780px] w-[360px] max-w-full flex-col overflow-hidden rounded-[44px] border-[10px] border-[#181818] font-sans shadow-[0_24px_48px_rgba(0,0,0,0.16)] dark:shadow-[0_0_0_1px_rgba(255,255,255,0.14),0_24px_48px_rgba(0,0,0,0.5)]"
       style={{ background: g.bg, color: g.text }}
       role="img"
       aria-label={`Vista previa de la app de tus clientes, fondo ${theme === "dark" ? "oscuro" : "claro"}`}

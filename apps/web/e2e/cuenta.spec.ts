@@ -1,5 +1,5 @@
 import { expect, type Page, test } from "@playwright/test"
-import { invite, MOCK, signIn, uniqueEmail } from "./helpers"
+import { createGymInWizard, invite, MOCK, signIn, uniqueEmail } from "./helpers"
 
 const PASSWORD = "demo1234"
 
@@ -12,9 +12,7 @@ async function newOwner(page: Page, prefix: string) {
   await page.getByLabel("Correo").fill(email)
   await page.getByLabel("Contraseña").fill(PASSWORD)
   await page.getByRole("button", { name: "Crear cuenta" }).click()
-  await page.getByLabel("Nombre", { exact: true }).fill(org)
-  await page.getByRole("button", { name: "Crear" }).click()
-  await expect(page.getByRole("heading", { level: 1, name: "Reportes" })).toBeVisible({ timeout: 15_000 })
+  await createGymInWizard(page, org)
   return { email, org }
 }
 

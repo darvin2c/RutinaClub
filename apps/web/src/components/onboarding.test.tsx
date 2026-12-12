@@ -136,7 +136,7 @@ describe("organización nueva", () => {
     const blue: Org = { ...fresh, brand: { ...fresh.brand, color: "#2563eb" } }
     steps = firstSteps(blue, [owner], [invitation("luis@x.pe"), invitation("vale@x.pe", "nutritionist")])
     expect(steps.map((s) => s.done)).toEqual([true, true, true, false, false])
-    expect(steps[2]?.text).toBe("2 invitaciones enviadas.")
+    expect(steps[2]?.text).toBe("Invitaste a 2 profesionales.")
     expect(steps[3]?.text).toBe("Esperando que acepten: luis@x.pe, vale@x.pe.")
 
     steps = firstSteps(blue, [owner, member("l", "Luis Pérez", "trainer")], [invitation("vale@x.pe")])

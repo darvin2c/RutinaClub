@@ -62,7 +62,7 @@ export function firstSteps(org: Org, team: TeamMember[], invitations: Invitation
       title: "Invita a tus profesionales",
       text:
         invited > 0
-          ? `${plural(invited, "invitación enviada", "invitaciones enviadas")}.`
+          ? `Invitaste a ${plural(invited, "profesional", "profesionales")}.`
           : "Tus entrenadores y nutricionistas reciben un correo para unirse.",
       done: invited > 0,
     },
@@ -167,7 +167,7 @@ export function FirstSteps({ team, invitations }: { team: TeamMember[]; invitati
                 {s.done ? <CheckIcon className="size-4" strokeWidth={3} /> : i + 1}
               </span>
               <div className="flex min-w-0 flex-1 flex-col gap-1 pt-1">
-                <h3 className={cn("font-bold text-[15px]", s.done && i > 0 && "text-muted-foreground")}>
+                <h3 className={cn("font-bold text-[15px]", s.done && "text-muted-foreground")}>
                   <span className="sr-only">{s.done ? "Listo:" : "Pendiente:"}</span> {s.title}
                 </h3>
                 <p className="text-muted-foreground text-sm leading-relaxed [overflow-wrap:anywhere]">{s.text}</p>
