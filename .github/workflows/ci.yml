@@ -71,8 +71,14 @@ jobs:
           --health-interval 5s
           --health-timeout 5s
           --health-retries 10
+      # SMTP falso: test/correo-smtp.test.ts manda los correos de verdad y los lee por su API.
+      mailpit:
+        image: axllent/mailpit:latest
+        ports: ["1025:1025", "8025:8025"]
     env:
       TEST_DATABASE_URL: postgres://postgres:postgres@localhost:5432/postgres
+      MAILPIT_SMTP: smtp://localhost:1025
+      MAILPIT_URL: http://localhost:8025
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4

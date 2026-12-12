@@ -11,7 +11,7 @@ import { createApp } from "../src/app"
 import { createAuth } from "../src/auth"
 import type { Config } from "../src/config"
 import type { Deps } from "../src/deps"
-import { LogMailer } from "../src/mailer"
+import { LogMailer, type Mailer } from "../src/mailer"
 import { LogPusher } from "../src/push"
 import { Realtime } from "../src/realtime"
 import { createAuthLimits } from "../src/routes/auth"
@@ -56,7 +56,7 @@ async function testDb(): Promise<{ handle: DbHandle; close: () => Promise<void> 
   }
 }
 
-export async function createTestEnv(options: { production?: boolean; ipFactor?: number } = {}) {
+export async function createTestEnv(options: { production?: boolean; ipFactor?: number; mailer?: Mailer } = {}) {
   const { handle, close } = await testDb()
   openEnvs.push({ close })
   await handle.migrate()
@@ -73,7 +73,8 @@ export async function createTestEnv(options: { production?: boolean; ipFactor?: 
     sseHeartbeatMs: 50,
   }
   const logs: string[] = []
-  const mailer = new LogMailer((m) => logs.push(m))
+  // Con `mailer` (p. ej. SMTP a mailpit) `sent` no existe: lo usan solo las pruebas con el LogMailer.
+  const mailer = (options.mailer ?? new LogMailer((m) => logs.push(m))) as LogMailer
   const storage = new MemoryStorage()
   const log = (m: string) => logs.push(m)
   const pusher = new LogPusher(log)

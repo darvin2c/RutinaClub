@@ -26,6 +26,7 @@ import { limited } from "../lib/rate-limit"
 import { brandOf, iso, orgOut, personOut } from "../lib/serialize"
 import { orgMailBrand } from "../mail/brand"
 import { invitationMail } from "../mail/templates"
+import type { Mail } from "../mailer"
 import { closeStaffAssignments, recordAssignment } from "../services/assignments"
 import { pausePersonal, personalOrgOf } from "../services/hire"
 import { forgetUseOf } from "../services/usage"
@@ -68,6 +69,22 @@ export function newInviteCode(length = 8) {
   let out = ""
   for (let i = 0; i < length; i++) out += CODE_ALPHABET[randomInt(CODE_ALPHABET.length)]
   return out
+}
+
+/**
+ * Manda el correo de una invitación ya guardada. Si el SMTP falla, la invitación queda (se puede reenviar) y
+ * quien invita lo sabe: no se responde como si el correo hubiera salido.
+ */
+async function sendInvitation(deps: Deps, mail: Mail) {
+  try {
+    await deps.mailer.send(mail)
+  } catch (err) {
+    deps.log(`Correo de invitación a ${mail.to} no salió: ${(err as Error).message}`)
+    throw new HttpError(
+      "mail_failed",
+      "Guardamos la invitación, pero el correo no salió. Prueba con «Reenviar» en unos minutos.",
+    )
+  }
 }
 
 /** Quién puede figurar como entrenador o nutricionista asignado. */
@@ -352,7 +369,8 @@ export function teamRoutes(deps: Deps) {
       return row as InvitationRow
     })
     const link = `${deps.config.webOrigin}/invitacion/${invitation.id}`
-    await deps.mailer.send(
+    await sendInvitation(
+      deps,
       invitationMail({
         to: input.email,
         brand: orgMailBrand(ctx.org, deps.config),
@@ -449,7 +467,8 @@ export function teamRoutes(deps: Deps) {
     }
     const [updated] = await deps.db.update(invitations).set({ expiresAt }).where(eq(invitations.id, inv.id)).returning()
     const link = `${deps.config.webOrigin}/invitacion/${inv.id}`
-    await deps.mailer.send(
+    await sendInvitation(
+      deps,
       invitationMail({
         to: inv.email as string,
         brand: orgMailBrand(ctx.org, deps.config),

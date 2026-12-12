@@ -73,12 +73,12 @@ export function brandedMail(p: Parts): Mail {
   const header = platform
     ? `<tr><td style="background:${RC.naranja};padding:22px 28px">${
         p.brand.logoUrl
-          ? `<img src="${escapeHtml(p.brand.logoUrl)}" alt="${name}" width="180" height="26" style="display:block;width:180px;height:26px;border:0">`
+          ? `<img src="${escapeHtml(p.brand.logoUrl)}" alt="${name}" width="180" height="26" style="display:block;width:180px;height:26px;border:0;color:${RC.sobreNaranja};font-family:${FONT};font-size:20px;line-height:26px;font-weight:800">`
           : `<div style="font-size:22px;line-height:26px;font-weight:800;letter-spacing:-0.02em;color:${RC.sobreNaranja}">${name}</div>`
       }</td></tr>`
     : `<tr><td style="padding:28px 28px 0">${
         p.brand.logoUrl
-          ? `<img src="${escapeHtml(p.brand.logoUrl)}" alt="${name}" height="40" style="display:block;height:40px;max-width:200px;object-fit:contain;border:0">`
+          ? `<img src="${escapeHtml(p.brand.logoUrl)}" alt="${name}" height="40" style="display:block;height:40px;max-width:200px;object-fit:contain;border:0;color:${palette.primary};font-family:${FONT};font-size:20px;line-height:26px;font-weight:800">`
           : `<div style="font-size:20px;line-height:26px;font-weight:800;color:${palette.primary}">${name}</div>`
       }</td></tr>`
   const signature = platform

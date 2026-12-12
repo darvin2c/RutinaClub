@@ -205,10 +205,7 @@ Qué se comprobó:
 
 ## Antes de abrir al público
 
-- **Correo (SMTP).** Con `SMTP_URL` vacío, los correos de verificación, restablecer contraseña e invitación no salen: solo quedan en el registro de la API. En producción la API tampoco devuelve el enlace de invitación. Hace falta:
-  - un proveedor;
-  - el remitente `no-reply@rutinaclub.com`;
-  - SPF y DKIM en el DNS de Cloudflare.
+- **Correo (SMTP).** Todo está listo: solo falta `SMTP_URL`. Con ella vacía, los correos de verificación, restablecer contraseña e invitación no salen (el log de inicio lo avisa) y en producción la API tampoco devuelve el enlace de invitación. Pasos, proveedores, SPF/DKIM/DMARC y la prueba con `probar-correo` en [CORREO.md](CORREO.md).
 - **Respaldos.** No están en este stack. sallca tiene un servicio `backup` que hace `pg_dump`, lo restaura para comprobarlo y lo sube a R2. Aquí habría que respaldar la base y también el volumen `uploads`. Falta decidir dónde guardarlos (bucket R2) y cada cuánto.
 - **Páginas legales** de la web (`terminos.html`, `privacidad.html`): faltan la razón social, el RUC y la ley aplicable.
 - **IA:** sin `OPENAI_API_KEY`, la foto del plato y Luna usan el proveedor simulado, y la app lo dice.

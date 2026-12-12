@@ -6,7 +6,7 @@ import { bearer } from "better-auth/plugins"
 import type { Config } from "./config"
 import { brandForUser } from "./mail/brand"
 import { resetPasswordMail, verifyEmailMail } from "./mail/templates"
-import type { Mailer } from "./mailer"
+import type { Mail, Mailer } from "./mailer"
 import { anonymizeBeforeDelete, OWNS_ORGS_MESSAGE, ownedOrgs } from "./services/accounts"
 import type { Storage } from "./storage"
 
@@ -26,6 +26,16 @@ export function createAuth(
   mailer: Mailer,
   extra: { storage: Storage; log: (message: string) => void },
 ) {
+  // better-auth manda estos correos después de responder: si el SMTP falla, que quede en el log y nada más
+  // (una promesa rechazada ahí tumbaría el proceso). Restablecer responde igual exista o no la cuenta, y la
+  // verificación se vuelve a pedir desde la app o el panel.
+  const sendQuietly = async (mail: Mail) => {
+    try {
+      await mailer.send(mail)
+    } catch (err) {
+      extra.log(`Correo «${mail.subject}» a ${mail.to} no salió: ${(err as Error).message}`)
+    }
+  }
   return betterAuth({
     appName: "Rutina Club",
     baseURL: config.publicUrl,
@@ -48,7 +58,7 @@ export function createAuth(
       revokeSessionsOnPasswordReset: true,
       sendResetPassword: async ({ user, token }) => {
         const brand = await brandForUser(db, config, user.id)
-        await mailer.send(
+        await sendQuietly(
           resetPasswordMail({ to: user.email, name: user.name, brand, link: resetPasswordLink(config, token) }),
         )
       },
@@ -58,7 +68,7 @@ export function createAuth(
       expiresIn: 24 * 60 * 60,
       sendVerificationEmail: async ({ user, token }) => {
         const brand = await brandForUser(db, config, user.id)
-        await mailer.send(
+        await sendQuietly(
           verifyEmailMail({ to: user.email, name: user.name, brand, link: verifyEmailLink(config, token) }),
         )
       },
