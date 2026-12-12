@@ -612,4 +612,57 @@ describe("suscripción (sin montos)", () => {
     }
     expect(JSON.stringify(t.data)).not.toMatch(/precio|monto|S\//)
   })
+  it("prueba vencida: el plan sigue y se entrena; el entrenador IA queda en pausa sin chat, sin plan nuevo y sin ajustes", async () => {
+    const vale = await direct("coach-vencida@test.pe", "Vale Ríos")
+    await req("POST", "/api/me/subscription/trial", vale)
+    await req("POST", "/api/me/coach/plan", vale)
+    await env.deps.aiRuns.idle()
+    const org = await orgRow(env.deps, vale.org)
+    const [r] = await env.db
+      .select()
+      .from(routines)
+      .where(and(eq(routines.orgId, vale.org), eq(routines.clientId, vale.id), eq(routines.active, true)))
+    const base = await planDraftOf(env.db, vale.org, { kind: "routine", id: (r as { id: string }).id })
+    if (base?.kind !== "routine") throw new Error("sin rutina")
+    const after = structuredClone(base.draft)
+    const row = after.days[0]?.rows[0] as RoutineDraft["days"][number]["rows"][number]
+    row.targetWeightKg = (row.targetWeightKg ?? 0) + 2.5
+    const draft = {
+      kind: "progression" as const,
+      rule: "easy_completion",
+      target: row.rowId,
+      title: "Subir peso",
+      reason: "Completó todo al tope.",
+      why: "Completó todo al tope.",
+      evidence: [],
+      base,
+      after,
+      scope: { dayId: after.days[0]?.key },
+    }
+
+    env.deps.now = () => new Date(MONDAY.getTime() + 15 * DAY)
+    try {
+      expect((await req("GET", "/api/me/subscription", vale)).data.status).toBe("lapsed")
+      // El plan sigue visible y se puede entrenar.
+      const plan = await req("GET", "/api/me/plan", vale)
+      expect(plan.status).toBe(200)
+      expect(plan.data.routine.id).toBe((r as { id: string }).id)
+      // Sin chat nuevo, con un mensaje amable y sin montos.
+      const msg = await req("POST", "/api/me/coach/messages", vale, { body: "¿Puedo cambiar algo?" })
+      expect(msg.status).toBe(409)
+      expect(msg.data.error.details).toMatchObject({ reason: "SUBSCRIPTION_LAPSED" })
+      expect(msg.data.error.message).toMatch(/Tu plan sigue aquí/)
+      expect(msg.data.error.message).not.toMatch(/precio|monto|S\//)
+      // Sin ajustes solos.
+      expect(await coachApply(env.deps, org, vale.id, [draft])).toHaveLength(0)
+      // Al suscribirse vuelve todo.
+      await env.db
+        .update(orgs)
+        .set({ paidUntil: new Date(MONDAY.getTime() + 45 * DAY) })
+        .where(eq(orgs.id, vale.org))
+      expect(await coachApply(env.deps, await orgRow(env.deps, vale.org), vale.id, [draft])).toHaveLength(1)
+    } finally {
+      env.deps.now = () => MONDAY
+    }
+  })
 })
