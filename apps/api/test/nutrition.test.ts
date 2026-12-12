@@ -45,6 +45,7 @@ describe("dieta → registrar comida → totales", () => {
       (await env.request("POST", "/api/diets", { token: trainer.token, org: org.id, json: dietInput })).status,
     ).toBe(403)
     const tpl = await env.request("POST", "/api/diets", { ...N, json: dietInput })
+    expect(tpl.headers.get("deprecation")).toBe("true")
     expect(tpl.status).toBe(201)
     expect(tpl.data).toMatchObject({ name: "Déficit 1800", kcalTarget: 1800, notes: "Agua 2 L", clientId: null })
     expect(tpl.data.meals[0]).toMatchObject({

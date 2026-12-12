@@ -1,6 +1,7 @@
 import { DISTRICTS, districtKey } from "@easygym/shared/districts"
-import { MapPinIcon } from "lucide-react"
+import { CheckIcon, MapPinIcon } from "lucide-react"
 import { type KeyboardEvent, useId, useMemo, useState } from "react"
+import { FieldShell, fieldError } from "@/components/form"
 import { Input } from "@/components/ui/input"
 import { cn } from "@/lib/utils"
 
@@ -159,5 +160,38 @@ export function DistrictInput({
         ))}
       </div>
     </div>
+  )
+}
+
+/** El campo «Distrito» con su confirmación («Surco, Lima»), para el alta y para Ajustes. */
+export function DistrictField({ field }: { field: Parameters<typeof fieldError>[0] }) {
+  const error = fieldError(field)
+  const value = field.state.value as string
+  const known = recognizedDistrict(value)
+  const hintId = useId()
+  return (
+    <FieldShell
+      field={field}
+      label="Distrito"
+      hint={
+        known ? (
+          <span id={hintId} className="flex items-center gap-1 font-semibold text-success">
+            <CheckIcon className="size-3.5" strokeWidth={3} aria-hidden />
+            {known}, {provinceOf(known)}
+          </span>
+        ) : (
+          <span id={hintId}>Te ayuda a que te encuentren clientes cerca. Si no es de Lima, escríbelo igual.</span>
+        )
+      }
+    >
+      <DistrictInput
+        id={field.name}
+        value={value}
+        onChange={(v) => field.handleChange(v)}
+        onBlur={field.handleBlur}
+        invalid={!!error}
+        describedBy={error ? `${field.name}-error` : hintId}
+      />
+    </FieldShell>
   )
 }

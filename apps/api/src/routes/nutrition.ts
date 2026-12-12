@@ -21,7 +21,18 @@ import { normalizeImage } from "../ai/image"
 import type { Deps } from "../deps"
 import { getAccessibleClient, requireActiveSelfClient, resolveClientId } from "../lib/access"
 import { type AppEnv, isManager, type OrgCtx, requireAuth, requireOrg } from "../lib/context"
-import { body, conflict, forbidden, HttpError, invalid, notFound, query, zBoolString, zDay } from "../lib/http"
+import {
+  body,
+  conflict,
+  deprecated,
+  forbidden,
+  HttpError,
+  invalid,
+  notFound,
+  query,
+  zBoolString,
+  zDay,
+} from "../lib/http"
 import { decodeCursor, encodeCursor, likeEscape, offsetCursor, setNextCursor, zLimit } from "../lib/page"
 import { fileUrl, iso, round1 } from "../lib/serialize"
 import { readImageFile } from "../lib/upload"
@@ -369,7 +380,7 @@ export function nutritionRoutes(deps: Deps) {
     return c.json(await dietsOut(deps, rows))
   })
 
-  r.post("/diets", auth, org, async (c) => {
+  r.post("/diets", auth, org, deprecated, async (c) => {
     const ctx = c.get("ctx")
     await requireDietWriter(ctx)
     const input = (await body(c, dietInput)) as DietInput
@@ -402,7 +413,7 @@ export function nutritionRoutes(deps: Deps) {
     return c.json((await dietsOut(deps, [row]))[0])
   })
 
-  r.put("/diets/:id", auth, org, async (c) => {
+  r.put("/diets/:id", auth, org, deprecated, async (c) => {
     const ctx = c.get("ctx")
     const { row, client } = await loadDiet(ctx, c.req.param("id"))
     await requireDietWriter(ctx, client)
@@ -447,7 +458,7 @@ export function nutritionRoutes(deps: Deps) {
     return c.body(null, 204)
   })
 
-  r.post("/diets/:id/assign", auth, org, async (c) => {
+  r.post("/diets/:id/assign", auth, org, deprecated, async (c) => {
     const ctx = c.get("ctx")
     const { row } = await loadDiet(ctx, c.req.param("id"))
     const input = await body(c, z.object({ clientId: z.string().min(1), startDate: zDay }))
