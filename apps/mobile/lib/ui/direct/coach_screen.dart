@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../../catalog/models.dart';
 import '../../core/api/api_client.dart';
@@ -14,8 +15,10 @@ import '../../state/data.dart';
 import '../../state/services.dart';
 import '../common.dart';
 import '../fx/brand_fx.dart';
+import '../fx/glass_sheet.dart';
 import '../fx/kit.dart';
 import '../hilo/hilo.dart';
+import '../pro/my_plan_screen.dart' show plansUrl;
 import '../pro/pro_common.dart';
 
 /// Lo que el entrenador IA ajustó solo y lo que no quiso ajustar. Null: la API todavía no tiene
@@ -28,6 +31,56 @@ final coachStateProvider = FutureProvider.autoDispose<CoachState?>((ref) async {
     rethrow;
   }
 });
+
+/// Su cupo (§10, sin montos). Null si la API no lo dice: la app no inventa una pausa.
+final coachSubscriptionProvider = FutureProvider.autoDispose<Subscription?>((ref) async {
+  try {
+    return await ref.watch(servicesProvider).coach.subscription();
+  } catch (_) {
+    return null;
+  }
+});
+
+/// Lo que dice la app cuando su prueba terminó y la API no mandó su propio texto.
+const lapsedText =
+    'Tu prueba terminó. Tu plan sigue aquí y puedes seguir entrenándolo; para que vuelva a conversar contigo y a ajustarlo, sigue con tu entrenador IA.';
+
+/// Pide a su entrenador IA que arme su rutina y su dieta (desde Hoy o al reintentar en el chat).
+/// True si hay algo que ver en el chat: el plan armándose o la pausa por la prueba vencida.
+Future<bool> requestCoachPlan(BuildContext context, WidgetRef ref) async {
+  try {
+    await ref.read(servicesProvider).coach.generatePlan();
+    return true;
+  } catch (err) {
+    final e = ApiException.from(err);
+    if (!context.mounted) return false;
+    switch (e.reason) {
+      case 'RUN_ACTIVE':
+        return true; // Ya lo está armando: el chat muestra cómo va.
+      case 'SUBSCRIPTION_LAPSED':
+        ref.invalidate(coachSubscriptionProvider);
+        return true;
+      case 'NEEDS_CLEARANCE':
+        final go = await showConfirmSheet(
+          context,
+          title: 'Antes, el visto bueno de un médico',
+          message: e.message,
+          confirm: 'Buscar un profesional',
+          cancel: 'Entendido',
+          icon: Icons.health_and_safety_rounded,
+        );
+        if (go && context.mounted) context.go('/profesionales');
+        return false;
+      case 'PLAN_EXISTS':
+        ref.invalidate(planProvider);
+        showToast(context, e.message);
+        return false;
+      default:
+        showToast(context, e.message, error: true);
+        return false;
+    }
+  }
+}
 
 /// El chat con el entrenador IA del usuario directo (prototipo `directo.html`). Responde con hechos
 /// de su plan, cambia "solo hoy" cuando se lo piden y, ante un dolor o una señal de riesgo, no
@@ -58,6 +111,17 @@ class _CoachScreenState extends ConsumerState<CoachScreen> {
   /// Mensajes cuyas acciones ya se usaron (o se dejaron con "Seguir…").
   final _settled = <String>{};
 
+  /// La corrida que arma su plan y los pasos que ya terminó (llegan en vivo).
+  String? _planRun;
+  final _planSteps = <AiStep>[];
+
+  /// La última vez que armaba su plan se cortó: lo dice y deja reintentar.
+  var _planFailed = false;
+  var _retrying = false;
+
+  /// Su prueba terminó: se ve todo, pero no se conversa ni se ajusta (409 SUBSCRIPTION_LAPSED).
+  String? _lapsed;
+
   @override
   void initState() {
     super.initState();
@@ -85,6 +149,9 @@ class _CoachScreenState extends ConsumerState<CoachScreen> {
         ..addAll(list);
       // Las acciones de lo viejo ya no se ofrecen: solo las de la última respuesta.
       if (list.length > 1) _settled.addAll([for (final m in list.take(list.length - 1)) m.id]);
+      final sub = await ref.read(coachSubscriptionProvider.future);
+      if (!mounted) return;
+      if (sub?.status == 'lapsed') _pause(lapsedText);
       unawaited(_sub?.cancel());
       _sub = coach.watch().listen(_onEvent, onError: (_) {});
       setState(() => _loading = false);
@@ -111,13 +178,30 @@ class _CoachScreenState extends ConsumerState<CoachScreen> {
     if (!mounted) return;
     setState(() {
       switch (e) {
-        case AiRun(:final runId, :final running, :final failed):
+        case AiReady(:final activeRunId):
+          if (activeRunId != null) _activeRun = activeRunId;
+        case AiRun(:final runId, :final running, :final failed, :final purpose):
           if (running) {
             _activeRun = runId;
-          } else if (_activeRun == runId) {
-            _activeRun = null;
-            if (failed) showToast(context, 'Tu entrenador no pudo responder. Vuelve a intentarlo.', error: true);
+            if (purpose == 'generate') _startPlan(runId);
+          } else {
+            if (_activeRun == runId) _activeRun = null;
+            if (_planRun == runId) {
+              // Lo que alcanzó a quedar (la rutina, aunque falle la dieta) ya se ve en Hoy.
+              _planRun = null;
+              _planFailed = failed;
+              if (!failed) _planSteps.clear();
+              ref
+                ..invalidate(planProvider)
+                ..invalidate(coachStateProvider);
+            } else if (failed) {
+              showToast(context, 'Tu entrenador no pudo responder. Vuelve a intentarlo.', error: true);
+            }
           }
+        case AiStepEvent(:final runId, :final step):
+          // Solo la corrida que arma el plan cuenta sus pasos.
+          if (_planRun != runId) _startPlan(runId);
+          _planSteps.add(step);
         case AiTextEvent(:final messageId, :final delta):
           _texts[messageId] = (_texts[messageId] ?? '') + delta;
         case AiMessageEvent(:final message):
@@ -128,6 +212,7 @@ class _CoachScreenState extends ConsumerState<CoachScreen> {
           } else {
             _messages[i] = message;
           }
+          if (message.part<AssignedPart>() != null) ref.invalidate(planProvider);
           if (message.author == AiAuthor.ai) {
             HapticFeedback.lightImpact();
             // Lo que dejó hecho se ve en Hoy y en el plan.
@@ -144,6 +229,34 @@ class _CoachScreenState extends ConsumerState<CoachScreen> {
       }
     });
     _toEnd();
+  }
+
+  void _startPlan(String runId) {
+    _planRun = runId;
+    _planFailed = false;
+    _retrying = false;
+    _planSteps.clear();
+  }
+
+  /// La pausa por la prueba vencida: lo que había quedado por elegir ya no se ofrece.
+  void _pause(String message) {
+    _lapsed = message;
+    _settled.addAll(_messages.map((m) => m.id));
+  }
+
+  /// Vuelve a pedir su plan: solo arma lo que falta. Sigue "reintentando" hasta que llega la corrida nueva.
+  Future<void> _retryPlan() async {
+    setState(() => _retrying = true);
+    final ok = await requestCoachPlan(context, ref);
+    final sub = ok ? await ref.read(coachSubscriptionProvider.future) : null;
+    if (!mounted) return;
+    setState(() {
+      if (sub?.status == 'lapsed') {
+        _planFailed = false;
+        _pause(lapsedText);
+      }
+      if (!ok || _lapsed != null) _retrying = false;
+    });
   }
 
   void _toEnd({bool jump = false}) {
@@ -165,8 +278,15 @@ class _CoachScreenState extends ConsumerState<CoachScreen> {
         _activeRun = r.runId ?? _activeRun;
       });
       _toEnd();
-    } catch (e) {
-      if (mounted) showToast(context, ApiException.from(e).message, error: true);
+    } catch (err) {
+      if (!mounted) return;
+      final e = ApiException.from(err);
+      if (e.reason == 'SUBSCRIPTION_LAPSED') {
+        ref.invalidate(coachSubscriptionProvider);
+        setState(() => _pause(e.message));
+        return;
+      }
+      showToast(context, e.message, error: true);
     }
   }
 
@@ -180,6 +300,9 @@ class _CoachScreenState extends ConsumerState<CoachScreen> {
         context.go(Uri(path: '/profesionales', queryParameters: q.isEmpty ? null : q).toString());
       case 'send':
         unawaited(_send(a.request ?? a.label));
+      case 'retry_plan':
+        // Arma solo lo que faltó (la dieta, la rutina o ambas).
+        unawaited(_retryPlan());
       default:
         break; // keep_going: sigue con lo que hay.
     }
@@ -206,7 +329,9 @@ class _CoachScreenState extends ConsumerState<CoachScreen> {
                 top: false,
                 child: Padding(
                   padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
-                  child: riskActions != null
+                  child: _lapsed != null
+                      ? CoachLapsedPanel(message: _lapsed!)
+                      : riskActions != null
                       ? Column(
                           mainAxisSize: MainAxisSize.min,
                           children: [
@@ -263,14 +388,16 @@ class _CoachScreenState extends ConsumerState<CoachScreen> {
       );
     }
     if (_error != null) return ErrorBox(error: _error!, onRetry: _load);
-    final thinking = _activeRun != null && !_texts.keys.any((id) => !_messages.any((m) => m.id == id));
+    final thinking =
+        _activeRun != null && _planRun == null && !_texts.keys.any((id) => !_messages.any((m) => m.id == id));
     final streaming = _texts.entries.where((e) => !_messages.any((m) => m.id == e.key)).toList();
     return ListView(
       key: const Key('coach-chat'),
       controller: _scroll,
       padding: const EdgeInsets.fromLTRB(20, 20, 20, 24),
       children: [
-        if (_messages.isEmpty) _Intro(onPick: (t) => unawaited(_send(t))),
+        if (_messages.isEmpty && _lapsed == null && _planRun == null && !_planFailed)
+          _Intro(onPick: (t) => unawaited(_send(t))),
         for (final m in _messages) ...[
           if (m.author == AiAuthor.person)
             MyBubble(m.body)
@@ -286,6 +413,16 @@ class _CoachScreenState extends ConsumerState<CoachScreen> {
           _Label(),
           const SizedBox(height: 6),
           StreamingText(s.value, streaming: true),
+          const SizedBox(height: 18),
+        ],
+        if (_planRun != null || _planFailed) ...[
+          PlanProgressCard(
+            steps: _planSteps,
+            running: _planRun != null,
+            failed: _planFailed,
+            retrying: _retrying,
+            onRetry: _lapsed == null ? () => unawaited(_retryPlan()) : null,
+          ),
           const SizedBox(height: 18),
         ],
         if (thinking && streaming.isEmpty) ...[
@@ -365,6 +502,8 @@ class _CoachMessage extends StatelessWidget {
     final override = m.part<TodayOverridePart>();
     final risk = m.part<RiskPart>();
     final actions = m.part<ActionsPart>();
+    final steps = m.part<StepsPart>();
+    final ready = [for (final p in m.parts) if (p is AssignedPart) p];
     return Semantics(
       container: true,
       label: 'Tu entrenador dice',
@@ -376,6 +515,8 @@ class _CoachMessage extends StatelessWidget {
             const SizedBox(height: 6),
             Text(m.body, style: const TextStyle(fontSize: 16.5, height: 1.45)),
           ],
+          if (steps != null && steps.steps.isNotEmpty) ...[const SizedBox(height: 12), PlanSteps(steps: steps.steps)],
+          if (ready.isNotEmpty) ...[const SizedBox(height: 12), PlanReadyCard(plans: ready)],
           if (override != null) ...[const SizedBox(height: 12), TodayOverrideCard(part: override)],
           if (risk != null) ...[const SizedBox(height: 12), RiskCard(part: risk)],
           // Ante un riesgo las acciones van abajo, grandes (ver la pantalla).
@@ -391,6 +532,260 @@ class _CoachMessage extends StatelessWidget {
             ),
           ],
           if (m.failed) ...[const SizedBox(height: 6), const Muted('No se pudo terminar esta respuesta.', size: 13)],
+        ],
+      ),
+    );
+  }
+}
+
+/// Mientras arma su plan: lo que ya hizo, con su check, y en qué va. Si se corta, lo dice y deja
+/// reintentar (lo que alcanzó a quedar, como la rutina, ya está en su plan).
+class PlanProgressCard extends StatelessWidget {
+  const PlanProgressCard({
+    super.key,
+    required this.steps,
+    required this.running,
+    required this.failed,
+    this.retrying = false,
+    this.onRetry,
+  });
+  final List<AiStep> steps;
+  final bool running;
+  final bool failed;
+  final bool retrying;
+  final VoidCallback? onRetry;
+
+  @override
+  Widget build(BuildContext context) {
+    final b = context.brand;
+    final g = b.grays;
+    final done = steps.where((s) => !s.running).toList();
+    final made = done.where((s) => !s.skipped).isNotEmpty;
+    return Semantics(
+      container: true,
+      liveRegion: true,
+      child: Container(
+        key: Key(failed ? 'coach-plan-failed' : 'coach-plan-progress'),
+        padding: const EdgeInsets.fromLTRB(18, 16, 18, 18),
+        decoration: BoxDecoration(
+          color: g.card,
+          borderRadius: BorderRadius.circular(24),
+          border: Border.all(color: g.border.withValues(alpha: 0.8)),
+          boxShadow: b.lift,
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Eyebrow(failed ? 'No terminé tu plan' : 'Armando tu plan', dot: !failed, color: failed ? b.danger : null),
+            if (done.isNotEmpty) ...[const SizedBox(height: 10), PlanSteps(steps: done)],
+            const SizedBox(height: 12),
+            if (running)
+              WorkingStatus(done.isEmpty ? 'Leyendo tu ficha para elegir tus ejercicios…' : 'Sigo con lo que falta…')
+            else if (failed) ...[
+              Text(
+                !made
+                    ? 'Se cortó mientras lo armaba. Tu ficha está intacta; vuelve a intentarlo.'
+                    : 'Lo que quedó listo ya está en tu plan. Lo que falta lo vuelvo a intentar.',
+                style: TextStyle(fontSize: 15.5, height: 1.4, color: g.foreground),
+              ),
+              if (onRetry != null) ...[
+                const SizedBox(height: 14),
+                BrandButton(
+                  key: const Key('coach-plan-retry'),
+                  label: 'Volver a intentar',
+                  icon: Icons.refresh_rounded,
+                  busy: retrying,
+                  onTap: retrying ? null : onRetry,
+                ),
+              ],
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Los pasos con su check: "Rutina de 3 días en casa · Unos 40 minutos por sesión".
+class PlanSteps extends StatelessWidget {
+  const PlanSteps({super.key, required this.steps});
+  final List<AiStep> steps;
+
+  @override
+  Widget build(BuildContext context) {
+    final b = context.brand;
+    final g = b.grays;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        for (final s in steps)
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: 6),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Padding(
+                  padding: const EdgeInsets.only(top: 1),
+                  child: s.skipped
+                      ? Icon(Icons.remove_circle_outline_rounded, size: 20, color: g.mutedForeground)
+                      : Icon(Icons.check_circle_rounded, size: 20, color: b.success),
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        s.label,
+                        style: TextStyle(
+                          fontSize: 15.5,
+                          height: 1.3,
+                          fontWeight: FontWeight.w700,
+                          color: s.skipped ? g.mutedForeground : g.foreground,
+                        ),
+                      ),
+                      if (s.detail != null && s.detail!.trim().isNotEmpty)
+                        Padding(padding: const EdgeInsets.only(top: 2), child: Muted(s.detail!, size: 14)),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+      ],
+    );
+  }
+}
+
+/// "Tu plan está listo": la rutina y la dieta que dejó vigentes, con a dónde ir a verlas.
+class PlanReadyCard extends StatelessWidget {
+  const PlanReadyCard({super.key, required this.plans});
+  final List<AssignedPart> plans;
+
+  @override
+  Widget build(BuildContext context) {
+    final b = context.brand;
+    final g = b.grays;
+    return Container(
+      key: const Key('coach-plan-ready'),
+      padding: const EdgeInsets.fromLTRB(18, 16, 18, 16),
+      decoration: BoxDecoration(
+        color: b.successSoft,
+        borderRadius: BorderRadius.circular(24),
+        border: Border.all(color: b.success.withValues(alpha: b.dark ? 0.6 : 0.7), width: 1.5),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text('Tu plan está listo', style: RcFont.title(22, color: g.foreground)),
+          const SizedBox(height: 4),
+          Muted('Empieza hoy. En una semana reviso cómo te fue.', size: 14.5),
+          for (final p in plans) ...[
+            const SizedBox(height: 12),
+            _PlanLink(
+              key: Key('coach-plan-open-${p.kind ?? 'plan'}'),
+              icon: p.kind == 'diet' ? Icons.restaurant_rounded : Icons.fitness_center_rounded,
+              title: p.name ?? (p.kind == 'diet' ? 'Tu dieta' : 'Tu rutina'),
+              action: p.kind == 'diet' ? 'Ver en Comer' : 'Ver en Entreno',
+              onTap: () => context.go(p.kind == 'diet' ? '/comer' : '/entreno'),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+class _PlanLink extends StatelessWidget {
+  const _PlanLink({super.key, required this.icon, required this.title, required this.action, required this.onTap});
+  final IconData icon;
+  final String title;
+  final String action;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final b = context.brand;
+    final g = b.grays;
+    return Semantics(
+      button: true,
+      label: '$title. $action',
+      excludeSemantics: true,
+      child: Material(
+        color: g.card,
+        borderRadius: BorderRadius.circular(18),
+        child: InkWell(
+          borderRadius: BorderRadius.circular(18),
+          onTap: onTap,
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(14, 12, 12, 12),
+            child: Row(
+              children: [
+                Container(
+                  width: 40,
+                  height: 40,
+                  decoration: BoxDecoration(color: b.soft, borderRadius: BorderRadius.circular(13)),
+                  child: Icon(icon, size: 21, color: b.softForeground),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(title, style: TextStyle(fontSize: 15.5, height: 1.25, fontWeight: FontWeight.w800, color: g.foreground)),
+                      const SizedBox(height: 2),
+                      Text(action, style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: b.primary)),
+                    ],
+                  ),
+                ),
+                Icon(Icons.arrow_forward_rounded, size: 20, color: g.mutedForeground),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Su prueba terminó: el entrenador IA queda en pausa, sin montos. El plan sigue y se entrena.
+class CoachLapsedPanel extends StatelessWidget {
+  const CoachLapsedPanel({super.key, required this.message});
+  final String message;
+
+  @override
+  Widget build(BuildContext context) {
+    final b = context.brand;
+    final g = b.grays;
+    return Semantics(
+      container: true,
+      liveRegion: true,
+      child: Column(
+        key: const Key('coach-lapsed'),
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
+              Icon(Icons.pause_circle_rounded, size: 22, color: b.primary),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  'Tu entrenador IA está en pausa',
+                  style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800, color: g.foreground),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 6),
+          Text(message, style: TextStyle(fontSize: 15, height: 1.4, color: g.mutedForeground)),
+          const SizedBox(height: 14),
+          BrandButton(
+            key: const Key('coach-lapsed-cta'),
+            label: 'Seguir con mi entrenador IA',
+            icon: Icons.auto_awesome_rounded,
+            onTap: () => unawaited(launchUrl(plansUrl, mode: LaunchMode.externalApplication)),
+          ),
         ],
       ),
     );
@@ -435,13 +830,25 @@ class TodayOverrideCard extends StatelessWidget {
           for (final r in part.rows)
             Padding(
               padding: const EdgeInsets.fromLTRB(18, 8, 18, 8),
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Expanded(child: Text(r.name, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700, height: 1.3))),
-                  const SizedBox(width: 12),
-                  Flexible(child: Text(_amount(r), textAlign: TextAlign.end, style: const TextStyle(fontSize: 15.5, fontWeight: FontWeight.w800))),
-                ],
+              // La cantidad a su ancho (hasta casi la mitad) y el nombre con el resto.
+              child: LayoutBuilder(
+                builder: (context, box) => Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Expanded(
+                      child: Text(r.name, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700, height: 1.3)),
+                    ),
+                    const SizedBox(width: 12),
+                    ConstrainedBox(
+                      constraints: BoxConstraints(maxWidth: box.maxWidth * 0.45),
+                      child: Text(
+                        _amount(r),
+                        textAlign: TextAlign.end,
+                        style: const TextStyle(fontSize: 15.5, height: 1.3, fontWeight: FontWeight.w800),
+                      ),
+                    ),
+                  ],
+                ),
               ),
             ),
           const SizedBox(height: 8),
@@ -533,6 +940,7 @@ class CoachAdjustedCard extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final state = ref.watch(coachStateProvider).value;
+    final paused = ref.watch(coachSubscriptionProvider).value?.status == 'lapsed';
     final Proposal? p = state?.adjustments.firstOrNull;
     if (p == null) return const SizedBox.shrink();
     final title = p.title.isNotEmpty ? p.title : p.after;
@@ -551,6 +959,7 @@ class CoachAdjustedCard extends ConsumerWidget {
               TextSpan(
                 children: [
                   TextSpan(text: why.trim().isEmpty ? '$title. ' : '$title: ${_lower(why.trim())} '),
+                  if (!paused)
                   WidgetSpan(
                     alignment: PlaceholderAlignment.baseline,
                     baseline: TextBaseline.alphabetic,

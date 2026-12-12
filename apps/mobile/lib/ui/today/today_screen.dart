@@ -14,11 +14,10 @@ import '../../models/tracking.dart';
 import '../../models/training.dart';
 import '../../state/data.dart';
 import '../../state/mode.dart';
-import '../../state/services.dart';
 import '../../state/session.dart';
 import '../catalog/review_screen.dart' show ReviewPromptCard;
 import '../common.dart';
-import '../direct/coach_screen.dart' show CoachAdjustedCard;
+import '../direct/coach_screen.dart' show CoachAdjustedCard, requestCoachPlan;
 import '../food/nutrition.dart';
 import 'change_request.dart';
 import '../fx/brand_fx.dart';
@@ -831,11 +830,18 @@ class _StartsLater extends StatelessWidget {
   }
 }
 
-class _NoRoutine extends ConsumerWidget {
+class _NoRoutine extends ConsumerStatefulWidget {
   const _NoRoutine();
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<_NoRoutine> createState() => _NoRoutineState();
+}
+
+class _NoRoutineState extends ConsumerState<_NoRoutine> {
+  var _asking = false;
+
+  @override
+  Widget build(BuildContext context) {
     final b = context.brand;
     // El directo no espera a nadie: su entrenador IA arma la rutina y la dieta.
     if (ref.watch(modeProvider) == AppMode.direct) {
@@ -853,14 +859,17 @@ class _NoRoutine extends ConsumerWidget {
               key: const Key('direct-make-plan'),
               label: 'Armar mi plan',
               icon: Icons.auto_awesome_rounded,
-              onTap: () async {
-                try {
-                  await ref.read(servicesProvider).coach.generatePlan();
-                } catch (_) {
-                  // El chat muestra lo que pase (o que todavía no está).
-                }
-                if (context.mounted) unawaited(context.push('/entrenador'));
-              },
+              busy: _asking,
+              onTap: _asking
+                  ? null
+                  : () async {
+                      setState(() => _asking = true);
+                      // Lo que la API no deja (filtro de salud, prueba vencida…) se explica aquí o en el chat.
+                      final open = await requestCoachPlan(context, ref);
+                      if (!mounted) return;
+                      setState(() => _asking = false);
+                      if (open && context.mounted) unawaited(context.push('/entrenador'));
+                    },
             ),
           ],
         ),
