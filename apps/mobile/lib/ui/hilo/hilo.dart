@@ -790,6 +790,11 @@ extension on DraftCard {
         alternatives: alternatives,
         onRemove: actions == null ? null : () => actions!.onRemove(r),
         onSearch: actions == null ? null : () => actions!.onSearch(r),
+        onMoveBy: actions == null ? null : (by) => _moveBy(r, by),
+        place: () {
+          final rows = draft.current.sectionOf(r.id)?.rows ?? const <DraftRow>[];
+          return (rows.indexWhere((x) => x.id == r.id), rows.length);
+        }(),
         onClose: (edit) {
           if (!edit.isEmpty) onEdit?.call(r.id, edit);
           onTapRow?.call(null);
@@ -1217,9 +1222,17 @@ class RowEditor extends StatefulWidget {
     this.alternatives = const [],
     this.onRemove,
     this.onSearch,
+    this.onMoveBy,
+    this.place,
   });
   final DraftRow row;
   final bool diet;
+
+  /// Subir (-1) o bajar (+1) dentro de su día o comida: en un día largo, arrastrar hasta el borde no alcanza.
+  final void Function(int by)? onMoveBy;
+
+  /// Dónde está (índice, cuántas hay), para apagar «Subir» en la primera y «Bajar» en la última.
+  final (int, int)? place;
   final List<Alternative> alternatives;
   final ValueChanged<DraftEdit> onClose;
 
@@ -1483,6 +1496,20 @@ class _RowEditorState extends State<RowEditor> {
                           style: TextStyle(fontWeight: FontWeight.w800, color: b.primary),
                         ),
                       ),
+                        if (widget.place case (final int i, final int n) when n > 1 && widget.onMoveBy != null) ...[
+                      IconButton(
+                        key: const Key('editor-up'),
+                        tooltip: 'Subir',
+                        onPressed: i > 0 ? () => widget.onMoveBy!(-1) : null,
+                        icon: const Icon(Icons.arrow_upward_rounded),
+                      ),
+                      IconButton(
+                        key: const Key('editor-down'),
+                        tooltip: 'Bajar',
+                        onPressed: i < n - 1 ? () => widget.onMoveBy!(1) : null,
+                        icon: const Icon(Icons.arrow_downward_rounded),
+                      ),
+                    ],
                     if (widget.onRemove != null)
                       TextButton.icon(
                         key: const Key('editor-remove'),

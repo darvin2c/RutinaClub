@@ -1,0 +1,86 @@
+[
+  {
+    "exerciseId": "01a26bc5-e64c-734b-bc1f-f17ef7a9a753",
+    "name": "Sentadilla búlgara",
+    "detail": "cuádriceps · banco",
+    "warnings": [],
+    "caution": "Carga la rodilla · es de nivel intermedio"
+  },
+  {
+    "exerciseId": "01a26bc5-e64c-734b-bc1f-f1767d00611d",
+    "name": "Sentadilla búlgara con mancuernas",
+    "detail": "cuádriceps · mancuernas",
+    "warnings": [],
+    "caution": "Carga la rodilla · es de nivel intermedio"
+  },
+  {
+    "exerciseId": "01a26bc5-e64c-734b-bc1f-f16e4a36309d",
+    "name": "Sentadilla con barra",
+    "detail": "cuádriceps · barra",
+    "warnings": [],
+    "caution": "Carga la rodilla · es de nivel intermedio"
+  },
+  {
+    "exerciseId": "01a26bc5-e64c-734b-bc1f-f1716a17d888",
+    "name": "Sentadilla con mancuernas",
+    "detail": "cuádriceps · mancuernas",
+    "warnings": [],
+    "caution": "Carga la rodilla"
+  },
+  {
+    "exerciseId": "01a26bc5-e64c-734b-bc1f-f17acd9dc419",
+    "name": "Sentadilla en Smith",
+    "detail": "cuádriceps · máquina",
+    "warnings": [],
+    "caution": "Carga la rodilla"
+  },
+  {
+    "exerciseId": "01a26bc5-e64c-734b-bc1f-f16f2f4d142e",
+    "name": "Sentadilla frontal con barra",
+    "detail": "cuádriceps · barra",
+    "warnings": [],
+    "caution": "Carga la rodilla · es de nivel avanzado"
+  },
+  {
+    "exerciseId": "01a26bc5-e64c-734b-bc1f-f17249be150c",
+    "name": "Sentadilla goblet con kettlebell",
+    "detail": "cuádriceps · pesa rusa",
+    "warnings": [],
+    "caution": "Carga la rodilla"
+  },
+  {
+    "exerciseId": "01a26bc5-e64c-734b-bc1f-f170ff6a4e0d",
+    "name": "Sentadilla goblet con mancuerna",
+    "detail": "cuádriceps · mancuernas",
+    "warnings": [],
+    "caution": "Carga la rodilla"
+  },
+  {
+    "exerciseId": "01a26bc5-e64c-734b-bc1f-f179df84d1c0",
+    "name": "Sentadilla hack",
+    "detail": "cuádriceps · máquina",
+    "warnings": [],
+    "caution": "Carga la rodilla · es de nivel intermedio"
+  },
+  {
+    "exerciseId": "01a26bc5-e64c-734b-bc1f-f17b81f87d98",
+    "name": "Sentadilla libre",
+    "detail": "cuádriceps · peso corporal",
+    "warnings": [],
+    "caution": "Carga la rodilla"
+  },
+  {
+    "exerciseId": "01a26bc5-e64c-734b-bc1f-f180f9da3992",
+    "name": "Sentadilla pistola",
+    "detail": "cuádriceps · peso corporal",
+    "warnings": [],
+    "caution": "Carga la rodilla · es de nivel avanzado"
+  },
+  {
+    "exerciseId": "01a26bc5-e64c-734b-bc1f-f19e097bf52e",
+    "name": "Sentadilla sumo con mancuerna",
+    "detail": "aductores · mancuernas",
+    "warnings": [],
+    "caution": "Carga la rodilla"
+  }
+]

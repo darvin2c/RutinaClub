@@ -148,8 +148,15 @@ class ThreadController extends ChangeNotifier {
   /// La versión que se ve (la última que guardó el servidor).
   DraftVersion? get version => _versions.lastOrNull;
 
-  /// Un ajuste que sigue igual al plan de hoy: no hay nada que aprobar todavía.
-  bool get unchangedAdjust => thread?.adjust == true && (version?.number ?? 0) <= 1;
+  /// Un ajuste que sigue igual al plan de hoy: no hay nada que aprobar todavía (también si se quitó algo y se
+  /// deshizo: al cliente le llegaría «tu rutina tiene cambios» sin ninguno).
+  bool get unchangedAdjust {
+    if (thread?.adjust != true) return false;
+    final v = version;
+    if (v == null || v.number <= 1) return true;
+    final first = _versions.first;
+    return first.number == 1 && v.sameContent(first);
+  }
 
   DraftKind get kind => thread?.kind ?? request?.kind ?? DraftKind.routine;
 
@@ -966,8 +973,8 @@ class ThreadController extends ChangeNotifier {
   Future<bool> moveRow(DraftRow row, int index) =>
       apply(MoveRow(row.id, index), 'Moviste «${row.name}»', preview: (v) => v.moved(row.id, index));
 
-  Future<bool> addSection() => apply(
-    const AddSection(),
+  Future<bool> addSection({String? name, String? time}) => apply(
+    AddSection(name: name, time: time),
     kind == DraftKind.diet ? 'Agregaste una comida' : 'Agregaste un día',
     saidAfter: (before, out) {
       final fresh = out.sections.where((s) => before.section(s.key) == null).firstOrNull;
@@ -1239,7 +1246,8 @@ class _ThreadScreenState extends ConsumerState<ThreadScreen> {
     final t = _c.thread;
     if (t != null && t.adjust && t.clientName.isNotEmpty) {
       final first = t.clientName.split(' ').first;
-      return t.kind == DraftKind.diet ? 'Ajuste de dieta para $first' : 'Ajuste para $first';
+      // Corto para que entre a 360 dp con la letra grande; que es la dieta se ve en el borrador (kcal, comidas).
+      return 'Ajuste para $first';
     }
     if (t != null && t.title.isNotEmpty) return t.title;
     final r = _c.request;
@@ -1275,7 +1283,7 @@ class _ThreadScreenState extends ConsumerState<ThreadScreen> {
     onAdd: _add,
     onMove: (r, i) => _c.moveRow(r, i),
     onSection: _section,
-    onAddSection: () => _c.addSection(),
+    onAddSection: _addSection,
     onSearch: (r) => showCatalogPicker(
       context,
       title: 'Cambiar «${r.name}» por',
@@ -1294,6 +1302,17 @@ class _ThreadScreenState extends ConsumerState<ThreadScreen> {
       search: _c.search,
     );
     if (pick != null) await _c.addRow(section, pick);
+  }
+
+  /// Un día lo nombra la API («Día D»); una comida necesita nombre y hora.
+  Future<void> _addSection() async {
+    if (_c.kind != DraftKind.diet) {
+      await _c.addSection();
+      return;
+    }
+    final meal = await showNewMealSheet(context, all: _c.version?.sections ?? const []);
+    if (meal == null || meal.name == null) return;
+    await _c.addSection(name: meal.name, time: meal.time);
   }
 
   Future<void> _section(DraftSection section) async {

@@ -380,3 +380,35 @@ describe("permisos", () => {
       expect((await w.env.request(method, path, { ...as, json: method === "GET" ? undefined : {} })).status).toBe(403)
   })
 })
+
+describe("plantillas (sin cliente)", () => {
+  it("una plantilla de dieta se edita igual: buscar sin advertencias de cliente, agregar, comida nueva y quitarla", async () => {
+    const res = await w.env.request("POST", "/api/ai/threads", {
+      ...trainer(),
+      json: { kind: "diet", clientId: null, request: "Plantilla de 2200 kcal" },
+    })
+    expect(res.status).toBe(201)
+    await w.env.deps.aiRuns.idle()
+    const v = (await w.env.request("GET", `/api/ai/threads/${res.data.id}`, trainer())).data.version as Version
+    expect(v).not.toBeNull()
+
+    // Sin cliente no hay alergias ni gustos: nada sale con motivo.
+    const found = await w.env.request("GET", `/api/ai/drafts/${v.draftId}/catalog?q=leche`, trainer())
+    expect(found.status).toBe(200)
+    expect(found.data.length).toBeGreaterThan(0)
+    expect(found.data.every((a: { caution: string | null }) => a.caution === null)).toBe(true)
+
+    const meal = v.content.meals[0]
+    const add = await call("POST", "/rows", v, { where: { mealRowId: meal?.rowId }, foodId: found.data[0].foodId })
+    expect(add.status).toBe(201)
+    const snack = await call("POST", "/meals", add.data, { name: "Merienda", time: "17:00" })
+    expect(snack.status).toBe(201)
+    const fresh = (snack.data.content as DietDraft).meals.find((m) => m.name === "Merienda")
+    expect(fresh?.time).toBe("17:00")
+    // Sin nombre no hay comida nueva.
+    expect((await call("POST", "/meals", snack.data, { time: "18:00" })).status).toBe(400)
+    const gone = await call("DELETE", `/meals/${fresh?.rowId}`, snack.data)
+    expect(gone.status).toBe(200)
+    expect((gone.data.content as DietDraft).meals.some((m) => m.name === "Merienda")).toBe(false)
+  })
+})

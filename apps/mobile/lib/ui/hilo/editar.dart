@@ -377,19 +377,54 @@ Future<SectionEdit?> showSectionSheet(
   required DraftSection section,
   required List<DraftSection> all,
   required bool diet,
+  bool creating = false,
 }) => showModalBottomSheet<SectionEdit>(
   context: context,
   showDragHandle: true,
   isScrollControlled: true,
   backgroundColor: context.grays.card,
-  builder: (_) => _SectionSheet(section: section, all: all, diet: diet),
+  builder: (_) => _SectionSheet(section: section, all: all, diet: diet, creating: creating),
 );
 
+/// Una comida nueva: su nombre y su hora antes de crearla (la API no inventa el nombre de una comida). La hora que
+/// se propone es la del medio del hueco más largo entre comidas (o hasta las 22:00), en media hora.
+Future<SectionEdit?> showNewMealSheet(BuildContext context, {required List<DraftSection> all}) {
+  int minutes(String? t) {
+    final p = (t ?? '').split(':');
+    return (int.tryParse(p.first) ?? 0) * 60 + (p.length > 1 ? int.tryParse(p[1]) ?? 0 : 0);
+  }
+
+  final times = [for (final s in all) if (s.time != null) minutes(s.time)]..sort();
+  var at = 16 * 60;
+  if (times.isNotEmpty) {
+    final ends = [...times, if (times.last < 22 * 60) 22 * 60];
+    var gap = -1;
+    for (var i = 1; i < ends.length; i++) {
+      if (ends[i] - ends[i - 1] > gap) {
+        gap = ends[i] - ends[i - 1];
+        at = ends[i - 1] + gap ~/ 2;
+      }
+    }
+  }
+  final rounded = (at - at % 30).clamp(0, 23 * 60 + 30);
+  final time = '${(rounded ~/ 60).toString().padLeft(2, '0')}:${(rounded % 60).toString().padLeft(2, '0')}';
+  return showSectionSheet(
+    context,
+    section: DraftSection(title: 'Comida nueva', rows: const [], name: '', time: time),
+    all: all,
+    diet: true,
+    creating: true,
+  );
+}
+
 class _SectionSheet extends StatefulWidget {
-  const _SectionSheet({required this.section, required this.all, required this.diet});
+  const _SectionSheet({required this.section, required this.all, required this.diet, this.creating = false});
   final DraftSection section;
   final List<DraftSection> all;
   final bool diet;
+
+  /// Una comida nueva: se guarda con nombre y hora, y no hay nada que quitar.
+  final bool creating;
 
   @override
   State<_SectionSheet> createState() => _SectionSheetState();
@@ -417,6 +452,7 @@ class _SectionSheetState extends State<_SectionSheet> {
   SectionEdit get _result {
     final name = _name.text.trim();
     final time = _hhmm(_minutes);
+    if (widget.creating) return name.isEmpty ? const SectionEdit() : SectionEdit(name: name, time: time);
     return SectionEdit(
       name: name.isNotEmpty && name != _name0 ? name : null,
       weekday: !widget.diet && _weekday != widget.section.weekday ? SetTo(_weekday) : const Keep(),
@@ -447,6 +483,7 @@ class _SectionSheetState extends State<_SectionSheet> {
             TextField(
               key: const Key('section-name'),
               controller: _name,
+              autofocus: widget.creating,
               maxLength: 40,
               textCapitalization: TextCapitalization.sentences,
               decoration: InputDecoration(labelText: 'Nombre', counterText: '', hintText: widget.diet ? 'Merienda' : 'Piernas'),
@@ -501,9 +538,10 @@ class _SectionSheetState extends State<_SectionSheet> {
             const SizedBox(height: 20),
             BrandButton(
               key: const Key('section-save'),
-              label: 'Guardar',
+              label: widget.creating ? 'Agregar la comida' : 'Guardar',
               onTap: _result.isEmpty ? null : () => Navigator.of(context).pop(_result),
             ),
+            if (!widget.creating) ...[
             const SizedBox(height: 8),
             TextButton.icon(
               key: const Key('section-remove'),
@@ -515,6 +553,7 @@ class _SectionSheetState extends State<_SectionSheet> {
                 style: TextStyle(fontWeight: FontWeight.w800, color: last ? g.mutedForeground : b.danger),
               ),
             ),
+            ],
           ],
         ),
       ),

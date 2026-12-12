@@ -1,3 +1,5 @@
+import 'package:flutter/foundation.dart' show listEquals;
+
 import '../models/training.dart' show Exercise;
 
 // Lo que ve el profesional: su inicio, sus clientes y los hilos con la IA.
@@ -212,6 +214,17 @@ class DraftVersion {
     sectionChanges: sectionChanges,
     byPerson: byPerson,
   );
+
+  /// Mismos días o comidas (nombre, día de la semana u hora) con las mismas filas: lo que vería el cliente.
+  bool sameContent(DraftVersion other) {
+    if (sections.length != other.sections.length) return false;
+    for (var i = 0; i < sections.length; i++) {
+      final a = sections[i], b = other.sections[i];
+      if (a.key != b.key || a.name != b.name || a.weekday != b.weekday || a.time != b.time) return false;
+      if (!listEquals(a.rows, b.rows)) return false;
+    }
+    return true;
+  }
 
   DraftSection? section(String key) {
     for (final s in sections) {

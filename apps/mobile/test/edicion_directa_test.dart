@@ -112,6 +112,37 @@ void main() {
       });
     });
 
+    testWidgets('dos filas deslizadas seguidas: se van las dos y queda la última para deshacer', (tester) async {
+      await withClock(Clock.fixed(today), () async {
+        await editing(tester);
+        await reveal(tester, find.byKey(const Key('row-a3')));
+        await tester.drag(find.byKey(const Key('row-a2')), const Offset(-500, 0));
+        await tester.pump(const Duration(milliseconds: 400));
+        await tester.drag(find.byKey(const Key('row-a3')), const Offset(-500, 0));
+        await settle(tester, 30);
+        expect(tester.takeException(), isNull);
+        expect(rowsOf(tester, 'A'), 'a1,a4,a5');
+        expect(find.text('Quitaste «Remo sentado en polea baja»'), findsOneWidget);
+        await open(tester, find.byKey(const Key('undo-snack-action')));
+        expect(rowsOf(tester, 'A'), 'a1,a3,a4,a5', reason: 'deshace solo la última');
+        await done(tester);
+      });
+    });
+
+    testWidgets('quitar y deshacer deja el ajuste igual al plan: otra vez nada que aprobar', (tester) async {
+      await withClock(Clock.fixed(today), () async {
+        await editing(tester);
+        await reveal(tester, find.byKey(const Key('row-a2')));
+        await tester.drag(find.byKey(const Key('row-a2')), const Offset(-500, 0));
+        await settle(tester, 20);
+        expect(find.byKey(const Key('to-assign')), findsOneWidget);
+        await open(tester, find.byKey(const Key('undo-snack-action')));
+        expect(find.byKey(const Key('to-assign')), findsNothing);
+        expect(find.byKey(const Key('adjust-hint')), findsOneWidget);
+        await done(tester);
+      });
+    });
+
     testWidgets('fila abierta: peso con que empieza, nota, «Quitar»', (tester) async {
       await withClock(Clock.fixed(today), () async {
         await editing(tester);
@@ -242,6 +273,21 @@ void main() {
       });
     });
 
+    testWidgets('en la fila abierta, «Subir» y «Bajar» (en un día largo arrastrar hasta el borde no alcanza)', (tester) async {
+      await withClock(Clock.fixed(today), () async {
+        await editing(tester);
+        await open(tester, find.byKey(const Key('row-a1')));
+        expect(tester.widget<IconButton>(find.byKey(const Key('editor-up'))).onPressed, isNull, reason: 'ya es la primera');
+        await open(tester, find.byKey(const Key('editor-down')));
+        await open(tester, find.byKey(const Key('editor-down')));
+        expect(rowsOf(tester, 'A'), 'a2,a3,a1,a4,a5');
+        expect(find.byKey(const Key('editor-a1')), findsOneWidget, reason: 'sigue abierta para seguir moviéndola');
+        await open(tester, find.byKey(const Key('editor-up')));
+        expect(rowsOf(tester, 'A'), 'a2,a1,a3,a4,a5');
+        await done(tester);
+      });
+    });
+
     testWidgets('arrastrar por el asa reordena dentro del día', (tester) async {
       await withClock(Clock.fixed(today), () async {
         await editing(tester);
@@ -261,6 +307,38 @@ void main() {
         await g.up();
         await settle(tester, 20);
         expect(rowsOf(tester, 'A'), 'a2,a3,a1,a4,a5');
+        await done(tester);
+      });
+    });
+  });
+
+  group('Un borrador nuevo (no un ajuste)', () {
+    testWidgets('recién armado por la IA: «Editar», quitar, agregar y mover a mano, y sigue «Listo para asignar»', (tester) async {
+      await withClock(Clock.fixed(DateTime(2026, 12, 10, 10, 24)), () async {
+        await pumpApp(tester, proApi());
+        await tapIn(tester, find.byKey(const Key('idea-sofia')));
+        await settle(tester);
+        await tapIn(tester, find.byKey(const Key('answer-Ninguna')));
+        await settle(tester);
+        expect(find.text('Sofía aún no lo ve'), findsOneWidget);
+        await open(tester, find.byKey(const Key('draft-edit')));
+        expect(find.byKey(const Key('edit-hint')), findsOneWidget);
+        final card = tester.widget<DraftCard>(find.byType(DraftCard).last).draft.current;
+        final day = card.sections.first;
+        final victim = day.rows[1];
+        await reveal(tester, find.byKey(Key('row-${victim.id}')));
+        await tester.drag(find.byKey(Key('row-${victim.id}')), const Offset(-500, 0));
+        await settle(tester, 20);
+        expect(find.text('Quitaste «${victim.name}»'), findsOneWidget);
+        await open(tester, find.byKey(Key('add-row-${day.key}')));
+        await tester.enterText(find.byKey(const Key('catalog-search')), 'prensa');
+        await settle(tester, 20);
+        final pick = find.byWidgetPredicate((w) => w.key is ValueKey<String> && (w.key! as ValueKey<String>).value.startsWith('pick-'));
+        await open(tester, pick.first);
+        expect(find.textContaining('Agregaste «'), findsOneWidget);
+        expect(rowsOf(tester, day.key).split(',').contains(victim.id), isFalse);
+        await reveal(tester, find.byKey(const Key('to-assign')));
+        expect(find.text('Listo para asignar'), findsOneWidget);
         await done(tester);
       });
     });
@@ -334,6 +412,22 @@ void main() {
         expect(find.text('Cambiaste la cena'), findsOneWidget);
         await reveal(tester, find.text('CENA · 20:15'));
         expect(find.text('CENA · 20:15'), findsOneWidget);
+
+        // Una comida nueva pide nombre y hora antes de crearse.
+        await open(tester, find.byKey(const Key('add-section')));
+        expect(find.text('Comida nueva'), findsOneWidget);
+        expect(tester.widget<BrandButton>(find.byKey(const Key('section-save'))).onTap, isNull, reason: 'sin nombre no se agrega');
+        expect(find.byKey(const Key('section-remove')), findsNothing);
+        await tester.enterText(find.byKey(const Key('section-name')), 'Merienda');
+        await tester.pump();
+        expect(find.text('15:00'), findsOneWidget, reason: 'el medio del hueco más largo (almuerzo 13:30 → media tarde 17:00)');
+        await tapIn(tester, find.bySemanticsLabel('Menos Hora'));
+        await tester.pump();
+        await open(tester, find.byKey(const Key('section-save')));
+        expect(find.text('Agregaste la merienda'), findsOneWidget);
+        await reveal(tester, find.text('MERIENDA · 14:45'));
+        expect(find.text('MERIENDA · 14:45'), findsOneWidget);
+        await tester.pump(const Duration(seconds: 7));
 
         await open(tester, find.byKey(const Key('add-row-cena')));
         expect(find.text('Agregar a Cena'), findsOneWidget);

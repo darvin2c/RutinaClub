@@ -886,7 +886,7 @@ class FakeAiRepository implements AiRepository {
           ops: {id: 'add'},
           add: [
             if (pick.caution case final c?)
-              SafetyNote(code: diet ? 'ALLERGEN' : 'INJURY_LOAD', message: '${pick.name}: ${c.toLowerCase()}. Revísalo antes de asignar.', overridable: true, rowId: id),
+              SafetyNote(code: diet ? 'ALLERGEN' : 'INJURY_LOAD', message: '${pick.name}: ${c.toLowerCase()}. Revísalo antes de ${t.info.adjust ? 'aprobar' : 'asignar'}.', overridable: true, rowId: id),
           ],
         );
       case MoveRow(:final rowId, :final index, :final to):
@@ -895,7 +895,9 @@ class FakeAiRepository implements AiRepository {
         return _next(t, v, v.moved(rowId, index, to: to).sections, changes: {rowId: old}, ops: {rowId: 'move'});
       case AddSection(:final name, :final time):
         if (diet) {
-          final meal = DraftSection(id: _id('comida'), name: name ?? 'Merienda', time: time ?? '16:00', title: '', rows: const []);
+          // Como la API: una comida nueva va con su nombre.
+          if (name == null || name.trim().isEmpty) throw const ApiException('invalid', 'Ponle nombre a la comida.', status: 400);
+          final meal = DraftSection(id: _id('comida'), name: name, time: time ?? '16:00', title: '', rows: const []);
           final all = [...v.sections, meal]..sort((a, b) => (a.time ?? '').padLeft(5, '0').compareTo((b.time ?? '').padLeft(5, '0')));
           return _next(t, v, all, sectionChanges: 1);
         }

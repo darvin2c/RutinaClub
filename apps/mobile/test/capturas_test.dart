@@ -913,7 +913,7 @@ void main() {
         await settle(tester, 20);
         await tap(tester, find.byKey(const Key('pick-Sentadilla con barra')));
         await settle(tester, 20);
-        await show(find.byKey(const Key('draft-safety')), 0.15);
+        await show(find.byKey(const Key('draft-edit')), 0.02);
         await _snap(tester, 'ed-08-advertencia-$tag');
         // Pide un motivo para aprobar: mejor deshacerlo.
         await tap(tester, find.byKey(const Key('undo-snack-action')));
