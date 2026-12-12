@@ -325,7 +325,7 @@ class _ProposalScreenState extends ConsumerState<ProposalScreen> {
                               foregroundColor: g.foreground,
                               side: BorderSide(color: g.border),
                               shape: const StadiumBorder(),
-                              textStyle: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800),
+                              textStyle: TextStyle(fontFamily: Theme.of(context).textTheme.bodyMedium?.fontFamily, fontSize: 16, fontWeight: FontWeight.w800),
                             ),
                             child: Text(p.blocked ? 'Cerrar con una nota' : 'Descartar'),
                           ),

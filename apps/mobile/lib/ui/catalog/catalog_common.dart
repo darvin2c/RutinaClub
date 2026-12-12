@@ -5,23 +5,6 @@ import '../../core/theme/app_theme.dart';
 import '../common.dart';
 import '../fx/brand_fx.dart';
 
-/// "#E91E63" → su color; el naranja de Rutina Club si no se entiende.
-Color proColor(String hex) {
-  final h = hex.replaceFirst('#', '');
-  final v = int.tryParse(h.length == 6 ? 'ff$h' : h, radix: 16);
-  return v == null ? const Color(0xffff5a1f) : Color(v);
-}
-
-/// El tono suave de fondo y el fuerte de las letras de un color de perfil.
-({Color soft, Color ink}) proTones(BuildContext context, String hex) {
-  final c = proColor(hex);
-  final dark = context.brand.dark;
-  return (
-    soft: Color.alphaBlend(c.withValues(alpha: dark ? 0.26 : 0.13), context.grays.card),
-    ink: dark ? Color.lerp(c, Colors.white, 0.35)! : Color.lerp(c, Colors.black, 0.28)!,
-  );
-}
-
 /// Su foto en un círculo o, sin foto, sus iniciales sobre el degradado de la marca (igual que
 /// [PersonAvatar] en el resto de la app). [solid] y [color] quedan por compatibilidad.
 class ProInitials extends StatelessWidget {
@@ -134,11 +117,15 @@ class ProCardTile extends StatelessWidget {
     final s = c.stats;
     final g = context.grays;
     final b = context.brand;
-    final role = c.roleLine;
+    // Qué hace, dónde y, si atiende en persona, a cuánto de ti (como en el catálogo antes).
+    final near = c.distanceKm != null && c.distanceKm! >= 1 && c.modality.contains('presencial');
+    final role = [if (c.roleLine.isNotEmpty) c.roleLine, if (near) '${c.distanceKm!.round()} km'].join(' · ');
     final response = responseText(s.responseMedianMinutes);
     final rating = s.rating;
+    // excludeSemantics se lleva también el toque del InkWell: va aquí para que TalkBack la abra.
     return Semantics(
       button: true,
+      onTap: onTap,
       label: [
         c.displayName,
         role,
@@ -176,53 +163,48 @@ class ProCardTile extends StatelessWidget {
                             const SizedBox(height: 3),
                             Text(
                               role,
-                              maxLines: 1,
+                              maxLines: 2,
                               overflow: TextOverflow.ellipsis,
                               style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: g.mutedForeground),
                             ),
                           ],
                           const SizedBox(height: 8),
-                          Row(
-                            children: [
-                              if (rating != null) ...[
-                                const Icon(Icons.star_rounded, size: 19, color: Stars.gold),
-                                const SizedBox(width: 3),
-                                Text(ratingText(rating), style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: g.foreground)),
-                                const SizedBox(width: 5),
-                                Flexible(
-                                  child: Text(
-                                    s.reviewsCount == 1 ? '1 reseña' : '${s.reviewsCount} reseñas',
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
-                                    style: TextStyle(fontSize: 13.5, color: g.mutedForeground),
+                          // Puntuación y respuesta en un solo texto: si no entran en una línea (letra
+                          // grande), siguen en la de abajo en vez de desbordar.
+                          Text.rich(
+                            TextSpan(
+                              children: [
+                                if (rating != null) ...[
+                                  const WidgetSpan(
+                                    alignment: PlaceholderAlignment.middle,
+                                    child: Padding(
+                                      padding: EdgeInsets.only(right: 3),
+                                      child: Icon(Icons.star_rounded, size: 19, color: Stars.gold),
+                                    ),
                                   ),
-                                ),
-                              ] else ...[
-                                Icon(Icons.auto_awesome_rounded, size: 16, color: b.primary),
-                                const SizedBox(width: 5),
-                                Flexible(
-                                  child: Text(
-                                    'Nuevo en Rutina Club',
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
-                                    style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700, color: b.primary),
+                                  TextSpan(
+                                    text: ratingText(rating),
+                                    style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: g.foreground),
                                   ),
-                                ),
+                                  TextSpan(text: s.reviewsCount == 1 ? '  1 reseña' : '  ${s.reviewsCount} reseñas'),
+                                ] else ...[
+                                  WidgetSpan(
+                                    alignment: PlaceholderAlignment.middle,
+                                    child: Padding(
+                                      padding: const EdgeInsets.only(right: 5),
+                                      child: Icon(Icons.auto_awesome_rounded, size: 16, color: b.primary),
+                                    ),
+                                  ),
+                                  TextSpan(
+                                    text: 'Nuevo en Rutina Club',
+                                    style: TextStyle(fontWeight: FontWeight.w700, color: b.primary),
+                                  ),
+                                ],
+                                if (response != null)
+                                  TextSpan(text: '  ·  Responde en $response', style: const TextStyle(fontSize: 12.5)),
                               ],
-                              if (response != null) ...[
-                                const SizedBox(width: 8),
-                                Text('·', style: TextStyle(color: g.mutedForeground)),
-                                const SizedBox(width: 8),
-                                Flexible(
-                                  child: Text(
-                                    'Responde en $response',
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
-                                    style: TextStyle(fontSize: 12.5, color: g.mutedForeground),
-                                  ),
-                                ),
-                              ],
-                            ],
+                            ),
+                            style: TextStyle(fontSize: 13.5, color: g.mutedForeground),
                           ),
                         ],
                       ),
@@ -232,17 +214,8 @@ class ProCardTile extends StatelessWidget {
                 const SizedBox(height: 12),
                 Row(
                   children: [
-                    // Una sola línea: si no entran enteras, se recortan con "…" (la tarjeta no crece).
-                    Expanded(
-                      child: Row(
-                        children: [
-                          for (final (i, t) in c.specialties.take(2).indexed) ...[
-                            if (i > 0) const SizedBox(width: 6),
-                            Flexible(child: _Specialty(specialtyLabel(t))),
-                          ],
-                        ],
-                      ),
-                    ),
+                    // Una sola línea con las especialidades que entran enteras (ninguna cortada).
+                    Expanded(child: _Specialties([for (final t in c.specialties.take(3)) specialtyLabel(t)])),
                     const SizedBox(width: 8),
                     // El toque es toda la tarjeta; esto lo dice con palabras.
                     ExcludeSemantics(
@@ -272,9 +245,44 @@ class ProCardTile extends StatelessWidget {
   }
 }
 
+/// Las especialidades que entran enteras en una línea, en orden; las que no, no se muestran.
+class _Specialties extends StatelessWidget {
+  const _Specialties(this.labels);
+  final List<String> labels;
+
+  static const _style = TextStyle(fontSize: 13, fontWeight: FontWeight.w700);
+  static const _pad = 20.0; // 10 + 10 de la pastilla
+  static const _gap = 6.0;
+
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, box) {
+      final scaler = MediaQuery.textScalerOf(context);
+      // Se mide con la misma fuente con la que se pinta (la del tema).
+      final style = DefaultTextStyle.of(context).style.merge(_style);
+      final shown = <String>[];
+      var used = 0.0;
+      for (final l in labels) {
+        final tp = TextPainter(text: TextSpan(text: l, style: style), textDirection: TextDirection.ltr, textScaler: scaler, maxLines: 1)
+          ..layout();
+        final w = tp.width + _pad + (shown.isEmpty ? 0 : _gap);
+        tp.dispose();
+        if (used + w > box.maxWidth) break;
+        shown.add(l);
+        used += w;
+      }
+      return Row(
+        children: [
+          for (final (i, l) in shown.indexed) ...[if (i > 0) const SizedBox(width: _gap), SpecialtyChip(l)],
+        ],
+      );
+    },
+  );
+}
+
 /// Una especialidad: en el tono suave de la marca, no gris.
-class _Specialty extends StatelessWidget {
-  const _Specialty(this.text);
+class SpecialtyChip extends StatelessWidget {
+  const SpecialtyChip(this.text, {super.key});
   final String text;
 
   @override
@@ -287,7 +295,7 @@ class _Specialty extends StatelessWidget {
         text,
         maxLines: 1,
         overflow: TextOverflow.ellipsis,
-        style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: b.softForeground),
+        style: _Specialties._style.copyWith(color: b.softForeground),
       ),
     );
   }

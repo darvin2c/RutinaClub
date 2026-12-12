@@ -187,6 +187,7 @@ class _ComposerState extends ConsumerState<_Composer> {
                 Semantics(
                   button: true,
                   label: typing ? 'Pedir a la IA' : 'Dictar el pedido',
+                  onTap: typing ? () => _open(_text.text) : _dictate,
                   excludeSemantics: true,
                   child: Pressable(
                     onTap: typing ? () => _open(_text.text) : _dictate,
@@ -401,7 +402,7 @@ class _DeckState extends ConsumerState<_Deck> {
                     minimumSize: const Size.fromHeight(52),
                     side: BorderSide(color: white.withValues(alpha: 0.35)),
                     shape: const StadiumBorder(),
-                    textStyle: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800),
+                    textStyle: TextStyle(fontFamily: Theme.of(context).textTheme.bodyMedium?.fontFamily, fontSize: 16, fontWeight: FontWeight.w800),
                   ),
                   child: const Text('Abrir'),
                 ),
@@ -416,7 +417,7 @@ class _DeckState extends ConsumerState<_Deck> {
                     foregroundColor: b.fillForeground,
                     minimumSize: const Size.fromHeight(52),
                     shape: const StadiumBorder(),
-                    textStyle: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800),
+                    textStyle: TextStyle(fontFamily: Theme.of(context).textTheme.bodyMedium?.fontFamily, fontSize: 16, fontWeight: FontWeight.w800),
                   ),
                   child: const Text('Aprobar'),
                 ),

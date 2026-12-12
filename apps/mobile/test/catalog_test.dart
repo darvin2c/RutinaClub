@@ -370,7 +370,7 @@ void main() {
       await pumpApp(tester, proApi(), withServices: demo4);
       _router(tester).push('/pro/perfil-publico');
       await settle(tester);
-      await tester.enterText(find.byKey(const Key('pp-headline')), 'Entrenadora · Coach Karla');
+      await tester.enterText(find.byKey(const Key('pp-headline')), 'Fuerza sin dolor');
       await scrollTo(tester, find.byKey(const Key('pp-save')), const Key('public-profile'));
       await _tap(tester, find.byKey(const Key('pp-save')));
       expect(find.text('Listo: así te ven en el catálogo.'), findsOneWidget);

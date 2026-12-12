@@ -1309,6 +1309,8 @@ class _ThreadComposerState extends State<ThreadComposer> {
         Semantics(
           button: true,
           label: typing ? 'Enviar' : 'Dictar',
+          enabled: typing || widget.onMic != null,
+          onTap: typing ? _send : widget.onMic, // excludeSemantics se lleva el del Pressable
           excludeSemantics: true,
           child: Pressable(
             onTap: typing ? _send : widget.onMic,

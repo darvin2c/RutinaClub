@@ -47,7 +47,8 @@ class _Body extends ConsumerWidget {
     final p = profile;
     final s = p.card.stats;
     final g = context.grays;
-    final tones = proTones(context, p.card.color);
+    // La cabecera en el tono de Rutina Club, como su avatar (no en el color de su espacio).
+    final band = Color.alphaBlend(context.brand.fill.withValues(alpha: context.brand.dark ? 0.2 : 0.1), g.card);
     final response = responseText(s.responseMedianMinutes);
     final pending = ref.watch(myHireRequestsProvider).value?.where((r) => r.pending).firstOrNull;
     final mine = pending?.toUserId == p.userId;
@@ -67,7 +68,7 @@ class _Body extends ConsumerWidget {
               padding: EdgeInsets.zero,
               children: [
                 Container(
-                  color: tones.soft,
+                  color: band,
                   padding: EdgeInsets.fromLTRB(20, top + 4, 20, 22),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -86,26 +87,15 @@ class _Body extends ConsumerWidget {
                       const SizedBox(height: 18),
                       Semantics(header: true, child: Text(p.card.displayName, style: RcFont.title(34, color: g.foreground))),
                       const SizedBox(height: 4),
-                      Muted(p.card.headline, size: 16),
+                      // Lo mismo que en su tarjeta: qué hace y dónde atiende.
+                      if (p.card.roleLine.isNotEmpty) Muted(p.card.roleLine, size: 16),
                       const SizedBox(height: 18),
-                      // Mismo alto para las cuatro aunque una etiqueta ocupe dos líneas.
-                      IntrinsicHeight(
-                        child: Row(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [
-                          _Stat(
-                            value: s.rating == null ? 'Nuevo' : ratingText(s.rating!),
-                            label: s.reviewsCount == 1 ? '1 reseña' : '${s.reviewsCount} reseñas',
-                          ),
-                          const SizedBox(width: 8),
-                          _Stat(value: '${s.activeClients}', label: 'clientes activos'),
-                          const SizedBox(width: 8),
-                          _Stat(value: response ?? '—', label: 'responde'),
-                          const SizedBox(width: 8),
-                          _Stat(value: s.compliancePct == null ? '—' : '${s.compliancePct} %', label: 'cumplen su plan'),
-                        ],
-                        ),
-                      ),
+                      _Stats([
+                        (s.rating == null ? 'Nuevo' : ratingText(s.rating!), s.reviewsCount == 1 ? '1 reseña' : '${s.reviewsCount} reseñas'),
+                        ('${s.activeClients}', 'clientes activos'),
+                        (response ?? '—', 'responde'),
+                        (s.compliancePct == null ? '—' : '${s.compliancePct} %', 'cumplen su plan'),
+                      ]),
                     ],
                   ),
                 ),
@@ -114,16 +104,25 @@ class _Body extends ConsumerWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      if (p.bio.trim().isNotEmpty) ...[
+                      if (p.bio.trim().isNotEmpty || p.card.headline.trim().isNotEmpty) ...[
                         const _Label('Especialidad'),
-                        Text(p.bio.trim(), style: const TextStyle(fontSize: 16.5, height: 1.5)),
+                        // Su frase ("En una línea") abre la sección, con su voz.
+                        if (p.card.headline.trim().isNotEmpty)
+                          Padding(
+                            padding: const EdgeInsets.only(bottom: 8),
+                            child: Text(
+                              p.card.headline.trim(),
+                              style: const TextStyle(fontSize: 17.5, fontWeight: FontWeight.w800, height: 1.35),
+                            ),
+                          ),
+                        if (p.bio.trim().isNotEmpty) Text(p.bio.trim(), style: const TextStyle(fontSize: 16.5, height: 1.5)),
                         const SizedBox(height: 12),
                       ],
                       Wrap(
                         spacing: 6,
                         runSpacing: 6,
                         children: [
-                          for (final t in p.card.specialties) Tag(specialtyLabel(t)),
+                          for (final t in p.card.specialties) SpecialtyChip(specialtyLabel(t)),
                           for (final t in places) Tag(t),
                         ],
                       ),
@@ -187,6 +186,37 @@ class _Body extends ConsumerWidget {
 
   Future<void> _allReviews(BuildContext context, ProProfile p) =>
       showGlassSheet<void>(context, builder: (_) => Padding(padding: sheetPadding, child: _AllReviews(profile: p)));
+}
+
+/// Las cuatro cifras: en una fila si entran a su tamaño; si no (pantalla angosta o letra grande),
+/// en dos filas de dos, del mismo alto, antes que partir "responde" en dos.
+class _Stats extends StatelessWidget {
+  const _Stats(this.items);
+  final List<(String, String)> items;
+
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, box) {
+      final scale = MediaQuery.textScalerOf(context).scale(100) / 100;
+      final perRow = box.maxWidth / scale >= 330 ? 4 : 2;
+      Widget row(Iterable<(String, String)> cells) => IntrinsicHeight(
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            for (final (i, (v, l)) in cells.indexed) ...[if (i > 0) const SizedBox(width: 8), _Stat(value: v, label: l)],
+          ],
+        ),
+      );
+      return Column(
+        children: [
+          for (var i = 0; i < items.length; i += perRow) ...[
+            if (i > 0) const SizedBox(height: 8),
+            row(items.skip(i).take(perRow)),
+          ],
+        ],
+      );
+    },
+  );
 }
 
 class _Stat extends StatelessWidget {

@@ -8,20 +8,25 @@ import 'fake_api.dart';
 /// repositorios de muestra del catálogo, el cobro y el entrenador IA.
 Map<String, dynamic> _me() => fixture('me') as Map<String, dynamic>;
 
+Map<String, dynamic> _dark(Map<String, dynamic> org, bool dark) =>
+    {...org, 'brand': {...org['brand'] as Map<String, dynamic>, 'appTheme': dark ? 'dark' : 'light'}};
+
+/// Un espacio con la marca naranja clara por omisión (como manda la API un espacio personal).
 Map<String, dynamic> _org(String id, String name, String kind) => {
-  ...((_me()['memberships'] as List)[1]['org'] as Map<String, dynamic>),
+  ...((_me()['memberships'] as List)[0]['org'] as Map<String, dynamic>),
   'id': id,
   'name': name,
   'kind': kind,
 };
 
 /// Andrea: entrena por su cuenta (espacio personal, visto bueno al día).
-FakeApi directApi() {
+/// Con [dark], su espacio en tema oscuro.
+FakeApi directApi({bool dark = false}) {
   final api = demoApi();
   api.on('GET', '/api/me', (_) => {
     'user': {'id': 'andrea', 'name': 'Andrea Quispe', 'email': 'andrea@demo.pe', 'phone': null, 'image': null},
     'memberships': [
-      {'org': _org('o-personal', 'Andrea Quispe', 'personal'), 'role': 'client', 'clientStatus': 'active'},
+      {'org': _dark(_org('o-personal', 'Andrea Quispe', 'personal'), dark), 'role': 'client', 'clientStatus': 'active'},
     ],
     'clearance': {'status': 'ok'},
   });
@@ -29,12 +34,13 @@ FakeApi directApi() {
 }
 
 /// Karla, con [role] en su espacio independiente.
-FakeApi proApi({String role = 'owner'}) {
+/// Con [dark], su espacio en tema oscuro.
+FakeApi proApi({String role = 'owner', bool dark = false}) {
   final api = demoApi();
   api.on('GET', '/api/me', (_) => {
     'user': {'id': 'karla', 'name': 'Karla Mendoza', 'email': 'karla@demo.pe', 'phone': null, 'image': null},
     'memberships': [
-      {'org': _org('org-karla', 'Coach Karla', 'trainer'), 'role': role, 'clientStatus': null, 'disciplines': ['training']},
+      {'org': _dark(_org('org-karla', 'Coach Karla', 'trainer'), dark), 'role': role, 'clientStatus': null, 'disciplines': ['training']},
     ],
   });
   return api;

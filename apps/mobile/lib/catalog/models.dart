@@ -121,7 +121,7 @@ class ProCard {
   /// "#E91E63": sin fotos de personas, iniciales sobre su color.
   final String color;
 
-  /// "Entrenadora · Coach Karla · Gym Titan".
+  /// Su frase, con su voz: "Vuelve a entrenar sin dolor de rodilla".
   final String headline;
   final List<String> specialties;
   final List<String> modality;

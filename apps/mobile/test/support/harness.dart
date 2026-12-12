@@ -1,9 +1,14 @@
+import 'dart:io';
+import 'dart:ui' show SemanticsAction, Tristate;
+
 import 'package:easygym/app.dart';
 import 'package:easygym/core/push.dart';
 import 'package:easygym/core/storage/stores.dart';
 import 'package:easygym/state/services.dart';
 import 'package:easygym/ui/food/photo_screen.dart';
 import 'package:easygym/ui/fx/motion.dart';
+import 'package:flutter/rendering.dart' show SemanticsNode;
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -13,6 +18,42 @@ import 'package:intl/intl.dart';
 import 'fake_api.dart';
 
 const pulido = bool.fromEnvironment('PULIDO');
+
+/// Ningún botón sin toque para TalkBack: un Semantics(button, excludeSemantics) por encima del
+/// InkWell/Pressable se lleva su acción, y el lector anuncia "botón" pero no lo puede abrir.
+/// Requiere `tester.ensureSemantics()` en la prueba.
+void expectButtonsActionable(WidgetTester tester, String where) {
+  final root = tester.binding.renderViews.first.owner!.semanticsOwner!.rootSemanticsNode!;
+  final dead = <String>[];
+  void visit(SemanticsNode n) {
+    final d = n.getSemanticsData();
+    final f = d.flagsCollection;
+    final enabled = f.isEnabled != Tristate.isFalse;
+    if (f.isButton && enabled && !d.hasAction(SemanticsAction.tap)) dead.add(d.label.isEmpty ? d.tooltip : d.label);
+    n.visitChildren((c) {
+      visit(c);
+      return true;
+    });
+  }
+
+  visit(root);
+  expect(dead.map((l) => l.replaceAll('\n', ' ')).join(' | '), isEmpty, reason: '$where: botones que TalkBack no puede tocar');
+}
+
+/// Carga las fuentes de la app (y los íconos) en lugar de Ahem: para medir como en el teléfono
+/// (cuántas tarjetas entran) o para las capturas. Una vez por archivo, en setUpAll.
+Future<void> loadAppFonts() async {
+  Future<void> load(String family, String path) async {
+    final bytes = await File(path).readAsBytes();
+    await (FontLoader(family)..addFont(Future.value(ByteData.view(bytes.buffer)))).load();
+  }
+
+  await load('Manrope', 'assets/fonts/Manrope-Variable.ttf');
+  await load('Bricolage Grotesque', 'assets/fonts/BricolageGrotesque-Variable.ttf');
+  await load('Figtree', 'assets/fonts/Figtree-Variable.ttf');
+  final root = Platform.environment['FLUTTER_ROOT'] ?? '';
+  await load('MaterialIcons', '$root/bin/cache/artifacts/material_fonts/MaterialIcons-Regular.otf');
+}
 
 Future<void> initFormats() async {
   await initializeDateFormatting('es_PE');

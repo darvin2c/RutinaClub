@@ -170,7 +170,7 @@ class _EditorState extends ConsumerState<_Editor> {
         _Field(
           key: const Key('pp-headline'),
           label: 'En una línea',
-          hint: 'Entrenadora · Coach Karla · Gym Titan',
+          hint: 'Vuelve a entrenar sin dolor de rodilla',
           controller: _headline,
           max: 80,
         ),

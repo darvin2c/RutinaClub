@@ -810,9 +810,11 @@ class BellButton extends ConsumerWidget {
     final g = b.grays;
     final unread = ref.watch(unreadProvider).total;
     final label = unread == 0 ? 'Avisos' : (unread == 1 ? 'Avisos, 1 sin leer' : 'Avisos, $unread sin leer');
+    void open() => context.push('/avisos');
     return Semantics(
       button: true,
       label: label,
+      onTap: open, // excludeSemantics se lleva el del InkWell
       excludeSemantics: true,
       child: Material(
         color: g.card.withValues(alpha: b.dark ? 0.55 : 0.8),
@@ -820,7 +822,7 @@ class BellButton extends ConsumerWidget {
         child: InkWell(
           key: const Key('bell-button'),
           customBorder: const CircleBorder(),
-          onTap: () => context.push('/avisos'),
+          onTap: open,
           child: SizedBox(
             width: 48,
             height: 48,

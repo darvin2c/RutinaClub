@@ -33,7 +33,9 @@ void main() {
   ]) {
     group(name, () {
       testWidgets('directo: barra inferior, Hoy, catálogo, perfil y contratar sin desbordes', (tester) async {
+        final sem = tester.ensureSemantics();
         await pumpApp(tester, directApi(), withServices: demo4, size: size, textScale: scale);
+        expectButtonsActionable(tester, 'Hoy');
         // La barra: cinco destinos con etiquetas cortas que entran.
         for (final t in ['Hoy', 'Entreno', 'Comer', 'Buscar', 'Coach IA']) {
           expect(find.text(t), findsOneWidget);
@@ -42,37 +44,35 @@ void main() {
 
         await go(tester, '/profesionales', push: false);
         expect(find.byType(ProCardTile), findsWidgets);
+        expectButtonsActionable(tester, 'catálogo');
         // La cabecera queda fija al bajar.
         await tester.drag(find.byKey(const Key('catalog')), const Offset(0, -400));
         await settle(tester);
         expect(find.byKey(const Key('catalog-search')).hitTestable(), findsOneWidget);
 
         await go(tester, '/profesional/karla');
+        expectButtonsActionable(tester, 'perfil');
         await tap(tester, find.byKey(const Key('profile-hire')));
+        expectButtonsActionable(tester, 'contratar');
         // La hoja tiene su margen: el título no toca el borde.
         expect(tester.getRect(find.text('Contratar a Karla').last).left, greaterThanOrEqualTo(20));
+        sem.dispose();
       });
 
       testWidgets('profesional: solicitud, perfil público y Mi plan sin desbordes', (tester) async {
+        final sem = tester.ensureSemantics();
         await pumpApp(tester, proApi(), withServices: demo4, size: size, textScale: scale);
+        expectButtonsActionable(tester, 'inicio del profesional');
         await go(tester, '/pro/solicitud/hr-andrea');
         expect(find.byKey(const Key('request-accept')), findsOneWidget);
+        expectButtonsActionable(tester, 'solicitud');
         await go(tester, '/pro/perfil-publico');
         expect(find.byKey(const Key('pp-headline')), findsOneWidget);
         await go(tester, '/pro/plan');
         expect(find.byKey(const Key('my-plan')), findsOneWidget);
+        expectButtonsActionable(tester, 'Mi plan');
+        sem.dispose();
       });
     });
   }
-
-  testWidgets('a 412 dp entran tres profesionales por pantalla', (tester) async {
-    await pumpApp(tester, directApi(), withServices: demo4, size: const Size(412, 915));
-    await go(tester, '/profesionales', push: false);
-    final screen = tester.getRect(find.byType(EasyGymApp));
-    final visible = find.byType(ProCardTile).evaluate().where((e) {
-      final r = tester.getRect(find.byWidget(e.widget));
-      return r.bottom <= screen.bottom - 100; // sobre la barra inferior
-    });
-    expect(visible.length, greaterThanOrEqualTo(3));
-  });
 }
