@@ -89,8 +89,9 @@ test("capturas: marca Check en el panel y los correos", async ({ browser, page }
         if (mobile) await page.getByRole("button", { name: "Abrir menú" }).first().click({ timeout: 10_000 })
       },
     },
-    // Colores de estado dentro del panel (al día, por vencer, vencida), con el color del gym.
-    { name: "19-clientes-estados", path: "/clientes" },
+    // Colores dentro del panel (deltas, «Visible» del catálogo), con el color del gym.
+    { name: "19-reportes", path: "/" },
+    { name: "20-equipo", path: "/equipo" },
   ])
 
   await shoot(browser, undefined, [

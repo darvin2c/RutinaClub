@@ -141,39 +141,13 @@ async function prepare() {
 type Ctx = Awaited<ReturnType<typeof prepare>>
 type Screen = { name: string; path: string; open?: (page: Page) => Promise<void> }
 
-function staffScreens(c: Ctx, role: "owner" | "admin" | "trainer" | "nutritionist"): Screen[] {
+function staffScreens(role: "owner" | "admin" | "trainer" | "nutritionist"): Screen[] {
   const manager = role === "owner" || role === "admin"
-  // Diego (entrenador) no tiene a Lucía: usa a la clienta de texto largo, que sí es suya.
-  const clientId = role === "trainer" ? c.longClientId : c.clientId
-  const tabs = ["resumen", "rutina", "dieta", "entrenamientos", "comidas", "progreso", "checkins", "mensajes"]
+  // El panel es solo Reportes y Equipo (el trabajo con clientes está en la app).
   const list: Screen[] = [
     { name: "01-inicio", path: "/" },
-    { name: "02-clientes", path: "/clientes" },
-    {
-      name: "03-clientes-invitar",
-      path: "/clientes",
-      open: async (p) => p.getByRole("button", { name: "Invitar cliente" }).click(),
-    },
-    ...tabs.map((t, i) => ({ name: `04-ficha-${i + 1}-${t}`, path: `/clientes/${clientId}?tab=${t}` })),
-    ...(role === "owner" ? [{ name: "04-ficha-9-texto-largo", path: `/clientes/${c.longClientId}` }] : []),
-    { name: "05-rutinas", path: "/rutinas" },
-    { name: "06-rutina-editor", path: `/rutinas/${c.routineId}` },
-    { name: "07-rutina-nueva", path: "/rutinas/nueva" },
-    { name: "08-ejercicios", path: "/ejercicios" },
-    {
-      name: "08-ejercicio-detalle",
-      path: "/ejercicios",
-      open: async (p) =>
-        p
-          .getByRole("button", { name: /Sentadilla con barra/ })
-          .first()
-          .click(),
-    },
-    { name: "09-dietas", path: "/dietas" },
-    { name: "10-dieta-editor", path: `/dietas/${c.dietId}` },
-    { name: "11-dieta-nueva", path: "/dietas/nueva" },
-    { name: "12-alimentos", path: "/alimentos" },
-    { name: "13-mensajes", path: `/mensajes?cliente=${clientId}` },
+    { name: "01-reportes-semana", path: "/?period=week" },
+    { name: "01-reportes-trimestre", path: "/?period=quarter" },
     {
       name: "14-menu-cuenta",
       path: "/",
@@ -198,24 +172,22 @@ function staffScreens(c: Ctx, role: "owner" | "admin" | "trainer" | "nutritionis
   if (manager) {
     list.push(
       { name: "15-equipo", path: "/equipo" },
+      {
+        name: "15-equipo-usuarios-del-mes",
+        path: "/equipo",
+        open: async (p) => p.getByRole("button", { name: "Ver usuarios del mes" }).click(),
+      },
       { name: "16-marca", path: "/marca" },
       { name: "17-ajustes", path: "/ajustes" },
     )
   } else {
     list.push({ name: "18-sin-permiso-equipo", path: "/equipo" }, { name: "19-sin-permiso-marca", path: "/marca" })
-    if (role === "trainer") list.push({ name: "20-sin-permiso-cliente-ajeno", path: `/clientes/${c.clientId}` })
   }
   return list
 }
 
 const EMPTY_SCREENS: Screen[] = [
   { name: "01-inicio", path: "/" },
-  { name: "02-clientes", path: "/clientes" },
-  { name: "05-rutinas", path: "/rutinas" },
-  { name: "08-ejercicios", path: "/ejercicios" },
-  { name: "09-dietas", path: "/dietas" },
-  { name: "12-alimentos", path: "/alimentos" },
-  { name: "13-mensajes", path: "/mensajes" },
   { name: "15-equipo", path: "/equipo" },
   { name: "16-marca", path: "/marca" },
   { name: "17-ajustes", path: "/ajustes" },
@@ -362,7 +334,7 @@ test("capturas de revisión", async ({ browser }) => {
               width,
               theme,
               storage: storage.owner,
-              screens: staffScreens(c, "owner"),
+              screens: staffScreens("owner"),
             })
           if (brand === "clara" && want("invitacion"))
             await shoot(browser, {
@@ -382,7 +354,7 @@ test("capturas de revisión", async ({ browser }) => {
               width,
               theme,
               storage: storage[role],
-              screens: staffScreens(c, role),
+              screens: staffScreens(role),
             })
         }
         if (want("cliente"))

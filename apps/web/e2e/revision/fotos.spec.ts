@@ -140,11 +140,7 @@ test("capturas: fotos de perfil", async ({ browser, page }) => {
   await shoot(browser, await owner.storageState(), [
     { name: "1-mi-cuenta", path: "/cuenta" },
     { name: "2-menu-usuario", path: "/", open: openMenu },
-    { name: "3-clientes", path: "/clientes" },
-    { name: "4-ficha-cliente", path: `/clientes/${luciaId}` },
     { name: "5-equipo", path: "/equipo" },
-    { name: "6-mensajes", path: `/mensajes?cliente=${luciaId}` },
-    { name: "7-mensajes-lista", path: "/mensajes" },
     {
       name: "8-avisos",
       path: "/",

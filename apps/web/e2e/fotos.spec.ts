@@ -1,5 +1,5 @@
 import { expect, type Locator, type Page, test } from "@playwright/test"
-import { apiAs, expectImageLoaded, invite, MOCK, uniqueEmail } from "./helpers"
+import { apiAs, expectImageLoaded, inviteClientFromApp, MOCK, uniqueEmail } from "./helpers"
 
 test.skip(MOCK, "Las fotos de perfil (y su cookie) las sirve la API de verdad.")
 
@@ -40,23 +40,18 @@ async function setup(page: Page) {
   await page.getByRole("button", { name: "Crear cuenta" }).click()
   await page.getByLabel("Nombre", { exact: true }).fill(`Gym Fotos ${Date.now()}`)
   await page.getByRole("button", { name: "Crear" }).click()
-  await expect(page.getByRole("heading", { level: 1, name: "Inicio" })).toBeVisible({ timeout: 15_000 })
+  await expect(page.getByRole("heading", { level: 1, name: "Reportes" })).toBeVisible({ timeout: 15_000 })
 
-  await page.getByRole("link", { name: "Clientes", exact: true }).click()
-  await page.getByRole("button", { name: "Invitar cliente" }).first().click()
+  // El cliente lo invita la app (el panel ya no invita clientes).
   const clientEmail = uniqueEmail("cliente-foto")
-  const link = await invite(page, clientEmail)
-  await page.keyboard.press("Escape")
-  const invitationId = link.split("/invitacion/")[1] as string
+  const { invitationId } = await inviteClientFromApp(page, clientEmail)
   const client = await apiAs(clientEmail, "demo1234", "Rocío Foto")
   expect((await client.post(`/api/invitations/${invitationId}/accept`)).ok()).toBe(true)
   const me = await (await client.get("/api/me")).json()
   return { client, orgId: me.memberships[0].org.id as string, clientId: me.user.id as string }
 }
 
-test("foto de perfil: se sube en Mi cuenta y se ve en todo el panel; sin foto o si falla, iniciales", async ({
-  page,
-}) => {
+test("foto de perfil: se sube en Mi cuenta y se ve en el panel; sin foto o si falla, iniciales", async ({ page }) => {
   const { client, orgId, clientId } = await setup(page)
 
   // El cliente sube su foto (desde la app) y escribe.
@@ -105,25 +100,7 @@ test("foto de perfil: se sube en Mi cuenta y se ve en todo el panel; sin foto o 
 
   // Equipo: mi cara.
   await page.getByRole("link", { name: "Equipo", exact: true }).click()
-  await expectFace(page.getByRole("main").locator("li", { hasText: "Dueña Con Foto" }))
-
-  // Clientes: lista y ficha.
-  await page.getByRole("link", { name: "Clientes", exact: true }).click()
-  const row = page.getByRole("main").getByRole("row", { name: /Rocío Foto/ })
-  await expectFace(row)
-  await row.getByRole("link", { name: "Rocío Foto" }).click()
-  await expect(page.getByRole("heading", { level: 1, name: "Rocío Foto" })).toBeVisible()
-  await expectFace(page.locator("header", { has: page.getByRole("heading", { level: 1, name: "Rocío Foto" }) }))
-
-  // Mensajes: lista, cabecera y globos (el del cliente y el mío).
-  await page.goto(`/mensajes?cliente=${clientId}`)
-  await expectFace(page.getByRole("button", { name: /Rocío Foto/ }))
-  await expect(page.getByTestId("chat-message").getByText("Hola, ya puse mi foto.")).toBeVisible()
-  await expectFace(page.getByTestId("chat-message").filter({ hasText: "Hola, ya puse mi foto." }))
-  await page.getByLabel("Escribe un mensaje").fill("¡Se ve bien!")
-  await page.getByRole("button", { name: "Enviar" }).click()
-  await expect(page.getByText("Enviando…")).toHaveCount(0)
-  await expectFace(page.getByTestId("chat-message").filter({ hasText: "¡Se ve bien!" }))
+  await expectFace(page.getByTestId("team-member").filter({ hasText: "Dueña Con Foto" }))
 
   // Avisos: el del mensaje del cliente lleva su cara.
   await page.getByRole("button", { name: /^Avisos/ }).click()
@@ -133,9 +110,11 @@ test("foto de perfil: se sube en Mi cuenta y se ve en todo el panel; sin foto o 
   // Si la foto no carga (404, sin acceso), quedan las iniciales.
   await page.route("**/api/avatars/**", (route) => route.fulfill({ status: 404, body: "" }))
   await page.reload()
-  const fallback = page.getByRole("button", { name: /Rocío Foto/ }).locator("[data-slot=person-avatar]")
+  await page.getByRole("button", { name: /^Avisos/ }).click()
+  const fallback = page.getByRole("button", { name: /Mensaje de Rocío Foto/ }).locator("[data-slot=person-avatar]")
   await expect(fallback).toHaveText("RF")
   await expect(fallback.locator("img")).toHaveCount(0)
+  await page.keyboard.press("Escape")
   await page.unroute("**/api/avatars/**")
 
   // Quitar la foto: vuelven las iniciales.

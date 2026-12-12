@@ -7,7 +7,12 @@ export async function signIn(page: Page, { email, password } = OWNER) {
   await page.getByLabel("Correo").fill(email)
   await page.getByLabel("Contraseña").fill(password)
   await page.getByRole("button", { name: "Entrar" }).click()
-  await expect(page.getByRole("heading", { level: 1, name: "Inicio" })).toBeVisible()
+  await expectInside(page)
+}
+
+/** Ya dentro del panel: el dueño de un gym ve «Reportes»; el resto, su inicio («Hola, …»). */
+export async function expectInside(page: Page, timeout?: number) {
+  await expect(page.getByRole("heading", { level: 1, name: /^(Reportes|Hola, .+)$/ })).toBeVisible({ timeout })
 }
 
 /** La imagen cargó de verdad (no es un enlace roto). */
@@ -16,7 +21,7 @@ export async function expectImageLoaded(img: Locator) {
   await expect.poll(() => img.evaluate((el: HTMLImageElement) => el.complete && el.naturalWidth > 0)).toBe(true)
 }
 
-export async function invite(page: Page, email: string, role?: "Entrenador" | "Nutricionista" | "Cliente") {
+export async function invite(page: Page, email: string, role?: "Entrenador" | "Nutricionista" | "Administrador") {
   const dialog = page.getByRole("dialog")
   await dialog.getByLabel("Correo").fill(email)
   if (role) await dialog.getByLabel("Rol").selectOption({ label: role })
@@ -32,6 +37,22 @@ export const uniqueEmail = (prefix: string) => `${prefix}+${Date.now()}@demo.pe`
 export const MOCK = process.env.E2E_MOCK === "1"
 
 export const API = process.env.VITE_API_URL ?? "http://localhost:8787"
+
+/**
+ * Invita a un cliente con la sesión de la página (como lo haría la app: el panel ya no invita clientes) y devuelve
+ * el id de la invitación.
+ */
+export async function inviteClientFromApp(page: Page, email: string) {
+  const headers = { Origin: "http://localhost:3000" }
+  const me = await (await page.request.get(`${API}/api/me`, { headers })).json()
+  const orgId = me.memberships[0].org.id as string
+  const res = await page.request.post(`${API}/api/invitations`, {
+    headers: { ...headers, "X-Org-Id": orgId },
+    data: { email, role: "client" },
+  })
+  if (!res.ok()) throw new Error(`No se pudo invitar: ${res.status()} ${await res.text()}`)
+  return { orgId, invitationId: (await res.json()).invitation.id as string }
+}
 
 /** Una sesión de la API (como la app del cliente), con cookie. Crea la cuenta si se da `name`. */
 export async function apiAs(email: string, password = "demo1234", name?: string) {

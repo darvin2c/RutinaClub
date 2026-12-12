@@ -59,7 +59,7 @@ export function CopyLink({ link }: { link: string }) {
 export function InviteDialog({
   open,
   onOpenChange,
-  defaultRole = "client",
+  defaultRole = "trainer",
   title,
 }: {
   open: boolean
@@ -71,7 +71,7 @@ export function InviteDialog({
   const roles = invitableRoles(role)
   const invite = useInvite()
   const [result, setResult] = useState<{ email: string; link: string | null } | null>(null)
-  const startRole = roles.includes(defaultRole) ? defaultRole : (roles[0] ?? "client")
+  const startRole = roles.includes(defaultRole) ? defaultRole : (roles[0] ?? "trainer")
 
   const form = useForm({
     defaultValues: { email: "", role: startRole as Role },
@@ -97,7 +97,7 @@ export function InviteDialog({
     <Dialog open={open} onOpenChange={close}>
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
-          <DialogTitle>{title ?? (startRole === "client" ? "Invitar cliente" : "Invitar")}</DialogTitle>
+          <DialogTitle>{title ?? "Invitar profesional"}</DialogTitle>
           <DialogDescription>
             {result
               ? `Le enviamos la invitación a ${result.email}. Vence en 7 días.`

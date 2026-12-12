@@ -1,4 +1,3 @@
-import { useNavigate } from "@tanstack/react-router"
 import {
   BellIcon,
   CalendarClockIcon,
@@ -15,7 +14,7 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover
 import { Skeleton } from "@/components/ui/skeleton"
 import type { AppNotification, NotificationKind } from "@/lib/api-types"
 import { relativeTime } from "@/lib/format"
-import { notificationTarget, useMarkNotificationsRead, useNotifications } from "@/lib/notifications"
+import { opensInApp, useMarkNotificationsRead, useNotifications } from "@/lib/notifications"
 import { cn } from "@/lib/utils"
 
 const ICON: Partial<Record<NotificationKind, LucideIcon>> = {
@@ -36,15 +35,11 @@ export function NotificationsBell({ className }: { className?: string }) {
   const [open, setOpen] = useState(false)
   const list = useNotifications()
   const markRead = useMarkNotificationsRead()
-  const navigate = useNavigate()
   const items = list.data?.pages.flatMap((p) => p.items) ?? []
   const unread = list.data?.pages[0]?.unreadCount ?? 0
 
   function openItem(n: AppNotification) {
     if (!n.readAt) markRead.mutate([n.id])
-    const target = notificationTarget(n)
-    setOpen(false)
-    if (target) navigate(target as never)
   }
 
   return (
@@ -101,7 +96,7 @@ export function NotificationsBell({ className }: { className?: string }) {
               <BellIcon className="mb-1 size-6 text-muted-foreground" aria-hidden />
               <p className="font-semibold text-sm">Sin avisos</p>
               <p className="text-muted-foreground text-xs">
-                Aquí verás mensajes nuevos, check-ins y membresías por vencer.
+                Aquí verás los avisos de tu espacio. Lo de cada cliente lo atiendes en la app Rutina Club.
               </p>
             </div>
           ) : (
@@ -131,7 +126,10 @@ export function NotificationsBell({ className }: { className?: string }) {
                       <span className="flex min-w-0 flex-1 flex-col gap-0.5">
                         <span className={cn("text-sm", n.readAt ? "font-medium" : "font-bold")}>{n.title}</span>
                         {n.body ? <span className="line-clamp-2 text-muted-foreground text-sm">{n.body}</span> : null}
-                        <span className="text-muted-foreground text-xs">{relativeTime(n.createdAt)}</span>
+                        <span className="text-muted-foreground text-xs">
+                          {relativeTime(n.createdAt)}
+                          {opensInApp(n) ? " · Ábrelo en la app" : ""}
+                        </span>
                       </span>
                       {n.readAt ? null : (
                         <span className="mt-2 size-2 shrink-0 rounded-full bg-primary">

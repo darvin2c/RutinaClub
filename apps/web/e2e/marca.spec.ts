@@ -78,7 +78,7 @@ test("vuelve al color y fondo de fábrica", async ({ page }) => {
   await expect(page.getByText("Marca guardada").last()).toBeVisible()
 
   // Guardado en la API y aplicado al panel.
-  await page.getByRole("link", { name: "Inicio", exact: true }).click()
+  await page.getByRole("link", { name: "Reportes", exact: true }).click()
   await page.getByRole("link", { name: "Marca", exact: true }).click()
   await expect(factory).toHaveAttribute("aria-pressed", "true")
   await expect(page.getByRole("button", { name: "Claro" })).toHaveAttribute("aria-pressed", "true")

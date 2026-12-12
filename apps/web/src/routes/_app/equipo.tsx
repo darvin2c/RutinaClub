@@ -1,187 +1,342 @@
 import { createFileRoute } from "@tanstack/react-router"
-import { BriefcaseIcon, MailIcon, Trash2Icon, UserPlusIcon, XIcon } from "lucide-react"
+import { BriefcaseIcon, EllipsisVerticalIcon, Trash2Icon, UserPlusIcon } from "lucide-react"
 import { useState } from "react"
 import { toast } from "sonner"
-import { ConfirmButton } from "@/components/confirm-button"
+import { AccountUsersCard } from "@/components/account-users"
 import { CopyLink, InviteDialog } from "@/components/invite-dialog"
-import { NativeSelect } from "@/components/native-select"
-import { EmptyState, ErrorState, Forbidden, LoadingRows, PageHeader, PageShell, Panel } from "@/components/page"
+import { EmptyState, ErrorState, Forbidden, LoadingRows, PageHeader, PageShell, Pill } from "@/components/page"
 import { PersonAvatar } from "@/components/person-avatar"
+import {
+  AlertDialog,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog"
 import { Button } from "@/components/ui/button"
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuGroup,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuRadioGroup,
+  DropdownMenuRadioItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu"
+import { Skeleton } from "@/components/ui/skeleton"
 import { errorMessage } from "@/lib/api"
-import type { Role } from "@/lib/api-types"
-import { formatDate, ROLE_LABEL } from "@/lib/format"
-import { invitableRoles, isManager } from "@/lib/permissions"
-import { useCancelInvitation, useChangeRole, useInvitations, useRemoveMember, useTeam } from "@/lib/queries"
+import type { Invitation, Role, TeamMember } from "@/lib/api-types"
+import { ROLE_LABEL } from "@/lib/format"
+import { canSee, canSeeBilling } from "@/lib/permissions"
+import {
+  useBillingSummary,
+  useCancelInvitation,
+  useChangeRole,
+  useInvitations,
+  useRemoveMember,
+  useResendInvitation,
+  useTeam,
+} from "@/lib/queries"
+import { formatDecimal, lastUse, longDay, teamSubtitle, todayIn } from "@/lib/report-format"
 import { useOrg } from "@/lib/session"
+import { cn } from "@/lib/utils"
 
 export const Route = createFileRoute("/_app/equipo")({ component: TeamPage })
 
-const STAFF_ROLES: Role[] = ["admin", "trainer", "nutritionist"]
+const STAFF_ROLES: Role[] = ["trainer", "nutritionist", "admin"]
+const PROFESSIONALS: Role[] = ["trainer", "nutritionist"]
 
 function TeamPage() {
-  const { role } = useOrg()
-  return isManager(role) ? <TeamContent /> : <Forbidden />
+  const { role, org } = useOrg()
+  if (canSee(role, org.kind, "equipo")) return <TeamContent />
+  return (
+    <Forbidden
+      title={
+        org.kind === "gym"
+          ? "Esta sección es para el dueño y los administradores."
+          : "El equipo se administra en los gimnasios."
+      }
+      description={
+        org.kind === "gym"
+          ? "Si necesitas cambiar algo aquí, pídeselo a alguno de ellos."
+          : "Tu trabajo con clientes está en la app Rutina Club."
+      }
+    />
+  )
+}
+
+/** La pastilla del catálogo: «Visible · 4,9», «Oculto» o «—» si no tiene perfil. */
+export function CatalogPill({ catalog }: { catalog: TeamMember["catalog"] }) {
+  if (!catalog) return <span className="text-muted-foreground">—</span>
+  if (!catalog.visible) return <Pill tone="neutral">Oculto</Pill>
+  return (
+    <Pill tone="success" className="gap-1.5">
+      <span aria-hidden className="size-1.5 rounded-full bg-current" />
+      Visible{catalog.rating === null ? "" : ` · ${formatDecimal(catalog.rating)}`}
+    </Pill>
+  )
 }
 
 function TeamContent() {
-  const { role, me } = useOrg()
+  const { role, org } = useOrg()
   const team = useTeam()
-  const invitations = useInvitations()
-  const changeRole = useChangeRole()
-  const removeMember = useRemoveMember()
-  const cancel = useCancelInvitation()
+  const billing = useBillingSummary(canSeeBilling(role, org.kind))
   const [inviting, setInviting] = useState(false)
-  const [showLink, setShowLink] = useState<string | null>(null)
-  const pending = (invitations.data ?? []).filter((i) => i.status === "pending" || !i.status)
+  const pros = (team.data ?? []).filter((m) => PROFESSIONALS.includes(m.role)).length
 
   return (
     <PageShell>
       <PageHeader
         title="Equipo"
-        subtitle="Quién trabaja contigo y qué puede hacer."
+        subtitle={
+          team.isPending ? (
+            <Skeleton className="h-5 w-56" />
+          ) : (
+            teamSubtitle(pros, billing.data ? billing.data.activeToday : null)
+          )
+        }
         actions={
           <Button onClick={() => setInviting(true)}>
             <UserPlusIcon />
-            <span className="max-sm:sr-only">Invitar</span>
+            <span className="max-sm:sr-only">Invitar profesional</span>
           </Button>
         }
       />
-      <Panel title="Miembros">
-        {team.isPending ? (
-          <LoadingRows rows={3} />
-        ) : team.isError ? (
-          <ErrorState error={team.error} onRetry={() => team.refetch()} />
-        ) : team.data.length === 0 ? (
-          <EmptyState icon={BriefcaseIcon} title="Aún no hay equipo" className="border-0" />
-        ) : (
-          <ul className="flex flex-col">
-            {team.data.map((m) => {
-              const isOwner = m.role === "owner"
-              const isMe = m.person.id === me.user.id
-              const editable = !isOwner && !isMe && (role === "owner" || m.role !== "admin" || role === "admin")
-              return (
-                <li key={m.person.id} className="flex flex-wrap items-center gap-3 border-t py-2.5 first:border-t-0">
-                  <PersonAvatar name={m.person.name} image={m.person.image} className="size-9" />
-                  <div className="flex min-w-0 flex-[1_1_180px] flex-col">
-                    <span className="truncate font-bold text-sm">
-                      {m.person.name}
-                      {isMe ? <span className="font-normal text-muted-foreground"> (tú)</span> : null}
-                    </span>
-                    <span className="truncate text-muted-foreground text-xs">
-                      {m.person.email}
-                      {m.role === "trainer" || m.role === "nutritionist"
-                        ? ` · ${m.clientsCount} ${m.clientsCount === 1 ? "cliente" : "clientes"}`
-                        : ""}
-                    </span>
-                  </div>
-                  {editable ? (
-                    <div className="flex items-center gap-1 max-sm:w-full max-sm:pl-12">
-                      <NativeSelect
-                        aria-label={`Rol de ${m.person.name}`}
-                        value={m.role}
-                        className="flex-1 sm:w-40 sm:flex-none"
-                        disabled={changeRole.isPending}
-                        onChange={(e) =>
-                          changeRole.mutate(
-                            { userId: m.person.id, role: e.target.value as Role },
-                            {
-                              onSuccess: () => toast.success("Rol cambiado"),
-                              onError: (err) => toast.error(errorMessage(err)),
-                            },
-                          )
-                        }
-                      >
-                        {STAFF_ROLES.map((r) => (
-                          <option key={r} value={r}>
-                            {ROLE_LABEL[r]}
-                          </option>
-                        ))}
-                      </NativeSelect>
-                      <ConfirmButton
-                        variant="ghost"
-                        size="icon-sm"
-                        icon={<Trash2Icon />}
-                        ariaLabel={`Quitar a ${m.person.name}`}
-                        title={`¿Quitar a ${m.person.name} del equipo?`}
-                        description="Pierde el acceso. Sus clientes quedan sin asignar para que los reasignes; rutinas y dietas se quedan."
-                        confirmLabel="Quitar"
-                        onConfirm={() =>
-                          removeMember.mutate(m.person.id, {
-                            onSuccess: () => toast.success("Quitado del equipo"),
-                            onError: (err) => toast.error(errorMessage(err)),
-                          })
-                        }
-                      />
-                    </div>
-                  ) : (
-                    <span className="font-semibold text-muted-foreground text-sm">{ROLE_LABEL[m.role]}</span>
-                  )}
-                </li>
-              )
-            })}
-          </ul>
-        )}
-      </Panel>
-
-      <Panel title="Invitaciones pendientes">
-        {invitations.isPending ? (
-          <LoadingRows rows={2} />
-        ) : invitations.isError ? (
-          <ErrorState error={invitations.error} onRetry={() => invitations.refetch()} />
-        ) : pending.length === 0 ? (
-          <p className="text-muted-foreground text-sm">No hay invitaciones pendientes.</p>
-        ) : (
-          <ul className="flex flex-col">
-            {pending.map((inv) => {
-              const link = `${window.location.origin}/invitacion/${inv.id}`
-              return (
-                <li key={inv.id} className="flex flex-col gap-2 border-t py-2.5 first:border-t-0">
-                  <div className="flex flex-wrap items-center gap-3">
-                    <MailIcon className="size-4 text-muted-foreground" aria-hidden />
-                    <div className="flex min-w-0 flex-1 flex-col">
-                      <span className="break-all font-semibold text-sm sm:truncate">{inv.email}</span>
-                      <span className="text-muted-foreground text-xs">
-                        {ROLE_LABEL[inv.role]} · vence el {formatDate(inv.expiresAt)} · invitó {inv.invitedBy.name}
-                      </span>
-                    </div>
-                    <div className="flex items-center gap-1 max-sm:w-full max-sm:justify-end max-sm:pl-7">
-                      <Button
-                        variant="outline"
-                        size="sm"
-                        onClick={() => setShowLink(showLink === inv.id ? null : inv.id)}
-                      >
-                        Copiar enlace
-                      </Button>
-                      <Button
-                        variant="ghost"
-                        size="icon-sm"
-                        aria-label={`Cancelar invitación a ${inv.email}`}
-                        disabled={cancel.isPending}
-                        onClick={() =>
-                          cancel.mutate(inv.id, {
-                            onSuccess: () => toast.success("Invitación cancelada"),
-                            onError: (err) => toast.error(errorMessage(err)),
-                          })
-                        }
-                      >
-                        <XIcon />
-                      </Button>
-                    </div>
-                  </div>
-                  {showLink === inv.id ? <CopyLink link={link} /> : null}
-                </li>
-              )
-            })}
-          </ul>
-        )}
-      </Panel>
-      <InviteDialog
-        open={inviting}
-        onOpenChange={setInviting}
-        defaultRole={invitableRoles(role).includes("trainer") ? "trainer" : "client"}
-        title="Invitar al equipo"
-      />
+      <div className="flex flex-wrap items-start gap-4">
+        <section className="flex min-w-0 flex-[3_1_560px] flex-col gap-6 rounded-xl border bg-card p-5">
+          <Members query={team} />
+          <PendingInvitations />
+        </section>
+        <AccountUsersCard className="flex-[1.3_1_300px] p-5" />
+      </div>
+      <InviteDialog open={inviting} onOpenChange={setInviting} defaultRole="trainer" title="Invitar profesional" />
     </PageShell>
+  )
+}
+
+function Members({ query }: { query: ReturnType<typeof useTeam> }) {
+  const { role, me, org } = useOrg()
+  // Aquí y no en cada fila: al quitar a alguien su fila se va enseguida (optimista) y el aviso tiene que llegar igual.
+  const changeRole = useChangeRole()
+  const removeMember = useRemoveMember()
+  const now = new Date()
+  const th = "whitespace-nowrap px-3 pb-3 font-semibold text-muted-foreground text-sm"
+  if (query.isPending) return <LoadingRows rows={4} />
+  if (query.isError) return <ErrorState error={query.error} onRetry={() => query.refetch()} />
+  if (query.data.length === 0) return <EmptyState icon={BriefcaseIcon} title="Aún no hay equipo" className="border-0" />
+  return (
+    <div className="relative -mx-1 overflow-x-auto">
+      <table className="w-full min-w-[720px] border-collapse text-left">
+        <thead>
+          <tr className="border-b">
+            <th className={cn(th, "pl-1")}>Persona</th>
+            <th className={th}>Rol</th>
+            <th className={cn(th, "text-right")}>Clientes</th>
+            <th className={th}>En el catálogo</th>
+            <th className={th}>Último uso</th>
+            <th className={cn(th, "w-10 pr-1")}>
+              <span className="sr-only">Acciones</span>
+            </th>
+          </tr>
+        </thead>
+        <tbody>
+          {query.data.map((m) => {
+            const isMe = m.person.id === me.user.id
+            const editable = m.role !== "owner" && !isMe && (role === "owner" || m.role !== "admin" || role === "admin")
+            const works = PROFESSIONALS.includes(m.role)
+            return (
+              <tr key={m.person.id} className="border-b last:border-b-0" data-testid="team-member">
+                <td className="py-3 pr-3 pl-1">
+                  <span className="flex items-center gap-3">
+                    <PersonAvatar name={m.person.name} image={m.person.image} className="size-10" />
+                    <span className="flex min-w-0 flex-col">
+                      <span className="truncate font-bold text-[15px]">
+                        {m.person.name}
+                        {isMe ? <span className="font-normal text-muted-foreground"> (tú)</span> : null}
+                      </span>
+                      <span className="truncate text-muted-foreground text-sm">{m.person.email}</span>
+                    </span>
+                  </span>
+                </td>
+                <td className="px-3 text-[15px]">{ROLE_LABEL[m.role]}</td>
+                <td className="px-3 text-right text-[15px] tabular-nums">
+                  {works || m.clientsCount > 0 ? m.clientsCount : <span className="text-muted-foreground">—</span>}
+                </td>
+                <td className="px-3">
+                  <CatalogPill catalog={m.catalog} />
+                </td>
+                <td className="whitespace-nowrap px-3 text-[15px]">{lastUse(m.lastActiveAt, now, org.timezone)}</td>
+                <td className="pr-1 pl-3 text-right">
+                  {editable ? (
+                    <MemberActions
+                      member={m}
+                      onRole={(next) =>
+                        changeRole.mutate(
+                          { userId: m.person.id, role: next },
+                          {
+                            onSuccess: () => toast.success("Rol cambiado"),
+                            onError: (err) => toast.error(errorMessage(err)),
+                          },
+                        )
+                      }
+                      onRemove={() =>
+                        removeMember.mutate(m.person.id, {
+                          onSuccess: () => toast.success("Quitado del equipo"),
+                          onError: (err) => toast.error(errorMessage(err)),
+                        })
+                      }
+                    />
+                  ) : null}
+                </td>
+              </tr>
+            )
+          })}
+        </tbody>
+      </table>
+    </div>
+  )
+}
+
+function MemberActions({
+  member,
+  onRole,
+  onRemove,
+}: {
+  member: TeamMember
+  onRole: (role: Role) => void
+  onRemove: () => void
+}) {
+  const [confirming, setConfirming] = useState(false)
+  const name = member.person.name
+  return (
+    <>
+      <DropdownMenu>
+        <DropdownMenuTrigger render={<Button variant="ghost" size="icon-sm" aria-label={`Acciones para ${name}`} />}>
+          <EllipsisVerticalIcon />
+        </DropdownMenuTrigger>
+        <DropdownMenuContent align="end" className="w-56">
+          <DropdownMenuGroup>
+            <DropdownMenuLabel>Rol</DropdownMenuLabel>
+            <DropdownMenuRadioGroup
+              value={member.role}
+              onValueChange={(value) => {
+                if (value !== member.role) onRole(value as Role)
+              }}
+            >
+              {STAFF_ROLES.map((r) => (
+                <DropdownMenuRadioItem key={r} value={r}>
+                  {ROLE_LABEL[r]}
+                </DropdownMenuRadioItem>
+              ))}
+            </DropdownMenuRadioGroup>
+          </DropdownMenuGroup>
+          <DropdownMenuSeparator />
+          <DropdownMenuItem variant="destructive" onClick={() => setConfirming(true)}>
+            <Trash2Icon />
+            Quitar del equipo
+          </DropdownMenuItem>
+        </DropdownMenuContent>
+      </DropdownMenu>
+      <AlertDialog open={confirming} onOpenChange={setConfirming}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>¿Quitar a {name} del equipo?</AlertDialogTitle>
+            <AlertDialogDescription>
+              Pierde el acceso. Sus clientes quedan sin asignar para que los reasignes; rutinas y dietas se quedan.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancelar</AlertDialogCancel>
+            <AlertDialogCancel variant="destructive" onClick={onRemove}>
+              Quitar
+            </AlertDialogCancel>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+    </>
+  )
+}
+
+/** Las invitaciones al equipo (desde el panel no se invitan clientes). */
+export const staffInvitations = (list: Invitation[]) =>
+  list.filter((i) => i.role !== "client" && (i.status === "pending" || !i.status))
+
+function PendingInvitations() {
+  const { org } = useOrg()
+  const invitations = useInvitations()
+  const cancel = useCancelInvitation()
+  const resend = useResendInvitation()
+  const [links, setLinks] = useState<Record<string, string>>({})
+  const pending = staffInvitations(invitations.data ?? [])
+  const today = todayIn(org.timezone)
+
+  return (
+    <div className="flex flex-col gap-2">
+      <h2 className="font-bold text-lg tracking-tight">Invitaciones pendientes</h2>
+      {invitations.isPending ? (
+        <LoadingRows rows={2} />
+      ) : invitations.isError ? (
+        <ErrorState error={invitations.error} onRetry={() => invitations.refetch()} />
+      ) : pending.length === 0 ? (
+        <p className="text-muted-foreground text-sm">No hay invitaciones pendientes.</p>
+      ) : (
+        <ul className="flex flex-col">
+          {pending.map((inv) => {
+            const who = inv.name ?? inv.email ?? "Invitación por enlace"
+            return (
+              <li key={inv.id} className="flex flex-col gap-2 py-3">
+                <div className="flex flex-wrap items-center gap-3">
+                  <PersonAvatar name={who} className="size-10" />
+                  <div className="flex min-w-0 flex-[1_1_200px] flex-col">
+                    <span className="break-all font-bold text-[15px] sm:truncate">{who}</span>
+                    <span className="text-muted-foreground text-sm">
+                      {ROLE_LABEL[inv.role]} · vence el {longDay(inv.expiresAt, today)} ·{" "}
+                      {inv.channel === "link" ? "por enlace" : inv.name && inv.email ? inv.email : "por correo"}
+                    </span>
+                  </div>
+                  <div className="flex items-center gap-2 max-sm:w-full max-sm:justify-end">
+                    <Button
+                      variant="outline"
+                      disabled={resend.isPending}
+                      aria-label={`Reenviar invitación a ${who}`}
+                      onClick={() =>
+                        resend.mutate(inv.id, {
+                          onSuccess: (res) => {
+                            toast.success("Invitación reenviada", { description: "Vence en 7 días." })
+                            const link = res.link
+                            if (link) setLinks((l) => ({ ...l, [inv.id]: link }))
+                          },
+                          onError: (err) => toast.error(errorMessage(err)),
+                        })
+                      }
+                    >
+                      Reenviar
+                    </Button>
+                    <Button
+                      variant="outline"
+                      aria-label={`Cancelar invitación a ${who}`}
+                      disabled={cancel.isPending}
+                      onClick={() =>
+                        cancel.mutate(inv.id, {
+                          onSuccess: () => toast.success("Invitación cancelada"),
+                          onError: (err) => toast.error(errorMessage(err)),
+                        })
+                      }
+                    >
+                      Cancelar
+                    </Button>
+                  </div>
+                </div>
+                {links[inv.id] ? <CopyLink link={links[inv.id] as string} /> : null}
+              </li>
+            )
+          })}
+        </ul>
+      )}
+    </div>
   )
 }
