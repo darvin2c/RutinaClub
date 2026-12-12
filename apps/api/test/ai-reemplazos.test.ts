@@ -10,8 +10,14 @@ import { approvedPlan, type IaWorld, iaWorld } from "./setup-ia"
 let w: IaWorld
 const client = () => ({ token: w.client.token, org: w.orgId })
 
+// Los pedidos son «para hoy», así que el día de la semana decide qué ejercicios entran. Reloj fijo en un viernes a
+// mediodía de Lima: con el reloj real, un sábado o domingo la prueba del hombro no tenía qué revisar.
+const FRIDAY_NOON = new Date("2026-12-11T17:00:00Z").getTime()
+const started = Date.now()
+
 beforeAll(async () => {
   w = await iaWorld("rz")
+  w.env.deps.now = () => new Date(FRIDAY_NOON + (Date.now() - started))
   await approvedPlan(w, "routine")
 })
 
