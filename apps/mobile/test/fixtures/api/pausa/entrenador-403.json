@@ -1,0 +1,9 @@
+{
+  "status": 403,
+  "body": {
+    "error": {
+      "code": "forbidden",
+      "message": "Solo el dueño o un administrador cambia el estado o la asignación."
+    }
+  }
+}

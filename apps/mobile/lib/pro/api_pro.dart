@@ -81,7 +81,17 @@ class ApiProRepository implements ProRepository {
         (null, _, final d?) when d >= 7 => (ClientState.attention, 'Sin entrenar hace $d días'),
         (null, final r?, _) => (ClientState.onTrack, r),
       };
-      rows.add(ClientRow(id: str(p['id']) ?? '', name: name, initials: initials(name), detail: detail, state: state));
+      rows.add(
+        ClientRow(
+          id: str(p['id']) ?? '',
+          name: name,
+          initials: initials(name),
+          detail: detail,
+          state: state,
+          // El estado efectivo de la API: con fecha de fin aún por llegar, sigue activo.
+          paused: str(c['status']) == 'inactive',
+        ),
+      );
     }
     return rows;
   }

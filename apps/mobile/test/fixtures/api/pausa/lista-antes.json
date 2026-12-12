@@ -1,0 +1,38 @@
+{
+  "person": {
+    "id": "01a26c11-00d1-74ce-a24a-40f22113806e",
+    "name": "Lucía Fernández",
+    "email": "lucia@demo.pe",
+    "phone": "+51911222333",
+    "image": null
+  },
+  "status": "active",
+  "endsAt": null,
+  "membershipEndsAt": "2027-01-01",
+  "trainer": {
+    "id": "01a26c11-00cf-7d43-a5cd-c1daf90adec2",
+    "name": "Karla Mendoza",
+    "phone": "+51998877665"
+  },
+  "nutritionist": {
+    "id": "01a26c11-00d0-7f94-bea6-49fe26abfb75",
+    "name": "Valeria Torres",
+    "phone": "+51955443322"
+  },
+  "routine": {
+    "id": "01a26c11-0116-7e91-8c87-f92b21234fe7",
+    "name": "Torso / Pierna 4 días"
+  },
+  "diet": {
+    "id": "01a26c11-0125-7a9e-8be4-38e39e3fbd7c",
+    "name": "Déficit 1600 kcal"
+  },
+  "compliance": {
+    "workout": 100,
+    "diet": 57
+  },
+  "lastWorkoutAt": "2026-12-11T18:40:57.683-05:00",
+  "lastFoodLogAt": "2026-12-12T13:00:00.000-05:00",
+  "state": "atencion",
+  "stateDetail": "Check-in del 12 dic sin revisar"
+}

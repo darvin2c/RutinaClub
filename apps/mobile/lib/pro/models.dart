@@ -757,12 +757,22 @@ ClientState? clientStateFromApi(Object? v) => switch (v) {
 };
 
 class ClientRow {
-  const ClientRow({required this.id, required this.name, required this.initials, required this.detail, required this.state});
+  const ClientRow({
+    required this.id,
+    required this.name,
+    required this.initials,
+    required this.detail,
+    required this.state,
+    this.paused = false,
+  });
   final String id;
   final String name;
   final String initials;
   final String detail;
   final ClientState state;
+
+  /// Pausado por el dueño o un admin: ve su historial, no registra y no cuenta el mes que no usa la app.
+  final bool paused;
 }
 
 class Conversation {

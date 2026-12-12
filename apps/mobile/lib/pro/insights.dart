@@ -116,6 +116,7 @@ class ClientSheet {
     this.workoutPct,
     this.dietPct,
     this.goal,
+    this.paused = false,
   });
 
   factory ClientSheet.fromJson(Json j) {
@@ -132,6 +133,7 @@ class ClientSheet {
       workoutPct: (compliance['workout'] as num?)?.round(),
       dietPct: (compliance['diet'] as num?)?.round(),
       goal: str(j['goal']),
+      paused: str(j['status']) == 'inactive',
     );
   }
 
@@ -151,6 +153,9 @@ class ClientSheet {
   final int? workoutPct;
   final int? dietPct;
   final String? goal;
+
+  /// En pausa (`status: inactive`): ve su historial, pero no registra.
+  final bool paused;
 }
 
 /// Un check-in visto por el equipo: el del cliente y el resumen de la IA (null mientras se arma).
