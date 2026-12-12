@@ -158,7 +158,7 @@ void main() {
       expect(find.text('Prensa de piernas'), findsOneWidget);
     });
 
-    testWidgets('plantillas: rutinas y dietas, verlas y usar una rutina como base en Crear con IA', (tester) async {
+    testWidgets('plantillas: rutinas y dietas, verlas y usar una como base en Crear con IA', (tester) async {
       await openLibrary(tester);
       await tap(tester, find.text('Plantillas'));
       expect(find.byKey(const Key('library-search')), findsNothing);
@@ -167,7 +167,7 @@ void main() {
       expect(find.text('3 días · 9 ejercicios'), findsOneWidget);
       expect(find.text('1800 kcal · 4 comidas'), findsOneWidget);
 
-      // Una dieta se ve, pero no se usa como base: Crear con IA solo parte de rutinas.
+      // Una dieta solo con menú de ejemplo se ve, pero no se usa como base: sin alimentos no se lleva a la meta de nadie.
       await tap(tester, find.byKey(const Key('template-tpl-deficit')));
       expect(find.text('Dieta base'), findsOneWidget);
       await scrollTo(tester, find.text('Desayuno'), const Key('template-detail'));

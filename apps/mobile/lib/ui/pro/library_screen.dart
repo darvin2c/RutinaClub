@@ -8,7 +8,7 @@ import '../../core/format.dart' show decimal;
 import '../../core/theme/app_theme.dart';
 import '../../models/diet.dart';
 import '../../models/training.dart';
-import '../../pro/ai_thread.dart' show equipmentLabel, muscleLabel;
+import '../../pro/ai_thread.dart' show dietItemFromJson, equipmentLabel, muscleLabel;
 import '../../pro/library.dart';
 import '../../pro/models.dart';
 import '../../state/services.dart';
@@ -18,6 +18,7 @@ import '../fx/brand_fx.dart';
 import '../fx/kit.dart';
 import '../workout/exercise_sheet.dart' show showLibraryExerciseSheet;
 import 'pro_common.dart';
+import 'thread_screen.dart' show useTemplate;
 
 final proLibraryProvider = FutureProvider<List<LibraryItem>>((ref) {
   ref.watch(activeOrgIdProvider);
@@ -676,7 +677,8 @@ class TemplateScreen extends ConsumerWidget {
         ),
         _ => const _Loading(),
       },
-      bottomNavigationBar: t?.kind == TemplateKind.routine
+      // Una dieta solo con menú de ejemplo no se puede llevar a la meta de nadie: sin alimentos de la tabla.
+      bottomNavigationBar: t != null && (t.kind == TemplateKind.routine || t.diet?.byFood == true)
           ? SafeArea(
               child: Padding(
                 padding: const EdgeInsets.fromLTRB(18, 8, 18, 14),
@@ -684,10 +686,7 @@ class TemplateScreen extends ConsumerWidget {
                   key: const Key('template-use'),
                   label: 'Usar como base en Crear con IA',
                   icon: Icons.auto_awesome_rounded,
-                  onTap: () => context.push(
-                    Uri(path: '/pro/hilo', queryParameters: {'plantilla': t!.id}).toString(),
-                    extra: 'Arma una rutina a partir de mi plantilla «${t.name}».',
-                  ),
+                  onTap: () => useTemplate(context, t.id, t.kind == TemplateKind.diet ? DraftKind.diet : DraftKind.routine, t.name),
                 ),
               ),
             )
@@ -739,7 +738,12 @@ class TemplateScreen extends ConsumerWidget {
             MergeSemantics(
               child: ListTile(
                 title: Text(m.name, style: const TextStyle(fontWeight: FontWeight.w700)),
-                subtitle: (m.exampleMenu ?? '').isEmpty ? null : Text(m.exampleMenu!),
+                subtitle: m.items.isNotEmpty
+                    ? Text([for (final i in m.items.map(dietItemFromJson)) // La porción no se parte entre líneas («1/2 taza»).
+                        '${i.name} · ${i.amount.replaceAll(' ', '\u00a0')}'].join('\n'), style: const TextStyle(height: 1.45))
+                    : (m.exampleMenu ?? '').isEmpty
+                    ? null
+                    : Text(m.exampleMenu!),
                 trailing: m.time.isEmpty ? null : Text(m.time, style: const TextStyle(fontWeight: FontWeight.w600)),
               ),
             ),

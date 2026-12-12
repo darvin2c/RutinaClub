@@ -6,10 +6,12 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/api/api_client.dart' show ApiException;
+import '../../models/org.dart' show Role;
 import '../../pro/ai_thread.dart';
 import '../../pro/models.dart';
 import '../../pro/repository.dart';
 import '../../state/services.dart';
+import '../../state/session.dart' show activeMembershipProvider;
 import '../common.dart';
 import '../fx/kit.dart';
 import '../hilo/hilo.dart';
@@ -84,9 +86,13 @@ class ThreadController extends ChangeNotifier {
   final _local = <_Local>[];
   ParsedRequest? request;
 
-  /// Desde una plantilla de la biblioteca (`?plantilla=`): el borrador parte de ella y la seguridad
-  /// del cliente cambia lo que no le sirva (`fromTemplateId`). Solo rutinas.
+  /// Desde una plantilla de la biblioteca (`?plantilla=&tipo=`): el borrador parte de ella y la seguridad
+  /// del cliente cambia lo que no le sirva (`fromTemplateId`). Una de dieta se lleva además a su meta.
   String? templateId;
+  DraftKind templateKind = DraftKind.routine;
+
+  /// Qué plantillas puede armar sin cliente (lo pone la pantalla según su rol): el nutricionista, solo dietas.
+  Set<DraftKind> templateKinds = const {DraftKind.routine, DraftKind.diet};
 
   /// Abre el selector de clientes (lo pone la pantalla); null si se cerró sin elegir. Con [multi], varios.
   Future<List<ClientPick>?> Function({bool multi, DraftKind? kind})? pickClients;
@@ -97,7 +103,7 @@ class ThreadController extends ChangeNotifier {
 
   /// Con la plantilla guardada: abre la biblioteca, o un hilo nuevo que parte de ella (`?plantilla=`).
   void Function()? onOpenLibrary;
-  void Function(String templateId, String name)? onUseTemplate;
+  void Function(String templateId, DraftKind kind, String name)? onUseTemplate;
   AiThreadInfo? thread;
   final _messages = <AiMsg>[];
   final _texts = <String, String>{};
@@ -254,7 +260,9 @@ class ThreadController extends ChangeNotifier {
         AiItem(
           text: 'Cuando la uses con alguien, parto de ella y cambio lo que no le sirva según su ficha.',
           question: AiQuestion(text: '', options: [_seeLibrary, if (id != null) _useIt]),
-          onOption: (o) => o == _useIt && id != null ? onUseTemplate?.call(id, assignedPart.name ?? draft?.current.title ?? '') : onOpenLibrary?.call(),
+          onOption: (o) => o == _useIt && id != null
+              ? onUseTemplate?.call(id, kind, assignedPart.name ?? draft?.current.title ?? '')
+              : onOpenLibrary?.call(),
         ),
       ];
     }
@@ -448,7 +456,7 @@ class ThreadController extends ChangeNotifier {
       _local.add(_Local.mine(text));
       if (_awaitingTemplate && waiting == null) {
         _awaitingTemplate = false;
-        return _template(text);
+        return _template(text, kind: _templateKind);
       }
       if (waiting != null) {
         waiting.answer = text;
@@ -463,13 +471,14 @@ class ThreadController extends ChangeNotifier {
       final q = m.part<QuestionPart>();
       if (q != null && !q.answered && _answers[m.id] == null) {
         _answers[m.id] = text;
-        return _post(text, field: q.field, value: text);
+        return _post(text, field: q.field, value: text, answering: m.id);
       }
     }
     return _post(text);
   }
 
-  Future<void> _post(String body, {String? field, Object? value}) async {
+  /// Con [answering], la pregunta que responde: si el servidor no acepta la respuesta, se puede volver a responder.
+  Future<void> _post(String body, {String? field, Object? value, String? answering}) async {
     final t = thread;
     if (t == null) return;
     _pending = true;
@@ -484,6 +493,7 @@ class ThreadController extends ChangeNotifier {
       if (sent.runId != null && !_finished.contains(sent.runId)) activeRun = sent.runId;
     } catch (e) {
       _messages.remove(temp);
+      if (answering != null) _answers.remove(answering);
       _fail(e);
     }
     _pending = false;
@@ -549,8 +559,10 @@ class ThreadController extends ChangeNotifier {
   static const _seeLibrary = 'Ver en Biblioteca';
   static const _useIt = 'Usarla para un cliente';
 
-  /// Una plantilla, sin cliente (D12): siempre una rutina; una dieta necesita el peso y la talla de alguien.
+  /// Una plantilla, sin cliente (D12). Una de dieta se arma para unas kcal de referencia (si el pedido no las
+  /// dice, la IA las pregunta) y se lleva a la meta de cada cliente al usarla.
   Future<void> _template(String text, {DraftKind? kind}) async {
+    if (kind == null && templateKinds.length == 1) kind = templateKinds.single;
     if (kind == null) {
       _pending = true;
       _notify();
@@ -564,19 +576,46 @@ class ThreadController extends ChangeNotifier {
     return _decide(ParsedRequest(clientId: '', clientName: '', kind: kind, text: text, template: true));
   }
 
-  /// Desde la biblioteca o Inicio: una plantilla nueva, que se describe en el siguiente mensaje.
+  /// Desde la biblioteca o Inicio: una plantilla nueva, que se describe en el siguiente mensaje. Si puede
+  /// armar de los dos tipos, primero se elige cuál.
   void startTemplate() {
+    if (templateKinds.length == 1) return _askTemplate(templateKinds.single);
     _local.add(
       _Local.ai(
-        'Te armo una plantilla de rutina, sin cliente: queda en tu biblioteca y la usas con quien quieras. '
-        'Cuéntame cuántos días, para qué nivel y dónde entrenan.',
+        'Te armo una plantilla, sin cliente: queda en tu biblioteca y la usas con quien quieras. ¿De rutina o de dieta?',
+        options: const [_routineTemplate, _dietTemplate],
+        onOption: (o) => switch (o) {
+          _routineTemplate => _askTemplate(DraftKind.routine),
+          _dietTemplate => _askTemplate(DraftKind.diet),
+          // Escribió el pedido en vez de elegir.
+          _ => _template(o),
+        },
       ),
     );
+    _notify();
+  }
+
+  void _askTemplate(DraftKind kind) {
+    final chosen = _local.isNotEmpty;
+    _local.add(
+      _Local.ai(
+        kind == DraftKind.diet
+            ? '${chosen ? 'Una plantilla de dieta' : 'Te armo una plantilla de dieta, sin cliente'}: queda en tu biblioteca y, al usarla '
+                  'con alguien, la llevo a su meta con sus datos. Dime para unas cuántas kcal y si es para bajar, mantener o '
+                  'subir; también si es vegetariana o sin algún alimento.'
+            : '${chosen ? 'Una plantilla de rutina' : 'Te armo una plantilla de rutina, sin cliente'}: queda en tu biblioteca y la usas '
+                  'con quien quieras. Cuéntame cuántos días, para qué nivel y dónde entrenan.',
+      ),
+    );
+    _templateKind = kind;
     _awaitingTemplate = true;
     _notify();
   }
 
+  static const _routineTemplate = 'De rutina';
+  static const _dietTemplate = 'De dieta';
   bool _awaitingTemplate = false;
+  DraftKind? _templateKind;
 
   /// Cómo nombrarlos en corto: el nombre de pila, o el completo si dos lo comparten.
   static List<String> _labels(List<String> names) {
@@ -670,19 +709,8 @@ class ThreadController extends ChangeNotifier {
 
   /// Antes de abrir el hilo: que quede claro para quién y qué.
   Future<void> _decide(ParsedRequest p) async {
-    // Desde una plantilla: siempre una rutina nueva que parte de ella.
-    if (templateId != null && p.templateId == null) p = p.pick(kind: DraftKind.routine, adjust: false, templateId: templateId);
-    if (p.template && p.kind == DraftKind.diet) {
-      _local.add(
-        _Local.ai(
-          'Una dieta necesita a alguien: sin su peso y su talla no calculo la energía. '
-          'Pídemela con su nombre, o te armo una plantilla de rutina.',
-          options: const ['Una plantilla de rutina'],
-          onOption: (_) => _decide(p.pick(kind: DraftKind.routine, adjust: false)),
-        ),
-      );
-      return _notify();
-    }
+    // Desde una plantilla: siempre un plan nuevo, de su tipo, que parte de ella.
+    if (templateId != null && p.templateId == null) p = p.pick(kind: templateKind, adjust: false, templateId: templateId);
     if (p.candidates.length > 1) {
       // Nombró a varios («para Sofía y Diego»): también puede ser para todos. Dos con el mismo nombre, no.
       final firsts = {for (final c in p.candidates) c.name.split(' ').first.toLowerCase()};
@@ -764,7 +792,7 @@ class ThreadController extends ChangeNotifier {
     }
     final chip = q.chips.firstWhere((c) => c.label == option);
     _answers[m.id] = option;
-    await _post(option, field: q.field, value: chip.value);
+    await _post(option, field: q.field, value: chip.value, answering: m.id);
   }
 
   /// Detiene lo que la IA está haciendo.
@@ -863,13 +891,21 @@ class AssignArgs {
 }
 
 class ThreadScreen extends ConsumerStatefulWidget {
-  const ThreadScreen({super.key, this.request = '', this.threadId, this.templateId, this.newTemplate = false});
+  const ThreadScreen({
+    super.key,
+    this.request = '',
+    this.threadId,
+    this.templateId,
+    this.templateKind = DraftKind.routine,
+    this.newTemplate = false,
+  });
 
   /// Una plantilla nueva, sin cliente (`/pro/hilo?nueva=plantilla`): desde la biblioteca o Inicio.
   final bool newTemplate;
 
-  /// Desde una plantilla de rutina de la biblioteca (`/pro/hilo?plantilla=`).
+  /// Desde una plantilla de la biblioteca (`/pro/hilo?plantilla=&tipo=dieta`).
   final String? templateId;
+  final DraftKind templateKind;
 
   /// El pedido libre con que se abrió (desde Inicio).
   final String request;
@@ -889,6 +925,8 @@ class _ThreadScreenState extends ConsumerState<ThreadScreen> {
     },
   )
     ..templateId = widget.templateId
+    ..templateKind = widget.templateKind
+    ..templateKinds = _templateKinds()
     ..pickClients = ({multi = false, kind}) async {
       if (!mounted) return null;
       return showClientPicker(context, multi: multi);
@@ -905,15 +943,17 @@ class _ThreadScreenState extends ConsumerState<ThreadScreen> {
         context.go(Uri(path: '/pro/biblioteca', queryParameters: {'seccion': 'plantillas', 'v': v}).toString());
       }
     }
-    ..onUseTemplate = (id, name) {
+    ..onUseTemplate = (id, kind, name) {
       // Como «Usar como base» en la biblioteca.
-      if (mounted) {
-        context.push(
-          Uri(path: '/pro/hilo', queryParameters: {'plantilla': id}).toString(),
-          extra: 'Arma una rutina a partir de mi plantilla «$name».',
-        );
-      }
+      if (mounted) useTemplate(context, id, kind, name);
     };
+
+  /// Sin cliente, el entrenador arma de los dos tipos (no hay nutricionista a cargo) y el nutricionista, dietas.
+  Set<DraftKind> _templateKinds() {
+    final m = ref.read(activeMembershipProvider);
+    final training = m?.disciplines.isEmpty != false || m!.disciplines.contains('training');
+    return {if (m?.role != Role.nutritionist && training) DraftKind.routine, DraftKind.diet};
+  }
   final _scroll = ScrollController();
 
   @override
@@ -1009,7 +1049,7 @@ class _ThreadScreenState extends ConsumerState<ThreadScreen> {
     if (t != null && t.title.isNotEmpty) return t.title;
     final r = _c.request;
     if (r == null) return widget.newTemplate ? 'Plantilla nueva' : 'Nuevo pedido';
-    if (r.template) return 'Plantilla de rutina';
+    if (r.template) return r.kind == DraftKind.diet ? 'Plantilla de dieta' : 'Plantilla de rutina';
     final first = r.clientName.split(' ').first;
     return r.kind == DraftKind.diet ? 'Dieta para $first' : 'Rutina para $first';
   }
@@ -1147,4 +1187,13 @@ class _ThreadScreenState extends ConsumerState<ThreadScreen> {
       ),
     );
   }
+}
+
+/// Un hilo nuevo que parte de una plantilla de la biblioteca: se pregunta para quién y se arma con su ficha.
+void useTemplate(BuildContext context, String id, DraftKind kind, String name) {
+  final diet = kind == DraftKind.diet;
+  context.push(
+    Uri(path: '/pro/hilo', queryParameters: {'plantilla': id, if (diet) 'tipo': 'dieta'}).toString(),
+    extra: 'Arma una ${diet ? 'dieta' : 'rutina'} a partir de mi plantilla «$name».',
+  );
 }
