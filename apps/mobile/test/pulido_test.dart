@@ -37,7 +37,7 @@ void main() {
         await pumpApp(tester, directApi(), withServices: demo4, size: size, textScale: scale);
         expectButtonsActionable(tester, 'Hoy');
         // La barra: cinco destinos con etiquetas cortas que entran.
-        for (final t in ['Hoy', 'Entreno', 'Comer', 'Buscar', 'Coach IA']) {
+        for (final t in ['Hoy', 'Entreno', 'Comer', 'Progreso', 'Coach IA']) {
           expect(find.text(t), findsOneWidget);
         }
         expect(find.byKey(const Key('app-logo')), findsOneWidget, reason: 'por su cuenta: la marca, no un selector con su nombre');

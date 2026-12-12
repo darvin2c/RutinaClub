@@ -6,6 +6,8 @@ import '../../core/format.dart';
 import '../../core/theme/app_theme.dart';
 import '../../models/tracking.dart';
 import '../../state/data.dart';
+import '../../state/mode.dart';
+import '../../state/session.dart' show modeProvider;
 import '../common.dart';
 import '../fx/brand_fx.dart';
 import '../fx/kit.dart';
@@ -983,10 +985,14 @@ class _EmptyCheckins extends StatelessWidget {
           const SizedBox(height: 14),
           const Text('Aún no tienes check-ins', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800)),
           const SizedBox(height: 4),
-          const Muted(
-            'Una vez por semana: tu peso, medidas y fotos. Tu equipo lo revisa y te comenta.',
-            size: 13,
-            align: TextAlign.center,
+          Consumer(
+            builder: (context, ref, _) => Muted(
+              ref.watch(modeProvider) == AppMode.direct
+                  ? 'Una vez por semana: tu peso, medidas y fotos. Tu entrenador IA ajusta tu plan con eso.'
+                  : 'Una vez por semana: tu peso, medidas y fotos. Tu equipo lo revisa y te comenta.',
+              size: 13,
+              align: TextAlign.center,
+            ),
           ),
           const SizedBox(height: 16),
           BrandButton(icon: Icons.add_rounded, label: 'Hacer mi primer check-in', onTap: () => context.push('/progreso/checkin')),

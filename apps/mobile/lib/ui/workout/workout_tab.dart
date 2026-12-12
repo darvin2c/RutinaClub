@@ -6,9 +6,12 @@ import '../../core/api/api_client.dart';
 import '../../data/workout_sync.dart';
 import '../../models/training.dart';
 import '../../state/data.dart';
+import '../../state/mode.dart';
 import '../../state/services.dart';
 import '../../state/session.dart';
 import '../common.dart';
+import '../direct/coach_screen.dart' show requestCoachPlan;
+import '../fx/kit.dart';
 import '../shell.dart';
 import 'exercise_sheet.dart';
 
@@ -61,14 +64,16 @@ class WorkoutTab extends ConsumerWidget {
               builder: (p) {
                 final routine = p.routine;
                 if (routine == null) {
-                  return const Panel(child: Text('Aún no tienes rutina. Tu entrenador te la asignará pronto.'));
+                  return ref.watch(modeProvider) == AppMode.direct
+                      ? const _DirectNoRoutine()
+                      : const Panel(child: Text('Aún no tienes rutina. Tu entrenador te la asignará pronto.'));
                 }
                 return Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
                     Text(routine.name, style: const TextStyle(fontSize: 26, fontWeight: FontWeight.w800, letterSpacing: -0.4)),
                     if ((routine.description ?? '').isNotEmpty) Muted(routine.description!),
-                    if (routine.createdByName.isNotEmpty) Muted('Con ${routine.createdByName}', size: 12),
+                    if (ref.watch(planAuthorProvider).name case final by when by.isNotEmpty) Muted('Con $by', size: 12),
                     const SizedBox(height: 12),
                     if (saved != null && saved.finishedAt == null)
                       Padding(
@@ -148,6 +153,8 @@ class _DayCard extends ConsumerWidget {
                 child: Row(
                   children: [
                     Expanded(child: Text(re.exercise.name, style: const TextStyle(fontSize: 14))),
+                    // Separado del nombre: con letra grande no se pegan («inclinado4 × 8–10»).
+                    const SizedBox(width: 10),
                     Muted('${re.sets} × ${re.repsLabel}', size: 12),
                     const SizedBox(width: 4),
                     Icon(Icons.info_outline_rounded, size: 16, color: context.grays.mutedForeground),
@@ -169,4 +176,46 @@ class _DayCard extends ConsumerWidget {
       ),
     );
   }
+}
+
+/// El directo sin rutina: no hay a quién esperar; la arma su entrenador IA.
+class _DirectNoRoutine extends ConsumerStatefulWidget {
+  const _DirectNoRoutine();
+
+  @override
+  ConsumerState<_DirectNoRoutine> createState() => _DirectNoRoutineState();
+}
+
+class _DirectNoRoutineState extends ConsumerState<_DirectNoRoutine> {
+  var _asking = false;
+
+  @override
+  Widget build(BuildContext context) => Panel(
+    key: const Key('direct-no-routine'),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        const Text(
+          'Aún no tienes rutina. Tu entrenador IA la arma con tu ficha.',
+          style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, height: 1.35),
+        ),
+        const SizedBox(height: 12),
+        BrandButton(
+          key: const Key('direct-make-routine'),
+          label: 'Armar mi plan',
+          icon: Icons.auto_awesome_rounded,
+          busy: _asking,
+          onTap: _asking
+              ? null
+              : () async {
+                  setState(() => _asking = true);
+                  final r = await requestCoachPlan(context, ref);
+                  if (!mounted) return;
+                  setState(() => _asking = false);
+                  if (r.open && context.mounted) await context.push('/entrenador');
+                },
+        ),
+      ],
+    ),
+  );
 }

@@ -3,6 +3,7 @@ import 'dart:io';
 import 'dart:ui' as ui;
 
 import 'package:easygym/app.dart';
+import 'package:easygym/ui/direct/subscription_screen.dart' show mySubscriptionProvider;
 import 'package:flutter/rendering.dart' show OffsetLayer;
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -403,6 +404,39 @@ void main() {
         sem.dispose();
       });
     }
+
+    testWidgets('directo cuenta $tag', skip: !_on, (tester) async {
+      _keepGoingOnOverflow();
+      final sem = tester.ensureSemantics();
+      debugDisableShadows = false; // sombras reales (flutter_test las pinta como bloques)
+      systemDark(tester);
+      var status = 'trial';
+      final api = directApi(dark: dark)
+        ..on('GET', '/api/me/coach', (_) => {'adjustments': <Object>[], 'declined': <Object>[]})
+        ..on('GET', '/api/me/subscription', (_) => {
+          'status': status,
+          'trialEndsAt': DateTime.now().add(Duration(days: status == 'trial' ? 9 : -2)).toIso8601String(),
+        });
+      await pumpApp(tester, api, size: size, textScale: scale);
+      await tap(tester, find.byKey(const Key('tab-/progreso')));
+      await _snap(tester, 'directo-progreso-$tag');
+      await tap(tester, find.byKey(const Key('tab-/entreno')));
+      await _snap(tester, 'directo-entreno-$tag');
+      await go(tester, '/perfil');
+      await tester.scrollUntilVisible(find.byKey(const Key('go-subscription')), 300, scrollable: find.byType(Scrollable).first);
+      await _snap(tester, 'directo-cuenta-$tag');
+      await tap(tester, find.byKey(const Key('go-subscription')));
+      await _snap(tester, 'directo-suscripcion-prueba-$tag');
+      Navigator.of(tester.element(find.byKey(const Key('my-subscription')))).pop();
+      await settle(tester);
+      status = 'lapsed';
+      ProviderScope.containerOf(tester.element(find.byType(EasyGymApp))).invalidate(mySubscriptionProvider);
+      await settle(tester);
+      await tap(tester, find.byKey(const Key('go-subscription')));
+      await _snap(tester, 'directo-suscripcion-vencida-$tag');
+      debugDisableShadows = true;
+      sem.dispose();
+    });
 
     testWidgets('profesional $tag', skip: !_on, (tester) async {
       _keepGoingOnOverflow();

@@ -156,7 +156,7 @@ class _SessionScreenState extends ConsumerState<SessionScreen> {
                     child: Stack(
                       children: [
                         Positioned.fill(
-                          child: _SessionBody(c: c, trainerName: p.routine?.createdByName ?? ''),
+                          child: _SessionBody(c: c, trainerName: ref.watch(planAuthorProvider).name),
                         ),
                         Positioned.fill(
                           child: AnimatedSwitcher(
@@ -1237,7 +1237,8 @@ class _TrainerNote extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final b = context.brand;
-    final initials = name.trim().split(RegExp(r'\s+')).where((w) => w.isNotEmpty).take(2).map((w) => w[0]).join().toUpperCase();
+    final ai = name == 'tu entrenador IA';
+    final initials = ai ? '' : name.trim().split(RegExp(r'\s+')).where((w) => w.isNotEmpty).take(2).map((w) => w[0]).join().toUpperCase();
     return Container(
       key: const Key('trainer-note'),
       padding: const EdgeInsets.all(14),
@@ -1258,10 +1259,12 @@ class _TrainerNote extends StatelessWidget {
             height: 34,
             alignment: Alignment.center,
             decoration: BoxDecoration(gradient: b.heroGradient, shape: BoxShape.circle),
-            child: Text(
-              initials.isEmpty ? '?' : initials,
-              style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: b.fillForeground),
-            ),
+            child: ai
+                ? Icon(Icons.auto_awesome_rounded, size: 17, color: b.fillForeground)
+                : Text(
+                    initials.isEmpty ? '?' : initials,
+                    style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: b.fillForeground),
+                  ),
           ),
           const SizedBox(width: 12),
           Expanded(
@@ -1269,7 +1272,7 @@ class _TrainerNote extends StatelessWidget {
               TextSpan(
                 children: [
                   TextSpan(
-                    text: '${name.isEmpty ? 'Tu entrenador' : name.split(' ').first}: ',
+                    text: '${name.isEmpty ? 'Tu entrenador' : ai ? 'Tu entrenador IA' : name.split(' ').first}: ',
                     style: TextStyle(fontWeight: FontWeight.w800, color: b.softForeground),
                   ),
                   TextSpan(

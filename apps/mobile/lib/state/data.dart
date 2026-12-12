@@ -110,3 +110,13 @@ final teamProvider = FutureProvider<ClientTeam>((ref) async {
     return const ClientTeam();
   }
 });
+
+/// Quién armó su plan, para mostrarlo. Si lo armó su entrenador IA (`createdBy.kind: 'ai'`, o
+/// cualquier plan de su espacio personal con una API sin ese campo), no la persona que figure
+/// como autora («Con Ana Torres» siendo ella Ana).
+final planAuthorProvider = Provider<({String name, bool ai})>((ref) {
+  final routine = ref.watch(planProvider).value?.routine;
+  final personal = ref.watch(sessionProvider).active?.org.kind == 'personal';
+  if (personal || (routine?.byAi ?? false)) return (name: 'tu entrenador IA', ai: true);
+  return (name: routine?.createdByName ?? '', ai: false);
+});

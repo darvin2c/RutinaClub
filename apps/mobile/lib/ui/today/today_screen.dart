@@ -151,7 +151,7 @@ class _TodayScreenState extends ConsumerState<TodayScreen> {
                       const SizedBox(height: 18),
                       Entrance(
                         index: 3,
-                        child: _NutritionCard(food: food, diet: p.diet),
+                        child: _NutritionCard(food: food, diet: p.diet, direct: ref.watch(modeProvider) == AppMode.direct),
                       ),
                     ],
                   ),
@@ -162,6 +162,11 @@ class _TodayScreenState extends ConsumerState<TodayScreen> {
                     index: 4,
                     child: _CheckinCard(checkins: checkins.value, today: today),
                   ),
+                ],
+                // El directo: el catálogo ya no es pestaña; queda a mano al final de Hoy.
+                if (ref.watch(modeProvider) == AppMode.direct) ...[
+                  const SizedBox(height: 18),
+                  const Entrance(index: 5, child: _FindPro()),
                 ],
               ],
             ),
@@ -898,9 +903,12 @@ class _NoRoutineState extends ConsumerState<_NoRoutine> {
 }
 
 class _NutritionCard extends StatelessWidget {
-  const _NutritionCard({required this.food, required this.diet});
+  const _NutritionCard({required this.food, required this.diet, this.direct = false});
   final AsyncValue<FoodDay> food;
   final Diet? diet;
+
+  /// Sin nutricionista: su dieta la arma su entrenador IA.
+  final bool direct;
 
   @override
   Widget build(BuildContext context) {
@@ -927,7 +935,12 @@ class _NutritionCard extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 16),
-          NutritionRow(totals: totals, targets: targets, memory: 'today'),
+          NutritionRow(
+            totals: totals,
+            targets: targets,
+            memory: 'today',
+            emptyText: direct ? 'Tu entrenador IA la arma con tu ficha. Mientras, toma foto a tus platos y lleva la cuenta.' : null,
+          ),
           const SizedBox(height: 18),
           Semantics(
             button: true,
@@ -1030,6 +1043,46 @@ class _CheckinCard extends StatelessWidget {
                 ),
               ),
             Icon(Icons.chevron_right_rounded, color: context.grays.mutedForeground),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// «Buscar un profesional»: para el directo que quiere a alguien de carne y hueso.
+class _FindPro extends StatelessWidget {
+  const _FindPro();
+
+  @override
+  Widget build(BuildContext context) {
+    final g = context.grays;
+    return Pressable(
+      key: const Key('today-find-pro'),
+      onTap: () => context.go('/profesionales'),
+      scale: 0.97,
+      child: Surface(
+        padding: const EdgeInsets.all(16),
+        child: Row(
+          children: [
+            Container(
+              width: 50,
+              height: 50,
+              decoration: BoxDecoration(color: g.secondary, borderRadius: BorderRadius.circular(16)),
+              child: Icon(Icons.search_rounded, color: g.foreground),
+            ),
+            const SizedBox(width: 14),
+            const Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text('Buscar un profesional', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
+                  SizedBox(height: 2),
+                  Muted('Un entrenador o nutricionista que te acompañe', size: 13),
+                ],
+              ),
+            ),
+            Icon(Icons.chevron_right_rounded, color: g.mutedForeground),
           ],
         ),
       ),

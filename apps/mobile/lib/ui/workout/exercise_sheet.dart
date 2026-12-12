@@ -66,7 +66,8 @@ class ExerciseDetail extends ConsumerWidget {
     final b = context.brand;
     final g = b.grays;
     final e = item.exercise;
-    final coach = fromPlan ? ref.watch(planProvider).value?.routine?.createdByName ?? '' : '';
+    final author = ref.watch(planAuthorProvider);
+    final coach = !fromPlan ? '' : (author.ai ? 'tu entrenador IA' : author.name.split(' ').first);
     final record = fromPlan ? ref.watch(exerciseRecordProvider(e.id)).value : null;
     final tips = e.tips.where((t) => !isMistake(t)).toList();
     final mistakes = e.tips.where(isMistake).toList();
@@ -339,7 +340,6 @@ class _CoachNote extends StatelessWidget {
   Widget build(BuildContext context) {
     final b = context.brand;
     final g = b.grays;
-    final first = coach.split(' ').first;
     return Container(
       key: const Key('exercise-note'),
       padding: const EdgeInsets.fromLTRB(16, 16, 16, 14),
@@ -357,7 +357,7 @@ class _CoachNote extends StatelessWidget {
               Icon(Icons.format_quote_rounded, size: 22, color: b.fill),
               const SizedBox(width: 6),
               Text(
-                coach.isEmpty ? 'Nota de tu entrenador' : 'Nota de $first',
+                coach.isEmpty ? 'Nota de tu entrenador' : 'Nota de $coach',
                 style: TextStyle(fontSize: 13, fontWeight: FontWeight.w800, letterSpacing: 0.2, color: b.primary),
               ),
             ],

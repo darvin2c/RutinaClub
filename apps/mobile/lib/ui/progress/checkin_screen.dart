@@ -9,6 +9,7 @@ import '../../models/json.dart';
 import '../../models/tracking.dart';
 import '../../state/data.dart';
 import '../../state/services.dart';
+import '../../state/mode.dart';
 import '../../state/session.dart';
 import '../common.dart';
 import '../notifications/notifications_screen.dart' show askPushInContext;
@@ -32,6 +33,9 @@ class CheckinScreen extends ConsumerStatefulWidget {
 }
 
 class _CheckinScreenState extends ConsumerState<CheckinScreen> {
+  /// Por su cuenta no hay equipo que lo revise: lo usa su entrenador IA.
+  bool get _direct => ref.read(modeProvider) == AppMode.direct;
+
   final _weight = TextEditingController();
   final _weightFocus = FocusNode();
   final _scroll = ScrollController();
@@ -140,7 +144,7 @@ class _CheckinScreenState extends ConsumerState<CheckinScreen> {
       ref.invalidate(progressProvider);
       HapticFeedback.mediumImpact();
       if (mounted) {
-        context.toast('Check-in enviado. Tu equipo lo revisará.');
+        context.toast(_direct ? 'Check-in guardado. Tu entrenador IA lo usa para ajustar tu plan.' : 'Check-in enviado. Tu equipo lo revisará.');
         final root = Navigator.of(context, rootNavigator: true).context;
         _exit();
         // Al cerrar: ofrecer el aviso de cuando lo revisen (una vez, si Android aún no preguntó).
@@ -207,7 +211,7 @@ class _CheckinScreenState extends ConsumerState<CheckinScreen> {
                         child: ScreenTitle(
                           eyebrow: longDay(DateTime.now()),
                           title: 'Check-in',
-                          subtitle: 'Cómo vas esta semana. Tu equipo lo revisa.',
+                          subtitle: _direct ? 'Cómo vas esta semana. Tu entrenador IA ajusta tu plan con esto.' : 'Cómo vas esta semana. Tu equipo lo revisa.',
                         ),
                       ),
                       const SizedBox(height: 18),

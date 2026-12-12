@@ -34,14 +34,14 @@ const tabs = <NavTab>[
   (path: '/mensajes', label: 'Mensajes', icon: Icons.chat_bubble_outline_rounded, selected: Icons.chat_bubble_rounded),
 ];
 
-/// Las del usuario directo: sin Mensajes (no tiene un profesional) y con el catálogo y su
-/// entrenador IA. Etiquetas cortas para que entren a 360 dp (el prototipo decía "Profesionales" y
-/// "Entrenador"); "Coach IA" abre el chat a pantalla completa.
+/// Las del usuario directo: sin Mensajes (no tiene un profesional), con su progreso y su
+/// entrenador IA. "Coach IA" abre el chat a pantalla completa. El catálogo de profesionales se
+/// abre desde Hoy y Mi cuenta (lo busca una vez; su progreso lo mira cada semana).
 const directTabs = <NavTab>[
   (path: '/hoy', label: 'Hoy', icon: Icons.home_outlined, selected: Icons.home_rounded),
   (path: '/entreno', label: 'Entreno', icon: Icons.fitness_center_outlined, selected: Icons.fitness_center_rounded),
   (path: '/comer', label: 'Comer', icon: Icons.restaurant_outlined, selected: Icons.restaurant_rounded),
-  (path: '/profesionales', label: 'Buscar', icon: Icons.search_rounded, selected: Icons.manage_search_rounded),
+  (path: '/progreso', label: 'Progreso', icon: Icons.insights_outlined, selected: Icons.insights_rounded),
   (path: '/entrenador', label: 'Coach IA', icon: Icons.auto_awesome_outlined, selected: Icons.auto_awesome_rounded),
 ];
 
@@ -92,7 +92,8 @@ class HomeShell extends ConsumerWidget {
           ? null
           : GlassNavBar(
               items: items,
-              index: index < 0 ? 0 : index,
+              // Una pantalla que no es pestaña (el catálogo del directo): ninguna marcada.
+              index: index,
               // El chat con el entrenador va encima de la pestaña en la que estaba.
               onSelect: (i) => items[i].path == '/entrenador' ? context.push('/entrenador') : context.go(items[i].path),
             ),
@@ -105,6 +106,8 @@ class HomeShell extends ConsumerWidget {
 /// desliza con resorte entre pestañas.
 class GlassNavBar extends StatelessWidget {
   const GlassNavBar({super.key, required this.index, required this.onSelect, this.items = tabs});
+
+  /// La pestaña marcada; -1 si la pantalla no es una de ellas.
   final int index;
 
   /// Las del cliente por omisión; el profesional tiene las suyas.
@@ -161,13 +164,17 @@ class GlassNavBar extends StatelessWidget {
                         AnimatedPositioned(
                           duration: Motion.reduced(context) ? Duration.zero : const Duration(milliseconds: 420),
                           curve: Curves.easeOutCubic,
-                          left: index * w + 4,
+                          left: (index < 0 ? 0 : index) * w + 4,
                           width: w - 8,
                           top: 8,
                           bottom: 8,
                           // Plana y sin sombra: contenida en la barra, no flota por encima.
-                          child: DecoratedBox(
-                            decoration: BoxDecoration(color: b.fill, borderRadius: BorderRadius.circular(22)),
+                          child: AnimatedOpacity(
+                            opacity: index < 0 ? 0 : 1,
+                            duration: const Duration(milliseconds: 200),
+                            child: DecoratedBox(
+                              decoration: BoxDecoration(color: b.fill, borderRadius: BorderRadius.circular(22)),
+                            ),
                           ),
                         ),
                         Row(

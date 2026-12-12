@@ -804,10 +804,10 @@ void main() {
       await tapKey(tester, 'clearance-attest');
       expect(api.calls('POST', '/api/me/clearance/attest').single.json, {'confirm': true});
       // Con su espacio y el visto bueno, su app: Hoy con sus pestañas (sin Mensajes, con su
-      // entrenador IA y el catálogo).
+      // progreso y su entrenador IA; el catálogo se abre desde Hoy y Mi cuenta).
       await settle(tester);
       expect(find.byKey(const Key('today-list')), findsOneWidget);
-      expect(find.byKey(const Key('tab-/profesionales')), findsOneWidget);
+      expect(find.byKey(const Key('tab-/progreso')), findsOneWidget);
       expect(find.byKey(const Key('tab-/entrenador')), findsOneWidget);
       expect(find.text('Mensajes'), findsNothing);
     });
