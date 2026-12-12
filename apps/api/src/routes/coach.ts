@@ -10,6 +10,7 @@ import type { Deps } from "../deps"
 import { type AppEnv, type OrgCtx, requireAuth, requireOrg } from "../lib/context"
 import { body, HttpError, query } from "../lib/http"
 import { decodeCursor, encodeCursor, setNextCursor, timeCursor, zLimit } from "../lib/page"
+import { limited } from "../lib/rate-limit"
 import { threadSse } from "../lib/thread-sse"
 import { startRun } from "../services/ai-generate"
 import { activeRun, addMessage, messagesOut } from "../services/ai-threads"
@@ -60,6 +61,10 @@ async function requireSubscription(deps: Deps, ctx: OrgCtx) {
 export function coachRoutes(deps: Deps) {
   const r = new Hono<AppEnv>()
   const auth = requireAuth(deps)
+  const aiBurst = limited<AppEnv>(
+    [deps.authLimits.aiUser, (c) => c.get("user").id],
+    [deps.authLimits.aiUserHour, (c) => c.get("user").id],
+  )
   const org = requireOrg(deps)
 
   r.get("/me/coach", auth, org, async (c) => {
@@ -100,7 +105,7 @@ export function coachRoutes(deps: Deps) {
     return c.json({ threadId: thread.id, runId }, 202)
   })
 
-  r.post("/me/coach/messages", auth, org, async (c) => {
+  r.post("/me/coach/messages", auth, aiBurst, org, async (c) => {
     const ctx = c.get("ctx")
     await requireCoach(deps, ctx)
     await requireSubscription(deps, ctx)

@@ -1,3 +1,5 @@
+import type { Context, Env, MiddlewareHandler } from "hono"
+
 /** Límite de intentos en memoria (ventana deslizante) por clave. Un solo proceso de la API. */
 export class RateLimiter {
   private readonly hits = new Map<string, number[]>()
@@ -35,6 +37,26 @@ export class RateLimiter {
 
   private prune() {
     for (const key of [...this.hits.keys()]) this.recent(key)
+  }
+}
+
+/**
+ * Middleware: cuenta un intento con cada regla (clave por persona o por IP) y responde 429 con `Retry-After`
+ * si alguna ya no tiene cupo. Va después de la sesión cuando la clave es la persona.
+ */
+export function limited<E extends Env>(...rules: [RateLimiter, (c: Context<E>) => string][]): MiddlewareHandler<E> {
+  return async (c, next) => {
+    const keyed = rules.map(([l, key]) => [l, key(c)] as const)
+    const wait = Math.max(0, ...keyed.map(([l, k]) => l.retryAfter(k)))
+    if (wait > 0) {
+      c.header("Retry-After", String(Math.ceil(wait / 1000)))
+      return c.json(
+        { error: { code: "limit_reached", message: `Vas muy rápido. Prueba de nuevo en ${minutesText(wait)}.` } },
+        429,
+      )
+    }
+    for (const [l, k] of keyed) l.hit(k)
+    await next()
   }
 }
 

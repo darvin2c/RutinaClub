@@ -34,6 +34,7 @@ import {
   zDay,
 } from "../lib/http"
 import { decodeCursor, encodeCursor, likeEscape, offsetCursor, setNextCursor, zLimit } from "../lib/page"
+import { limited } from "../lib/rate-limit"
 import { fileUrl, iso, round1 } from "../lib/serialize"
 import { readImageFile } from "../lib/upload"
 import { afterPlanChanged } from "../services/change-requests"
@@ -190,6 +191,10 @@ const foldSearch = (s: string) =>
 export function nutritionRoutes(deps: Deps) {
   const r = new Hono<AppEnv>()
   const auth = requireAuth(deps)
+  const aiBurst = limited<AppEnv>(
+    [deps.authLimits.aiUser, (c) => c.get("user").id],
+    [deps.authLimits.aiUserHour, (c) => c.get("user").id],
+  )
   const org = requireOrg(deps)
 
   const orgHasNutritionist = async (orgId: string) => {
@@ -661,7 +666,7 @@ export function nutritionRoutes(deps: Deps) {
     return c.json(out, 201)
   })
 
-  r.post("/food-photos/:id/confirm", auth, org, async (c) => {
+  r.post("/food-photos/:id/confirm", auth, aiBurst, org, async (c) => {
     const ctx = c.get("ctx")
     await requireActiveSelfClient(deps, ctx)
     const [photo] = await deps.db

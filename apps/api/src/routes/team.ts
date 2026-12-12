@@ -22,12 +22,14 @@ import { isClientActive } from "../lib/access"
 import { avatarKeyOf } from "../lib/avatar"
 import { type AppEnv, isManager, type OrgCtx, requireAuth, requireOrg, requireRole } from "../lib/context"
 import { body, conflict, forbidden, HttpError, notFound, parseWith } from "../lib/http"
+import { limited } from "../lib/rate-limit"
 import { brandOf, iso, orgOut, personOut } from "../lib/serialize"
 import { orgMailBrand } from "../mail/brand"
 import { invitationMail } from "../mail/templates"
 import { closeStaffAssignments, recordAssignment } from "../services/assignments"
 import { pausePersonal, personalOrgOf } from "../services/hire"
 import { forgetUseOf } from "../services/usage"
+import { clientIp } from "./auth"
 
 const INVITE_DAYS = 7
 const ROLE_NAMES: Record<Role, string> = {
@@ -104,6 +106,8 @@ function inviterImage(deps: Deps, invitationId: string, image: string | null): s
 export function teamRoutes(deps: Deps) {
   const r = new Hono<AppEnv>()
   const auth = requireAuth(deps)
+  // Un código o un enlace de invitación no se adivina probando: tope por IP.
+  const byCode = limited<AppEnv>([deps.authLimits.codeIp, (c) => clientIp(c, deps.config.clientIpHeader)])
   const org = requireOrg(deps)
 
   async function insertLinkInvitation(
@@ -248,10 +252,12 @@ export function teamRoutes(deps: Deps) {
     return c.json(rows.map(publicOut).filter((i) => i.status === "pending"))
   })
 
-  r.get("/public/invitations/by-code/:code", async (c) =>
+  r.get("/public/invitations/by-code/:code", byCode, async (c) =>
     c.json(await publicInvitation(eq(invitations.code, c.req.param("code")))),
   )
-  r.get("/public/invitations/:id", async (c) => c.json(await publicInvitation(eq(invitations.id, c.req.param("id")))))
+  r.get("/public/invitations/:id", byCode, async (c) =>
+    c.json(await publicInvitation(eq(invitations.id, c.req.param("id")))),
+  )
 
   // La foto de quien invita, sin sesión: solo mientras esa invitación siga pendiente. No abre
   // /api/avatars: sirve únicamente la foto de quien firmó esta invitación.
@@ -391,7 +397,7 @@ export function teamRoutes(deps: Deps) {
     return c.body(null, 204)
   })
 
-  r.post("/invitations/:id/accept", auth, async (c) => {
+  r.post("/invitations/:id/accept", auth, byCode, async (c) => {
     const u = c.get("user")
     const [row] = await deps.db
       .select({ inv: invitations, org: orgs })
@@ -406,7 +412,7 @@ export function teamRoutes(deps: Deps) {
   })
 
   // Por enlace (WhatsApp): la acepta la primera cuenta que entra, una sola vez.
-  r.post("/invitations/by-code/:code/accept", auth, async (c) => {
+  r.post("/invitations/by-code/:code/accept", auth, byCode, async (c) => {
     const u = c.get("user")
     const [row] = await deps.db
       .select({ inv: invitations, org: orgs })
