@@ -32,6 +32,10 @@ mismas tres condiciones (`-412`, `-360-130`, `-412-oscuro`):
   alimento con sus macros por porción, plantillas, una rutina base («Usar como base en Crear con IA»),
   una dieta base, las hojas de puntuación y especialidad, y reportar una reseña.
 
+Después, en `pro-biblioteca-*` el antes es la base 1346f06: a 360 dp/130 % la fila de pestañas se cortaba
+(«Ejercicios» desplazada, «Plantillas» fuera); ahora las tres entran enteras y se achican parejas. Y
+`pro-ejercicio`: tocar un ejercicio abre su ficha (músculos, pasos, consejos y errores, sin lo del plan).
+
 Las pruebas: `test/biblioteca_test.dart` y `test/catalogo_filtros_test.dart` (incluyen 360 dp/130 % sin
 desbordes y todo tocable para TalkBack; pasan también con `--dart-define=PULIDO=true`).
 

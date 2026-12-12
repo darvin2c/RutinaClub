@@ -179,13 +179,13 @@ class FakeProRepository implements ProRepository {
   Future<void> sendMessage(String clientId, String text, {String? suggestionId, bool suggestionEdited = false}) async {}
 
   @override
-  Future<List<LibraryItem>> library() async => const [
-    LibraryItem(name: 'Prensa de piernas', detail: 'Cuádriceps · máquina · principiante'),
-    LibraryItem(name: 'Sentadilla goblet con kettlebell', detail: 'Cuádriceps · kettlebell · principiante'),
-    LibraryItem(name: 'Hip thrust en máquina', detail: 'Glúteos · máquina · principiante'),
-    LibraryItem(name: 'Peso muerto rumano con mancuernas', detail: 'Isquiotibiales · mancuernas · intermedio'),
-    LibraryItem(name: 'Curl femoral sentado', detail: 'Isquiotibiales · máquina · principiante'),
-    LibraryItem(name: 'Zancada reversa con mancuernas', detail: 'Glúteos · mancuernas · intermedio'),
+  Future<List<LibraryItem>> library() async => [
+    for (final e in sampleLibraryExercises)
+      LibraryItem(
+        name: e.name,
+        detail: '${muscleLabel(e.primaryMuscle)} · ${equipmentLabel(e.equipment)} · ${e.level}',
+        exercise: e,
+      ),
   ];
 
   @override
@@ -892,5 +892,72 @@ final sampleTemplates = [
         Meal(id: 'm4', name: 'Cena', time: '19:30', order: 4, exampleMenu: 'Tortilla de verduras con papa sancochada'),
       ],
     ),
+  ),
+];
+
+/// La biblioteca de muestra, con pasos y consejos para la ficha.
+const sampleLibraryExercises = [
+  Exercise(
+    id: 'ex-prensa',
+    name: 'Prensa de piernas',
+    primaryMuscle: 'cuadriceps',
+    secondaryMuscles: ['gluteos', 'isquiotibiales'],
+    equipment: 'maquina',
+    instructions: [
+      'Siéntate con la espalda y la cadera pegadas al respaldo.',
+      'Apoya los pies al ancho de los hombros en el centro de la plataforma.',
+      'Baja hasta que las rodillas formen un ángulo de 90 grados.',
+      'Empuja con los talones hasta casi estirar las piernas.',
+    ],
+    tips: ['Exhala al empujar.', 'No bloquees las rodillas arriba.', 'Evita despegar la cadera del asiento.'],
+  ),
+  Exercise(
+    id: 'ex-goblet',
+    name: 'Sentadilla goblet con kettlebell',
+    primaryMuscle: 'cuadriceps',
+    secondaryMuscles: ['gluteos'],
+    equipment: 'kettlebell',
+    instructions: [
+      'Sostén la kettlebell pegada al pecho con las dos manos.',
+      'Baja como si te sentaras, con el pecho alto.',
+      'Sube empujando el piso con todo el pie.',
+    ],
+    tips: ['Las rodillas siguen la línea de los pies.', 'No dejes que los talones se levanten.'],
+  ),
+  Exercise(
+    id: 'ex-hip-thrust',
+    name: 'Hip thrust en máquina',
+    primaryMuscle: 'gluteos',
+    secondaryMuscles: ['isquiotibiales'],
+    equipment: 'maquina',
+    instructions: ['Apoya la espalda alta en el respaldo y el cinturón sobre la cadera.', 'Sube la cadera apretando los glúteos.', 'Baja controlando.'],
+    tips: ['Mira al frente, no al techo.', 'No arquees la espalda baja arriba.'],
+  ),
+  Exercise(
+    id: 'ex-rumano',
+    name: 'Peso muerto rumano con mancuernas',
+    primaryMuscle: 'isquiotibiales',
+    secondaryMuscles: ['gluteos'],
+    equipment: 'mancuernas',
+    level: 'intermedio',
+    instructions: ['De pie, con una mancuerna en cada mano.', 'Lleva la cadera atrás con las rodillas apenas dobladas.', 'Sube apretando los glúteos.'],
+    tips: ['Las mancuernas van pegadas a las piernas.', 'Nunca redondees la espalda.'],
+  ),
+  Exercise(
+    id: 'ex-curl-femoral',
+    name: 'Curl femoral sentado',
+    primaryMuscle: 'isquiotibiales',
+    equipment: 'maquina',
+    instructions: ['Ajusta el rodillo sobre los tobillos.', 'Lleva los talones hacia abajo y atrás.', 'Vuelve despacio.'],
+  ),
+  Exercise(
+    id: 'ex-zancada',
+    name: 'Zancada reversa con mancuernas',
+    primaryMuscle: 'gluteos',
+    secondaryMuscles: ['cuadriceps'],
+    equipment: 'mancuernas',
+    level: 'intermedio',
+    instructions: ['Da un paso largo hacia atrás.', 'Baja hasta que la rodilla de atrás casi toque el piso.', 'Vuelve empujando con la pierna de adelante.'],
+    tips: ['El torso va recto.'],
   ),
 ];

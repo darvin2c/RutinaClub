@@ -144,6 +144,7 @@ class ApiProRepository implements ProRepository {
         detail: [muscleLabel(str(e['primaryMuscle'])), equipmentLabel(str(e['equipment'])), str(e['level']) ?? '']
             .where((s) => s.isNotEmpty)
             .join(' · '),
+        exercise: Exercise.fromJson(e),
       ),
   ];
 

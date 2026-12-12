@@ -22,7 +22,7 @@ final exerciseRecordProvider = FutureProvider.autoDispose.family<ExerciseRecord?
 
 /// Ficha del ejercicio: qué músculos trabaja, lo que pide el plan, la nota del entrenador, los
 /// pasos, consejos y errores comunes.
-Future<void> showExerciseSheet(BuildContext context, RoutineExercise re) {
+Future<void> showExerciseSheet(BuildContext context, RoutineExercise re, {bool fromPlan = true}) {
   HapticFeedback.lightImpact();
   return showModalBottomSheet<void>(
     context: context,
@@ -37,7 +37,7 @@ Future<void> showExerciseSheet(BuildContext context, RoutineExercise re) {
       initialChildSize: 0.9,
       minChildSize: 0.5,
       maxChildSize: 1,
-      builder: (context, scroll) => ExerciseDetail(item: re, controller: scroll),
+      builder: (context, scroll) => ExerciseDetail(item: re, controller: scroll, fromPlan: fromPlan),
     ),
   );
 }
@@ -46,24 +46,34 @@ Future<void> showExerciseSheet(BuildContext context, RoutineExercise re) {
 bool isMistake(String tip) =>
     RegExp(r'(^|[\s,;(])(no|evita|evites|nunca|cuidado con)\s', caseSensitive: false).hasMatch(tip);
 
+/// La ficha desde la biblioteca del profesional: el ejercicio solo, sin lo del plan (series, marca, nota).
+Future<void> showLibraryExerciseSheet(BuildContext context, Exercise e) => showExerciseSheet(
+  context,
+  RoutineExercise(id: '', order: 0, exercise: e, sets: 0, repsMin: 0, repsMax: 0, restSeconds: 0),
+  fromPlan: false,
+);
+
 class ExerciseDetail extends ConsumerWidget {
-  const ExerciseDetail({super.key, required this.item, this.controller});
+  const ExerciseDetail({super.key, required this.item, this.controller, this.fromPlan = true});
   final RoutineExercise item;
   final ScrollController? controller;
+
+  /// false: se abre desde la biblioteca; no hay plan, ni marca ni nota del entrenador.
+  final bool fromPlan;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final b = context.brand;
     final g = b.grays;
     final e = item.exercise;
-    final coach = ref.watch(planProvider).value?.routine?.createdByName ?? '';
-    final record = ref.watch(exerciseRecordProvider(e.id)).value;
+    final coach = fromPlan ? ref.watch(planProvider).value?.routine?.createdByName ?? '' : '';
+    final record = fromPlan ? ref.watch(exerciseRecordProvider(e.id)).value : null;
     final tips = e.tips.where((t) => !isMistake(t)).toList();
     final mistakes = e.tips.where(isMistake).toList();
     final note = item.notes?.trim() ?? '';
 
     final sections = <Widget>[
-      _PlanStrip(item: item),
+      if (fromPlan) _PlanStrip(item: item),
       if (record != null && record.weightKg > 0) ...[const SizedBox(height: 10), _RecordRow(record: record)],
       if (note.isNotEmpty) ...[const SizedBox(height: 22), _CoachNote(note: note, coach: coach)],
       if (e.instructions.isNotEmpty) ...[
@@ -152,7 +162,8 @@ class _Hero extends StatelessWidget {
               style: TextStyle(fontSize: 30, height: 1.1, fontWeight: FontWeight.w800, letterSpacing: -1, color: ink),
             ),
             const SizedBox(height: 10),
-            DefaultTextStyle(
+            // merge: con `DefaultTextStyle` a secas se perdía la letra de la app.
+            DefaultTextStyle.merge(
               style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700, color: context.brand.meshInk(0.85)),
               child: Wrap(
                 spacing: 16,
@@ -163,7 +174,7 @@ class _Hero extends StatelessWidget {
                     children: [
                       Icon(Icons.fitness_center_rounded, size: 16, color: context.brand.meshInk(0.85)),
                       const SizedBox(width: 6),
-                      Text(_cap(equipmentNames[e.equipment] ?? e.equipment)),
+                      Flexible(child: Text(_cap(equipmentNames[e.equipment] ?? e.equipment))),
                     ],
                   ),
                   Row(
@@ -200,9 +211,12 @@ class _MuscleChip extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         children: [
           if (primary) ...[Icon(Icons.bolt_rounded, size: 15, color: b.fill), const SizedBox(width: 3)],
-          Text(
-            primary ? '$text · principal' : text,
-            style: TextStyle(fontSize: 13, fontWeight: FontWeight.w800, color: primary ? b.fill : ink),
+          // Un nombre largo («Isquiotibiales · principal») a 360 dp con letra grande pasa a dos renglones.
+          Flexible(
+            child: Text(
+              primary ? '$text · principal' : text,
+              style: TextStyle(fontSize: 13, fontWeight: FontWeight.w800, color: primary ? b.fill : ink),
+            ),
           ),
         ],
       ),

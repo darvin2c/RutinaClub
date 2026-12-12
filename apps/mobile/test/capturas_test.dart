@@ -250,6 +250,11 @@ void main() {
       await _snap(tester, 'pro-chat-$tag');
       await go(tester, '/pro/biblioteca', push: false);
       await _snap(tester, 'pro-biblioteca-$tag');
+      await tap(tester, find.text('Peso muerto rumano con mancuernas'));
+      await _snap(tester, 'pro-ejercicio-$tag');
+      // Se cierra la ficha tocando fuera (va en el navegador raíz).
+      await tester.tapAt(const Offset(20, 20));
+      await tester.pumpAndSettle();
       await tap(tester, find.text('Alimentos'));
       await _snap(tester, 'pro-biblioteca-alimentos-$tag');
       await tap(tester, find.byKey(const Key('food-f-arroz-pollo')));
