@@ -1,0 +1,821 @@
+{
+  "plan": {
+    "id": "01a26b99-ad77-75dd-ab40-eddd8b179f32",
+    "name": "Cuerpo completo 3 días",
+    "description": "Para empezar o volver: tres días por semana, todo el cuerpo.",
+    "isTemplate": false,
+    "clientId": "01a26b99-a377-7b1e-a3f2-be1d9e2d33b7",
+    "startDate": "2026-10-03",
+    "createdBy": {
+      "id": "01a26b99-a36c-747b-8938-979388ebd8e9",
+      "name": "Karla Mendoza",
+      "kind": "person"
+    },
+    "source": "manual",
+    "version": 2,
+    "approvedAt": "2026-12-12T18:52:54.461Z",
+    "days": [
+      {
+        "id": "01a26b99-ad78-7ea4-b455-fd8b7ba87e7b",
+        "name": "Día A",
+        "order": 0,
+        "weekday": null,
+        "estMinutes": 39,
+        "focus": null,
+        "exercises": [
+          {
+            "id": "01a26b99-ad7a-7d59-b9b0-24ba2d684e87",
+            "order": 0,
+            "exercise": {
+              "id": "01a26b99-a101-79f4-81ba-8a7ee3cb4fbc",
+              "orgId": null,
+              "name": "Press inclinado con mancuernas",
+              "primaryMuscle": "pecho",
+              "secondaryMuscles": [
+                "hombros",
+                "triceps"
+              ],
+              "equipment": "mancuernas",
+              "level": "principiante",
+              "instructions": [
+                "Regula el banco a unos 30 grados y siéntate con las mancuernas en los muslos.",
+                "Recuéstate y lleva las mancuernas a la altura de la parte alta del pecho.",
+                "Empuja hacia arriba juntando ligeramente las mancuernas.",
+                "Baja lento hasta sentir estiramiento en el pecho."
+              ],
+              "tips": [
+                "Controla la bajada.",
+                "No arquees en exceso la espalda baja."
+              ],
+              "mediaUrl": null,
+              "demo3d": null,
+              "source": "Rutina Club",
+              "license": "propio",
+              "safety": {
+                "pattern": "empuje_h",
+                "jointLoad": {
+                  "rodilla": 0,
+                  "espalda_baja": 0,
+                  "hombro": 2,
+                  "codo": 2,
+                  "muneca": 1,
+                  "cadera": 0,
+                  "tobillo": 0,
+                  "cuello": 0
+                },
+                "impact": false,
+                "timed": false,
+                "stance": "apoyado",
+                "freeWeight": true
+              }
+            },
+            "sets": 3,
+            "repsMin": 10,
+            "repsMax": 12,
+            "restSeconds": 90,
+            "targetWeightKg": 10,
+            "notes": null,
+            "durationS": null,
+            "pausedAt": null,
+            "pausedReason": null,
+            "resumedAt": null
+          },
+          {
+            "id": "01a26b99-ad7b-7441-9e82-0394eb3fabb9",
+            "order": 1,
+            "exercise": {
+              "id": "01a26b99-a101-79f4-81ba-8a90d0e056a0",
+              "orgId": null,
+              "name": "Jalón al pecho",
+              "primaryMuscle": "espalda",
+              "secondaryMuscles": [
+                "biceps",
+                "hombros"
+              ],
+              "equipment": "polea",
+              "level": "principiante",
+              "instructions": [
+                "Regula el rodillo para que tus muslos queden bien sujetos.",
+                "Agarra la barra un poco más abierto que tus hombros, con las palmas hacia adelante.",
+                "Saca el pecho, inclínate un poco atrás y jala la barra hacia la parte alta del pecho.",
+                "Sube la barra lento hasta estirar los brazos."
+              ],
+              "tips": [
+                "No jales la barra por detrás de la nuca.",
+                "Lleva los codos hacia abajo, no balancees el cuerpo."
+              ],
+              "mediaUrl": null,
+              "demo3d": null,
+              "source": "Rutina Club",
+              "license": "propio",
+              "safety": {
+                "pattern": "jalon_v",
+                "jointLoad": {
+                  "rodilla": 0,
+                  "espalda_baja": 0,
+                  "hombro": 2,
+                  "codo": 2,
+                  "muneca": 1,
+                  "cadera": 0,
+                  "tobillo": 0,
+                  "cuello": 0
+                },
+                "impact": false,
+                "timed": false,
+                "stance": "sentado",
+                "freeWeight": false
+              }
+            },
+            "sets": 3,
+            "repsMin": 10,
+            "repsMax": 12,
+            "restSeconds": 90,
+            "targetWeightKg": 35,
+            "notes": null,
+            "durationS": null,
+            "pausedAt": null,
+            "pausedReason": null,
+            "resumedAt": null
+          },
+          {
+            "id": "01a26b99-ad7c-752d-914c-83588e5b9038",
+            "order": 2,
+            "exercise": {
+              "id": "01a26b99-a130-75b6-b313-cf4198779ce1",
+              "orgId": null,
+              "name": "Plancha",
+              "primaryMuscle": "abdomen",
+              "secondaryMuscles": [
+                "hombros",
+                "gluteos"
+              ],
+              "equipment": "peso_corporal",
+              "level": "principiante",
+              "instructions": [
+                "Apoya los antebrazos en el piso con los codos debajo de los hombros.",
+                "Estira las piernas apoyando la punta de los pies.",
+                "Mantén el cuerpo recto de la cabeza a los talones.",
+                "Aprieta el abdomen y los glúteos y aguanta el tiempo indicado."
+              ],
+              "tips": [
+                "No dejes caer la cadera ni la subas demasiado.",
+                "Respira normal, no aguantes el aire."
+              ],
+              "mediaUrl": null,
+              "demo3d": null,
+              "source": "Rutina Club",
+              "license": "propio",
+              "safety": {
+                "pattern": "core_estabilidad",
+                "jointLoad": {
+                  "rodilla": 0,
+                  "espalda_baja": 1,
+                  "hombro": 1,
+                  "codo": 1,
+                  "muneca": 0,
+                  "cadera": 0,
+                  "tobillo": 0,
+                  "cuello": 0
+                },
+                "impact": false,
+                "timed": true,
+                "stance": "suelo",
+                "freeWeight": false
+              }
+            },
+            "sets": 3,
+            "repsMin": 30,
+            "repsMax": 45,
+            "restSeconds": 60,
+            "targetWeightKg": null,
+            "notes": null,
+            "durationS": null,
+            "pausedAt": null,
+            "pausedReason": null,
+            "resumedAt": null
+          },
+          {
+            "id": "01a26b99-d95e-7344-9962-28ca0efa9df5",
+            "order": 3,
+            "exercise": {
+              "id": "01a26b99-a102-77fc-a5c3-43b027a8ad0f",
+              "orgId": null,
+              "name": "Remo con kettlebell a una mano",
+              "primaryMuscle": "espalda",
+              "secondaryMuscles": [
+                "biceps"
+              ],
+              "equipment": "kettlebell",
+              "level": "principiante",
+              "instructions": [
+                "Apoya una mano en un banco y lleva una pierna atrás, con la espalda plana.",
+                "Agarra la kettlebell con la otra mano y el brazo estirado.",
+                "Jala la kettlebell hacia la cadera llevando el codo atrás.",
+                "Baja controlando y cambia de lado al terminar."
+              ],
+              "tips": [
+                "No gires el torso.",
+                "Mantén el abdomen firme."
+              ],
+              "mediaUrl": null,
+              "demo3d": null,
+              "source": "Rutina Club",
+              "license": "propio",
+              "safety": {
+                "pattern": "jalon_h",
+                "jointLoad": {
+                  "rodilla": 0,
+                  "espalda_baja": 1,
+                  "hombro": 1,
+                  "codo": 1,
+                  "muneca": 0,
+                  "cadera": 0,
+                  "tobillo": 0,
+                  "cuello": 0
+                },
+                "impact": false,
+                "timed": false,
+                "stance": "apoyado",
+                "freeWeight": true
+              }
+            },
+            "sets": 3,
+            "repsMin": 10,
+            "repsMax": 15,
+            "restSeconds": 60,
+            "targetWeightKg": null,
+            "notes": null,
+            "durationS": null,
+            "pausedAt": null,
+            "pausedReason": null,
+            "resumedAt": null
+          },
+          {
+            "id": "01a26b99-ad79-7b74-af2e-436b82bad047",
+            "order": 4,
+            "exercise": {
+              "id": "01a26b99-a131-7d0d-9df5-4b8ce328dce1",
+              "orgId": null,
+              "name": "Sentadilla con barra",
+              "primaryMuscle": "cuadriceps",
+              "secondaryMuscles": [
+                "gluteos",
+                "isquiotibiales",
+                "abdomen"
+              ],
+              "equipment": "barra",
+              "level": "intermedio",
+              "instructions": [
+                "Coloca la barra sobre la parte alta de la espalda, no sobre el cuello.",
+                "Separa los pies al ancho de hombros con las puntas un poco abiertas.",
+                "Llena de aire el abdomen y bájate llevando la cadera atrás y las rodillas hacia adelante.",
+                "Baja hasta que los muslos queden al menos paralelos al piso.",
+                "Empuja el piso con todo el pie y sube hasta quedar de pie."
+              ],
+              "tips": [
+                "Las rodillas siguen la dirección de las puntas de los pies; no dejes que se metan hacia adentro.",
+                "Mantén la espalda neutra y el pecho arriba durante todo el movimiento.",
+                "Usa los soportes de seguridad del rack cuando entrenes pesado."
+              ],
+              "mediaUrl": null,
+              "demo3d": null,
+              "source": "Rutina Club",
+              "license": "propio",
+              "safety": {
+                "pattern": "sentadilla",
+                "jointLoad": {
+                  "rodilla": 3,
+                  "espalda_baja": 3,
+                  "hombro": 1,
+                  "codo": 0,
+                  "muneca": 0,
+                  "cadera": 2,
+                  "tobillo": 1,
+                  "cuello": 0
+                },
+                "impact": false,
+                "timed": false,
+                "stance": "de_pie",
+                "freeWeight": true
+              }
+            },
+            "sets": 3,
+            "repsMin": 10,
+            "repsMax": 12,
+            "restSeconds": 90,
+            "targetWeightKg": 30,
+            "notes": "Calienta con 2 series ligeras antes.",
+            "durationS": null,
+            "pausedAt": null,
+            "pausedReason": null,
+            "resumedAt": null
+          }
+        ]
+      },
+      {
+        "id": "01a26b99-ad7d-700f-aca8-30e07c34df47",
+        "name": "Espalda y brazos",
+        "order": 1,
+        "weekday": 4,
+        "estMinutes": 0,
+        "focus": null,
+        "exercises": [
+          {
+            "id": "01a26b99-ad7e-7f87-bc09-20c7bdee3a0f",
+            "order": 0,
+            "exercise": {
+              "id": "01a26b99-a131-7d0d-9df5-4bac903f3d63",
+              "orgId": null,
+              "name": "Peso muerto rumano",
+              "primaryMuscle": "isquiotibiales",
+              "secondaryMuscles": [
+                "gluteos",
+                "espalda"
+              ],
+              "equipment": "barra",
+              "level": "intermedio",
+              "instructions": [
+                "Párate con la barra en las manos a la altura de los muslos.",
+                "Dobla un poco las rodillas y mantenlas así.",
+                "Lleva la cadera atrás y baja la barra pegada a las piernas.",
+                "Baja hasta sentir el estiramiento atrás del muslo.",
+                "Empuja la cadera adelante para volver a quedar derecho."
+              ],
+              "tips": [
+                "Mantén la espalda neutra; si se redondea, ya bajaste demasiado.",
+                "La barra va siempre pegada a las piernas."
+              ],
+              "mediaUrl": null,
+              "demo3d": null,
+              "source": "Rutina Club",
+              "license": "propio",
+              "safety": {
+                "pattern": "bisagra",
+                "jointLoad": {
+                  "rodilla": 1,
+                  "espalda_baja": 3,
+                  "hombro": 0,
+                  "codo": 0,
+                  "muneca": 1,
+                  "cadera": 2,
+                  "tobillo": 0,
+                  "cuello": 0
+                },
+                "impact": false,
+                "timed": false,
+                "stance": "de_pie",
+                "freeWeight": true
+              }
+            },
+            "sets": 3,
+            "repsMin": 10,
+            "repsMax": 12,
+            "restSeconds": 90,
+            "targetWeightKg": 30,
+            "notes": "Calienta con 2 series ligeras antes.",
+            "durationS": null,
+            "pausedAt": null,
+            "pausedReason": null,
+            "resumedAt": null
+          },
+          {
+            "id": "01a26b99-ad7f-7415-9ac8-8c8bd6752484",
+            "order": 1,
+            "exercise": {
+              "id": "01a26b99-a102-77fc-a5c3-43b859ea786e",
+              "orgId": null,
+              "name": "Press de hombros con mancuernas sentado",
+              "primaryMuscle": "hombros",
+              "secondaryMuscles": [
+                "triceps"
+              ],
+              "equipment": "mancuernas",
+              "level": "principiante",
+              "instructions": [
+                "Siéntate en un banco con respaldo vertical y las mancuernas a la altura de los hombros.",
+                "Apoya bien la espalda y los pies en el piso.",
+                "Empuja las mancuernas hacia arriba hasta casi estirar los brazos.",
+                "Baja lento hasta la altura de las orejas."
+              ],
+              "tips": [
+                "No despegues la espalda del respaldo.",
+                "No choques las mancuernas arriba."
+              ],
+              "mediaUrl": null,
+              "demo3d": null,
+              "source": "Rutina Club",
+              "license": "propio",
+              "safety": {
+                "pattern": "empuje_v",
+                "jointLoad": {
+                  "rodilla": 0,
+                  "espalda_baja": 0,
+                  "hombro": 3,
+                  "codo": 2,
+                  "muneca": 1,
+                  "cadera": 0,
+                  "tobillo": 0,
+                  "cuello": 0
+                },
+                "impact": false,
+                "timed": false,
+                "stance": "apoyado",
+                "freeWeight": true
+              }
+            },
+            "sets": 3,
+            "repsMin": 10,
+            "repsMax": 12,
+            "restSeconds": 90,
+            "targetWeightKg": 8,
+            "notes": null,
+            "durationS": null,
+            "pausedAt": null,
+            "pausedReason": null,
+            "resumedAt": null
+          },
+          {
+            "id": "01a26b99-ad80-79f3-a767-0e2f24020549",
+            "order": 2,
+            "exercise": {
+              "id": "01a26b99-a101-79f4-81ba-8a95a98e4fc7",
+              "orgId": null,
+              "name": "Remo con barra inclinado",
+              "primaryMuscle": "espalda",
+              "secondaryMuscles": [
+                "biceps",
+                "isquiotibiales"
+              ],
+              "equipment": "barra",
+              "level": "intermedio",
+              "instructions": [
+                "Párate con los pies al ancho de la cadera y agarra la barra al ancho de los hombros.",
+                "Dobla un poco las rodillas e inclina el torso hacia adelante con la espalda recta.",
+                "Jala la barra hacia el ombligo llevando los codos atrás.",
+                "Baja la barra controlando hasta estirar los brazos."
+              ],
+              "tips": [
+                "Nunca encorves la espalda baja.",
+                "Mantén el abdomen firme y la cabeza alineada con la espalda."
+              ],
+              "mediaUrl": null,
+              "demo3d": null,
+              "source": "Rutina Club",
+              "license": "propio",
+              "safety": {
+                "pattern": "jalon_h",
+                "jointLoad": {
+                  "rodilla": 0,
+                  "espalda_baja": 3,
+                  "hombro": 1,
+                  "codo": 1,
+                  "muneca": 0,
+                  "cadera": 1,
+                  "tobillo": 0,
+                  "cuello": 0
+                },
+                "impact": false,
+                "timed": false,
+                "stance": "de_pie",
+                "freeWeight": true
+              }
+            },
+            "sets": 3,
+            "repsMin": 10,
+            "repsMax": 12,
+            "restSeconds": 90,
+            "targetWeightKg": 25,
+            "notes": null,
+            "durationS": null,
+            "pausedAt": null,
+            "pausedReason": null,
+            "resumedAt": null
+          },
+          {
+            "id": "01a26b99-ad81-748a-ab9e-b519aee89d0f",
+            "order": 3,
+            "exercise": {
+              "id": "01a26b99-a130-75b6-b313-cf4ae7161be3",
+              "orgId": null,
+              "name": "Crunch en polea alta",
+              "primaryMuscle": "abdomen",
+              "secondaryMuscles": [],
+              "equipment": "polea",
+              "level": "intermedio",
+              "instructions": [
+                "Coloca la cuerda en la polea alta y arrodíllate frente a la máquina.",
+                "Agarra la cuerda y llévala a los lados de la cabeza.",
+                "Dobla el torso hacia el piso enrollando la columna con el abdomen.",
+                "Regresa despacio sin soltar la tensión."
+              ],
+              "tips": [
+                "La cadera no se mueve; el movimiento es del abdomen.",
+                "No jales con los brazos."
+              ],
+              "mediaUrl": null,
+              "demo3d": null,
+              "source": "Rutina Club",
+              "license": "propio",
+              "safety": {
+                "pattern": "core_estabilidad",
+                "jointLoad": {
+                  "rodilla": 1,
+                  "espalda_baja": 1,
+                  "hombro": 0,
+                  "codo": 0,
+                  "muneca": 0,
+                  "cadera": 0,
+                  "tobillo": 0,
+                  "cuello": 0
+                },
+                "impact": false,
+                "timed": false,
+                "stance": "suelo",
+                "freeWeight": false
+              }
+            },
+            "sets": 3,
+            "repsMin": 12,
+            "repsMax": 15,
+            "restSeconds": 60,
+            "targetWeightKg": 15,
+            "notes": null,
+            "durationS": null,
+            "pausedAt": null,
+            "pausedReason": null,
+            "resumedAt": null
+          }
+        ]
+      },
+      {
+        "id": "01a26b99-ad81-748a-ab9e-b51a834956e1",
+        "name": "Día C",
+        "order": 2,
+        "weekday": null,
+        "estMinutes": 0,
+        "focus": null,
+        "exercises": [
+          {
+            "id": "01a26b99-ad82-76d6-b025-283f76da7278",
+            "order": 0,
+            "exercise": {
+              "id": "01a26b99-a131-7d0d-9df5-4b915d12105b",
+              "orgId": null,
+              "name": "Prensa de piernas",
+              "primaryMuscle": "cuadriceps",
+              "secondaryMuscles": [
+                "gluteos",
+                "isquiotibiales"
+              ],
+              "equipment": "maquina",
+              "level": "principiante",
+              "instructions": [
+                "Siéntate con la espalda y la cadera bien apoyadas en el respaldo.",
+                "Pon los pies en la plataforma al ancho de hombros.",
+                "Quita los seguros y baja la plataforma doblando las rodillas de forma controlada.",
+                "Baja hasta que las rodillas formen un ángulo de unos 90 grados.",
+                "Empuja la plataforma sin bloquear del todo las rodillas."
+              ],
+              "tips": [
+                "No dejes que la cadera se despegue del asiento al bajar.",
+                "Nunca bloquees las rodillas de golpe al extender.",
+                "Pon los seguros antes de bajarte de la máquina."
+              ],
+              "mediaUrl": null,
+              "demo3d": null,
+              "source": "Rutina Club",
+              "license": "propio",
+              "safety": {
+                "pattern": "sentadilla",
+                "jointLoad": {
+                  "rodilla": 3,
+                  "espalda_baja": 1,
+                  "hombro": 0,
+                  "codo": 0,
+                  "muneca": 0,
+                  "cadera": 2,
+                  "tobillo": 0,
+                  "cuello": 0
+                },
+                "impact": false,
+                "timed": false,
+                "stance": "apoyado",
+                "freeWeight": false
+              }
+            },
+            "sets": 3,
+            "repsMin": 12,
+            "repsMax": 15,
+            "restSeconds": 90,
+            "targetWeightKg": 80,
+            "notes": "Calienta con 2 series ligeras antes.",
+            "durationS": null,
+            "pausedAt": null,
+            "pausedReason": null,
+            "resumedAt": null
+          },
+          {
+            "id": "01a26b99-ad84-70d7-9ec5-a93c971db5a2",
+            "order": 1,
+            "exercise": {
+              "id": "01a26b99-a101-79f4-81ba-8a833eaa74a7",
+              "orgId": null,
+              "name": "Cruce de poleas alto",
+              "primaryMuscle": "pecho",
+              "secondaryMuscles": [
+                "hombros"
+              ],
+              "equipment": "polea",
+              "level": "intermedio",
+              "instructions": [
+                "Coloca las poleas en la parte alta y agarra un estribo con cada mano.",
+                "Da un paso adelante, inclina un poco el torso y dobla levemente los codos.",
+                "Lleva las manos hacia abajo y al frente hasta que se crucen a la altura de la cadera.",
+                "Regresa lento hasta sentir estiramiento en el pecho."
+              ],
+              "tips": [
+                "Usa una postura con un pie adelante para tener estabilidad.",
+                "No uses impulso del cuerpo."
+              ],
+              "mediaUrl": null,
+              "demo3d": null,
+              "source": "Rutina Club",
+              "license": "propio",
+              "safety": {
+                "pattern": "empuje_h",
+                "jointLoad": {
+                  "rodilla": 0,
+                  "espalda_baja": 0,
+                  "hombro": 2,
+                  "codo": 1,
+                  "muneca": 1,
+                  "cadera": 0,
+                  "tobillo": 0,
+                  "cuello": 0
+                },
+                "impact": false,
+                "timed": false,
+                "stance": "de_pie",
+                "freeWeight": false
+              }
+            },
+            "sets": 3,
+            "repsMin": 12,
+            "repsMax": 15,
+            "restSeconds": 60,
+            "targetWeightKg": 8,
+            "notes": null,
+            "durationS": null,
+            "pausedAt": null,
+            "pausedReason": null,
+            "resumedAt": null
+          },
+          {
+            "id": "01a26b99-ad85-70cd-b4fb-8b840c86ed22",
+            "order": 2,
+            "exercise": {
+              "id": "01a26b99-a102-77fc-a5c3-43cd155c9247",
+              "orgId": null,
+              "name": "Curl martillo",
+              "primaryMuscle": "biceps",
+              "secondaryMuscles": [
+                "antebrazos"
+              ],
+              "equipment": "mancuernas",
+              "level": "principiante",
+              "instructions": [
+                "Párate con una mancuerna en cada mano y las palmas mirándose entre sí.",
+                "Pega los codos a los costados.",
+                "Sube las mancuernas sin girar las muñecas, como si dieras un martillazo.",
+                "Baja despacio hasta estirar los brazos."
+              ],
+              "tips": [
+                "Mantén las muñecas neutras todo el recorrido.",
+                "Puedes hacerlo alterno o con los dos brazos a la vez."
+              ],
+              "mediaUrl": null,
+              "demo3d": null,
+              "source": "Rutina Club",
+              "license": "propio",
+              "safety": {
+                "pattern": "aislamiento_brazo",
+                "jointLoad": {
+                  "rodilla": 0,
+                  "espalda_baja": 0,
+                  "hombro": 0,
+                  "codo": 2,
+                  "muneca": 1,
+                  "cadera": 0,
+                  "tobillo": 0,
+                  "cuello": 0
+                },
+                "impact": false,
+                "timed": false,
+                "stance": "de_pie",
+                "freeWeight": true
+              }
+            },
+            "sets": 3,
+            "repsMin": 10,
+            "repsMax": 12,
+            "restSeconds": 60,
+            "targetWeightKg": 7,
+            "notes": null,
+            "durationS": null,
+            "pausedAt": null,
+            "pausedReason": null,
+            "resumedAt": null
+          },
+          {
+            "id": "01a26b99-ad86-7f5c-a257-4e0d28e9d622",
+            "order": 3,
+            "exercise": {
+              "id": "01a26b99-a102-77fc-a5c3-43dd37263a43",
+              "orgId": null,
+              "name": "Extensión de tríceps en polea con cuerda",
+              "primaryMuscle": "triceps",
+              "secondaryMuscles": [],
+              "equipment": "polea",
+              "level": "principiante",
+              "instructions": [
+                "Coloca la cuerda en la polea alta y agárrala con las palmas mirándose.",
+                "Pega los codos al cuerpo e inclina un poco el torso hacia adelante.",
+                "Empuja la cuerda hacia abajo y abre las puntas al final del movimiento.",
+                "Regresa despacio sin despegar los codos del cuerpo."
+              ],
+              "tips": [
+                "Aprieta el tríceps abajo un segundo.",
+                "Mantén los hombros abajo y relajados."
+              ],
+              "mediaUrl": null,
+              "demo3d": null,
+              "source": "Rutina Club",
+              "license": "propio",
+              "safety": {
+                "pattern": "aislamiento_brazo",
+                "jointLoad": {
+                  "rodilla": 0,
+                  "espalda_baja": 0,
+                  "hombro": 0,
+                  "codo": 2,
+                  "muneca": 1,
+                  "cadera": 0,
+                  "tobillo": 0,
+                  "cuello": 0
+                },
+                "impact": false,
+                "timed": false,
+                "stance": "de_pie",
+                "freeWeight": false
+              }
+            },
+            "sets": 3,
+            "repsMin": 10,
+            "repsMax": 12,
+            "restSeconds": 60,
+            "targetWeightKg": 15,
+            "notes": null,
+            "durationS": null,
+            "pausedAt": null,
+            "pausedReason": null,
+            "resumedAt": null
+          }
+        ]
+      },
+      {
+        "id": "01a26b99-d961-75fe-84c0-f01f7d9a6651",
+        "name": "Día D",
+        "order": 3,
+        "weekday": null,
+        "estMinutes": 0,
+        "focus": null,
+        "exercises": []
+      }
+    ]
+  },
+  "message": {
+    "id": "01a26b99-d96a-78c1-b299-ede669ce0e8b",
+    "threadId": "01a26b99-d63d-7eaf-9174-5c066260e14e",
+    "author": {
+      "kind": "system"
+    },
+    "body": "Asignado a Sofía desde el 2026-12-14.",
+    "writtenBy": null,
+    "parts": [
+      {
+        "at": "2026-12-12T18:52:54.461Z",
+        "plan": {
+          "id": "01a26b99-ad77-75dd-ab40-eddd8b179f32",
+          "kind": "routine",
+          "name": "Cuerpo completo 3 días",
+          "version": 2
+        },
+        "type": "assigned",
+        "startDate": "2026-12-14"
+      }
+    ],
+    "runId": null,
+    "status": "done",
+    "createdAt": "2026-12-12T13:52:54.481-05:00"
+  }
+}

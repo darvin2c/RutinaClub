@@ -65,7 +65,11 @@ void main() {
         expect(find.text('Ajuste para Sofía'), findsOneWidget);
         // Parte de la rutina que tiene, ya como borrador (sin preguntas de una rutina nueva).
         expect(find.byKey(const Key('draft')), findsOneWidget);
-        expect(find.byKey(const Key('to-assign')), findsOneWidget);
+        // Igual al plan de hoy no hay nada que aprobar (al cliente le llegaría «tiene cambios» sin cambios): primero
+        // se cambia algo, tocando o pidiéndolo.
+        expect(find.byKey(const Key('to-assign')), findsNothing);
+        expect(find.byKey(const Key('adjust-hint')), findsOneWidget);
+        expect(find.byKey(const Key('draft-edit')), findsOneWidget, reason: 'se puede editar a mano');
         await tester.pumpWidget(const SizedBox());
         await tester.pump(const Duration(seconds: 5));
       });

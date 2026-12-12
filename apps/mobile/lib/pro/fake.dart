@@ -360,6 +360,8 @@ class FakeAiRepository implements AiRepository {
           status: t.info.status,
           draftId: t.info.draftId,
           currentVersion: version.number,
+          demo: t.info.demo,
+          adjust: t.info.adjust,
         );
       case AiThreadChanged(:final thread):
         t.info = thread;
@@ -1166,6 +1168,8 @@ class FakeAiRepository implements AiRepository {
           draftId: t.info.draftId,
           currentVersion: version,
           approvedVersion: version,
+          demo: t.info.demo,
+          adjust: t.info.adjust,
         ),
       ),
     );

@@ -172,7 +172,13 @@ function nextWeekday(d: RoutineDraft): number | null {
   return null
 }
 
-const byWeekday = (a: { weekday: number | null }, b: { weekday: number | null }) => (a.weekday ?? 8) - (b.weekday ?? 8)
+/**
+ * Los días en el orden de la semana, solo si todos tienen día: si alguno no tiene, el orden es el que eligió el
+ * profesional (pasar el Día B al jueves no lo sube por encima del Día A, que no tiene día fijo).
+ */
+function sortDays(d: RoutineDraft): void {
+  if (d.days.every((x) => x.weekday)) d.days.sort((a, b) => (a.weekday ?? 8) - (b.weekday ?? 8))
+}
 
 const THE_JOINT: Record<Joint, string> = {
   rodilla: "la rodilla",
@@ -496,7 +502,7 @@ export function aiDraftRoutes(deps: Deps) {
         estMinutes: 0,
         rows: [],
       })
-      d.days.sort(byWeekday)
+      sortDays(d)
       d.daysPerWeek = d.days.length
       return d
     })
@@ -520,7 +526,7 @@ export function aiDraftRoutes(deps: Deps) {
         const taken = input.weekday ? d.days.find((x) => x.weekday === input.weekday && x.key !== key) : null
         if (taken) taken.weekday = day.weekday
         day.weekday = input.weekday
-        d.days.sort(byWeekday)
+        sortDays(d)
       }
       return d
     })

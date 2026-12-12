@@ -1299,7 +1299,8 @@ class _RowEditorState extends State<RowEditor> {
     final a = await widget.onSearch?.call();
     if (a == null || !mounted) return;
     setState(() {
-      _picked = widget.alternatives.any((x) => x.id == a.id) ? null : a;
+      // Si ya es uno de los parecidos, se marca ese chip; si no, va como uno más.
+      _picked = widget.alternatives.any((x) => x.id == a.id || x.name == a.name) ? null : a;
       _swap = a.id;
       _name = a.name;
     });
@@ -1312,7 +1313,7 @@ class _RowEditorState extends State<RowEditor> {
     final chips = [
       ?_picked,
       for (final a in widget.alternatives)
-        if (a.name != _row.name) a,
+        if (a.name != _row.name && a.name != _picked?.name) a,
     ];
     return Container(
       margin: const EdgeInsets.fromLTRB(10, 4, 10, 4),

@@ -1,0 +1,33 @@
+{
+  "id": "01a26b99-d63d-7eaf-9174-5c066260e14e",
+  "kind": "adjust_routine",
+  "client": {
+    "id": "01a26b99-a377-7b1e-a3f2-be1d9e2d33b7",
+    "name": "Sofía Rojas",
+    "image": null
+  },
+  "title": "Ajuste de rutina para Sofía",
+  "status": "open",
+  "request": null,
+  "draft": {
+    "id": "01a26b99-d640-7eee-b0cc-22cbf92d039e",
+    "kind": "routine",
+    "currentVersion": 1,
+    "approvedVersion": null,
+    "base": {
+      "id": "01a26b99-ad77-75dd-ab40-eddd8b179f32",
+      "kind": "routine",
+      "name": "Cuerpo completo 3 días",
+      "version": 1
+    }
+  },
+  "proposalId": null,
+  "createdBy": {
+    "id": "01a26b99-a36c-747b-8938-979388ebd8e9",
+    "name": "Karla Mendoza"
+  },
+  "createdAt": "2026-12-12T13:52:53.691-05:00",
+  "lastActivityAt": "2026-12-12T13:52:53.693-05:00",
+  "provider": "simulado",
+  "working": false
+}

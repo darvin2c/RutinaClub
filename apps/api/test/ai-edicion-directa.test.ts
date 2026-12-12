@@ -191,6 +191,19 @@ describe("rutina: días", () => {
     expect(gone.data.changes).toContainEqual(expect.objectContaining({ section: fresh?.key, op: "remove" }))
   })
 
+  it("si algún día no tiene día fijo, ponerle uno a otro no cambia el orden que eligió el profesional", async () => {
+    const { v } = await draftFor("routine")
+    // Sin día fijo el primero: el resto conserva su lugar aunque tenga día.
+    const free = await call("PATCH", `/days/${v.content.days[0]?.key}`, v, { weekday: null })
+    expect(free.status).toBe(200)
+    const order = (free.data.content.days as RoutineDraft["days"]).map((d) => d.key)
+    const last = order.at(-1)
+    const moved = await call("PATCH", `/days/${last}`, free.data, { weekday: 1 })
+    expect(moved.status).toBe(200)
+    expect((moved.data.content.days as RoutineDraft["days"]).map((d) => d.key)).toEqual(order)
+    expect(moved.data.content.days.at(-1).weekday).toBe(1)
+  })
+
   it("no se agrega en un día de la semana ocupado; no se quita el último día; una rutina no tiene comidas", async () => {
     const { v } = await draftFor("routine")
     const taken = await call("POST", "/days", v, { weekday: v.content.days[0]?.weekday })

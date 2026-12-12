@@ -563,7 +563,7 @@ type ParsedRequest = {
 **Días y comidas a mano** (mismas reglas: `If-Match`, hilo abierto, sin corrida en curso; devuelven `DraftVersion` y la seguridad se recalcula como en cualquier edición). Un día en un borrador de dieta, o una comida en uno de rutina → 400.
 
 - `POST /api/ai/drafts/:draftId/days` `{ name?, focus?, weekday? }` → 201. Sin `name`, «Día D» (la letra que sigue); sin `weekday`, el día de la semana libre que sigue al último (`null` si los días no tienen día de la semana). Un `weekday` ocupado → 400 `WEEKDAY_TAKEN`. A lo más 7 días; `daysPerWeek` sigue al número de días.
-- `PATCH /api/ai/drafts/:draftId/days/:dayKey` `{ name?, focus?, weekday? }` (`weekday` de 1, lunes, a 7, o `null`). Si ese día de la semana ya lo tiene otro día, se intercambian, como en el chat; los días quedan en orden de la semana.
+- `PATCH /api/ai/drafts/:draftId/days/:dayKey` `{ name?, focus?, weekday? }` (`weekday` de 1, lunes, a 7, o `null`). Si ese día de la semana ya lo tiene otro día, se intercambian, como en el chat. Si todos los días tienen día de la semana, quedan en ese orden; si alguno no tiene, se respeta el orden en que están (pasar el Día B al jueves no lo sube sobre el Día A sin día fijo).
 - `DELETE /api/ai/drafts/:draftId/days/:dayKey`: quita el día con sus filas. El último día no se quita → 400 `LAST_SECTION`.
 - `POST /api/ai/drafts/:draftId/meals` `{ name, time: "HH:MM" }` → 201, vacía; `PATCH /api/ai/drafts/:draftId/meals/:mealRowId` `{ name?, time? }`; `DELETE …/meals/:mealRowId` (la última no → 400 `LAST_SECTION`). Las comidas quedan en orden por hora; a lo más 8.
 

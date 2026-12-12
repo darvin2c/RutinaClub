@@ -935,13 +935,21 @@ class ThreadController extends ChangeNotifier {
   }
 
   /// Cambia el borrador a mano. [said] es lo que dice el aviso con «Deshacer» («Quitaste «Plancha»»).
-  Future<bool> apply(DraftOp op, String said, {DraftVersion Function(DraftVersion current)? preview}) async {
-    final before = version?.warnings.length ?? 0;
+  /// [saidAfter], si el aviso depende de lo que respondió la API (el nombre del día nuevo).
+  Future<bool> apply(
+    DraftOp op,
+    String said, {
+    DraftVersion Function(DraftVersion current)? preview,
+    String Function(DraftVersion before, DraftVersion out)? saidAfter,
+  }) async {
+    final was = version;
+    final before = was?.warnings.length ?? 0;
     if (op is RemoveRow && editing == op.rowId) editing = null;
     final out = await _versioned((d, v) => ai.change(d, v, kind, op), preview: preview);
     if (out == null) return false;
     final more = out.warnings.length > before;
-    _offerUndo(more ? '$said · revisa la advertencia' : said, out.number);
+    final text = was != null && saidAfter != null ? saidAfter(was, out) : said;
+    _offerUndo(more ? '$text · revisa la advertencia' : text, out.number);
     _notify();
     return true;
   }
@@ -953,7 +961,7 @@ class ThreadController extends ChangeNotifier {
   );
 
   Future<bool> addRow(DraftSection section, Alternative pick) =>
-      apply(AddRow(section.key, pick), 'Agregaste «${pick.name}» ${kind == DraftKind.diet ? 'a' : 'al'} ${_sectionLabel(section)}');
+      apply(AddRow(section.key, pick), 'Agregaste «${pick.name}» ${_toLabel(section)}');
 
   Future<bool> moveRow(DraftRow row, int index) =>
       apply(MoveRow(row.id, index), 'Moviste «${row.name}»', preview: (v) => v.moved(row.id, index));
@@ -961,6 +969,10 @@ class ThreadController extends ChangeNotifier {
   Future<bool> addSection() => apply(
     const AddSection(),
     kind == DraftKind.diet ? 'Agregaste una comida' : 'Agregaste un día',
+    saidAfter: (before, out) {
+      final fresh = out.sections.where((s) => before.section(s.key) == null).firstOrNull;
+      return fresh == null ? (kind == DraftKind.diet ? 'Agregaste una comida' : 'Agregaste un día') : 'Agregaste ${_sectionLabel(fresh)}';
+    },
   );
 
   Future<bool> editSection(DraftSection section, {String? name, Change<int> weekday = const Keep(), String? time}) =>
@@ -971,6 +983,12 @@ class ThreadController extends ChangeNotifier {
     'Quitaste ${_sectionLabel(section)}',
     preview: (v) => v.withSections([for (final s in v.sections) if (s.key != section.key) s]),
   );
+
+  /// «al Día A», «a la cena».
+  String _toLabel(DraftSection s) {
+    final label = _sectionLabel(s);
+    return label.startsWith('el ') ? 'al ${label.substring(3)}' : 'a $label';
+  }
 
   /// «el Día A», «la cena».
   String _sectionLabel(DraftSection s) {
