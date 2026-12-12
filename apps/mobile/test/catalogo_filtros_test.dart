@@ -67,6 +67,7 @@ void main() {
       expect(f.isEmpty, isFalse);
       expect(f.toQuery(), containsPair('specialty', 'fuerza'));
       expect(f.toQuery(), containsPair('minRating', 4.5));
+      expect(f.toQuery().containsKey('available'), isFalse, reason: 'la API no tiene ese parámetro');
       expect(f.copyWith(q: 'x').minRating, 4.5, reason: 'cambiar otra cosa no la pierde');
       expect(f.copyWith(clearSpecialty: true).specialty, isNull);
       expect(f.copyWith(clearMinRating: true).minRating, isNull);

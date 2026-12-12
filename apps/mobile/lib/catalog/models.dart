@@ -414,7 +414,6 @@ class CatalogQuery {
     'joint': joint,
     'near': near ?? district,
     'minRating': minRating,
-    'available': true,
   };
 
   @override
