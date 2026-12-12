@@ -5,6 +5,8 @@
  */
 import {
   aiCache,
+  aiDrafts,
+  aiThreads,
   checkins,
   clientProfiles,
   clients,
@@ -21,12 +23,13 @@ import {
   workouts,
 } from "@easygym/db"
 import type { DayItem, Inbox } from "@easygym/shared/api-ia-types"
-import { and, eq, gte, inArray, isNull, like } from "drizzle-orm"
+import { and, desc, eq, gt, gte, inArray, isNull, like, ne } from "drizzle-orm"
 import type { Deps } from "../deps"
 import { visibleClientsWhere } from "../lib/access"
 import type { OrgCtx } from "../lib/context"
 import { visibleProposals } from "../routes/proposals"
 import { authorText } from "./ai-generate"
+import { threadsOut } from "./ai-threads"
 import { hireRequestsOut, orgHireRequests } from "./hire"
 import { deckOrder, proposalsOut } from "./proposals"
 import { localClock } from "./reminders"
@@ -292,16 +295,43 @@ export async function inboxFor(deps: Deps, ctx: OrgCtx): Promise<Inbox> {
   const training = day.filter((d) => d.kind !== "checkin_review").length
   const facts = { training, clients: people.length, proposals: pending.length, attention: attention.length }
   const summary = people.length ? await daySummary(deps, ctx, facts) : null
+  const drafts = await readyDrafts(deps, ctx, ids)
   // Solicitudes del catálogo (§9.3): a quien van, o al owner/admin del espacio que las recibe.
   const hires = await orgHireRequests(deps, { userId: ctx.user.id, orgId: ctx.org.id, role: ctx.role }, "pending")
   return {
     greeting: { name: ctx.user.name.split(" ")[0] as string, date: today },
     summary,
     proposals: { total: pending.length, items },
+    drafts: { total: drafts.length, items: await threadsOut(deps, tz, drafts.slice(0, 20)) },
     hireRequests: await hireRequestsOut(deps, hires, tz),
     attention,
     day,
   }
+}
+
+/**
+ * «Por aprobar»: rutinas y dietas nuevas (y ajustes en un hilo) con un borrador listo que nadie aprobó ni descartó,
+ * de clientes que esta persona ve o plantillas que creó ella. Las más recientes primero.
+ */
+async function readyDrafts(deps: Deps, ctx: OrgCtx, visibleClients: string[]) {
+  const rows = await deps.db
+    .select({ t: aiThreads })
+    .from(aiThreads)
+    .innerJoin(aiDrafts, eq(aiDrafts.threadId, aiThreads.id))
+    .where(
+      and(
+        eq(aiThreads.orgId, ctx.org.id),
+        eq(aiThreads.status, "open"),
+        ne(aiThreads.kind, "coach"),
+        gt(aiDrafts.currentVersion, 0),
+        isNull(aiDrafts.approvedVersion),
+      ),
+    )
+    .orderBy(desc(aiThreads.lastActivityAt), desc(aiThreads.id))
+  const seen = new Set(visibleClients)
+  return rows
+    .map((r) => r.t)
+    .filter((t) => (t.clientId ? ctx.clientScope === "all" || seen.has(t.clientId) : t.createdBy === ctx.user.id))
 }
 
 function localHm(d: Date, tz: string) {
