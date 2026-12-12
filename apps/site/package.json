@@ -12,6 +12,7 @@
     "og": "node scripts/og.mjs"
   },
   "dependencies": {
+    "@astrojs/markdown-satteri": "0.5.0",
     "@astrojs/sitemap": "^3.6.0",
     "@easygym/brand": "workspace:*",
     "@fontsource-variable/bricolage-grotesque": "^5.3.1",

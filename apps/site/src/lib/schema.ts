@@ -1,5 +1,5 @@
 // Datos estructurados (JSON-LD). Todo sale de SITIO y de las preguntas de site.ts: una sola versión de la entidad.
-import { CORREO, type Pregunta, SITIO } from "./site"
+import { CATALOGO, CORREO, type Pregunta, SITIO } from "./site"
 
 const ORG_ID = `${SITIO.url}/#organizacion`
 const APP_ID = `${SITIO.url}/#app`
@@ -37,7 +37,7 @@ export const aplicacion = {
   publisher: { "@id": ORG_ID },
   featureList: [
     "Crear rutinas y dietas pidiéndoselas a la IA con contexto, escrito o dictado",
-    "Borrador de la IA con el catálogo real: 194 ejercicios y 1631 alimentos de las Tablas Peruanas (INS/CENAN)",
+    `Borrador de la IA con el catálogo real: ${CATALOGO.ejercicios} ejercicios y ${CATALOGO.alimentos} alimentos de las Tablas Peruanas (INS/CENAN)`,
     "Editar el borrador conversando o tocando cada fila, con deshacer",
     "Aprobación del profesional antes de que el plan llegue al cliente",
     "Propuestas de ajuste automáticas con su motivo: series sin completar, pesos estancados, comidas fuera del plan, dolor",

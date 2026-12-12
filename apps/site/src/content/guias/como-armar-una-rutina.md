@@ -65,7 +65,7 @@ El flujo es simple:
 
 Como trabajas sobre la copia, la plantilla queda intacta para los siguientes clientes.
 
-En Rutina Club este trabajo lo hace la IA contigo, en la app: le pides la rutina con el contexto del cliente («3 días, empieza de cero, le molesta la rodilla») y arma el borrador con días, series, rango de repeticiones y descanso, eligiendo de 194 ejercicios con su técnica. Tú lo ajustas conversando o tocando cada fila, y nada le llega al cliente hasta que lo apruebas. El cliente la sigue con una sesión guiada que le muestra el peso que usó la vez anterior. Puedes ver el detalle en [crear con IA](/funciones/crear-con-ia).
+En Rutina Club este trabajo lo hace la IA contigo, en la app: le pides la rutina con el contexto del cliente («3 días, empieza de cero, le molesta la rodilla») y arma el borrador con días, series, rango de repeticiones y descanso, eligiendo de {{ejercicios}} ejercicios con su técnica. Tú lo ajustas conversando o tocando cada fila, y nada le llega al cliente hasta que lo apruebas. El cliente la sigue con una sesión guiada que le muestra el peso que usó la vez anterior. Puedes ver el detalle en [crear con IA](/funciones/crear-con-ia).
 
 ## Preguntas frecuentes
 
