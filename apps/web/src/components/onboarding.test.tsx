@@ -97,6 +97,7 @@ const billing = (over: Partial<BillingSummary> = {}): BillingSummary => ({
 const member = (id: string, name: string, role: TeamMember["role"], clientsCount = 0): TeamMember => ({
   person: { id, name, email: `${id}@x.pe`, phone: null, image: null },
   role,
+  title: null,
   clientsCount,
   disciplines: [],
   catalog: null,

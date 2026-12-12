@@ -232,7 +232,7 @@ function JoinedRow({ member }: { member: TeamMember }) {
       <PersonAvatar name={member.person.name} image={member.person.image} className="size-9" />
       <span className="flex min-w-0 flex-1 flex-col">
         <span className="truncate font-semibold text-sm">{member.person.name}</span>
-        <span className="text-muted-foreground text-xs">{ROLE_LABEL[member.role]}</span>
+        <span className="text-muted-foreground text-xs">{member.title ?? ROLE_LABEL[member.role]}</span>
       </span>
       <Pill tone="success" className="gap-1">
         <CheckIcon className="size-3" strokeWidth={3} aria-hidden />
