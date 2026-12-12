@@ -14,6 +14,7 @@ import {
   routineExercises,
   routines,
 } from "@easygym/db"
+import { estimateDayMinutes } from "@easygym/shared/ai/clinical"
 import { addMacros, ZERO } from "@easygym/shared/ai/diet"
 import type {
   DietDraft,
@@ -116,6 +117,10 @@ export async function routineDraftOf(db: DbLike, orgId: string, routineId: strin
         ),
     })),
   }
+  // Días guardados sin minutos (planes de antes o del directo): se estiman como en cada edición, para que todos los
+  // días del borrador los muestren desde la versión 1 y no solo el que se tocó.
+  for (const d of draft.days) if (!d.estMinutes && d.rows.length) d.estMinutes = estimateDayMinutes(d.rows)
+  draft.sessionMinutes = Math.max(0, ...draft.days.map((d) => d.estMinutes ?? 0))
   return { kind: "routine", ref: { kind: "routine", id: r.id, version: r.version, name: r.name }, draft }
 }
 

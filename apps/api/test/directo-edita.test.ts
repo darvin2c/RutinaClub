@@ -87,6 +87,8 @@ describe("abrir, editar y guardar", () => {
   it("quita, agrega, deshace y guarda en su rutina; sin aprobación y con la misma clave devuelve lo mismo", async () => {
     const o = await open(andrea)
     expect(o.version.number).toBe(1)
+    // Todos los días traen sus minutos desde la versión 1 (no solo el que se edita).
+    for (const d of o.version.content.days) expect(d.estMinutes).toBeGreaterThan(0)
     // La misma edición abierta, no otra.
     expect((await open(andrea)).threadId).toBe(o.threadId)
     const before = await activeRoutine(andrea)
