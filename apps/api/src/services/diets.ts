@@ -1,8 +1,9 @@
-import { dietMealItems, dietMeals, type diets, foods } from "@easygym/db"
+import { dietMealItems, dietMeals, type diets, foods, user } from "@easygym/db"
 import type { FoodSafety } from "@easygym/shared/api-ia-types"
 import type { Diet, DietInput, DietMealItem, Food, Macros } from "@easygym/shared/api-types"
 import { asc, eq, inArray } from "drizzle-orm"
 import type { Deps } from "../deps"
+import { planAuthor } from "./routines"
 
 type DietRow = typeof diets.$inferSelect
 type FoodRow = typeof foods.$inferSelect
@@ -66,7 +67,12 @@ export async function dietsOut(deps: Deps, rows: DietRow[]): Promise<Diet[]> {
         portion: { label: item.portionLabel, grams: item.grams, count: item.portionCount },
         macros: { kcal: item.kcal, proteinG: item.proteinG, carbsG: item.carbsG, fatG: item.fatG },
       }))
-  return rows.map((r) => dietOut(r, meals, itemsOf))
+  const creators = await deps.db
+    .select({ id: user.id, name: user.name })
+    .from(user)
+    .where(inArray(user.id, [...new Set(rows.map((r) => r.createdBy))]))
+  const names = new Map(creators.map((c) => [c.id, c.name]))
+  return rows.map((r) => dietOut(r, meals, itemsOf, names))
 }
 
 function sumMacros(list: Macros[]): Macros {
@@ -91,6 +97,7 @@ function dietOut(
   r: DietRow,
   meals: (typeof dietMeals.$inferSelect)[],
   itemsOf: (mealId: string) => DietMealItem[],
+  names: Map<string, string>,
 ): Diet {
   const byFood = r.source === "ia"
   const mealsOut = meals
@@ -113,6 +120,7 @@ function dietOut(
     isTemplate: r.isTemplate,
     clientId: r.clientId,
     startDate: r.startDate,
+    createdBy: planAuthor(r, names),
     kcalTarget: r.kcalTarget,
     proteinG: r.proteinG,
     carbsG: r.carbsG,
