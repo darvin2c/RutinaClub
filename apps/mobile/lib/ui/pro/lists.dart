@@ -169,7 +169,7 @@ class ProClientsScreen extends ConsumerWidget {
           minimumSize: const Size(48, 48),
           padding: const EdgeInsets.symmetric(horizontal: 18),
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-          textStyle: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800),
+          textStyle: TextStyle(fontFamily: Theme.of(context).textTheme.bodyMedium?.fontFamily, fontSize: 16, fontWeight: FontWeight.w800),
         ),
         icon: const Icon(Icons.person_add_alt_1_rounded, size: 20),
         label: const Text('Invitar'),
@@ -190,7 +190,7 @@ class ProClientsScreen extends ConsumerWidget {
                         detail: c.detail,
                         onTap: () => c.state == ClientState.noPlan
                             ? context.push('/pro/hilo', extra: 'Rutina para ${c.name.split(' ').first}')
-                            : context.push('/pro/mensajes/${c.id}'),
+                            : context.push('/pro/cliente/${c.id}?nombre=${Uri.encodeComponent(c.name)}'),
                       ),
                   ]),
                 ],

@@ -281,6 +281,8 @@ class RoundIconButton extends StatelessWidget {
         button: true,
         enabled: enabled,
         label: tooltip,
+        // excludeSemantics se lleva el toque del Pressable: va aquí para TalkBack.
+        onTap: onTap,
         excludeSemantics: true,
         child: Pressable(
           scale: 0.88,

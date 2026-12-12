@@ -88,8 +88,12 @@ class _Body extends ConsumerWidget {
         _Deck(key: ValueKey(p.first.id), proposal: p.first, position: '1 de ${home.proposalsTotal ?? p.length}'),
       ],
       if (home.requests.isNotEmpty) ...[
-        const SectionLabel('Solicitud del catálogo'),
-        for (final r in home.requests) _RequestCard(request: r),
+        SectionLabel(home.requests.length == 1 ? 'Solicitud del catálogo' : 'Solicitudes del catálogo · ${home.requests.length}'),
+        for (final r in home.requests.take(2)) ...[_RequestCard(request: r), const SizedBox(height: 10)],
+        if (home.requests.length > 2)
+          Center(
+            child: TextButton(onPressed: () => context.push('/pro/solicitudes'), child: const Text('Ver todas')),
+          ),
       ],
       if (home.attention.isNotEmpty) ...[
         SectionLabel('Necesitan atención · ${home.attention.length}'),
@@ -183,6 +187,7 @@ class _ComposerState extends ConsumerState<_Composer> {
                 Semantics(
                   button: true,
                   label: typing ? 'Pedir a la IA' : 'Dictar el pedido',
+                  onTap: typing ? () => _open(_text.text) : _dictate,
                   excludeSemantics: true,
                   child: Pressable(
                     onTap: typing ? () => _open(_text.text) : _dictate,
@@ -251,7 +256,13 @@ class _IdeaRow extends StatelessWidget {
               ),
             ),
             const SizedBox(width: 8),
-            Text(idea.action, style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: b.primary)),
+            ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 120),
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Text(idea.action, maxLines: 1, style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: b.primary)),
+              ),
+            ),
           ],
         ),
       ),
@@ -391,7 +402,7 @@ class _DeckState extends ConsumerState<_Deck> {
                     minimumSize: const Size.fromHeight(52),
                     side: BorderSide(color: white.withValues(alpha: 0.35)),
                     shape: const StadiumBorder(),
-                    textStyle: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800),
+                    textStyle: TextStyle(fontFamily: Theme.of(context).textTheme.bodyMedium?.fontFamily, fontSize: 16, fontWeight: FontWeight.w800),
                   ),
                   child: const Text('Abrir'),
                 ),
@@ -406,7 +417,7 @@ class _DeckState extends ConsumerState<_Deck> {
                     foregroundColor: b.fillForeground,
                     minimumSize: const Size.fromHeight(52),
                     shape: const StadiumBorder(),
-                    textStyle: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800),
+                    textStyle: TextStyle(fontFamily: Theme.of(context).textTheme.bodyMedium?.fontFamily, fontSize: 16, fontWeight: FontWeight.w800),
                   ),
                   child: const Text('Aprobar'),
                 ),
@@ -419,20 +430,13 @@ class _DeckState extends ConsumerState<_Deck> {
   }
 }
 
-class _RequestCard extends ConsumerWidget {
+/// Alguien del catálogo quiere entrenar contigo: se decide viendo su ficha, en la solicitud.
+class _RequestCard extends StatelessWidget {
   const _RequestCard({required this.request});
   final JoinRequest request;
 
-  Future<void> _answer(BuildContext context, WidgetRef ref, bool accept) async {
-    await ref.read(servicesProvider).pro.answerRequest(request.id, accept: accept);
-    if (!context.mounted) return;
-    final first = request.name.split(' ').first;
-    showToast(context, accept ? '$first ya es tu cliente.' : 'Le avisamos a $first.');
-    ref.invalidate(proHomeProvider);
-  }
-
   @override
-  Widget build(BuildContext context, WidgetRef ref) => Surface(
+  Widget build(BuildContext context) => Surface(
     padding: const EdgeInsets.fromLTRB(16, 16, 16, 14),
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -453,27 +457,11 @@ class _RequestCard extends ConsumerWidget {
           ],
         ),
         const SizedBox(height: 14),
-        Row(
-          children: [
-            Expanded(
-              child: BrandButton(
-                key: Key('request-decline-${request.id}'),
-                label: 'Ahora no',
-                secondary: true,
-                height: 48,
-                onTap: () => _answer(context, ref, false),
-              ),
-            ),
-            const SizedBox(width: 10),
-            Expanded(
-              child: BrandButton(
-                key: Key('request-accept-${request.id}'),
-                label: 'Aceptar',
-                height: 48,
-                onTap: () => _answer(context, ref, true),
-              ),
-            ),
-          ],
+        BrandButton(
+          key: Key('request-open-${request.id}'),
+          label: 'Ver su ficha y decidir',
+          height: 48,
+          onTap: () => context.push('/pro/solicitud/${request.id}'),
         ),
       ],
     ),

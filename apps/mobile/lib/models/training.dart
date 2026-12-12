@@ -98,6 +98,8 @@ class RoutineExercise {
     this.targetWeightKg,
     this.notes,
     this.durationS,
+    this.pausedAt,
+    this.pausedReason,
   });
 
   /// Una fila de un cambio "solo por hoy" (`today.override.rows`): viene como fila del borrador
@@ -135,6 +137,8 @@ class RoutineExercise {
         targetWeightKg: toDouble(j['targetWeightKg']),
         notes: str(j['notes']),
         durationS: toInt(j['durationS']),
+        pausedAt: str(j['pausedAt']),
+        pausedReason: str(j['pausedReason']),
       );
 
   final String id;
@@ -151,6 +155,19 @@ class RoutineExercise {
   final int? durationS;
   bool get timed => durationS != null && durationS! > 0;
 
+  /// Pausado por el entrenador IA ante una señal de riesgo («dolor:rodilla»): no entra en la sesión
+  /// ni en lo que se guarda hasta que lo reanude (con una serie menos la primera semana).
+  final String? pausedAt;
+  final String? pausedReason;
+  bool get paused => pausedAt != null;
+
+  /// «rodilla» de «dolor:rodilla».
+  String? get pausedJoint {
+    final r = pausedReason;
+    if (r == null || !r.contains(':')) return null;
+    return r.split(':').last;
+  }
+
   String get repsLabel => timed ? '$durationS s' : (repsMin == repsMax ? '$repsMin' : '$repsMin–$repsMax');
 
   Json toJson() => {
@@ -164,26 +181,34 @@ class RoutineExercise {
         'targetWeightKg': targetWeightKg,
         'notes': notes,
         'durationS': durationS,
+        'pausedAt': pausedAt,
+        'pausedReason': pausedReason,
       };
 }
 
 class RoutineDay {
-  const RoutineDay({required this.id, required this.name, required this.order, required this.exercises});
+  const RoutineDay({required this.id, required this.name, required this.order, required this.exercises, this.paused = const []});
 
   factory RoutineDay.fromJson(Json j) {
-    final exercises = listOf(j['exercises'], RoutineExercise.fromJson)..sort((a, b) => a.order.compareTo(b.order));
+    final all = listOf(j['exercises'], RoutineExercise.fromJson)..sort((a, b) => a.order.compareTo(b.order));
     return RoutineDay(
       id: str(j['id']) ?? '',
       name: str(j['name']) ?? '',
       order: toInt(j['order']) ?? 0,
-      exercises: exercises,
+      exercises: [for (final e in all) if (!e.paused) e],
+      paused: [for (final e in all) if (e.paused) e],
     );
   }
 
   final String id;
   final String name;
   final int order;
+
+  /// Lo que se entrena: sin lo pausado.
   final List<RoutineExercise> exercises;
+
+  /// Lo pausado por una señal de riesgo: se muestra, no se entrena.
+  final List<RoutineExercise> paused;
 
   /// Duración estimada: 40 s por serie más el descanso.
   int get estimatedMinutes {
@@ -194,7 +219,12 @@ class RoutineDay {
     return (seconds / 60).round();
   }
 
-  Json toJson() => {'id': id, 'name': name, 'order': order, 'exercises': exercises.map((e) => e.toJson()).toList()};
+  Json toJson() => {
+    'id': id,
+    'name': name,
+    'order': order,
+    'exercises': [...exercises, ...paused].map((e) => e.toJson()).toList(),
+  };
 }
 
 class Routine {
@@ -251,7 +281,7 @@ class WeekDay {
 
 /// Lo que toca hoy y, si el profesional aprobó un cambio solo por hoy, sus filas.
 class TodayPlan {
-  const TodayPlan({required this.date, this.routineDayId, this.label, this.rows});
+  const TodayPlan({required this.date, this.routineDayId, this.label, this.rows, this.minutes, this.rounds, this.restBetweenRoundsS});
 
   factory TodayPlan.fromJson(Json j) {
     final o = j['override'] is Map ? asJson(j['override']) : null;
@@ -261,6 +291,9 @@ class TodayPlan {
       routineDayId: str(j['routineDayId']),
       label: o == null ? null : str(o['label']),
       rows: rows == null ? null : [for (var i = 0; i < rows.length; i++) RoutineExercise.fromOverride(rows[i], i)],
+      minutes: o == null ? null : toInt(o['minutes']),
+      rounds: o == null ? null : toInt(o['rounds']),
+      restBetweenRoundsS: o == null ? null : toInt(o['restBetweenRoundsS']),
     );
   }
 
@@ -271,6 +304,14 @@ class TodayPlan {
   final String? label;
   final List<RoutineExercise>? rows;
 
+  /// Del entrenador IA: "solo tengo 20 minutos" → circuito en vueltas (null en un cambio normal).
+  final int? minutes;
+  final int? rounds;
+  final int? restBetweenRoundsS;
+
+  /// Un cambio sin filas es descanso: la sesión pasó a otro día.
+  bool get rest => rows != null && rows!.isEmpty;
+
   Json toJson() => {
         'date': date,
         'routineDayId': routineDayId,
@@ -278,6 +319,9 @@ class TodayPlan {
             ? null
             : {
                 'label': label,
+                'minutes': minutes,
+                'rounds': rounds,
+                'restBetweenRoundsS': restBetweenRoundsS,
                 'rows': [
                   for (final r in rows!)
                     {
@@ -325,6 +369,13 @@ class Plan {
   }
 
   /// El día con el cambio de hoy: mismo id (la sesión lo manda así) y las filas del cambio.
+  /// Hoy es descanso: el entrenador IA movió la sesión («Descanso · tu Día A pasó al domingo»).
+  TodayPlan? get restToday {
+    final t = today;
+    if (t == null || !t.rest || t.date != dayKey(clock.now())) return null;
+    return t;
+  }
+
   RoutineDay? get overrideDay {
     final o = override;
     if (o == null) return null;

@@ -90,6 +90,31 @@ sealed class AiPart {
     ),
     'warnings' => WarningsPart([for (final w in listOfJson(j['items'])) safetyFromJson(w)]),
     'assigned' => AssignedPart(DateTime.tryParse(str(j['startDate']) ?? '') ?? DateTime.now()),
+    'today_override' => TodayOverridePart(
+      date: str(j['date']) ?? '',
+      label: str(j['label']) ?? '',
+      minutes: toInt(j['minutes']),
+      rows: [for (final r in listOfJson(j['rows'])) routineRowFromJson(r)],
+      rounds: toInt(j['rounds']),
+      restBetweenRoundsS: toInt(j['restBetweenRoundsS']),
+    ),
+    'risk' => RiskPart(
+      title: str(j['title']) ?? '',
+      body: str(j['body']) ?? '',
+      paused: [for (final p in listOfJson(j['paused'])) (name: str(p['exerciseName']) ?? '', rowId: str(p['rowId']))],
+      alarm: str(j['alarm']),
+      joint: str(j['joint']),
+    ),
+    'actions' => ActionsPart([
+      for (final a in listOfJson(j['items']))
+        CoachAction(
+          label: str(a['label']) ?? '',
+          action: str(a['action']) ?? 'send',
+          request: str(a['request']),
+          joint: str(asJson(a['query'])['joint']),
+          goal: str(asJson(a['query'])['goal']),
+        ),
+    ]),
     _ => null,
   };
 }
@@ -134,6 +159,54 @@ class WarningsPart extends AiPart {
 class AssignedPart extends AiPart {
   const AssignedPart(this.startDate);
   final DateTime startDate;
+}
+
+/// "Te lo dejé listo en Hoy": el cambio de solo hoy que hizo el entrenador IA (usuario directo).
+class TodayOverridePart extends AiPart {
+  const TodayOverridePart({required this.date, required this.label, required this.rows, this.minutes, this.rounds, this.restBetweenRoundsS});
+  final String date;
+
+  /// "Hoy · circuito".
+  final String label;
+  final int? minutes;
+  final List<DraftRow> rows;
+
+  /// En circuito: vueltas y descanso entre vueltas.
+  final int? rounds;
+  final int? restBetweenRoundsS;
+}
+
+/// "Esto no lo ajusto sola": una señal de riesgo. Solo pausa lo que carga esa zona.
+class RiskPart extends AiPart {
+  const RiskPart({required this.title, required this.body, this.paused = const [], this.alarm, this.joint});
+  final String title;
+  final String body;
+  final List<({String name, String? rowId})> paused;
+
+  /// "Si el dolor es fuerte, se hincha o no puedes apoyar, ve a un médico".
+  final String? alarm;
+  final String? joint;
+}
+
+/// Lo que se puede hacer después: abrir Hoy, buscar un profesional, seguir o mandar un pedido.
+class CoachAction {
+  const CoachAction({required this.label, required this.action, this.request, this.joint, this.goal});
+  final String label;
+
+  /// `open_today`, `open_catalog`, `keep_going` o `send`.
+  final String action;
+
+  /// Lo que se manda con `send`.
+  final String? request;
+
+  /// Filtros del catálogo con `open_catalog`.
+  final String? joint;
+  final String? goal;
+}
+
+class ActionsPart extends AiPart {
+  const ActionsPart(this.items);
+  final List<CoachAction> items;
 }
 
 class AiStep {

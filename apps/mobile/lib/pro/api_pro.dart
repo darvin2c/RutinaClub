@@ -167,9 +167,6 @@ class ApiProRepository implements ProRepository {
     final j = asJson(await api.post('/api/ai/proposals/$proposalId/edit'));
     return str(asJson(j['thread'])['id']) ?? '';
   }
-
-  @override
-  Future<void> answerRequest(String requestId, {required bool accept}) async {}
 }
 
 /// Para no traer Material solo por una función.

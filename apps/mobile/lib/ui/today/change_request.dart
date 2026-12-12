@@ -254,7 +254,7 @@ class _ChangeRequestCardState extends ConsumerState<ChangeRequestCard> {
               backgroundColor: g.card,
               side: BorderSide(color: g.border),
               shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-              textStyle: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800),
+              textStyle: TextStyle(fontFamily: Theme.of(context).textTheme.bodyMedium?.fontFamily, fontSize: 16, fontWeight: FontWeight.w800),
             ),
             child: const Text('Cancelar el pedido'),
           ),

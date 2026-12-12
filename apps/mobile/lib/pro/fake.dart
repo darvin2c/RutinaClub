@@ -129,7 +129,7 @@ class FakeProRepository implements ProRepository {
     proposals: [for (final p in proposals) if (!_done.contains(p.id)) p],
     requests: [
       for (final r in const [
-        JoinRequest(id: 'r-andrea', name: 'Andrea Quispe', initials: 'AQ', summary: 'Bajar grasa · molestia de rodilla · Surco'),
+        JoinRequest(id: 'hr-andrea', name: 'Andrea Quispe', initials: 'AQ', summary: 'Bajar grasa · molestia de rodilla · Surco'),
       ])
         if (!_done.contains(r.id)) r,
     ],
@@ -203,9 +203,6 @@ class FakeProRepository implements ProRepository {
   /// En la muestra, editar abre un hilo de ajuste nuevo con la IA de muestra.
   @override
   Future<String> editProposal(String proposalId) async => 'edit-$proposalId';
-
-  @override
-  Future<void> answerRequest(String requestId, {required bool accept}) async => _done.add(requestId);
 }
 
 /// Un hilo de muestra: lo que guardaría el servidor.

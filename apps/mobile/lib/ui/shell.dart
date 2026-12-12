@@ -13,6 +13,7 @@ import '../state/notifications.dart';
 import '../state/services.dart';
 import '../state/session.dart';
 import 'auth/entry.dart' show markFlight, orgMarkTag;
+import 'brand/rc_logo.dart';
 import 'common.dart';
 import 'fx/brand_fx.dart';
 import 'food/nutrition.dart' show EmptyPlate;
@@ -30,6 +31,17 @@ const tabs = <NavTab>[
   (path: '/comer', label: 'Comer', icon: Icons.restaurant_outlined, selected: Icons.restaurant_rounded),
   (path: '/progreso', label: 'Progreso', icon: Icons.insights_outlined, selected: Icons.insights_rounded),
   (path: '/mensajes', label: 'Mensajes', icon: Icons.chat_bubble_outline_rounded, selected: Icons.chat_bubble_rounded),
+];
+
+/// Las del usuario directo: sin Mensajes (no tiene un profesional) y con el catálogo y su
+/// entrenador IA. Etiquetas cortas para que entren a 360 dp (el prototipo decía "Profesionales" y
+/// "Entrenador"); "Coach IA" abre el chat a pantalla completa.
+const directTabs = <NavTab>[
+  (path: '/hoy', label: 'Hoy', icon: Icons.home_outlined, selected: Icons.home_rounded),
+  (path: '/entreno', label: 'Entreno', icon: Icons.fitness_center_outlined, selected: Icons.fitness_center_rounded),
+  (path: '/comer', label: 'Comer', icon: Icons.restaurant_outlined, selected: Icons.restaurant_rounded),
+  (path: '/profesionales', label: 'Buscar', icon: Icons.search_rounded, selected: Icons.manage_search_rounded),
+  (path: '/entrenador', label: 'Coach IA', icon: Icons.auto_awesome_outlined, selected: Icons.auto_awesome_rounded),
 ];
 
 class HomeShell extends ConsumerWidget {
@@ -62,15 +74,28 @@ class HomeShell extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final index = tabs.indexWhere((t) => location.startsWith(t.path));
     final session = ref.watch(sessionProvider);
+    final items = ref.watch(modeProvider) == AppMode.direct ? directTabs : tabs;
+    final index = items.indexWhere((t) => location.startsWith(t.path));
     final noOrg = session.memberships.isEmpty;
-    return Scaffold(
+    // Las pestañas son de fondo claro (u oscuro con el tema oscuro): la hora y la batería se leen
+    // aunque se venga de una pantalla naranja (la entrada) que las dejó blancas.
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: context.brand.dark ? SystemUiOverlayStyle.light : SystemUiOverlayStyle.dark,
+      child: Scaffold(
       // Siempre detrás de la barra; las pestañas que terminan sobre ella se apartan en [frame]
       // (con el teclado abierto Scaffold lo desactiva solo).
       extendBody: true,
       body: noOrg ? const NoOrgView() : child,
-      bottomNavigationBar: noOrg ? null : GlassNavBar(index: index < 0 ? 0 : index, onSelect: (i) => context.go(tabs[i].path)),
+      bottomNavigationBar: noOrg
+          ? null
+          : GlassNavBar(
+              items: items,
+              index: index < 0 ? 0 : index,
+              // El chat con el entrenador va encima de la pestaña en la que estaba.
+              onSelect: (i) => items[i].path == '/entrenador' ? context.push('/entrenador') : context.go(items[i].path),
+            ),
+      ),
     );
   }
 }
@@ -130,13 +155,15 @@ class GlassNavBar extends StatelessWidget {
                     final w = box.maxWidth / items.length;
                     return Stack(
                       children: [
+                        // El indicador: una pastilla del alto del contenido de la pestaña, centrada
+                        // en ella (no más alta que el resto ni corrida).
                         AnimatedPositioned(
-                          duration: Motion.reduced(context) ? Duration.zero : const Duration(milliseconds: 620),
-                          curve: Motion.bouncyCurve,
-                          left: index * w + 6,
-                          width: w - 12,
-                          top: 7,
-                          bottom: 7,
+                          duration: Motion.reduced(context) ? Duration.zero : const Duration(milliseconds: 420),
+                          curve: Curves.easeOutCubic,
+                          left: index * w + 4,
+                          width: w - 8,
+                          top: 8,
+                          bottom: 8,
                           child: DecoratedBox(
                             decoration: BoxDecoration(
                               gradient: b.heroGradient,
@@ -150,6 +177,7 @@ class GlassNavBar extends StatelessWidget {
                             for (var i = 0; i < items.length; i++)
                               Expanded(
                                 child: _NavItem(
+                                  key: Key('tab-${items[i].path}'),
                                   label: items[i].label,
                                   icon: i == index ? items[i].selected : items[i].icon,
                                   selected: i == index,
@@ -175,7 +203,7 @@ class GlassNavBar extends StatelessWidget {
 }
 
 class _NavItem extends StatelessWidget {
-  const _NavItem({required this.label, required this.icon, required this.selected, required this.onTap});
+  const _NavItem({super.key, required this.label, required this.icon, required this.selected, required this.onTap});
   final String label;
   final IconData icon;
   final bool selected;
@@ -184,7 +212,8 @@ class _NavItem extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final b = context.brand;
-    final color = selected ? b.fillForeground : b.grays.mutedForeground;
+    // Sobre el naranja, blanco en negrita; el resto, gris legible.
+    final color = selected ? Colors.white : b.grays.mutedForeground;
     return Semantics(
       button: true,
       selected: selected,
@@ -194,17 +223,23 @@ class _NavItem extends StatelessWidget {
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            AnimatedScale(
-              scale: selected ? 1.12 : 1,
-              duration: const Duration(milliseconds: 500),
-              curve: Motion.bouncyCurve,
-              child: Icon(icon, size: 23, color: color),
-            ),
-            const SizedBox(height: 3),
-            AnimatedDefaultTextStyle(
-              duration: const Duration(milliseconds: 250),
-              style: TextStyle(fontFamily: 'Manrope', fontSize: 11, fontWeight: selected ? FontWeight.w800 : FontWeight.w600, color: color),
-              child: Text(label, maxLines: 1),
+            Icon(icon, size: 22, color: color),
+            const SizedBox(height: 4),
+            // Con la letra del sistema grande, la etiqueta se achica dentro de su pestaña en vez
+            // de cortarse; a tamaño normal entra entera.
+            MediaQuery.withClampedTextScaling(
+              maxScaleFactor: 1.15,
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 4),
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Text(
+                    label,
+                    maxLines: 1,
+                    style: TextStyle(fontFamily: 'Manrope', fontSize: 12, fontWeight: selected ? FontWeight.w800 : FontWeight.w600, color: color),
+                  ),
+                ),
+              ),
             ),
           ],
         ),
@@ -223,10 +258,25 @@ class TopBar extends ConsumerWidget {
     final active = session.active;
     final me = session.me?.user;
     final g = context.grays;
+    // Por su cuenta, sin otro espacio: su espacio personal no es "una organización", es la app.
+    final personal = active?.org.kind == 'personal';
+    final soloPersonal = personal && session.memberships.length == 1;
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
       child: Row(
         children: [
+          if (soloPersonal)
+            Expanded(
+              child: Align(
+                alignment: Alignment.centerLeft,
+                child: Padding(
+                  key: const Key('app-logo'),
+                  padding: const EdgeInsets.only(left: 6),
+                  child: RcLogo(capHeight: 21, ink: RcInk.of(context)),
+                ),
+              ),
+            )
+          else
           Expanded(
             child: Align(
               alignment: Alignment.centerLeft,
@@ -252,7 +302,7 @@ class TopBar extends ConsumerWidget {
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               Text(
-                                active?.org.name ?? 'Sin organización',
+                                personal ? 'Por mi cuenta' : active?.org.name ?? 'Sin organización',
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
                                 style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700),
@@ -760,9 +810,11 @@ class BellButton extends ConsumerWidget {
     final g = b.grays;
     final unread = ref.watch(unreadProvider).total;
     final label = unread == 0 ? 'Avisos' : (unread == 1 ? 'Avisos, 1 sin leer' : 'Avisos, $unread sin leer');
+    void open() => context.push('/avisos');
     return Semantics(
       button: true,
       label: label,
+      onTap: open, // excludeSemantics se lleva el del InkWell
       excludeSemantics: true,
       child: Material(
         color: g.card.withValues(alpha: b.dark ? 0.55 : 0.8),
@@ -770,7 +822,7 @@ class BellButton extends ConsumerWidget {
         child: InkWell(
           key: const Key('bell-button'),
           customBorder: const CircleBorder(),
-          onTap: () => context.push('/avisos'),
+          onTap: open,
           child: SizedBox(
             width: 48,
             height: 48,
