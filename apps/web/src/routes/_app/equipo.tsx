@@ -246,7 +246,8 @@ function MemberActions({
           <AlertDialogHeader>
             <AlertDialogTitle>¿Quitar a {name} del equipo?</AlertDialogTitle>
             <AlertDialogDescription>
-              Pierde el acceso. Sus clientes quedan sin asignar para que los reasignes; rutinas y dietas se quedan.
+              Pierde el acceso. Sus clientes quedan sin asignar hasta que alguien los tome desde la app; sus rutinas y
+              dietas se quedan.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>

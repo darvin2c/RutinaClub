@@ -237,7 +237,7 @@ function WeeklyChart({ weeks, className }: { weeks: ReportsOverview["weeklyCompl
       action={<span className="text-muted-foreground text-sm">% de sesiones hechas</span>}
       className={cn("gap-6 p-5", className)}
     >
-      <ol aria-label="Cumplimiento por semana" className="flex h-56 items-stretch gap-1 sm:gap-3">
+      <ol aria-label="Cumplimiento por semana" className="flex min-h-56 flex-1 items-stretch gap-1 sm:gap-3">
         {weeks.map((w, i) => {
           const pct = w.pct === null ? null : Math.max(0, Math.min(100, Math.round(w.pct)))
           return (
@@ -293,8 +293,21 @@ function bulletIcon(text: string): LucideIcon {
   return UsersRoundIcon
 }
 
+const plain = (t: string) =>
+  t
+    .trim()
+    .replace(/[.\s]+$/, "")
+    .toLowerCase()
+
+/** Los puntos que no repiten el párrafo (la plantilla de la API arma el párrafo con los primeros). */
+export function extraBullets(text: string, bullets: string[]) {
+  const body = plain(text)
+  return bullets.filter((b) => !body.includes(plain(b)))
+}
+
 function Summary({ data, period, className }: { data: ReportsOverview; period: Period; className?: string }) {
   const s = data.summary
+  const bullets = s ? extraBullets(s.text, s.bullets) : []
   return (
     <section
       aria-label={summaryTitle(period)}
@@ -307,9 +320,9 @@ function Summary({ data, period, className }: { data: ReportsOverview; period: P
       {s ? (
         <>
           <p className="text-[15px] leading-relaxed">{s.text}</p>
-          {s.bullets.length > 0 ? (
+          {bullets.length > 0 ? (
             <ul className="flex flex-col gap-3">
-              {s.bullets.map((b) => {
+              {bullets.map((b) => {
                 const Icon = bulletIcon(b)
                 return (
                   <li key={b} className="flex gap-3 text-sm leading-relaxed">

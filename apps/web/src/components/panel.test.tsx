@@ -5,7 +5,7 @@ import { AppHome } from "@/components/app-home"
 import { navItemsFor } from "@/components/app-sidebar"
 import { SidebarProvider } from "@/components/ui/sidebar"
 import { CatalogPill, staffInvitations } from "@/routes/_app/equipo"
-import { professionalsToShow } from "@/routes/_app/index"
+import { extraBullets, professionalsToShow } from "@/routes/_app/index"
 import { renderWithOrg } from "@/test/render"
 import { mock } from "@/test/setup"
 
@@ -102,5 +102,18 @@ describe("Equipo", () => {
     })
     expect(professionalsToShow([row("owner", 0), row("trainer", 0)]).map((r) => r.role)).toEqual(["trainer"])
     expect(professionalsToShow([row("owner", 2)]).map((r) => r.role)).toEqual(["owner"])
+  })
+})
+
+describe("extraBullets", () => {
+  it("no repite en los puntos lo que ya dice el párrafo", () => {
+    const text = "7 personas usaron la app este mes. Cumplimiento: 68 %. El equipo decidió 16 propuestas."
+    expect(
+      extraBullets(text, [
+        "7 personas usaron la app este mes.",
+        "Cumplimiento: 68 %",
+        "2 clientes no entrenan hace 7 días.",
+      ]),
+    ).toEqual(["2 clientes no entrenan hace 7 días."])
   })
 })

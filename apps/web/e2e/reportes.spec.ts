@@ -88,3 +88,24 @@ test("un entrenador no ve Reportes: su trabajo está en la app", async ({ page }
   await expect(page.getByText("Usuarios de tu cuenta")).toHaveCount(0)
   await expect(page.getByRole("link", { name: "Mi cuenta" })).toBeVisible()
 })
+
+test("dueña de un espacio de profesional: cambia a su espacio y ve sus usuarios", async ({ page }) => {
+  test.skip(MOCK, "La simulada no tiene el espacio de Karla.")
+  await signIn(page, { email: "karla@demo.pe", password: "demo1234" })
+  // En Gym Titan es entrenadora: su inicio, sin Reportes ni «Usuarios de tu cuenta».
+  await expect(page.getByText(/^Gym Titan · Entrenador$/)).toBeVisible()
+  await expect(page.getByRole("link", { name: "Reportes", exact: true })).toHaveCount(0)
+  await expect(page.getByRole("heading", { name: "Usuarios de tu cuenta" })).toHaveCount(0)
+
+  // En Coach Karla es dueña: ve lo que usan sus clientes (sin montos).
+  await page.getByRole("listitem").filter({ hasText: "Coach Karla" }).getByRole("button", { name: "Cambiar" }).click()
+  await expect(page.getByText(/^Coach Karla · Dueño$/)).toBeVisible()
+  await expect(page.getByText("Tu trabajo con clientes está en la app Rutina Club")).toBeVisible()
+  const card = page.locator("section", { has: page.getByRole("heading", { name: "Usuarios de tu cuenta" }) })
+  await expect(card.getByText("Activos hoy")).toBeVisible()
+  await expect(card.getByRole("alert")).toHaveCount(0)
+  await card.getByRole("button", { name: "Ver usuarios del mes" }).click()
+  await expect(page.getByRole("dialog").getByRole("heading", { name: /^Usaron la app en / })).toBeVisible()
+  await page.keyboard.press("Escape")
+  await expect(page.getByRole("main")).not.toContainText(/S\/|precio|monto|soles/i)
+})
