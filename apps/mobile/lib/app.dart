@@ -253,6 +253,7 @@ final routerProvider = Provider<GoRouter>((ref) {
         builder: (_, s) => ThreadScreen(
           request: s.extra is String ? s.extra! as String : '',
           threadId: s.uri.queryParameters['id'],
+          templateId: s.uri.queryParameters['plantilla'],
         ),
       ),
       GoRoute(

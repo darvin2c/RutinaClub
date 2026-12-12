@@ -270,6 +270,23 @@ class QuestionCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final b = context.brand;
     final g = b.grays;
+    final choices = Wrap(
+      spacing: 8,
+      runSpacing: 8,
+      children: [
+        for (final o in question.options)
+          _Choice(
+            key: Key('answer-$o'),
+            label: o,
+            selected: answer == o,
+            dimmed: answer != null && answer != o,
+            onTap: answer == null ? () => onAnswer(o) : null,
+            background: g.card,
+          ),
+      ],
+    );
+    // Sin pregunta propia (la dijo el mensaje de arriba): solo las opciones, sin la tarjeta vacía.
+    if (question.text.isEmpty) return Padding(padding: const EdgeInsets.only(top: 2), child: choices);
     return Container(
       padding: const EdgeInsets.fromLTRB(16, 15, 16, 16),
       decoration: BoxDecoration(

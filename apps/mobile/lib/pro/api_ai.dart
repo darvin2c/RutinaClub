@@ -61,6 +61,7 @@ class ApiAiRepository implements AiRepository {
         '/api/ai/threads',
         data: {
           'kind': request.apiKind,
+          if (request.templateId != null) 'fromTemplateId': request.templateId,
           'clientId': request.clientId,
           'request': request.text,
           if (request.facts.isNotEmpty) 'facts': request.facts,

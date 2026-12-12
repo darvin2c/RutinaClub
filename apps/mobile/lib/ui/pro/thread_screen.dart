@@ -13,6 +13,7 @@ import '../../state/services.dart';
 import '../common.dart';
 import '../fx/kit.dart';
 import '../hilo/hilo.dart';
+import 'client_picker.dart';
 import 'pro_common.dart';
 
 /// Lo que se ve en el hilo, en orden.
@@ -75,6 +76,13 @@ class ThreadController extends ChangeNotifier {
 
   final _local = <_Local>[];
   ParsedRequest? request;
+
+  /// Desde una plantilla de la biblioteca (`?plantilla=`): el borrador parte de ella y la seguridad
+  /// del cliente cambia lo que no le sirva (`fromTemplateId`). Solo rutinas.
+  String? templateId;
+
+  /// Abre el selector de clientes (lo pone la pantalla); null si se cerró sin elegir.
+  Future<ClientPick?> Function()? pickClient;
   AiThreadInfo? thread;
   final _messages = <AiMsg>[];
   final _texts = <String, String>{};
@@ -461,16 +469,45 @@ class ThreadController extends ChangeNotifier {
       return;
     }
     _pending = false;
-    if (parsed == null) {
-      _local.add(_Local.ai('¿Para quién es? Escribe su nombre, por ejemplo «Rutina para Sofía, 3 días».'));
-      _notify();
-      return;
-    }
+    if (parsed == null) return _askWho(text);
     return _decide(parsed);
+  }
+
+  /// No se entendió para quién: se elige de la lista o se escribe el nombre. Lo elegido se suma al
+  /// pedido y se vuelve a entender (así queda también qué pidió).
+  void _askWho(String text) {
+    final pick = pickClient;
+    late final _Local ask;
+    ask = _Local.ai(
+      templateId != null
+          ? '¿Para quién es? Parto de tu plantilla y lo que no le sirva según su ficha lo cambio por algo parecido.'
+          : pick == null
+          ? '¿Para quién es? Escribe su nombre, por ejemplo «Rutina para Sofía, 3 días».'
+          : '¿Para quién es? Elígelo o escribe su nombre.',
+      options: pick == null ? null : const ['Elegir cliente'],
+      onOption: pick == null
+          ? null
+          : (o) async {
+              if (o != 'Elegir cliente') return _start('$text. Para $o.');
+              final c = await pick();
+              _local.removeLast(); // «Elegir cliente»: va el nombre elegido.
+              if (c == null) {
+                ask.answer = null;
+                return _notify();
+              }
+              ask.answer = c.name;
+              _local.add(_Local.mine(c.name));
+              return _start('$text. Para ${c.name}.');
+            },
+    );
+    _local.add(ask);
+    _notify();
   }
 
   /// Antes de abrir el hilo: que quede claro para quién y qué.
   Future<void> _decide(ParsedRequest p) async {
+    // Desde una plantilla: siempre una rutina nueva que parte de ella.
+    if (templateId != null && p.templateId == null) p = p.pick(kind: DraftKind.routine, adjust: false, templateId: templateId);
     if (p.candidates.length > 1) {
       _local.add(
         _Local.ai(
@@ -626,7 +663,10 @@ class AssignArgs {
 }
 
 class ThreadScreen extends ConsumerStatefulWidget {
-  const ThreadScreen({super.key, this.request = '', this.threadId});
+  const ThreadScreen({super.key, this.request = '', this.threadId, this.templateId});
+
+  /// Desde una plantilla de rutina de la biblioteca (`/pro/hilo?plantilla=`).
+  final String? templateId;
 
   /// El pedido libre con que se abrió (desde Inicio).
   final String request;
@@ -644,7 +684,13 @@ class _ThreadScreenState extends ConsumerState<ThreadScreen> {
     onNotice: (t) {
       if (mounted) context.toast(t);
     },
-  );
+  )
+    ..templateId = widget.templateId
+    ..pickClient = () async {
+      if (!mounted) return null;
+      final picked = await showClientPicker(context);
+      return picked?.firstOrNull;
+    };
   final _scroll = ScrollController();
 
   @override

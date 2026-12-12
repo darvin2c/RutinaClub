@@ -286,6 +286,7 @@ class ParsedRequest {
     this.kindKnown = true,
     this.facts = const [],
     this.adjust = false,
+    this.templateId,
   });
   final String clientId;
   final String clientName;
@@ -300,13 +301,16 @@ class ParsedRequest {
   /// Ajustar el plan que ya tiene (`adjust_routine` / `adjust_diet`) en vez de armar uno nuevo.
   final bool adjust;
 
+  /// Una plantilla de rutina de la biblioteca de la que parte el borrador (`fromTemplateId`).
+  final String? templateId;
+
   /// El `kind` de `POST /api/ai/threads`.
   String get apiKind => '${adjust ? 'adjust_' : ''}${kind == DraftKind.diet ? 'diet' : 'routine'}';
 
   /// Lo que la IA entendió del pedido, tal cual vino (se devuelve al crear el hilo).
   final List<Map<String, dynamic>> facts;
 
-  ParsedRequest pick({ClientPick? client, DraftKind? kind, bool? adjust}) => ParsedRequest(
+  ParsedRequest pick({ClientPick? client, DraftKind? kind, bool? adjust, String? templateId}) => ParsedRequest(
     clientId: client?.id ?? clientId,
     clientName: client?.name ?? clientName,
     kind: kind ?? this.kind,
@@ -317,6 +321,7 @@ class ParsedRequest {
     kindKnown: kind != null || kindKnown,
     facts: facts,
     adjust: adjust ?? this.adjust,
+    templateId: templateId ?? this.templateId,
   );
 
   /// Lo que se pidió, tal cual.
