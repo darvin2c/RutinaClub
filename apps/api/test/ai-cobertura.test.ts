@@ -98,15 +98,25 @@ describe("varios clientes (POST /api/ai/threads/batch)", () => {
         return real.ask(req)
       },
     }
+    // Una clienta cuyo nombre también es palabra común: en minúscula no es ella y se queda.
+    await w.env.join(
+      w.owner.token,
+      w.orgId,
+      "cov-dolores@test.pe",
+      "client",
+      await w.env.signUp("cov-dolores@test.pe", "Dolores Delgado"),
+    )
     const res = await w.env.request("POST", "/api/ai/threads/batch", {
       ...as(w.trainer),
       json: {
         kind: "routine",
         clientIds: [w.client.id, rosa.id, rosa.id],
-        request: "Fuerza básica para Rosa Huamán y los demás",
+        request: "Fuerza básica para Rosa Huamán y los demás; dolores de espalda, quiere verse más delgado",
       },
     })
     expect(res.status).toBe(201)
+    // Recién creados, en cola: la app muestra «La IA lo está armando», no «Sin terminar».
+    expect(res.data.map((t: { working: boolean }) => t.working)).toEqual([true, true])
     expect(res.data.map((t: { client: { id: string } }) => t.client.id).sort()).toEqual([w.client.id, rosa.id].sort())
     for (const t of res.data) {
       const done = await ready(t.id)
@@ -116,6 +126,10 @@ describe("varios clientes (POST /api/ai/threads/batch)", () => {
     w.env.deps.decider = real
     expect(seen.length).toBeGreaterThan(0)
     expect(JSON.stringify(seen)).not.toMatch(/rosa|huam/i)
+    expect(JSON.stringify(seen)).toMatch(/dolores de espalda, quiere verse más delgado/)
+    // Ya armados, la lista no los muestra «armándose».
+    const listed = (await w.env.request("GET", `/api/ai/threads?clientId=${rosa.id}`, as(w.trainer))).data
+    expect(listed.every((t: { working: boolean }) => t.working === false)).toBe(true)
     // Con un cliente que no atiende (para él no existe: 404), no se crea ninguno.
     const count = async () =>
       (await w.env.request("GET", `/api/ai/threads?clientId=${rosa.id}`, as(w.trainer))).data.length
@@ -126,6 +140,22 @@ describe("varios clientes (POST /api/ai/threads/batch)", () => {
       json: { kind: "routine", clientIds: [rosa.id, outsider.id] },
     })
     expect(denied.status).toBe(404)
+    expect(await count()).toBe(before)
+  })
+})
+
+describe("varios clientes: de quiénes no es el plan", () => {
+  it("dice a quiénes no puede armarles (la dieta de quien tiene nutricionista) y no crea ninguno", async () => {
+    const count = async () =>
+      (await w.env.request("GET", `/api/ai/threads?clientId=${rosa.id}`, as(w.trainer))).data.length
+    const before = await count()
+    const res = await w.env.request("POST", "/api/ai/threads/batch", {
+      ...as(w.trainer),
+      json: { kind: "diet", clientIds: [w.client.id, rosa.id], request: "Bajar grasa" },
+    })
+    expect(res.status).toBe(403)
+    expect(res.data.error.details.reason).toBe("NOT_YOURS")
+    expect(res.data.error.details.clients).toEqual([{ id: w.client.id, name: expect.any(String) }])
     expect(await count()).toBe(before)
   })
 })

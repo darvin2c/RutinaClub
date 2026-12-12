@@ -1,5 +1,3 @@
-import 'package:clock/clock.dart';
-
 import '../models/json.dart';
 
 /// En qué quedó un hilo con la IA que sigue abierto (para retomarlo desde Inicio).
@@ -25,6 +23,7 @@ class OpenThread {
     this.diet = false,
     this.adjust = false,
     this.version = 0,
+    this.working = false,
   });
 
   factory OpenThread.fromJson(Json j) {
@@ -45,8 +44,12 @@ class OpenThread {
           ? OpenThreadState.draftReady
           : OpenThreadState.unfinished,
       lastActivityAt: parseDate(j['lastActivityAt']) ?? DateTime.fromMillisecondsSinceEpoch(0),
+      working: j['working'] == true,
     );
   }
+
+  /// La IA lo está armando o lo tiene en cola (los de «varios clientes» van de a uno).
+  final bool working;
 
   final String id;
 
@@ -67,12 +70,12 @@ class OpenThread {
 
   /// Lo que falta, en corto: «Borrador listo para revisar», «Esperando a Sofía», «Sin terminar».
   String get stateLabel => switch (state) {
+    _ when working && version == 0 => 'La IA lo está armando',
+    _ when working => 'La IA está cambiando el borrador',
     // Un ajuste parte del plan tal cual (v1): hasta que se cambie algo no hay nada que revisar.
     OpenThreadState.draftReady when adjust && version == 1 => 'Sin cambios todavía',
     OpenThreadState.draftReady => version > 1 ? 'Borrador listo · versión $version' : 'Borrador listo para revisar',
     OpenThreadState.waitingClient => clientName.isEmpty ? 'Esperando al cliente' : 'Esperando a $clientFirstName',
-    // Recién creado (varios clientes se arman en cola, de a uno): todavía no es «sin terminar».
-    OpenThreadState.unfinished when clock.now().difference(lastActivityAt) < const Duration(minutes: 3) => 'La IA lo está armando',
     OpenThreadState.unfinished => 'Sin terminar',
   };
 }

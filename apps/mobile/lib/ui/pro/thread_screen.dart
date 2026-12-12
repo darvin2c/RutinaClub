@@ -520,9 +520,15 @@ class ThreadController extends ChangeNotifier {
   static const _pickOne = 'Elegir cliente';
   static const _pickMany = 'Varios clientes';
 
-  static String _names(List<String> names) {
+  /// Cómo nombrarlos en corto: el nombre de pila, o el completo si dos lo comparten.
+  static List<String> _labels(List<String> names) {
     final first = [for (final n in names) n.split(' ').first];
-    return first.length < 2 ? first.join() : '${first.sublist(0, first.length - 1).join(', ')} y ${first.last}';
+    return [for (var i = 0; i < names.length; i++) first.where((f) => f == first[i]).length > 1 ? names[i] : first[i]];
+  }
+
+  static String _names(List<String> names) {
+    final l = _labels(names);
+    return l.length < 2 ? l.join() : '${l.sublist(0, l.length - 1).join(', ')} y ${l.last}';
   }
 
   /// «Varios clientes»: qué se arma (del pedido, o se pregunta) y un hilo para cada uno.
@@ -548,27 +554,60 @@ class ThreadController extends ChangeNotifier {
     try {
       final threads = await ai.createBatch(kind, [for (final c in picked) c.id], text);
       final plan = kind == DraftKind.diet ? 'dietas' : 'rutinas';
+      final labels = _labels([for (final t in threads) t.clientName]);
+      const all = 'Ver todas en Para retomar';
       _local.add(
         _Local.ai(
           'Estoy armando ${threads.length} $plan, una para cada uno, con su ficha. Van de a una: ábrelas cuando quieras. '
           'Cada una se revisa y se aprueba aparte, porque lo que le sirve a uno puede no servirle a otro.',
-          options: [for (final t in threads) t.clientName.split(' ').first, 'Ver todas en Para retomar'],
+          options: [...labels, all],
           sticky: true,
           onOption: (o) {
-            final t = threads.where((t) => t.clientName.split(' ').first == o).firstOrNull;
-            if (t != null) {
-              onOpenThread?.call(t.id);
+            final i = labels.indexOf(o);
+            if (i >= 0) {
+              onOpenThread?.call(threads[i].id);
             } else {
               onOpenList?.call();
             }
           },
         ),
       );
+    } on ApiException catch (e) {
+      final theirs = e.reason == 'NOT_YOURS' ? _notYours(e) : const <String>{};
+      final others = [for (final c in picked) if (!theirs.contains(c.id)) c];
+      if (theirs.isEmpty) {
+        _failBatch(e, text);
+      } else {
+        final who = _names([for (final c in picked) if (theirs.contains(c.id)) c.name]);
+        final many = theirs.length > 1;
+        _local.add(
+          _Local.ai(
+            kind == DraftKind.diet
+                ? '$who ya ${many ? 'tienen' : 'tiene'} nutricionista en tu equipo: ${many ? 'sus dietas las arma' : 'su dieta la arma'} esa persona.'
+                : '$who: ${e.message}',
+            options: others.isEmpty ? null : ['Armar para ${others.length == 1 ? _names([others.single.name]) : 'los otros ${others.length}'}'],
+            onOption: others.isEmpty ? null : (_) => _batch(text, others, kind: kind),
+          ),
+        );
+        if (others.isEmpty) _askWho(text);
+      }
     } catch (e) {
-      _fail(e);
+      _failBatch(e, text);
     }
     _pending = false;
     _notify();
+  }
+
+  static Set<String> _notYours(ApiException e) => {
+    for (final c in (e.details?['clients'] as List?) ?? const [])
+      if (c is Map && c['id'] is String) c['id'] as String,
+  };
+
+  /// No se armó ninguno (sin conexión, el tope del día…): se dice y se puede volver a elegir.
+  void _failBatch(Object e, String text) {
+    _fail(e);
+    _local.add(_Local.ai('No armé ninguno.'));
+    _askWho(text);
   }
 
   /// Antes de abrir el hilo: que quede claro para quién y qué.
@@ -578,7 +617,9 @@ class ThreadController extends ChangeNotifier {
     if (p.candidates.length > 1) {
       // Nombró a varios («para Sofía y Diego»): también puede ser para todos. Dos con el mismo nombre, no.
       final firsts = {for (final c in p.candidates) c.name.split(' ').first.toLowerCase()};
-      final all = firsts.length == p.candidates.length && templateId == null && !p.adjust ? 'Para los ${p.candidates.length}' : null;
+      final all = p.allNamed && firsts.length == p.candidates.length && templateId == null && !p.adjust
+          ? 'Para los ${p.candidates.length}'
+          : null;
       _local.add(
         _Local.ai(
           '¿Para quién es?',

@@ -25,6 +25,9 @@ Future<List<ClientPick>?> showClientPicker(BuildContext context, {bool multi = f
       builder: (_) => _ClientPicker(multi: multi, allowed: allowed),
     );
 
+/// Cuántos a la vez en «varios clientes» (lo que acepta `POST /api/ai/threads/batch`).
+const maxPicks = 20;
+
 class _ClientPicker extends ConsumerStatefulWidget {
   const _ClientPicker({required this.multi, this.allowed});
   final bool multi;
@@ -59,7 +62,8 @@ class _ClientPickerState extends ConsumerState<_ClientPicker> {
     final q = _fold(_q.text.trim());
     final mq = MediaQuery.of(context);
     // Con el teclado abierto, lo que queda bajo la barra de estado (y un margen para el asa).
-    final height = (mq.size.height * 0.78).clamp(0.0, mq.size.height - mq.viewInsets.bottom - mq.padding.top - 48).toDouble();
+    final room = mq.size.height - mq.viewInsets.bottom - mq.padding.top - 48;
+    final height = room <= 0 ? 0.0 : (mq.size.height * 0.78).clamp(0.0, room).toDouble();
     final note = widget.multi
         ? const Padding(
             padding: EdgeInsets.fromLTRB(14, 0, 14, 8),
@@ -120,7 +124,9 @@ class _ClientPickerState extends ConsumerState<_ClientPicker> {
                 padding: EdgeInsets.fromLTRB(16, 8, 16, 12 + MediaQuery.paddingOf(context).bottom),
                 child: BrandButton(
                   key: const Key('client-picker-done'),
-                  label: _chosen.length < 2 ? 'Elige dos o más' : 'Armar para ${_chosen.length}',
+                  label: _chosen.length < 2
+                      ? 'Elige dos o más'
+                      : 'Armar para ${_chosen.length}${_chosen.length >= maxPicks ? ' (el máximo)' : ''}',
                   icon: Icons.auto_awesome_rounded,
                   onTap: _chosen.length < 2 ? null : () => _done(_chosen.values.toList()),
                 ),
@@ -135,7 +141,13 @@ class _ClientPickerState extends ConsumerState<_ClientPicker> {
     final ok = widget.allowed?.call(c) ?? true;
     final on = _chosen.containsKey(c.id);
     final b = context.brand;
-    void toggle() => setState(() => on ? _chosen.remove(c.id) : _chosen[c.id] = c);
+    void toggle() => setState(() {
+      if (on) {
+        _chosen.remove(c.id);
+      } else if (_chosen.length < maxPicks) {
+        _chosen[c.id] = c;
+      }
+    });
     return Semantics(
       button: true,
       enabled: ok,

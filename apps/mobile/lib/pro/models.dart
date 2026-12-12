@@ -287,6 +287,7 @@ class ParsedRequest {
     this.facts = const [],
     this.adjust = false,
     this.templateId,
+    this.allNamed = false,
   });
   final String clientId;
   final String clientName;
@@ -294,6 +295,10 @@ class ParsedRequest {
 
   /// Si el nombre se parece a varios clientes, todos (el primero es [clientId]).
   final List<ClientPick> candidates;
+
+  /// Los [candidates] los nombró a todos tal cual («para Sofía Rojas y Carlos Huamán»), no son parecidos a un
+  /// solo nombre: el pedido puede ser para todos.
+  final bool allNamed;
 
   /// false: no quedó claro si es rutina o dieta.
   final bool kindKnown;
@@ -318,6 +323,7 @@ class ParsedRequest {
     days: days,
     context: context,
     candidates: client == null ? candidates : const [],
+    allNamed: client == null && allNamed,
     kindKnown: kind != null || kindKnown,
     facts: facts,
     adjust: adjust ?? this.adjust,

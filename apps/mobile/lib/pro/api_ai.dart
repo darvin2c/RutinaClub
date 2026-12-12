@@ -50,6 +50,7 @@ class ApiAiRepository implements AiRepository {
           if (str(f['field']) != 'daysPerWeek') ?str(f['label']),
       ].join(' · '),
       candidates: tied.length > 1 ? tied : const [],
+      allNamed: tied.length > 1 && best.confidence >= 0.999,
       facts: facts,
     );
   }
