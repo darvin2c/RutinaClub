@@ -177,17 +177,86 @@ class ApiAiRepository implements AiRepository {
             if (edit.portionCount != null) 'portion': {'label': edit.portionLabel ?? '', 'count': edit.portionCount},
           }
         : {
-      'exerciseId': ?edit.refId,
-      'sets': ?edit.sets,
-      'repsMin': ?edit.repsMin,
-      'repsMax': ?edit.repsMax,
-      'durationS': ?edit.durationS,
-      'restS': ?edit.restS,
-    },
+            'exerciseId': ?edit.refId,
+            'sets': ?edit.sets,
+            'repsMin': ?edit.repsMin,
+            'repsMax': ?edit.repsMax,
+            'durationS': ?edit.durationS,
+            'restS': ?edit.restS,
+            if (edit.weight case SetTo(:final value)) 'targetWeightKg': value,
+            if (edit.notes case SetTo(:final value)) 'notes': value,
+          },
   );
 
   @override
   Future<DraftVersion> undo(String draftId, int version) => _versioned('POST', '/api/ai/drafts/$draftId/undo', version);
+
+  @override
+  Future<DraftVersion> change(String draftId, int version, DraftKind kind, DraftOp op) {
+    final diet = kind == DraftKind.diet;
+    final base = '/api/ai/drafts/$draftId';
+    final sections = diet ? 'meals' : 'days';
+    Map<String, String> where(String key) => diet ? {'mealRowId': key} : {'dayKey': key};
+    return switch (op) {
+      RemoveRow(:final rowId) => _versioned('DELETE', '$base/rows/$rowId', version),
+      AddRow(:final section, :final pick) => _versioned(
+        'POST',
+        '$base/rows',
+        version,
+        body: {'where': where(section), diet ? 'foodId' : 'exerciseId': pick.id},
+      ),
+      MoveRow(:final rowId, :final index, :final to) => _versioned(
+        'POST',
+        '$base/rows/$rowId/move',
+        version,
+        body: {'index': index, if (to != null) 'to': where(to)},
+      ),
+      AddSection(:final name, :final time) => _versioned(
+        'POST',
+        '$base/$sections',
+        version,
+        body: {'name': ?name, if (diet) 'time': time ?? '16:00'},
+      ),
+      EditSection(:final key, :final name, :final weekday, :final time) => _versioned(
+        'PATCH',
+        '$base/$sections/$key',
+        version,
+        body: {
+          'name': ?name,
+          if (weekday case SetTo(:final value)) 'weekday': value,
+          if (diet) 'time': ?time,
+        },
+      ),
+      RemoveSection(:final key) => _versioned('DELETE', '$base/$sections/$key', version),
+    };
+  }
+
+  @override
+  Future<List<Alternative>> searchCatalog(String draftId, String q) async {
+    final list = await api.get('/api/ai/drafts/$draftId/catalog', query: {'q': q, 'limit': 30});
+    return [
+      for (final a in listOfJson(list))
+        Alternative(
+          id: str(a['exerciseId']) ?? str(a['foodId']) ?? '',
+          name: str(a['name']) ?? '',
+          detail: str(a['detail']),
+          caution: str(a['caution']),
+        ),
+    ];
+  }
+
+  @override
+  Future<String> editPlan(String clientId, DraftKind kind) async {
+    final apiKind = kind == DraftKind.diet ? 'adjust_diet' : 'adjust_routine';
+    // Si ya hay un ajuste abierto de ese plan (y no es el de una propuesta), se sigue ahí: no dos borradores del mismo.
+    final open = listOfJson(await api.get('/api/ai/threads', query: {'status': 'open', 'clientId': clientId, 'kind': apiKind, 'limit': 20}));
+    for (final t in open) {
+      final id = str(t['id']);
+      if (t['proposalId'] == null && id != null) return id;
+    }
+    final j = asJson(await api.post('/api/ai/threads', body: {'kind': apiKind, 'clientId': clientId, 'start': false}));
+    return str(j['id']) ?? '';
+  }
 
   @override
   Future<void> acceptWarning(String draftId, SafetyNote warning, {required String reason}) async {

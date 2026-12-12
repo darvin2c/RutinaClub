@@ -24,6 +24,9 @@ class DraftRow {
     this.restS,
     this.portionLabel,
     this.portionCount,
+    this.targetWeightKg,
+    this.notes,
+    this.foodGroup,
   });
 
   /// Estable entre versiones: así se sabe qué fila cambió.
@@ -53,6 +56,13 @@ class DraftRow {
   final String? portionLabel;
   final double? portionCount;
 
+  /// El peso con que empieza (kg) y la indicación del profesional ("Baja lento"), en un ejercicio.
+  final double? targetWeightKg;
+  final String? notes;
+
+  /// El grupo del alimento ("cereales"), para buscar parecidos.
+  final String? foodGroup;
+
   DraftRow copyWith({String? name, String? amount, String? note, int? kcal}) => DraftRow(
     id: id,
     name: name ?? this.name,
@@ -67,6 +77,9 @@ class DraftRow {
     restS: restS,
     portionLabel: portionLabel,
     portionCount: portionCount,
+    targetWeightKg: targetWeightKg,
+    notes: notes,
+    foodGroup: foodGroup,
   );
 
   @override
@@ -76,20 +89,36 @@ class DraftRow {
       other.name == name &&
       other.amount == amount &&
       other.note == note &&
-      other.kcal == kcal;
+      other.kcal == kcal &&
+      other.targetWeightKg == targetWeightKg &&
+      other.notes == notes;
 
   @override
-  int get hashCode => Object.hash(id, name, amount, note, kcal);
+  int get hashCode => Object.hash(id, name, amount, note, kcal, targetWeightKg, notes);
 }
 
 /// Un día de la rutina o una comida de la dieta.
 class DraftSection {
-  const DraftSection({required this.title, required this.rows, this.trailing});
+  const DraftSection({required this.title, required this.rows, this.trailing, this.id, this.name, this.weekday, this.time});
   final String title;
+
+  /// `dayKey` o `mealRowId` como lo manda la API.
+  final String? id;
+
+  /// [id], o el título en los de muestra que no lo traen.
+  String get key => id ?? title;
+
+  /// Como lo manda la API: "Día A" (sin el día de la semana), 1 = lunes … 7 = domingo; o la hora de una comida.
+  final String? name;
+  final int? weekday;
+  final String? time;
 
   /// "45 min", "385 kcal"…
   final String? trailing;
   final List<DraftRow> rows;
+
+  DraftSection withRows(List<DraftRow> next) =>
+      DraftSection(title: title, trailing: trailing, rows: next, id: id, name: name, weekday: weekday, time: time);
 }
 
 /// Calorías y macros de una dieta (de las Tablas Peruanas).
@@ -112,8 +141,20 @@ class DraftVersion {
     this.number = 0,
     this.changes,
     this.warnings = const [],
+    this.ops = const {},
+    this.sectionChanges = 0,
+    this.byPerson = false,
   });
   final String title;
+
+  /// Qué le pasó a cada fila cambiada: `replace`, `update`, `add`, `remove` o `move`.
+  final Map<String, String> ops;
+
+  /// Días o comidas agregados, quitados, renombrados o movidos en esta versión.
+  final int sectionChanges;
+
+  /// La hizo el profesional a mano (no la IA): sus advertencias se muestran en el borrador.
+  final bool byPerson;
 
   /// 1, 2, 3… (0 mientras se arma).
   final int number;
@@ -136,7 +177,14 @@ class DraftVersion {
   Iterable<DraftRow> get rows => sections.expand((s) => s.rows);
 
   /// La misma versión con otro número y otros cambios (la versión que guarda el servidor).
-  DraftVersion stamped(int number, Map<String, DraftRow?> changes) => DraftVersion(
+  DraftVersion stamped(
+    int number,
+    Map<String, DraftRow?> changes, {
+    Map<String, String>? ops,
+    int sectionChanges = 0,
+    bool? byPerson,
+    List<SafetyNote>? warnings,
+  }) => DraftVersion(
     title: title,
     why: why,
     totals: totals,
@@ -144,8 +192,44 @@ class DraftVersion {
     sections: sections,
     number: number,
     changes: changes,
-    warnings: warnings,
+    warnings: warnings ?? this.warnings,
+    ops: ops ?? const {},
+    sectionChanges: sectionChanges,
+    byPerson: byPerson ?? this.byPerson,
   );
+
+  /// La misma con otras secciones (editar a mano, en la de muestra y al mover antes de que conteste la API).
+  DraftVersion withSections(List<DraftSection> next) => DraftVersion(
+    title: title,
+    why: why,
+    totals: totals,
+    complete: complete,
+    sections: next,
+    number: number,
+    changes: changes,
+    warnings: warnings,
+    ops: ops,
+    sectionChanges: sectionChanges,
+    byPerson: byPerson,
+  );
+
+  DraftSection? section(String key) {
+    for (final s in sections) {
+      if (s.key == key) return s;
+    }
+    return null;
+  }
+
+  /// La sección de la fila [id].
+  DraftSection? sectionOf(String id) {
+    for (final s in sections) {
+      if (s.rows.any((r) => r.id == id)) return s;
+    }
+    return null;
+  }
+
+  /// Las advertencias de la fila [id].
+  List<SafetyNote> warningsOf(String id) => [for (final w in warnings) if (w.rowId == id) w];
 
   DraftRow? row(String id) {
     for (final r in rows) {
@@ -155,18 +239,25 @@ class DraftVersion {
   }
 
   /// Reemplaza la fila [id] (editar tocando).
-  DraftVersion replace(String id, DraftRow Function(DraftRow) change) => DraftVersion(
-    title: title,
-    why: why,
-    totals: totals,
-    complete: complete,
-    number: number,
-    warnings: warnings,
-    sections: [
+  DraftVersion replace(String id, DraftRow Function(DraftRow) change) => withSections([
+    for (final s in sections) s.withRows([for (final r in s.rows) r.id == id ? change(r) : r]),
+  ]);
+
+  /// La fila [id] en el lugar [index] de su sección (o de [to]).
+  DraftVersion moved(String id, int index, {String? to}) {
+    final row = this.row(id);
+    final from = sectionOf(id);
+    if (row == null || from == null) return this;
+    final target = to ?? from.key;
+    return withSections([
       for (final s in sections)
-        DraftSection(title: s.title, trailing: s.trailing, rows: [for (final r in s.rows) r.id == id ? change(r) : r]),
-    ],
-  );
+        () {
+          final rows = [for (final r in s.rows) if (r.id != id) r];
+          if (s.key == target) rows.insert(index.clamp(0, rows.length), row);
+          return s.withRows(rows);
+        }(),
+    ]);
+  }
 }
 
 /// Un borrador versionado. Lo cambiado es la diferencia entre las dos últimas versiones y
@@ -200,8 +291,11 @@ class Draft {
     };
   }
 
-  /// Cuántas filas cambió la última versión (también las agregadas o quitadas).
-  int get changedCount => current.changes?.length ?? changed.length;
+  /// Cuántas cosas cambió la última versión: filas (también las agregadas, quitadas o movidas) y días o comidas.
+  int get changedCount => (current.changes?.length ?? changed.length) + current.sectionChanges;
+
+  /// Solo cambiaron filas (la barra dice «2 filas cambiadas»; con días o comidas, «3 cambios»).
+  bool get onlyRows => current.sectionChanges == 0;
 
   Draft push(DraftVersion v) => Draft(kind: kind, clientName: clientName, versions: [...versions, v]);
 
@@ -220,11 +314,14 @@ class SafetyNote {
 
 /// Un parecido del catálogo para cambiar una fila ("Prensa de piernas · máquina").
 class Alternative {
-  const Alternative({required this.id, required this.name, this.detail, this.warning});
+  const Alternative({required this.id, required this.name, this.detail, this.warning, this.caution});
   final String id;
   final String name;
   final String? detail;
   final String? warning;
+
+  /// En la búsqueda del catálogo: por qué no le conviene a este cliente ("Carga la rodilla").
+  final String? caution;
 }
 
 /// Lo editado tocando una fila. Solo va lo que cambió.
@@ -240,9 +337,15 @@ class DraftEdit {
     this.restS,
     this.portionLabel,
     this.portionCount,
+    this.weight = const Keep(),
+    this.notes = const Keep(),
   });
   final bool diet;
   final String? refId;
+
+  /// El peso objetivo (kg) y la nota: [Keep] si no se tocaron; `SetTo(null)` los borra.
+  final Change<double> weight;
+  final Change<String> notes;
 
   /// El nombre del reemplazo (para mostrarlo mientras llega la versión).
   final String? name;
@@ -255,7 +358,77 @@ class DraftEdit {
   final double? portionCount;
 
   bool get isEmpty =>
-      refId == null && sets == null && repsMin == null && repsMax == null && durationS == null && restS == null && portionCount == null;
+      refId == null &&
+      sets == null &&
+      repsMin == null &&
+      repsMax == null &&
+      durationS == null &&
+      restS == null &&
+      portionCount == null &&
+      weight is Keep &&
+      notes is Keep;
+}
+
+/// Un campo que se puede dejar como está, o poner (también en null, para borrarlo).
+sealed class Change<T> {
+  const Change();
+}
+
+class Keep<T> extends Change<T> {
+  const Keep();
+}
+
+class SetTo<T> extends Change<T> {
+  const SetTo(this.value);
+  final T? value;
+}
+
+/// Lo que se cambia a mano en el borrador, además de editar una fila (docs/API-IA.md §4.3).
+sealed class DraftOp {
+  const DraftOp();
+}
+
+/// Quitar una fila.
+class RemoveRow extends DraftOp {
+  const RemoveRow(this.rowId);
+  final String rowId;
+}
+
+/// Agregar al final de una sección un ejercicio o alimento del catálogo.
+class AddRow extends DraftOp {
+  const AddRow(this.section, this.pick);
+  final String section;
+  final Alternative pick;
+}
+
+/// Cambiar una fila de lugar: [index] es su lugar final; [to], otra sección.
+class MoveRow extends DraftOp {
+  const MoveRow(this.rowId, this.index, {this.to});
+  final String rowId;
+  final int index;
+  final String? to;
+}
+
+/// Agregar un día (con el día de la semana que sigue) o una comida.
+class AddSection extends DraftOp {
+  const AddSection({this.name, this.time});
+  final String? name;
+  final String? time;
+}
+
+/// Renombrar, cambiar el día de la semana (1 = lunes; `SetTo(null)` lo quita) o la hora.
+class EditSection extends DraftOp {
+  const EditSection(this.key, {this.name, this.weekday = const Keep(), this.time});
+  final String key;
+  final String? name;
+  final Change<int> weekday;
+  final String? time;
+}
+
+/// Quitar un día o una comida con lo que tiene.
+class RemoveSection extends DraftOp {
+  const RemoveSection(this.key);
+  final String key;
 }
 
 /// Una pregunta de la IA con respuestas para tocar.

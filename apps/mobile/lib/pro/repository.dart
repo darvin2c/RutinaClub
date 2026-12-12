@@ -82,6 +82,16 @@ abstract interface class AiRepository {
   /// Vuelve a la versión anterior, como una versión nueva.
   Future<DraftVersion> undo(String draftId, int version);
 
+  /// Cambia el borrador a mano (quitar, agregar, mover, días y comidas) sobre la versión [version], sin la IA.
+  Future<DraftVersion> change(String draftId, int version, DraftKind kind, DraftOp op);
+
+  /// El catálogo entero del espacio con [q] (vacío: todo), con lo que no le conviene al cliente al final.
+  Future<List<Alternative>> searchCatalog(String draftId, String q);
+
+  /// Para editar el plan que el cliente ya tiene: el hilo de ajuste abierto o uno nuevo, sin pedido (su v1 es el
+  /// plan tal cual). Devuelve el id del hilo.
+  Future<String> editPlan(String clientId, DraftKind kind);
+
   /// La nota que leerá el cliente al recibir el plan (la redacta la IA; el profesional la edita).
   Future<String> note(String threadId);
 
