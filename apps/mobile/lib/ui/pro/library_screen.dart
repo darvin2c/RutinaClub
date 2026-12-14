@@ -22,7 +22,7 @@ import '../fx/glass_sheet.dart' show sheetPadding, showConfirmSheet, showGlassSh
 import '../fx/kit.dart';
 import '../workout/exercise_sheet.dart' show showLibraryExerciseSheet;
 import 'pro_common.dart';
-import 'thread_screen.dart' show useTemplate;
+import 'thread_screen.dart' show editPlanPath, useTemplate;
 
 final proLibraryProvider = FutureProvider<List<LibraryItem>>((ref) {
   ref.watch(activeOrgIdProvider);
@@ -766,7 +766,7 @@ class TemplateScreen extends ConsumerWidget {
 
 // ─── Renombrar, duplicar y borrar una plantilla (a mano, sin la IA) ─────────────────────────────
 
-enum _TemplateAction { rename, duplicate, delete }
+enum _TemplateAction { edit, rename, duplicate, delete }
 
 class _TemplateMenu extends ConsumerStatefulWidget {
   const _TemplateMenu({required this.template});
@@ -809,6 +809,18 @@ class _TemplateMenuState extends ConsumerState<_TemplateMenu> {
       showToast(context, 'Listo: ahora se llama «$name».');
     });
   }
+
+  /// Una rutina, o una dieta por alimentos de la tabla: se edita a mano en la mesa de trabajo, como un plan.
+  bool get _editable => _t.kind == TemplateKind.routine || _t.diet?.byFood == true;
+
+  Future<void> _edit() => _run(() async {
+    final kind = _t.kind == TemplateKind.diet ? DraftKind.diet : DraftKind.routine;
+    final id = await ref.read(servicesProvider).ai.editTemplate(_t.id, kind, name: _t.name);
+    if (!mounted) return;
+    await context.push(editPlanPath(id));
+    // Al volver: lo guardado ya está en la plantilla.
+    if (mounted) await _refresh();
+  });
 
   Future<void> _duplicate() => _run(() async {
     final copy = await ref.read(servicesProvider).pro.duplicateTemplate(_t);
@@ -867,11 +879,13 @@ class _TemplateMenuState extends ConsumerState<_TemplateMenu> {
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
       color: g.card,
       onSelected: (a) => switch (a) {
+        _TemplateAction.edit => _edit(),
         _TemplateAction.rename => _rename(),
         _TemplateAction.duplicate => _duplicate(),
         _TemplateAction.delete => _delete(),
       },
       itemBuilder: (_) => [
+        if (_editable) item(_TemplateAction.edit, Icons.tune_rounded, 'Editar a mano'),
         item(_TemplateAction.rename, Icons.edit_outlined, 'Cambiar nombre'),
         item(_TemplateAction.duplicate, Icons.copy_rounded, 'Duplicar'),
         item(_TemplateAction.delete, Icons.delete_outline_rounded, 'Borrar', color: const Color(0xffdc2626)),

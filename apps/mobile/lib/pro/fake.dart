@@ -282,6 +282,9 @@ class _FakeThread {
 
   /// Las kcal de referencia de una plantilla de dieta (del pedido, o de la respuesta a la pregunta).
   int? templateKcal;
+
+  /// La plantilla de la biblioteca que se edita a mano (hilo `adjust_*` sin cliente).
+  String? templateId;
 }
 
 /// Una meta de kcal para una plantilla de dieta, como `kcalIn` de la API: un número de 1200 a 4000, escrito
@@ -1034,6 +1037,26 @@ class FakeAiRepository implements AiRepository {
     );
     _threads[id] = t;
     t.versions.add((diet ? milagrosDiet : sofiaRoutine).stamped(1, const {}));
+    return id;
+  }
+
+  @override
+  Future<String> editTemplate(String templateId, DraftKind kind, {required String name}) async {
+    for (final t in _threads.values) {
+      if (t.info.adjust && t.info.clientId == null && t.templateId == templateId && t.info.status == AiThreadStatus.open) {
+        return t.info.id;
+      }
+    }
+    final id = _id('hilo');
+    final t = _FakeThread(
+      AiThreadInfo(id: id, kind: kind, title: 'Editar $name', clientName: '', draftId: 'borrador-$id', adjust: true, currentVersion: 1),
+      ParsedRequest(clientId: '', clientName: '', kind: kind, adjust: true, text: '', template: true),
+    )..templateId = templateId;
+    _threads[id] = t;
+    // La demo no guarda el contenido de cada plantilla: usa su borrador de ejemplo con el nombre de la plantilla.
+    t.versions.add(
+      (kind == DraftKind.diet ? milagrosDiet : sofiaRoutine).stamped(1, const {}, title: name, why: 'La plantilla como está hoy.'),
+    );
     return id;
   }
 

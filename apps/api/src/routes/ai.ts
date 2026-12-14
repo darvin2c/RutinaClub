@@ -52,6 +52,7 @@ import {
   versionsOut,
 } from "../services/ai-threads"
 import { activePlanId, planDraftOf } from "../services/plan-draft"
+import { openTemplateEdit } from "../services/template-edit"
 
 const KIND_TITLE = {
   routine: "Rutina",
@@ -492,6 +493,16 @@ export function aiRoutes(deps: Deps) {
     )
     return c.json(await threadsOut(deps, ctx.org.timezone, page))
   })
+
+  // ─── Editar a mano una plantilla con la mesa de trabajo (se guarda en el sitio al aprobar el hilo) ─────────────
+  for (const [path, kind] of [
+    ["/routines/:id/edit", "routine"],
+    ["/diets/:id/edit", "diet"],
+  ] as const)
+    r.post(path, auth, org, async (c) => {
+      const { thread, created } = await openTemplateEdit(deps, c.get("ctx"), kind, c.req.param("id"))
+      return c.json({ thread }, created ? 201 : 200)
+    })
 
   r.get("/ai/threads/:id", auth, org, async (c) => {
     const ctx = c.get("ctx")

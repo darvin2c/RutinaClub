@@ -105,6 +105,10 @@ abstract interface class AiRepository {
   /// plan tal cual). Devuelve el id del hilo.
   Future<String> editPlan(String clientId, DraftKind kind);
 
+  /// Para editar a mano una plantilla de la biblioteca (`POST /api/routines|diets/:id/edit`): retoma la edición
+  /// abierta o abre una cuya v1 es la plantilla tal cual. Al aprobar se guarda en el sitio. Devuelve el id del hilo.
+  Future<String> editTemplate(String templateId, DraftKind kind, {required String name});
+
   /// La nota que leerá el cliente al recibir el plan (la redacta la IA; el profesional la edita).
   Future<String> note(String threadId);
 
