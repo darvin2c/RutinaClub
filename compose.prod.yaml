@@ -96,6 +96,34 @@ services:
       api:
         condition: service_healthy
 
+  # Respaldos: cada día, pg_dump comprobado (se restaura en una base temporal) y los archivos de
+  # uploads; con R2 configurado, se suben a Cloudflare R2. Sin R2 quedan solo en el volumen backups.
+  # Restaurar y probar: docs/DESPLIEGUE.md › Respaldos.
+  backup:
+    build:
+      context: ./infra/backup
+    environment:
+      PGHOST: postgres
+      PGDATABASE: ${POSTGRES_DB:?Falta POSTGRES_DB}
+      PGUSER: ${POSTGRES_USER:?Falta POSTGRES_USER}
+      PGPASSWORD: ${POSTGRES_PASSWORD:?Falta POSTGRES_PASSWORD}
+      R2_ACCOUNT_ID: ${R2_ACCOUNT_ID:-}
+      R2_ACCESS_KEY_ID: ${R2_ACCESS_KEY_ID:-}
+      R2_SECRET_ACCESS_KEY: ${R2_SECRET_ACCESS_KEY:-}
+      R2_BUCKET: ${R2_BUCKET:-}
+      BACKUP_EVERY_HOURS: ${BACKUP_EVERY_HOURS:-24}
+      BACKUP_KEEP_LOCAL_DAYS: ${BACKUP_KEEP_LOCAL_DAYS:-7}
+      BACKUP_KEEP_R2_DAYS: ${BACKUP_KEEP_R2_DAYS:-30}
+    volumes:
+      - uploads:/data/uploads:ro
+      - backups:/backups
+    restart: unless-stopped
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    mem_limit: 256m
+
 volumes:
   pgdata:
   uploads:
+  backups:

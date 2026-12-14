@@ -19,6 +19,7 @@ por Cloudflare Tunnel. Las pantallas están en Cloudflare.
   - `migrate`: migraciones y catálogo de ejercicios, alimentos, platos e intercambios. Termina y la API espera a que acabe.
   - `api`: con volumen `uploads` y la carpeta de secretos montada de solo lectura.
   - `tunnel`: cloudflared.
+  - `backup`: respaldo diario de la base y de `uploads`, comprobado y subido a R2 (`infra/backup/`).
 - `infra/prod/.env.example`: todas las variables de producción, con qué es cada una.
 - `.github/workflows/ci.yml`:
   - el job `docker` arma la imagen y levanta Postgres, `migrate` y la API en cada PR;
@@ -40,6 +41,7 @@ gestorIA 3201. **Rutina Club: API en `127.0.0.1:3301`** (8787 dentro del contene
 
 - **`pgdata`**: la base.
 - **`uploads`**: los archivos en `/data/uploads`, es decir, fotos de perfil, logos, fotos de comidas, check-ins y mensajes. No están en la base.
+- **`backups`**: los respaldos locales de los últimos 7 días (ver «Respaldos»).
 - Un despliegue no debe borrar ni reemplazar ninguno de los dos.
 - **Nunca `docker compose down -v` en producción.**
 - **Nunca `seed --demo` en producción**: borra personas y crea las cuentas `demo1234`. `migrate` corre solo el catálogo, que actualiza por clave y no borra nada.
@@ -204,9 +206,48 @@ Qué se comprobó:
 - **Vuelta atrás de Pages:** en el proyecto, Deployments › el anterior › Rollback.
 - **Sin el túnel**, como emergencia: exponer `api.rutinaclub.com` en OpenShip hacia el servicio `api` (8787) y poner `CLIENT_IP_HEADER=x-real-ip`. Luego volver al túnel.
 
+## Respaldos
+
+El servicio `backup` (`infra/backup/respaldo.sh`) hace una vuelta al arrancar y después una cada 24 horas:
+
+1. `pg_dump` de la base (`db-<fecha>.dump`, formato custom).
+2. Lo restaura en una base temporal (`rutinaclub_verificacion`), cuenta migraciones y ejercicios y la borra. Si no se puede restaurar, ese respaldo no se guarda y el log dice `ERROR`.
+3. Empaqueta `uploads` (`uploads-<fecha>.tar.gz`).
+4. Con R2 configurado, sube los dos a `<bucket>/rutinaclub/<fecha>/`.
+5. Guarda 7 días en el volumen `backups` y 30 días en R2.
+
+**Configurar R2, una vez (el dueño):**
+
+1. Cloudflare › R2 › Create bucket: `rutinaclub-respaldos`, sin acceso público.
+2. R2 › Manage API tokens › Create: permiso «Object Read & Write», solo sobre ese bucket.
+3. En el entorno production de OpenShip: `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY` y `R2_BUCKET=rutinaclub-respaldos`. Redesplegar.
+4. Revisar el log: `logs backup` tiene que decir «comprobado» y «subido a R2».
+
+**Ver los respaldos:**
+
+```sh
+C="docker compose --env-file infra/prod/.env -f compose.prod.yaml"
+$C logs --tail 20 backup
+$C run --rm --entrypoint ls backup -lh /backups
+```
+
+**Restaurar** (solo ante una pérdida real; primero se prueba en una base aparte):
+
+```sh
+C="docker compose --env-file infra/prod/.env -f compose.prod.yaml"
+F=db-2026-12-20T0300Z.dump            # el respaldo elegido (de /backups o bajado de R2)
+# 1. Probar en una base aparte, sin tocar la de producción:
+$C exec -T postgres psql -U rutinaclub -d postgres -c 'CREATE DATABASE rutinaclub_prueba'
+$C run --rm --entrypoint pg_restore backup --no-owner -d rutinaclub_prueba /backups/$F
+# 2. Si está bien, con la API detenida, reemplazar:
+$C stop api tunnel
+$C run --rm --entrypoint pg_restore backup --no-owner --clean --if-exists -d rutinaclub /backups/$F
+$C up -d api tunnel
+# Los archivos: el tar.gz del mismo día, dentro del volumen uploads.
+```
+
 ## Antes de abrir al público
 
 - **Correo (SMTP).** Todo está listo: solo falta `SMTP_URL`. Con ella vacía, los correos de verificación, restablecer contraseña e invitación no salen (el log de inicio lo avisa) y en producción la API tampoco devuelve el enlace de invitación. Pasos, proveedores, SPF/DKIM/DMARC y la prueba con `probar-correo` en [CORREO.md](CORREO.md).
-- **Respaldos.** No están en este stack. sallca tiene un servicio `backup` que hace `pg_dump`, lo restaura para comprobarlo y lo sube a R2. Aquí habría que respaldar la base y también el volumen `uploads`. Falta decidir dónde guardarlos (bucket R2) y cada cuánto.
-- **Páginas legales** de la web (`terminos.html`, `privacidad.html`): faltan la razón social, el RUC y la ley aplicable.
+- **Respaldos.** El servicio `backup` ya corre con el stack. Falta crear el bucket de R2 y poner sus cuatro variables: sin ellas los respaldos quedan solo en el VPS (ver «Respaldos»).
 - **IA:** sin `OPENAI_API_KEY`, la foto del plato y Luna usan el proveedor simulado, y la app lo dice.
