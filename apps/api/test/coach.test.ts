@@ -21,6 +21,7 @@ import { withinDirectLimits } from "../src/services/coach-limits"
 import { planDraftOf } from "../src/services/plan-draft"
 import { orgRow } from "../src/services/proposals"
 import { planAuthor } from "../src/services/routines"
+import { watchClient, weightRules } from "../src/services/watcher"
 import { createTestEnv, type TestEnv } from "./helpers"
 
 const NO_PARQ = {
@@ -395,6 +396,35 @@ describe("chat", () => {
 })
 
 describe("riesgo (§8.4)", () => {
+  it("pérdida rápida en el espacio personal: abre la señal perdida_rapida y el entrenador IA no lo ajusta solo", async () => {
+    const lu = await direct("coach-perdida@test.pe", "Lu Rápida")
+    expect((await req("POST", "/api/me/coach/plan", lu)).status).toBe(202)
+    await env.deps.aiRuns.idle()
+    const dietBefore = (await req("GET", "/api/me/plan", lu)).data.diet
+    const form = (date: string, weightKg: number) => {
+      const f = new FormData()
+      f.set("data", JSON.stringify({ date, weightKg }))
+      return f
+    }
+    for (const [date, kg] of [
+      ["2026-11-30", 70],
+      ["2026-12-14", 67.6],
+    ] as const)
+      expect(
+        (await env.request("POST", "/api/checkins", { token: lu.token, org: lu.org, form: form(date, kg) })).status,
+      ).toBe(201)
+    await env.deps.background.idle()
+    await watchClient(env.deps, await orgRow(env.deps, lu.org), lu.id, [weightRules])
+    const open = await env.db
+      .select()
+      .from(riskSignals)
+      .where(and(eq(riskSignals.userId, lu.id), eq(riskSignals.kind, "perdida_rapida")))
+    expect(open).toHaveLength(1)
+    // Lo de riesgo se registra; la dieta no cambia sola por eso.
+    const dietAfter = (await req("GET", "/api/me/plan", lu)).data.diet
+    expect(dietAfter.version).toBe(dietBefore.version)
+  })
+
   it("dolor: pausa lo que carga esa zona, bloquea y recomienda un profesional; al resolverla vuelve con una serie menos", async () => {
     const before = (await req("GET", "/api/me/plan", andrea)).data.routine
     // Un circuito de hoy guardado antes del dolor.
