@@ -537,9 +537,7 @@ export async function loadClientData(deps: Deps, org: OrgRow, clientId: string):
       .from(checkins)
       .where(and(eq(checkins.orgId, org.id), eq(checkins.clientId, clientId), gte(checkins.date, since)))
   ).sort((a, b) => a.date.localeCompare(b.date))
-  const weights = cs
-    .filter((x): x is typeof x & { kg: number } => x.kg != null)
-    .map(({ date, kg }) => ({ date, kg }))
+  const weights = cs.filter((x): x is typeof x & { kg: number } => x.kg != null).map(({ date, kg }) => ({ date, kg }))
   const waists = cs.flatMap(({ date, measurements: m }) =>
     typeof m?.waistCm === "number" && m.waistCm > 0 ? [{ date, cm: m.waistCm }] : [],
   )
