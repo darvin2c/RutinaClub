@@ -1190,6 +1190,41 @@ void main() {
       });
     });
 
+    // Plantillas a mano: cambiar nombre, duplicar y borrar (docs/app-ia/capturas/plantillas-editar/).
+    testWidgets('plantillas editar $tag', skip: !_on, (tester) async {
+      await withClock(Clock.fixed(DateTime(2026, 12, 12, 10, 24)), () async {
+        _keepGoingOnOverflow();
+        final sem = tester.ensureSemantics();
+        debugDisableShadows = false;
+        systemDark(tester);
+        await pumpApp(tester, proApi(dark: dark), withServices: demo4, size: size, textScale: scale);
+        await go(tester, '/pro/biblioteca/plantilla/tpl-fullbody');
+        await tap(tester, find.byKey(const Key('template-menu')));
+        await _snap(tester, 'pe-01-menu-$tag');
+        await tap(tester, find.byKey(const Key('template-rename')));
+        await tester.enterText(find.byKey(const Key('template-rename-field')), 'Full body para empezar');
+        await settle(tester);
+        await _snap(tester, 'pe-02-nombre-$tag');
+        await tap(tester, find.byKey(const Key('template-rename-save')));
+        await _snap(tester, 'pe-03-renombrada-$tag');
+        await tester.pump(const Duration(seconds: 6));
+        await settle(tester);
+        await tap(tester, find.byKey(const Key('template-menu')));
+        await tap(tester, find.byKey(const Key('template-duplicate')));
+        await _snap(tester, 'pe-04-copia-$tag');
+        await tester.pump(const Duration(seconds: 6));
+        await settle(tester);
+        await tap(tester, find.byKey(const Key('template-menu')));
+        await tap(tester, find.byKey(const Key('template-delete')));
+        await _snap(tester, 'pe-05-borrar-$tag');
+        await tap(tester, find.text('Borrar').last);
+        await _snap(tester, 'pe-06-biblioteca-$tag');
+        await tester.pump(const Duration(seconds: 6));
+        debugDisableShadows = true;
+        sem.dispose();
+      });
+    });
+
     // Editar a mano, sin la IA (docs/app-ia/capturas/edicion-directa/).
     testWidgets('edicion directa $tag', skip: !_on, (tester) async {
       await withClock(Clock.fixed(DateTime(2026, 12, 12, 10, 24)), () async {

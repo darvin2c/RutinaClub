@@ -11,6 +11,7 @@ import {
   todayInZone,
   user,
 } from "@easygym/db"
+import type { DietDraft } from "@easygym/shared/api-ia-types"
 import type { DietInput, FoodLog, FoodLogDay, Macros, PhotoAnalysis } from "@easygym/shared/api-types"
 import { and, asc, count, desc, eq, isNotNull, isNull, or, type SQL, sql } from "drizzle-orm"
 import { Hono } from "hono"
@@ -39,7 +40,8 @@ import { fileUrl, iso, round1 } from "../lib/serialize"
 import { readImageFile } from "../lib/upload"
 import { afterPlanChanged } from "../services/change-requests"
 import { dietsOut, dietToInput, foodOut, writeDietMeals } from "../services/diets"
-import { supersedePending } from "../services/plan-draft"
+import { planDraftOf, supersedePending } from "../services/plan-draft"
+import { copyName, insertDiet } from "../services/plan-insert"
 
 type FoodRow = typeof foods.$inferSelect
 type ClientRowDb = typeof clients.$inferSelect
@@ -486,6 +488,83 @@ export function nutritionRoutes(deps: Deps) {
     await requireDietWriter(ctx, client)
     await deps.db.delete(diets).where(eq(diets.id, row.id))
     return c.body(null, 204)
+  })
+
+  // ── Plantillas a mano (la biblioteca): renombrar y duplicar, sin la IA ──────────────────────────────────────────
+
+  r.patch("/diets/:id", auth, org, async (c) => {
+    const ctx = c.get("ctx")
+    const { row, client } = await loadDiet(ctx, c.req.param("id"))
+    await requireDietWriter(ctx, client)
+    if (!row.isTemplate) throw invalid("Solo se renombran plantillas.")
+    const input = await body(c, z.object({ name: z.string().trim().min(1).max(120) }).strict())
+    // Otra versión: un ajuste abierto sobre la anterior no le devuelve el nombre viejo al guardarse (D19).
+    const updated = await deps.db.transaction(async (tx) => {
+      const [u] = await tx
+        .update(diets)
+        .set({ name: input.name, version: sql`${diets.version} + 1` })
+        .where(eq(diets.id, row.id))
+        .returning()
+      await supersedePending(tx, { planId: row.id })
+      return u
+    })
+    return c.json((await dietsOut(deps, [updated as typeof diets.$inferSelect]))[0])
+  })
+
+  r.post("/diets/:id/duplicate", auth, org, async (c) => {
+    const ctx = c.get("ctx")
+    const { row, client } = await loadDiet(ctx, c.req.param("id"))
+    await requireDietWriter(ctx, client)
+    if (!row.isTemplate) throw invalid("Solo se duplican plantillas.")
+    // Una dieta por alimentos, desde su borrador (comidas, alimentos y porciones); una por intercambios, tal cual.
+    const found = await planDraftOf(deps.db, ctx.org.id, { kind: "diet", id: row.id })
+    // Se lee antes: dentro de la transacción no se usa otra conexión (PGlite tiene una sola).
+    const full = found ? null : (await dietsOut(deps, [row]))[0]
+    const copy = full ? dietToInput(full) : null
+    const id = found
+      ? await deps.db.transaction((tx) =>
+          insertDiet(
+            tx,
+            { ...(found.draft as DietDraft), name: copyName(row.name) },
+            {
+              orgId: ctx.org.id,
+              clientId: null,
+              startDate: null,
+              approvedBy: ctx.user.id,
+              approvedAt: deps.now(),
+              threadId: null,
+              draftVersionId: null,
+              // El de la original: por él se sabe que es una dieta por alimentos (`dietsOut` muestra sus porciones).
+              source: row.source,
+            },
+          ),
+        )
+      : await deps.db.transaction(async (tx) => {
+          const meals = copy as NonNullable<typeof copy>
+          const [created] = await tx
+            .insert(diets)
+            .values({
+              orgId: ctx.org.id,
+              name: copyName(row.name),
+              isTemplate: true,
+              clientId: null,
+              active: false,
+              sourceId: row.id,
+              kcalTarget: meals.kcalTarget,
+              proteinG: meals.proteinG,
+              carbsG: meals.carbsG,
+              fatG: meals.fatG,
+              notes: meals.notes ?? null,
+              source: row.source,
+              createdBy: ctx.user.id,
+            })
+            .returning()
+          const dietId = (created as typeof diets.$inferSelect).id
+          await writeDietMeals(tx, dietId, meals)
+          return dietId
+        })
+    const [fresh] = await deps.db.select().from(diets).where(eq(diets.id, id))
+    return c.json((await dietsOut(deps, [fresh as typeof diets.$inferSelect]))[0], 201)
   })
 
   r.post("/diets/:id/assign", auth, org, deprecated, async (c) => {

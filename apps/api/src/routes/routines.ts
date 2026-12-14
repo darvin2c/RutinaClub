@@ -1,5 +1,5 @@
 import { exercises, JOINTS, routines, workoutSets, workouts } from "@easygym/db"
-import type { MovementPattern } from "@easygym/shared/api-ia-types"
+import type { MovementPattern, RoutineDraft } from "@easygym/shared/api-ia-types"
 import type { ExerciseHistory, RoutineInput } from "@easygym/shared/api-types"
 import { and, asc, desc, eq, ilike, isNotNull, isNull, or, type SQL, sql } from "drizzle-orm"
 import { Hono } from "hono"
@@ -7,11 +7,12 @@ import { z } from "zod"
 import type { Deps } from "../deps"
 import { getAccessibleClient, resolveClientId } from "../lib/access"
 import { type AppEnv, type OrgCtx, requireAuth, requireOrg, requireRole } from "../lib/context"
-import { body, deprecated, forbidden, notFound, query, zBoolString, zDay } from "../lib/http"
+import { body, deprecated, forbidden, invalid, notFound, query, zBoolString, zDay } from "../lib/http"
 import { likeEscape } from "../lib/page"
 import { iso } from "../lib/serialize"
 import { afterPlanChanged } from "../services/change-requests"
-import { supersedePending } from "../services/plan-draft"
+import { planDraftOf, supersedePending } from "../services/plan-draft"
+import { copyName, insertRoutine } from "../services/plan-insert"
 import { checkExercises, exerciseOut, routinesOut, routineToInput, writeRoutineDays } from "../services/routines"
 
 const MUSCLES = [
@@ -393,6 +394,81 @@ export function routineRoutes(deps: Deps) {
     const row = await loadRoutine(ctx, c.req.param("id"))
     await deps.db.delete(routines).where(eq(routines.id, row.id))
     return c.body(null, 204)
+  })
+
+  // ── Plantillas a mano (la biblioteca): renombrar y duplicar, sin la IA ──────────────────────────────────────────
+
+  r.patch("/routines/:id", auth, org, async (c) => {
+    const ctx = c.get("ctx")
+    requireRole(ctx, [...WRITE_ROUTINES], "Solo el equipo de entrenamiento cambia rutinas.")
+    const row = await loadRoutine(ctx, c.req.param("id"))
+    if (!row.isTemplate) throw invalid("Solo se renombran plantillas.")
+    const input = await body(c, z.object({ name: z.string().trim().min(1).max(120) }).strict())
+    // Otra versión: un ajuste abierto sobre la anterior no le devuelve el nombre viejo al guardarse (D19).
+    const updated = await deps.db.transaction(async (tx) => {
+      const [u] = await tx
+        .update(routines)
+        .set({ name: input.name, version: sql`${routines.version} + 1` })
+        .where(eq(routines.id, row.id))
+        .returning()
+      await supersedePending(tx, { planId: row.id })
+      return u
+    })
+    const [out] = await routinesOut(deps, [updated as typeof routines.$inferSelect])
+    return c.json(out)
+  })
+
+  r.post("/routines/:id/duplicate", auth, org, async (c) => {
+    const ctx = c.get("ctx")
+    requireRole(ctx, [...WRITE_ROUTINES], "Solo el equipo de entrenamiento duplica rutinas.")
+    const source = await loadRoutine(ctx, c.req.param("id"))
+    if (!source.isTemplate) throw invalid("Solo se duplican plantillas.")
+    // Desde su borrador (días con su enfoque y duración, series y descansos); una rutina vieja, fila por fila.
+    const found = await planDraftOf(deps.db, ctx.org.id, { kind: "routine", id: source.id })
+    // Se lee antes: dentro de la transacción no se usa otra conexión (PGlite tiene una sola).
+    const full = found ? null : (await routinesOut(deps, [source]))[0]
+    const id = found
+      ? await deps.db.transaction((tx) =>
+          insertRoutine(
+            tx,
+            { ...(found.draft as RoutineDraft), name: copyName(source.name) },
+            {
+              orgId: ctx.org.id,
+              clientId: null,
+              startDate: null,
+              approvedBy: ctx.user.id,
+              approvedAt: deps.now(),
+              threadId: null,
+              draftVersionId: null,
+              source: "manual",
+            },
+          ),
+        )
+      : await deps.db.transaction(async (tx) => {
+          const [row] = await tx
+            .insert(routines)
+            .values({
+              orgId: ctx.org.id,
+              name: copyName(source.name),
+              description: source.description,
+              isTemplate: true,
+              clientId: null,
+              active: false,
+              source: "manual",
+              sourceId: source.id,
+              createdBy: ctx.user.id,
+            })
+            .returning()
+          const routineId = (row as typeof routines.$inferSelect).id
+          await writeRoutineDays(tx, routineId, routineToInput(full as NonNullable<typeof full>))
+          return routineId
+        })
+    // La descripción no va en el borrador: se copia aparte.
+    if (found && source.description)
+      await deps.db.update(routines).set({ description: source.description }).where(eq(routines.id, id))
+    const [row] = await deps.db.select().from(routines).where(eq(routines.id, id))
+    const [out] = await routinesOut(deps, [row as typeof routines.$inferSelect])
+    return c.json(out, 201)
   })
 
   r.post("/routines/:id/assign", auth, org, deprecated, async (c) => {
