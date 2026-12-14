@@ -49,8 +49,9 @@ export function orgRoutes(deps: Deps) {
       u.id,
       rows.some((m) => m.org.kind === "personal"),
     )
+    const [pr] = await deps.db.select({ role: user.platformRole }).from(user).where(eq(user.id, u.id))
     const out: MeResponse = {
-      user: { ...personOut(u), emailVerified: u.emailVerified },
+      user: { ...personOut(u), emailVerified: u.emailVerified, platformRole: pr?.role ?? null },
       ...extras,
       // Todas las membresías: equipo y cliente (una misma persona puede estar en varios espacios).
       memberships: rows.map((m) => ({

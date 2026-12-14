@@ -1,3 +1,4 @@
+import type { AdminReview, ReviewDecision } from "@easygym/shared/api-ia-types"
 import {
   keepPreviousData,
   type QueryClient,
@@ -10,9 +11,11 @@ import { api, apiPage } from "./api"
 import type {
   BillingSummary,
   BillingUser,
+  ClientDetail,
   ClientPatch,
   ClientRow,
   ClientsQuery,
+  Discipline,
   Invitation,
   Me,
   MePatch,
@@ -36,6 +39,7 @@ export const qk = {
   billing: ["billing", "summary"] as const,
   billingUsers: ["billing", "users"] as const,
   clients: (filter: ClientsQuery) => ["clients", filter] as const,
+  client: (userId: string) => ["clients", "detail", userId] as const,
 }
 
 // ---------- Organización ----------
@@ -169,6 +173,18 @@ export function useChangeRole() {
   })
 }
 
+/** Qué hace en el equipo: entrenamiento, nutrición o las dos (el catálogo muestra su perfil con esto). */
+export function useChangeDisciplines() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: ({ userId, disciplines }: { userId: string; disciplines: Discipline[] }) =>
+      api<unknown>(`/api/team/${userId}`, { method: "PATCH", body: { disciplines } }),
+    ...optimistic<TeamMember[], { userId: string; disciplines: Discipline[] }>(qc, qk.team, (list, v) =>
+      list.map((m) => (m.person.id === v.userId ? { ...m, disciplines: v.disciplines } : m)),
+    ),
+  })
+}
+
 export function useRemoveMember() {
   const qc = useQueryClient()
   return useMutation({
@@ -205,6 +221,24 @@ export function useAssignClient() {
       qc.invalidateQueries({ queryKey: qk.team })
       qc.invalidateQueries({ queryKey: ["reports"] })
     },
+  })
+}
+
+/** Un cliente con sus notas del equipo (las que el cliente no ve). */
+export const useClientDetail = (userId: string, enabled = true) =>
+  useQuery({
+    queryKey: qk.client(userId),
+    queryFn: () => api<ClientDetail>(`/api/clients/${userId}`),
+    enabled,
+  })
+
+/** El vencimiento de su membresía y las notas del equipo. */
+export function useUpdateClient() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: ({ userId, patch }: { userId: string; patch: Pick<ClientPatch, "membershipEndsAt" | "notes"> }) =>
+      api<ClientRow>(`/api/clients/${userId}`, { method: "PATCH", body: patch }),
+    onSettled: () => qc.invalidateQueries({ queryKey: ["clients"] }),
   })
 }
 
@@ -266,4 +300,28 @@ function optimistic<T, V>(
       for (const k of related) qc.invalidateQueries({ queryKey: k })
     },
   }
+}
+
+// ─── Revisión de reseñas (equipo de Rutina Club, `platformRole = "staff"`) ──────────────────────
+
+export type ReviewQueue = "held" | "published" | "removed"
+
+/** Reseñas del catálogo por estado; las retenidas primero las que esperan a una persona. Sin organización. */
+export const useAdminReviews = (status: ReviewQueue) =>
+  useInfiniteQuery({
+    queryKey: ["admin", "reviews", status] as const,
+    queryFn: ({ pageParam }) =>
+      apiPage<AdminReview>("/api/admin/reviews", { org: false, query: { status, limit: 30, cursor: pageParam } }),
+    initialPageParam: undefined as string | undefined,
+    getNextPageParam: (last) => last.nextCursor ?? undefined,
+  })
+
+/** Publica o quita una reseña con el porqué; refresca las tres colas. */
+export function useDecideReview() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: ({ id, ...input }: ReviewDecision & { id: string }) =>
+      api(`/api/admin/reviews/${id}/decide`, { method: "POST", org: false, body: input }),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ["admin", "reviews"] }),
+  })
 }

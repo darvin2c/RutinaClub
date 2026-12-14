@@ -36,6 +36,10 @@ abstract interface class ProRepository {
   /// el más reciente primero.
   Future<List<OpenThread>> openThreads();
 
+  /// Descarta un hilo abierto (`DELETE /api/ai/threads/:id`): deja de estar «para retomar» y su borrador no
+  /// llega a nadie. 409 `APPROVED` si ya se aprobó.
+  Future<void> discardThread(String threadId);
+
   /// Una propuesta entera: por qué, en qué se basa y qué cambia.
   Future<Proposal> proposal(String proposalId);
 

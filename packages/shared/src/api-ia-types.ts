@@ -725,6 +725,15 @@ export type Review = {
   createdAt: string
   editedAt: string | null
 }
+/** Cola de revisión de la plataforma (`GET /api/admin/reviews`, solo `platformRole = "staff"`). */
+export type AdminReview = Review & {
+  professional: { userId: string; name: string }
+  /** Retenida a la espera de una persona (la moderación automática dudó o la reportaron). */
+  queued: boolean
+  reports: number
+  moderation: { scores: Record<string, number> | null; reason: string | null } | null
+}
+export type ReviewDecision = { status: "published" | "removed"; note: string }
 export type ReviewInput = { stars: Review["stars"]; tags: ReviewTag[]; comment?: string }
 export type Reviewable = {
   professional: { userId: string; name: string }

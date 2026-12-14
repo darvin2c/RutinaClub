@@ -176,6 +176,9 @@ class ApiProRepository implements ProRepository {
   }
 
   @override
+  Future<void> discardThread(String threadId) async => api.delete('/api/ai/threads/${Uri.encodeComponent(threadId)}');
+
+  @override
   Future<List<OpenThread>> openThreads() async {
     final lists = await Future.wait([
       for (final status in ['open', 'waiting_client'])

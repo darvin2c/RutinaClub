@@ -7,6 +7,7 @@ import { TeamClients } from "@/components/team-clients"
 import { SidebarProvider } from "@/components/ui/sidebar"
 import { useTeam } from "@/lib/queries"
 import { SettingsContent } from "@/routes/_app/ajustes"
+import { MemberActions } from "@/routes/_app/equipo"
 import { SignInForm } from "@/routes/entrar"
 import { renderWithOrg } from "@/test/render"
 import { mock } from "@/test/setup"
@@ -144,5 +145,92 @@ describe("Asignar clientes (Equipo)", () => {
     const values = [...trainer.options].map((o) => o.value)
     expect(values).toContain("u_diego")
     expect(values).not.toContain("u_luis")
+  })
+})
+
+describe("Membresía y notas del cliente (Equipo)", () => {
+  function Harness() {
+    const team = useTeam()
+    return team.data ? <TeamClients team={team.data} /> : null
+  }
+  const lucia = () => mock.ref.db.members.find((m) => m.userId === "u_lucia")
+
+  it("pone hasta cuándo va su membresía y una nota del equipo; la lista lo muestra", async () => {
+    const { user } = await renderWithOrg(<Harness />)
+    await user.selectOptions(await screen.findByLabelText("Mostrar"), "all")
+    const [edit] = await screen.findAllByRole("button", { name: /^Membresía y notas de Lucía/ })
+    await user.click(edit as HTMLElement)
+    const dialog = await screen.findByRole("dialog")
+    expect(within(dialog).getByText(/Esto solo lo ve el equipo/)).toBeInTheDocument()
+    const save = within(dialog).getByRole("button", { name: "Guardar" })
+    expect(save).toBeDisabled()
+    const notes = within(dialog).getByLabelText("Notas del equipo")
+    await waitFor(() => expect(notes).toBeEnabled())
+    await user.type(within(dialog).getByLabelText("Su membresía vence"), "2027-01-15")
+    await user.type(notes, "Le cuesta madrugar")
+    await user.click(save)
+    await waitFor(() => expect(lucia()?.membershipEndsAt).toBe("2027-01-15"))
+    expect(lucia()?.notes).toBe("Le cuesta madrugar")
+    expect((await screen.findAllByText(/membresía hasta el 15 de enero de 2027/)).length).toBeGreaterThan(0)
+  })
+
+  it("quitar la fecha la deja sin aviso de vencimiento", async () => {
+    ;(lucia() as { membershipEndsAt?: string | null }).membershipEndsAt = "2027-01-15"
+    const { user } = await renderWithOrg(<Harness />)
+    await user.selectOptions(await screen.findByLabelText("Mostrar"), "all")
+    const [edit] = await screen.findAllByRole("button", { name: /^Membresía y notas de Lucía/ })
+    await user.click(edit as HTMLElement)
+    const dialog = await screen.findByRole("dialog")
+    await user.click(within(dialog).getByRole("button", { name: "Quitar" }))
+    await user.click(within(dialog).getByRole("button", { name: "Guardar" }))
+    await waitFor(() => expect(lucia()?.membershipEndsAt).toBeNull())
+  })
+})
+
+describe("Qué hace cada uno (Equipo)", () => {
+  const member = (disciplines: ("training" | "nutrition")[]) => ({
+    person: { id: "u_diego", name: "Diego Rojas", email: "diego@demo.pe", phone: null, image: null },
+    role: "trainer" as const,
+    clientsCount: 2,
+    disciplines,
+    title: null,
+    catalog: null,
+    lastActiveAt: null,
+  })
+
+  it("suma nutrición a quien entrena; la última no se puede quitar", async () => {
+    const onDisciplines = vi.fn()
+    const { user } = await renderWithOrg(
+      <MemberActions
+        member={member(["training"])}
+        roleEditable
+        onDisciplines={onDisciplines}
+        onRole={vi.fn()}
+        onRemove={vi.fn()}
+      />,
+    )
+    await user.click(screen.getByRole("button", { name: "Acciones para Diego Rojas" }))
+    expect(await screen.findByRole("menuitemcheckbox", { name: "Entrenamiento" })).toHaveAttribute(
+      "aria-disabled",
+      "true",
+    )
+    await user.click(screen.getByRole("menuitemcheckbox", { name: "Nutrición" }))
+    expect(onDisciplines).toHaveBeenCalledWith(["training", "nutrition"])
+  })
+
+  it("al dueño (o a uno mismo) solo se le cambia qué hace, no el rol", async () => {
+    const { user } = await renderWithOrg(
+      <MemberActions
+        member={member(["training", "nutrition"])}
+        roleEditable={false}
+        onDisciplines={vi.fn()}
+        onRole={vi.fn()}
+        onRemove={vi.fn()}
+      />,
+    )
+    await user.click(screen.getByRole("button", { name: "Acciones para Diego Rojas" }))
+    expect(await screen.findByRole("menuitemcheckbox", { name: "Nutrición" })).toBeInTheDocument()
+    expect(screen.queryByText("Rol")).toBeNull()
+    expect(screen.queryByText("Quitar del equipo")).toBeNull()
   })
 })

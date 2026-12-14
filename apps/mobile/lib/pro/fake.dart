@@ -236,7 +236,16 @@ class FakeProRepository implements ProRepository {
   Future<void> deleteTemplate(LibraryTemplate t) async => _deleted.add(t.id);
 
   @override
-  Future<List<OpenThread>> openThreads() async => sampleOpenThreads(clock.now());
+  Future<List<OpenThread>> openThreads() async => [
+    for (final t in sampleOpenThreads(clock.now()))
+      if (!discardedThreads.contains(t.id)) t,
+  ];
+
+  /// Los hilos que se descartaron (ya no salen en «Para retomar»).
+  final discardedThreads = <String>{};
+
+  @override
+  Future<void> discardThread(String threadId) async => discardedThreads.add(threadId);
 
   @override
   Future<Proposal> proposal(String proposalId) async => proposals.firstWhere((p) => p.id == proposalId);

@@ -1,6 +1,7 @@
-import { SearchIcon, UsersIcon } from "lucide-react"
+import { PencilIcon, SearchIcon, UsersIcon } from "lucide-react"
 import { useDeferredValue, useId, useState } from "react"
 import { toast } from "sonner"
+import { ClientEditDialog } from "@/components/client-edit-dialog"
 import { NativeSelect } from "@/components/native-select"
 import { EmptyState, ErrorState, LoadingRows } from "@/components/page"
 import { PersonAvatar } from "@/components/person-avatar"
@@ -10,6 +11,8 @@ import { errorMessage } from "@/lib/api"
 import type { ClientRow, ClientsQuery, Role, TeamMember } from "@/lib/api-types"
 import { ROLE_LABEL } from "@/lib/format"
 import { useAssignClient, useClients } from "@/lib/queries"
+import { longDay, todayIn } from "@/lib/report-format"
+import { useOrg } from "@/lib/session"
 import { cn } from "@/lib/utils"
 
 /** Quién puede atender cada parte (lo mismo que valida la API). */
@@ -49,6 +52,29 @@ export function TeamClients({ team }: { team: TeamMember[] }) {
   const optionsFor = (slot: Slot) => team.filter((m) => CAN[slot].includes(m.role))
   const rows = query.data?.pages.flatMap((p) => p.items) ?? []
   const total = query.data?.pages[0]?.total
+  const { org } = useOrg()
+  const today = todayIn(org.timezone)
+  const [editing, setEditing] = useState<ClientRow | null>(null)
+  // El de la lista más reciente (al guardar, la fila cambia).
+  const editingRow = editing ? (rows.find((r) => r.person.id === editing.person.id) ?? editing) : null
+
+  /** Correo y, si la tiene, hasta cuándo va su membresía («vencida» si ya pasó). */
+  const sub = (c: ClientRow) => {
+    const m = c.membershipEndsAt
+    if (!m) return c.person.email
+    return `${c.person.email} · ${m < today ? "membresía vencida el" : "membresía hasta el"} ${longDay(m, today)}`
+  }
+  const editButton = (c: ClientRow) => (
+    <Button
+      variant="ghost"
+      size="icon-sm"
+      aria-label={`Membresía y notas de ${c.person.name}`}
+      title="Membresía y notas"
+      onClick={() => setEditing(c)}
+    >
+      <PencilIcon />
+    </Button>
+  )
 
   const change = (client: ClientRow, slot: Slot, value: string) => {
     const pro = team.find((m) => m.person.id === value)
@@ -102,7 +128,8 @@ export function TeamClients({ team }: { team: TeamMember[] }) {
           Clientes
         </h2>
         <p className="text-muted-foreground text-sm">
-          Quién atiende a cada cliente. Las rutinas y las dietas las arma cada profesional en la app.
+          Quién atiende a cada cliente, hasta cuándo va su membresía y las notas del equipo. Las rutinas y las dietas
+          las arma cada profesional en la app.
         </p>
       </header>
       <div className="flex flex-wrap gap-2">
@@ -172,10 +199,11 @@ export function TeamClients({ team }: { team: TeamMember[] }) {
               >
                 <span className="flex items-center gap-3">
                   <PersonAvatar name={c.person.name} image={c.person.image} className="size-9" />
-                  <span className="flex min-w-0 flex-col">
+                  <span className="flex min-w-0 flex-1 flex-col">
                     <span className="truncate font-bold text-[15px]">{c.person.name}</span>
-                    <span className="truncate text-muted-foreground text-sm">{c.person.email}</span>
+                    <span className="text-muted-foreground text-sm">{sub(c)}</span>
                   </span>
+                  {editButton(c)}
                 </span>
                 <span className="grid grid-cols-1 gap-2 sm:grid-cols-2">
                   {select(c, "trainer")}
@@ -191,6 +219,9 @@ export function TeamClients({ team }: { team: TeamMember[] }) {
                   <th className={cn(th, "pl-1")}>Cliente</th>
                   <th className={th}>Entrenador</th>
                   <th className={th}>Nutricionista</th>
+                  <th className={cn(th, "w-10 pr-1")}>
+                    <span className="sr-only">Membresía y notas</span>
+                  </th>
                 </tr>
               </thead>
               <tbody>
@@ -201,12 +232,13 @@ export function TeamClients({ team }: { team: TeamMember[] }) {
                         <PersonAvatar name={c.person.name} image={c.person.image} className="size-9" />
                         <span className="flex min-w-0 flex-col">
                           <span className="truncate font-bold text-[15px]">{c.person.name}</span>
-                          <span className="truncate text-muted-foreground text-sm">{c.person.email}</span>
+                          <span className="truncate text-muted-foreground text-sm">{sub(c)}</span>
                         </span>
                       </span>
                     </td>
                     <td className="w-[30%] px-3">{select(c, "trainer")}</td>
                     <td className="w-[30%] px-3">{select(c, "nutritionist")}</td>
+                    <td className="pr-1 pl-3 text-right">{editButton(c)}</td>
                   </tr>
                 ))}
               </tbody>
@@ -226,6 +258,9 @@ export function TeamClients({ team }: { team: TeamMember[] }) {
           ) : null}
         </>
       )}
+      {editingRow ? (
+        <ClientEditDialog client={editingRow} open={editing !== null} onOpenChange={(o) => !o && setEditing(null)} />
+      ) : null}
     </section>
   )
 }

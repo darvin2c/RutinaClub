@@ -86,7 +86,7 @@ export function createHandlers(db: Db, session: MockSession, base = "http://loca
     person: personOf(userById(m.userId) as UserRow),
     status: m.clientStatus ?? "active",
     endsAt: null,
-    membershipEndsAt: null,
+    membershipEndsAt: m.membershipEndsAt ?? null,
     trainer: staffRef(m.trainerId),
     nutritionist: staffRef(m.nutritionistId),
     routine: null,
@@ -368,11 +368,34 @@ export function createHandlers(db: Db, session: MockSession, base = "http://loca
       x.image = null
       return HttpResponse.json(personOf(x))
     }),
+    // Revisión de la plataforma (solo `platformRole = "staff"`).
+    http.get(u("/api/admin/reviews"), ({ request }) => {
+      const x = user()
+      if (!x) return err(401, "unauthenticated", "Tu sesión terminó. Vuelve a entrar.")
+      if (x.platformRole !== "staff") return err(403, "forbidden", "Esto es del equipo de Rutina Club.")
+      const status = new URL(request.url).searchParams.get("status") ?? "held"
+      const items = db.reviews
+        .filter((r) => r.status === status)
+        .sort((a, b) => Number(b.queued) - Number(a.queued) || b.createdAt.localeCompare(a.createdAt))
+      return HttpResponse.json(items)
+    }),
+    http.post(u("/api/admin/reviews/:id/decide"), async ({ params, request }) => {
+      const x = user()
+      if (!x) return err(401, "unauthenticated", "Tu sesión terminó. Vuelve a entrar.")
+      if (x.platformRole !== "staff") return err(403, "forbidden", "Esto es del equipo de Rutina Club.")
+      const r = db.reviews.find((y) => y.id === params.id)
+      if (!r) return err(404, "not_found", "La reseña ya no existe.")
+      const input = (await request.json()) as { status: "published" | "removed"; note: string }
+      if (!input.note?.trim()) return err(422, "validation_error", "Escribe por qué.")
+      Object.assign(r, { status: input.status, queued: false, reports: 0 })
+      const { professional: _p, queued: _q, reports: _r, moderation: _m, ...out } = r
+      return HttpResponse.json(out)
+    }),
     http.get(u("/api/me"), () => {
       const x = user()
       if (!x) return err(401, "unauthenticated", "Tu sesión terminó. Vuelve a entrar.")
       const me: Me = {
-        user: { ...personOf(x), emailVerified: x.emailVerified ?? true },
+        user: { ...personOf(x), emailVerified: x.emailVerified ?? true, platformRole: x.platformRole ?? null },
         profileComplete: 0,
         clearance: null,
         pendingProfileQuestions: false,
@@ -578,13 +601,35 @@ export function createHandlers(db: Db, session: MockSession, base = "http://loca
         .sort((a, b) => a.person.name.localeCompare(b.person.name))
       return paged(request, rows)
     }),
+    http.get(u("/api/clients/:userId"), ({ request, params }) => {
+      const c = ctx(request)
+      if ("error" in c) return c.error
+      const row = db.members.find((m) => m.orgId === c.org.id && m.userId === params.userId && m.role === "client")
+      if (!row) return err(404, "not_found", "No encontramos a ese cliente.")
+      return HttpResponse.json({
+        ...clientRowOut(row),
+        goal: null,
+        heightCm: null,
+        birthDate: null,
+        sex: null,
+        notes: row.notes ?? null,
+        latestCheckin: null,
+      })
+    }),
     http.patch(u("/api/clients/:userId"), async ({ request, params }) => {
       const c = ctx(request)
       if ("error" in c) return c.error
       if (!manager(c.member)) return err(403, "forbidden", "Solo el dueño o un administrador cambia la asignación.")
       const row = db.members.find((m) => m.orgId === c.org.id && m.userId === params.userId && m.role === "client")
       if (!row) return err(404, "not_found", "No encontramos a ese cliente.")
-      const body = (await request.json()) as { trainerId?: string | null; nutritionistId?: string | null }
+      const body = (await request.json()) as {
+        trainerId?: string | null
+        nutritionistId?: string | null
+        membershipEndsAt?: string | null
+        notes?: string | null
+      }
+      if (body.membershipEndsAt !== undefined) row.membershipEndsAt = body.membershipEndsAt
+      if (body.notes !== undefined) row.notes = body.notes
       const can = { trainerId: ["trainer", "owner", "admin"], nutritionistId: ["nutritionist", "owner", "admin"] }
       for (const k of ["trainerId", "nutritionistId"] as const) {
         const v = body[k]
@@ -607,7 +652,7 @@ export function createHandlers(db: Db, session: MockSession, base = "http://loca
           clientsCount: db.members.filter(
             (x) => x.orgId === c.org.id && (x.trainerId === m.userId || x.nutritionistId === m.userId),
           ).length,
-          disciplines: m.role === "nutritionist" ? ["nutrition"] : ["training"],
+          disciplines: m.disciplines ?? (m.role === "nutritionist" ? ["nutrition"] : ["training"]),
           title: db.staff[m.userId]?.title ?? null,
           catalog: db.staff[m.userId]?.catalog ?? null,
           lastActiveAt: db.staff[m.userId]?.lastActiveAt ?? null,
@@ -619,8 +664,13 @@ export function createHandlers(db: Db, session: MockSession, base = "http://loca
       if ("error" in c) return c.error
       if (!manager(c.member)) return err(403, "forbidden", "No tienes permiso para esto.")
       const m = db.members.find((x) => x.orgId === c.org.id && x.userId === params.userId && x.role !== "client")
+      const patch = (await request.json()) as { role?: Role; disciplines?: ("training" | "nutrition")[] }
+      if (patch.disciplines && m) {
+        m.disciplines = [...new Set(patch.disciplines)]
+        if (!patch.role) return HttpResponse.json({ ok: true })
+      }
       if (!m || m.role === "owner") return err(403, "forbidden", "No se puede cambiar al dueño.")
-      m.role = ((await request.json()) as { role: Role }).role
+      if (patch.role) m.role = patch.role
       return HttpResponse.json({ ok: true })
     }),
     http.delete(u("/api/team/:userId"), ({ request, params }) => {

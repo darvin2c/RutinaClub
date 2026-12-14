@@ -60,7 +60,7 @@ type ClientStatus = "active" | "inactive"
 
 ## Yo y organizaciones
 
-- `GET /api/me` → `{ user: Person & { emailVerified: boolean }, memberships: [{ org: Org, role: Role, clientStatus: ClientStatus | null }] }`
+- `GET /api/me` → `{ user: Person & { emailVerified: boolean, platformRole: "staff" | null }, memberships: [{ org: Org, role: Role, clientStatus: ClientStatus | null }] }`
 - `PATCH /api/me` `{ name?, phone? }` → `Person`
 - `PUT /api/me/photo` (multipart `file`, JPG/PNG/WebP/HEIC ≤ 10 MB) → `Person`. Se recorta cuadrada (512 px, JPEG) y reemplaza la anterior. `DELETE /api/me/photo` → `Person` con `image: null`.
 - `GET /api/avatars/:userId/:file` → la foto (`image/jpeg`, `Cache-Control: private, max-age=31536000, immutable`: cada foto nueva tiene otra URL). La ve la persona y quien comparte alguna organización con ella; si no, 404. `Person.image` trae esta URL. Se borra al eliminar la cuenta.
@@ -275,7 +275,7 @@ Contrato completo en `docs/API-IA.md` §9 (hasta que ese documento se funda aqu�
 
 - Perfil propio: `GET`/`PUT /api/me/pro-profile`. Buscar: `GET /api/catalog/professionals` (paginado), `GET /api/catalog/professionals/:userId` (con 3 reseñas), `GET …/:userId/reviews`.
 - Contratar: `POST /api/catalog/professionals/:userId/requests`, `GET /api/me/hire-requests`, `POST /api/me/hire-requests/:id/cancel`; 🏢 `GET /api/hire-requests`, `GET /api/hire-requests/:id`, `POST /api/hire-requests/:id/accept` y `/reject`. Dejar al profesional: `POST /api/me/leave`.
-- Reseñas: `GET /api/me/reviewable`, `POST /api/catalog/professionals/:userId/reviews`, `POST /api/reviews/:id/reply`, `POST /api/reviews/:id/report`. Plataforma (`user.platformRole = "staff"`): `GET /api/admin/reviews`, `POST /api/admin/reviews/:id/decide`.
+- Reseñas: `GET /api/me/reviewable`, `POST /api/catalog/professionals/:userId/reviews`, `POST /api/reviews/:id/reply`, `POST /api/reviews/:id/report`. Plataforma (`user.platformRole = "staff"`): `GET /api/admin/reviews?status=held|published|removed` → `AdminReview[]` (paginado con `X-Next-Cursor`; retenidas que esperan a una persona primero), `POST /api/admin/reviews/:id/decide` `{ status: "published" | "removed", note }` (el porqué es obligatorio; resuelve sus reportes). En el panel: `/revision-resenas` (menú de la cuenta, «Revisar reseñas»; sin espacio propio se entra directo ahí).
 
 ## Matriz de permisos (resumen)
 

@@ -6,6 +6,7 @@ import {
   ChevronsUpDownIcon,
   HomeIcon,
   LogOutIcon,
+  MessageSquareQuoteIcon,
   MonitorIcon,
   MoonIcon,
   PaletteIcon,
@@ -203,6 +204,7 @@ export function AppSidebar() {
           image={me.user.image}
           email={me.user.email}
           roleLabel={ROLE_LABEL[role]}
+          platformStaff={me.user.platformRole === "staff"}
           onSignOut={signOut}
           onNavigate={() => setOpenMobile(false)}
         />
@@ -222,6 +224,7 @@ function UserMenu({
   image,
   email,
   roleLabel,
+  platformStaff,
   onSignOut,
   onNavigate,
 }: {
@@ -229,6 +232,8 @@ function UserMenu({
   image: string | null
   email: string
   roleLabel: string
+  /** Del equipo de Rutina Club: revisa las reseñas del catálogo. */
+  platformStaff: boolean
   onSignOut: () => void
   onNavigate: () => void
 }) {
@@ -258,6 +263,12 @@ function UserMenu({
           <UserRoundIcon className="size-4" aria-hidden />
           Mi cuenta
         </DropdownMenuItem>
+        {platformStaff ? (
+          <DropdownMenuItem render={<Link to="/revision-resenas" />} onClick={onNavigate}>
+            <MessageSquareQuoteIcon className="size-4" aria-hidden />
+            Revisar reseñas
+          </DropdownMenuItem>
+        ) : null}
         <DropdownMenuSeparator />
         <DropdownMenuGroup>
           <DropdownMenuLabel>Tema del panel</DropdownMenuLabel>
