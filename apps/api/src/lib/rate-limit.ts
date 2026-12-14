@@ -51,7 +51,7 @@ export function limited<E extends Env>(...rules: [RateLimiter, (c: Context<E>) =
     if (wait > 0) {
       c.header("Retry-After", String(Math.ceil(wait / 1000)))
       return c.json(
-        { error: { code: "limit_reached", message: `Vas muy rápido. Prueba de nuevo en ${minutesText(wait)}.` } },
+        { error: { code: "limit_reached", message: `Vas muy rápido. Intenta de nuevo en ${minutesText(wait)}.` } },
         429,
       )
     }

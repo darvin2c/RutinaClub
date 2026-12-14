@@ -162,7 +162,7 @@ export function generateJob(deps: Deps, ctx: OrgCtx, threadId: string, input: Ge
       // Una plantilla de dieta (D12) sin meta todavía: se pregunta para unas cuántas kcal la arma.
       const msg = await addMessage(deps, threadId, {
         authorKind: "ai",
-        body: "¿Para unas cuántas kcal armo la plantilla? Con eso resuelvo las porciones; al usarla con alguien, la llevo a su meta.",
+        body: "¿Para cuántas kcal armo la plantilla, más o menos? Con eso resuelvo las porciones; al usarla con alguien, la llevo a su meta.",
         writtenBy: "plantilla",
         parts: [
           {

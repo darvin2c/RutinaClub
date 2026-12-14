@@ -85,7 +85,7 @@ export const DISH_LOOKS: Record<string, string> = {
   "arroz-a-la-cubana": "arroz blanco con huevo frito y plátano frito",
   "huevos-revueltos": "huevos revueltos amarillos",
   "tortilla-de-verduras": "tortilla de huevo plana con verduras",
-  picarones: "anillos de masa frita doradas bañados en miel oscura",
+  picarones: "anillos de masa frita dorados bañados en miel oscura",
   salchipapa: "papas fritas con rodajas de salchicha frita y cremas",
   "huevo-a-la-rusa": "huevo duro partido cubierto de mayonesa sobre ensalada rusa",
   "huevitos-en-salsa-golf": "huevos duros partidos con salsa golf rosada",
