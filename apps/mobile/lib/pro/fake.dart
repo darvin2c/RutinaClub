@@ -207,11 +207,45 @@ class FakeProRepository implements ProRepository {
     ]);
   }
 
-  @override
-  Future<List<LibraryTemplate>> templates() async => [...shelf, ...sampleTemplates];
+  /// Lo que se cambió a mano en la biblioteca: nombres nuevos, copias y borradas.
+  final _renamed = <String, String>{};
+  final _copies = <LibraryTemplate>[];
+  final _deleted = <String>{};
+  var _copyCount = 0;
 
   @override
-  Future<List<OpenThread>> openThreads() async => sampleOpenThreads(clock.now());
+  Future<List<LibraryTemplate>> templates() async => [
+    for (final t in [...shelf, ...sampleTemplates, ..._copies])
+      if (!_deleted.contains(t.id)) _renamed[t.id] == null ? t : t.copyAs(name: _renamed[t.id]),
+  ];
+
+  @override
+  Future<LibraryTemplate> renameTemplate(LibraryTemplate t, String name) async {
+    _renamed[t.id] = name.trim();
+    return t.copyAs(name: name.trim());
+  }
+
+  @override
+  Future<LibraryTemplate> duplicateTemplate(LibraryTemplate t) async {
+    final copy = t.copyAs(id: '${t.id}-copia-${++_copyCount}', name: '${t.name} (copia)');
+    _copies.add(copy);
+    return copy;
+  }
+
+  @override
+  Future<void> deleteTemplate(LibraryTemplate t) async => _deleted.add(t.id);
+
+  @override
+  Future<List<OpenThread>> openThreads() async => [
+    for (final t in sampleOpenThreads(clock.now()))
+      if (!discardedThreads.contains(t.id)) t,
+  ];
+
+  /// Los hilos que se descartaron (ya no salen en «Para retomar»).
+  final discardedThreads = <String>{};
+
+  @override
+  Future<void> discardThread(String threadId) async => discardedThreads.add(threadId);
 
   @override
   Future<Proposal> proposal(String proposalId) async => proposals.firstWhere((p) => p.id == proposalId);
@@ -248,6 +282,9 @@ class _FakeThread {
 
   /// Las kcal de referencia de una plantilla de dieta (del pedido, o de la respuesta a la pregunta).
   int? templateKcal;
+
+  /// La plantilla de la biblioteca que se edita a mano (hilo `adjust_*` sin cliente).
+  String? templateId;
 }
 
 /// Una meta de kcal para una plantilla de dieta, como `kcalIn` de la API: un número de 1200 a 4000, escrito
@@ -1000,6 +1037,26 @@ class FakeAiRepository implements AiRepository {
     );
     _threads[id] = t;
     t.versions.add((diet ? milagrosDiet : sofiaRoutine).stamped(1, const {}));
+    return id;
+  }
+
+  @override
+  Future<String> editTemplate(String templateId, DraftKind kind, {required String name}) async {
+    for (final t in _threads.values) {
+      if (t.info.adjust && t.info.clientId == null && t.templateId == templateId && t.info.status == AiThreadStatus.open) {
+        return t.info.id;
+      }
+    }
+    final id = _id('hilo');
+    final t = _FakeThread(
+      AiThreadInfo(id: id, kind: kind, title: 'Editar $name', clientName: '', draftId: 'borrador-$id', adjust: true, currentVersion: 1),
+      ParsedRequest(clientId: '', clientName: '', kind: kind, adjust: true, text: '', template: true),
+    )..templateId = templateId;
+    _threads[id] = t;
+    // La demo no guarda el contenido de cada plantilla: usa su borrador de ejemplo con el nombre de la plantilla.
+    t.versions.add(
+      (kind == DraftKind.diet ? milagrosDiet : sofiaRoutine).stamped(1, const {}, title: name, why: 'La plantilla como está hoy.'),
+    );
     return id;
   }
 

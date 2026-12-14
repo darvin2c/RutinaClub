@@ -176,6 +176,9 @@ class ApiProRepository implements ProRepository {
   }
 
   @override
+  Future<void> discardThread(String threadId) async => api.delete('/api/ai/threads/${Uri.encodeComponent(threadId)}');
+
+  @override
   Future<List<OpenThread>> openThreads() async {
     final lists = await Future.wait([
       for (final status in ['open', 'waiting_client'])
@@ -203,6 +206,24 @@ class ApiProRepository implements ProRepository {
         if (j['isTemplate'] == true) LibraryTemplate.diet(Diet.fromJson(j)),
     ];
   }
+
+  static String _templatePath(LibraryTemplate t) =>
+      '/api/${t.kind == TemplateKind.routine ? 'routines' : 'diets'}/${Uri.encodeComponent(t.id)}';
+
+  static LibraryTemplate _template(TemplateKind kind, Object? raw) => kind == TemplateKind.routine
+      ? LibraryTemplate.routine(Routine.fromJson(asJson(raw)))
+      : LibraryTemplate.diet(Diet.fromJson(asJson(raw)));
+
+  @override
+  Future<LibraryTemplate> renameTemplate(LibraryTemplate t, String name) async =>
+      _template(t.kind, await api.patch(_templatePath(t), body: {'name': name}));
+
+  @override
+  Future<LibraryTemplate> duplicateTemplate(LibraryTemplate t) async =>
+      _template(t.kind, await api.post('${_templatePath(t)}/duplicate'));
+
+  @override
+  Future<void> deleteTemplate(LibraryTemplate t) async => api.delete(_templatePath(t));
 
   @override
   Future<Proposal> proposal(String proposalId) async => proposalFromJson(asJson(await api.get('/api/ai/proposals/$proposalId')));

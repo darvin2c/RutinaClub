@@ -246,6 +246,13 @@ class ApiAiRepository implements AiRepository {
   }
 
   @override
+  Future<String> editTemplate(String templateId, DraftKind kind, {required String name}) async {
+    final path = kind == DraftKind.diet ? 'diets' : 'routines';
+    final j = asJson(await api.post('/api/$path/${Uri.encodeComponent(templateId)}/edit'));
+    return str(asJson(j['thread'])['id']) ?? '';
+  }
+
+  @override
   Future<String> editPlan(String clientId, DraftKind kind) async {
     final apiKind = kind == DraftKind.diet ? 'adjust_diet' : 'adjust_routine';
     // Si ya hay un ajuste abierto de ese plan (y no es el de una propuesta), se sigue ahí: no dos borradores del mismo.

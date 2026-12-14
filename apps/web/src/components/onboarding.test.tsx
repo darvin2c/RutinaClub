@@ -49,7 +49,7 @@ describe("pasos del alta", () => {
   const org = orgOut(mock.ref.db.orgs[0] as (typeof mock.ref.db.orgs)[number])
   const gym = { org, role: "owner" as const, clientStatus: null, disciplines: [] }
   const me = {
-    user: { id: "u", name: "Ana", email: "a@x.pe", phone: null, image: null, emailVerified: true },
+    user: { id: "u", name: "Ana", email: "a@x.pe", phone: null, image: null, emailVerified: true, platformRole: null },
     memberships: [gym],
     profileComplete: 0,
     clearance: null,
@@ -279,6 +279,16 @@ describe("alta de la organización", () => {
     await renderApp("/crear-organizacion")
     expect(await screen.findByRole("button", { name: "Cerrar sesión" })).toBeInTheDocument()
     expect(screen.getByRole("button", { name: "Eliminar mi cuenta" })).toBeInTheDocument()
+    expect(screen.queryByRole("link", { name: "Volver al panel" })).not.toBeInTheDocument()
+  })
+
+  it("un cliente que entra al panel: le dice que lo suyo está en la app y puede crear su espacio", async () => {
+    mock.ref.session.userId = "u_lucia"
+    const { router } = await renderApp("/")
+    expect(await screen.findByRole("heading", { level: 1, name: "¿Cómo trabajas?" })).toBeInTheDocument()
+    expect(router.state.location.pathname).toBe("/crear-organizacion")
+    expect(screen.getByText(/Tu cuenta es de cliente: tu rutina y tu dieta están en la app\./)).toBeInTheDocument()
+    expect(screen.getByRole("link", { name: /Tengo un gym/ })).toBeInTheDocument()
     expect(screen.queryByRole("link", { name: "Volver al panel" })).not.toBeInTheDocument()
   })
 

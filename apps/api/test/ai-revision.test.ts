@@ -108,6 +108,25 @@ describe("reglas del vigilante con datos sembrados", () => {
     const after = flat[0]?.after as { targets: { kcal: number; proteinG: number } }
     expect(after.targets.kcal).toBeLessThan(target)
     expect(after.targets.kcal).toBeGreaterThanOrEqual(1200)
+    // El peso quieto pero la cintura bajando: recomposición, el plan funciona y no se recorta.
+    const flatInput = {
+      ...data,
+      today: day(0),
+      goal: "bajar_grasa" as const,
+      weights: [
+        { date: day(-21), kg: 70 },
+        { date: day(-10), kg: 70.05 },
+        { date: day(0), kg: 70 },
+      ],
+      foodDays: Array.from({ length: 20 }, (_, i) => ({ date: day(-i), kcal: target })),
+    }
+    const waists = (cm: number) => [
+      { date: day(-21), cm: 84 },
+      { date: day(0), cm },
+    ]
+    expect(weightRules({ ...flatInput, waists: waists(82.5) })).toEqual([])
+    // Medio centímetro no alcanza: puede ser cómo se midió.
+    expect(weightRules({ ...flatInput, waists: waists(83.5) })[0]).toMatchObject({ rule: "weight_flat" })
   })
 
   it("food_off_plan: registra 5 de 7 días lejos de la meta → acerca la meta, como mucho 150 kcal", () => {
@@ -139,6 +158,26 @@ describe("reglas del vigilante con datos sembrados", () => {
       .from(riskSignals)
       .where(and(eq(riskSignals.userId, w.client.id), eq(riskSignals.kind, "perdida_rapida")))
     expect(open).toHaveLength(1)
+  })
+
+  it("la nota del check-in: con dolor abre la señal y la propuesta pain_reported, citando la nota", async () => {
+    const f = new FormData()
+    const note = "esta semana me duele la rodilla al bajar escaleras"
+    f.set("data", JSON.stringify({ date: day(-3), weightKg: 68.4, note }))
+    const ck = await w.env.request("POST", "/api/checkins", { ...client(), form: f })
+    expect(ck.status).toBe(201)
+    await w.env.deps.background.idle()
+    const signals = await w.env.db
+      .select()
+      .from(riskSignals)
+      .where(and(eq(riskSignals.userId, w.client.id), eq(riskSignals.sourceRefId, ck.data.id)))
+    expect(signals).toEqual([expect.objectContaining({ kind: "dolor", joint: "rodilla", sourceType: "checkin" })])
+    const rows = await w.env.db
+      .select()
+      .from(proposals)
+      .where(and(eq(proposals.clientId, w.client.id), eq(proposals.rule, "pain_reported")))
+    expect(rows).toEqual([expect.objectContaining({ priority: "risk", target: "rodilla", status: "pending" })])
+    expect(rows[0]?.evidence).toEqual(expect.arrayContaining([expect.objectContaining({ type: "quote", text: note })]))
   })
 })
 

@@ -50,6 +50,7 @@ import { COACH_MAX_PER_WEEK, withinDirectLimits } from "./coach-limits"
 import { cutBlocked, personalOrgOf } from "./hire"
 import { activePlanId, type PlanDraft, planDraftOf, supersedePending } from "./plan-draft"
 import { insertDiet, insertRoutine } from "./plan-insert"
+import { latestParq } from "./profile"
 import { approveProposal, createProposal, type ProposalRow, proposalsOut } from "./proposals"
 import type { Draft } from "./watcher"
 
@@ -1116,6 +1117,9 @@ export async function coachApply(deps: Deps, org: OrgRow, userId: string, drafts
   const pregnant = await pregnancyOpen(deps, userId)
   // Prueba vencida sin suscripción: el entrenador IA no ajusta nada (lo de riesgo sí se registra y pausa).
   const lapsed = subscriptionOf(org, deps.now()).status === "lapsed"
+  // §2.4: un «sí» en el filtro de salud sin visto bueno frena el plan nuevo y también los ajustes solos, aunque ya
+  // tuviera plan (lo marcó después, desde «Actualizar mi salud»). Lo de riesgo sí se registra y pausa.
+  const uncleared = (await latestParq(deps.db, userId))?.status === "needs_clearance"
   for (const d of drafts) {
     if (isRisk(d)) {
       const joint = d.target.startsWith("joint:") ? (d.target.slice(6) as Joint) : null
@@ -1130,7 +1134,7 @@ export async function coachApply(deps: Deps, org: OrgRow, userId: string, drafts
       })
       continue
     }
-    if (blocked || lapsed) continue
+    if (blocked || lapsed || uncleared) continue
     const kind = d.base.kind
     if (kind === "diet" && pregnant) continue
     const world = await planWorld(deps, org, kind, userId, null, "directo")

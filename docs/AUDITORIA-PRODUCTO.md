@@ -1,4 +1,4 @@
-# Auditoría de producto (12 de diciembre de 2026)
+# Auditoría de producto (14 de diciembre de 2026)
 
 Cada promesa de [PRODUCTO.md](PRODUCTO.md) revisada contra el código real de la API (`apps/api`), el panel (`apps/web`) y la app (`apps/mobile`), con la prueba que la cubre.
 
@@ -27,25 +27,27 @@ Las rutas son relativas a `apps/api/src`, `apps/web/src` y `apps/mobile/lib`. La
 | Área | hecho | parcial | falta |
 |---|---|---|---|
 | Quién la usa y marca | 7 | 0 | 0 |
-| Regla de oro de la IA | 19 | 3 | 0 |
-| App del profesional | 17 | 12 | 2 |
+| Regla de oro de la IA | 22 | 0 | 0 |
+| App del profesional | 31 | 0 | 0 |
 | App del cliente | 10 | 0 | 0 |
-| Usuario directo | 11 | 3 | 0 |
-| Catálogo | 13 | 4 | 1 |
-| Panel web | 17 | 1 | 0 |
-| Entrada a la app | 4 | 2 | 0 |
-| Modelo de negocio | 5 | 2 | 0 |
+| Usuario directo | 14 | 0 | 0 |
+| Catálogo | 17 | 0 | 1 |
+| Panel web | 18 | 0 | 0 |
+| Entrada a la app | 6 | 0 | 0 |
+| Modelo de negocio | 6 | 1 | 0 |
 | Camino a producción | 5 | 1 | 0 (y el correo, que bloquea abrir al público) |
 
-Las filas «→ arreglo» se cuentan con el estado que tenían al auditar; cambian a «hecho» cuando se integra su PR. Al día con lo integrado hasta #59; las decisiones de #48 ya cuentan como hechas.
+Al día con lo integrado hasta #132 (14 de diciembre de 2026); los PRs abiertos se anotan con → PR #N. Una fila con un PR abierto sigue con su estado hasta que se integra. Las decisiones de #48 ya cuentan como hechas.
 
-Lo más grave, en orden:
+Lo más grave al auditar (12 de diciembre), y cómo quedó:
 
-1. **El PAR-Q no frena nada en el servidor.** El contrato (§2.4) pide `409 NEEDS_CLEARANCE` en `POST /api/me/coach/plan`, pero no está implementado: solo lo frena la app. Un embarazo marcado en el PAR-Q tampoco frena los ajustes automáticos de la dieta. → arreglo en la API (ver «Arreglos»).
-2. **Nadie puede asignar ni reasignar clientes.** El panel no tiene la pantalla y la app tampoco. El diálogo de quitar a alguien del equipo dice que sus clientes «quedan sin asignar hasta que alguien los tome desde la app». → arreglo en el panel.
-3. **El dictado por voz de la app es falso en producción.** `Services` usa `FakeDictation` por defecto y `main.dart` no pasa otro, así que siempre «dicta» la misma frase. → app.
-4. **Un usuario directo que acepta la invitación de un profesional cuenta dos veces** en el mes: su espacio personal sigue activo. Al contratar por el catálogo sí se pausa. → arreglo en la API.
-5. **Reportes no mide dietas ni retención**, que PRODUCTO.md promete. → API y panel (mediano).
+1. ~~**El PAR-Q no frena nada en el servidor.**~~ Hecho en #49: `409 NEEDS_CLEARANCE` en `POST /api/me/coach/plan`, y con un embarazo marcado la dieta no se ajusta sola. Queda un hueco: un «sí» marcado cuando ya tiene plan no frena los ajustes automáticos (ver «La app del usuario directo»).
+2. ~~**Nadie puede asignar ni reasignar clientes.**~~ Hecho en #53: Panel › Equipo › Clientes.
+3. ~~**El dictado por voz de la app es falso en producción.**~~ Hecho en #72: `DeviceDictation` con el reconocimiento del teléfono.
+4. ~~**Un usuario directo que acepta la invitación de un profesional cuenta dos veces.**~~ Hecho en #49: su espacio personal se pausa.
+5. ~~**Reportes no mide dietas ni retención.**~~ Hecho en #57.
+
+Lo que más pesa hoy: el correo (falta `SMTP_URL`) y las claves de la IA en producción, y que el directo todavía no puede pagar (nada marca `paidUntil`).
 
 ---
 
@@ -65,24 +67,24 @@ Lo más grave, en orden:
 
 | Promesa | Estado | Dónde | Prueba |
 |---|---|---|---|
-| 1. Nada de la IA llega al cliente sin la aprobación del profesional | hecho | `/api/ai/*` cerrado al cliente, `services/ai-approve.ts:88` | `ai-hilos.test.ts` «todas las rutas /api/ai/* como cliente → 403», «…el cliente recién ahí ve el plan» |
+| 1. Nada de la IA llega al cliente sin la aprobación del profesional | hecho | `/api/ai/*` cerrado al cliente, `routes/ai-approve.ts:93` | `ai-hilos.test.ts` «todas las rutas /api/ai/* como cliente → 403», «…el cliente recién ahí ve el plan» |
 | …la única excepción es el usuario directo | hecho (decidido en #48) | `services/coach.ts`. Hay una segunda excepción: los reemplazos simples de equipo con `autoApproveEquipmentSwaps` (D6, `services/change-requests.ts:552`), que PRODUCTO.md sí menciona en «La app del cliente» | `coach.test.ts` «genera rutina y dieta como directo, se aprueban solas…»; `ai-pedidos.test.ts` «D6: con el interruptor…» |
-| 2. El pedido lleva contexto en texto | hecho | `routes/ai.ts:215` (parse), `:378` | Sin prueba de API de `POST /api/ai/requests/parse` |
+| 2. El pedido lleva contexto en texto | hecho | `routes/ai.ts:215` (parse), `:378` | `ai-cobertura.test.ts` «encuentra al cliente por su nombre, saca los días y lo que dice…» (#61) |
 | …la IA suma la ficha y el historial | hecho | `services/ai-context.ts:171-196,256` | `ai-hilos.test.ts` «con la ficha completa…»; `shared engine.test` «intermedio con récord…» |
 | …la IA suma los check-ins y las comidas al generar | hecho (#55) | `ai-context.ts` › `recentOf`: el último check-in (su peso calcula la dieta) y los días con comidas. Falta la tendencia del peso y los patrones de horario | `ai-contexto.test.ts` |
 | 3. Vigila: series que no se completan | hecho | `services/watcher.ts:106` | `ai-propuestas.test.ts` «sets_incomplete y easy_completion…» |
 | Vigila: pesos estancados | hecho | `watcher.ts:199` | `ai-revision.test.ts` «load_stall: 3 semanas…» (función pura) |
 | Vigila: comidas fuera del plan | hecho | `watcher.ts:443` | `ai-revision.test.ts` «food_off_plan…» (función pura) |
-| Vigila: check-ins con cambios | parcial | `watcher.ts:382`: solo mira el peso (`weight_fast`/`weight_flat`), no las medidas ni la nota | `ai-revision.test.ts` «weight_fast y weight_flat…» |
+| Vigila: check-ins con cambios | hecho | `watcher.ts`: del check-in mira el peso (`weight_fast`/`weight_flat`) y, desde #125, la cintura: bajando grasa, si bajó 1 cm o más el peso quieto no recorta calorías. La nota pasa por la detección de dolor y alarma (`routes/tracking.ts` › `afterCheckin`, §6.3): con dolor abre la señal y corre `pain_reported` | `ai-revision.test.ts` «weight_fast y weight_flat…» (con la cintura) y «la nota del check-in: con dolor abre la señal y la propuesta pain_reported…» |
 | Vigila: mensajes de dolor | hecho | `watcher.ts:305`, `services/ai-pain.ts:56` | `ai-propuestas.test.ts` «dolor en un mensaje → propuesta pain_reported…»; `ai-dolor.test.ts` (4) |
-| Vigila sola con el tiempo (03:00 cada día y al registrar algo) | parcial | `jobs/watcher.ts:16`, `routes/tracking.ts:645,664`, `routes/workouts.ts:426` | `runWatcherTick` sin prueba: las reglas se prueban llamando a `watchClient` a mano |
+| Vigila sola con el tiempo (03:00 cada día y al registrar algo) | hecho | `jobs/watcher.ts:16` (cada 10 minutos; desde las 03:00 de cada espacio, una vez al día). Al registrar algo, `WatcherQueue.poke` (`services/watcher.ts:629`) desde `routes/workouts.ts:438,450,465` y `routes/tracking.ts:263,762,781` | `ai-cobertura.test.ts` «vence lo vencido en cada pasada; mira cada espacio una vez al día desde las 03:00» (#61); `vigilante-evento.test.ts` «dos check-ins con una bajada rápida abren la señal perdida_rapida sin llamar al vigilante a mano» (#130) |
 | La propuesta queda esperando la aprobación | hecho | `routes/proposals.ts` | `ai-propuestas.test.ts` «aprobar aplica en el sitio…», «…el cliente no ve propuestas (D1)» |
 | 4. Jev elige ejercicios y alimentos | hecho | `shared/ai/routine.ts:240`, `diet.ts:211`, `ai/decider.ts:20` | `ai-hilos.test.ts` «lesión de rodilla…»; `engine.test` |
 | Jev decide si un cliente necesita atención | hecho (decidido en #48) | `services/inbox.ts:160-228` y el vigilante usan reglas fijas; Jev no participa | — |
 | Jev detecta riesgo | hecho | `ai-pain.ts:56` | `ai-dolor.test.ts` «señal de alarma…» |
 | Jev estima porciones de la foto | hecho | `routes/nutrition.ts:590`, `ai/jev.ts` | `demo-and-ai.test.ts` «Jev: arma el pedido…» |
 | Luna redacta explicaciones, resúmenes, sugerencias y notas | hecho | `ai/author.ts` | `ai-autor.test.ts` (3); `ai-bandeja.test.ts`; `ai-redaccion.test.ts` |
-| Las dos siempre, cada una en su papel; ninguna respalda a la otra | parcial | `ai/index.ts:17-39`: las dos, o las dos simuladas; si Luna falla se usa una plantilla, nunca Jev | `aiFromEnv` y `JevDecider` sin prueba |
+| Las dos siempre, cada una en su papel; ninguna respalda a la otra | hecho | `ai/index.ts:17-39`: las dos, o las dos simuladas; si Luna falla se usa una plantilla, nunca Jev | `ia-proveedores.test.ts` «si falta cualquiera de las dos, todo va simulado…», «JevDecider: manda el pedido a System One…» (#130) |
 | 5. 194 ejercicios | hecho (decidido en #48) | `seed/data/exercises.json` tiene **201** (medido al cargar en un Postgres vacío). El sitio ya dice 201 | `seed-data.test` solo exige ≥160 |
 | 1631 alimentos de las Tablas Peruanas (INS/CENAN) | hecho (decidido en #48) | `foods.json` tiene 1631: 1615 de la TPCA 2023 del INS/CENAN y **16 recetas propias de Rutina Club** | `seed-data.test` «usa los alimentos del INS…» (>1000) |
 | No inventa ejercicios ni alimentos | hecho | `ai/decider.ts:52` (rechaza opciones que no existen) | `demo-and-ai.test.ts` «Jev: más de 255 opciones…» |
@@ -93,36 +95,36 @@ Lo más grave, en orden:
 | Promesa | Estado | Dónde | Prueba |
 |---|---|---|---|
 | Inicio, «Por aprobar»: ajustes que detectó la IA | hecho | `services/inbox.ts:288`, `routes/proposals.ts:59` / `ui/pro/home.dart:86` | `ai-bandeja.test.ts` «trae saludo, resumen, propuestas…»; Flutter «aprobar del mazo…» (falso) |
-| «Por aprobar»: rutinas y dietas nuevas | parcial (app) | API: `Inbox.drafts` (#54), los hilos con borrador listo sin aprobar. La app todavía no los muestra ni lista hilos abiertos (`GET /api/ai/threads`) | `ai-bandeja.test.ts` «"Por aprobar": rutinas y dietas nuevas» |
+| «Por aprobar»: rutinas y dietas nuevas | hecho | API: `Inbox.drafts` (#54). La app los muestra en «Para retomar» (`ui/pro/home.dart:92`, `open_threads.dart:29`; `GET /api/ai/threads` en `api_pro.dart:182`) y los abre. Se descarta un hilo abierto desde ahí (#120) | `ai-bandeja.test.ts` «un borrador listo sin aprobar aparece…»; Flutter `hilos_abiertos_test` «Inicio muestra los hilos abiertos con lo que falta y abre el hilo», «la API: abiertos y esperando al cliente juntos…» |
 | Cada propuesta trae el motivo en una línea | hecho | `routes/proposals.ts:140-186` / `proposal_screen.dart` | `ai-redaccion.test.ts` «el porqué de una propuesta…»; Flutter «abrir una propuesta: por qué…» |
-| Se aprueba, se edita o se descarta | hecho | `routes/proposals.ts:87,109,121` / `proposal_screen.dart:167` | `ai-propuestas.test.ts` (aprobar, «descartar guarda el motivo…», «editar abre un hilo…»); Flutter: aprobar y descartar, no editar |
+| Se aprueba, se edita o se descarta | hecho | `routes/proposals.ts:87,109,121` / `proposal_screen.dart:167` | `ai-propuestas.test.ts` (aprobar, «descartar guarda el motivo…», «editar abre un hilo…»); Flutter: aprobar y descartar, no editar. «Editar a mano» → PR #121 |
 | Atención: quien no entrena hace X días (7) | hecho | `inbox.ts:196` / `home.dart:99` | `ai-bandeja.test.ts` «trae saludo…» (`no_workout`) |
 | Atención: quien no registra comidas (3 días) | hecho (#51) | `inbox.ts:203` | `ai-bandeja.test.ts` «"Necesitan atención" en la bandeja» |
-| Atención: check-ins sin revisar | parcial | `inbox.ts:180` / la app lo muestra como idea que abre el chat; no puede marcarlo revisado (no llama `POST /api/checkins/:id/review`) | Solo en `/api/dashboard`; Flutter «check-in por revisar va como idea al chat…» |
+| Atención: check-ins sin revisar | hecho (#77) | `inbox.ts:198`. «Revisar» abre la ficha del cliente (`home.dart:231`), y ahí se revisa con un comentario (`client_screen.dart:521`, `POST /api/checkins/:id/review`) | `ai-bandeja.test.ts` «comidas sin registrar, check-in sin revisar…»; `tracking.test.ts`; Flutter `inicio_resumen_test` ««Revisar» un check-in abre la ficha del cliente, no el chat», `ficha_cliente_test` «revisar: el comentario es obligatorio, se manda y la ficha cambia» |
 | Atención: membresías por vencer | hecho (#51) | `inbox.ts:209` | `ai-bandeja.test.ts` «"Necesitan atención" en la bandeja» |
-| Un resumen corto del día | parcial | API `inbox.ts:314-360`. La app lo recibe (`ProHome.summary`) y no lo muestra | `ai-bandeja.test.ts` «resumen del día: concuerda…» |
+| Un resumen corto del día | hecho (#84) | API `inbox.ts:386`. La app lo muestra bajo el pedido (`home.dart:221`) | `ai-bandeja.test.ts` «resumen del día: concuerda…»; Flutter `inicio_resumen_test` «el resumen del día va bajo el pedido y cuenta personas…» |
 | Crear con IA para un cliente | hecho | `routes/ai.ts:378` / `thread_screen.dart` | `ai-hilos.test.ts` «generar una rutina»; Flutter «de la idea al cliente…» (falso) |
-| …para varios clientes | parcial | API `routes/ai.ts:356` (lote). La app no lo usa | La API solo prueba el tope diario (429) |
-| …como plantilla | parcial | API: solo rutinas (una dieta sin cliente da 400). En la app, sin cliente solo pregunta «¿Para quién es?» | Sin prueba de un hilo con `clientId: null` |
-| Qué: rutina, dieta o ajuste | parcial | La API hace los tres. En la app, el ajuste responde «llega pronto» (`thread_screen.dart:487`) salvo desde una propuesta | `ai-ajuste.test.ts` (4) |
+| …para varios clientes | hecho (#82) | API `routes/ai.ts:366` (lote) / `thread_screen.dart:673`, `client_picker.dart` | `ai-cobertura.test.ts` «un hilo por cliente, sin repetir; cada uno con su borrador»; Flutter `crear_con_ia_test` ««Varios clientes»: se eligen dos o más y sale un hilo para cada uno…», «varios clientes: POST /api/ai/threads/batch con el pedido» |
+| …como plantilla | hecho (#97, #99, #101) | API: rutinas y dietas sin cliente (`routes/ai.ts:411`, la dieta con una meta de referencia). En la app, «Sin cliente» o `/pro/hilo?nueva=plantilla` (`thread_screen.dart:1115`) | `ai-cobertura.test.ts` «genera, se guarda como plantilla y no avisa a nadie»; `plantilla-dieta.test.ts` (12); Flutter `plantilla_sin_cliente_test` «sin cliente en el pedido: «Sin cliente» la arma…», «una dieta sin cliente es una plantilla…» |
+| Qué: rutina, dieta o ajuste | hecho (#78) | La API hace los tres. La app abre el ajuste del plan vigente, y sin plan ofrece armar uno (`thread_screen.dart:790`) | `ai-ajuste.test.ts` (4); Flutter `crear_con_ia_test` ««Ajusta la rutina de Sofía» abre un ajuste de su rutina (ya no «llega pronto»)», «el pedido de ajuste se entiende como ajuste…» |
 | Contexto escrito | hecho | `routes/ai.ts:215` / `home.dart:112` | Flutter «de la idea al cliente…» |
-| Contexto dictado por voz | falta (app) | `FakeDictation` en producción: `state/services.dart:30`, `main.dart` no pasa otro | Flutter «pedido dictado…» prueba el falso |
+| Contexto dictado por voz | hecho (#72) | `core/dictation.dart:9` (`DeviceDictation`, español del teléfono); `main.dart:42` lo usa en producción | Flutter `dictado_test` «sin permiso del micrófono…», «no te escuché…», «un teléfono sin dictado…», «los códigos de Android a lo que la hoja explica». El reconocimiento mismo es del teléfono |
 | La IA muestra qué datos usa y cuáles faltan | hecho | `services/ai-generate.ts:138-172` / `hilo.dart:236,263` | `ai-hilos.test.ts` «con la ficha completa…», «sin ficha: la IA pregunta…» |
 | Borrador con la explicación del porqué | hecho | `ai-generate.ts:252-287` / tarjeta del borrador | `ai-hilos.test.ts` «lesión de rodilla…» (`version.why`) |
 | Editar conversando | hecho | `services/ai-chat.ts` | `ai-hilos.test.ts` «cambia X por Y», «dieta: kcal…», «"sin huevo"…» |
-| Editar tocando | hecho | `services/ai-drafts.ts:180,309` / `hilo.dart:856` | `ai-hilos.test.ts` «alternativas…», «poner a mano…»; Flutter «editar tocando…» |
-| Aprobar y asignar | hecho | `ai-approve.ts:88` / `assign_screen.dart` | `ai-hilos.test.ts` «aceptar las advertencias y aprobar…»; Flutter `assign_warnings_test` |
-| Al aprobar, el cliente recibe un aviso | parcial | `ai-approve.ts:267` | Se prueba el aviso al aprobar una propuesta, no al aprobar un hilo |
-| Clientes: lista con estado (al día, atención, sin plan) | parcial | `/api/clients` no trae el estado: la app lo calcula solo con la rutina y el último entrenamiento (`api_pro.dart:66-80`) | Flutter «clientes por estado…» (falso) |
+| Editar tocando | hecho | `routes/ai-drafts.ts:312,671` / `hilo.dart:856` | `ai-hilos.test.ts` «alternativas…», «poner a mano…»; Flutter «editar tocando…» |
+| Aprobar y asignar | hecho | `routes/ai-approve.ts:93` / `assign_screen.dart` | `ai-hilos.test.ts` «aceptar las advertencias y aprobar…»; Flutter `assign_warnings_test` |
+| Al aprobar, el cliente recibe un aviso | hecho (#61) | `routes/ai-approve.ts:291` | `ai-cobertura.test.ts` «rutina nueva: «Tienes una rutina nueva» con la nota; sin avisar si se pide» |
+| Clientes: lista con estado (al día, atención, sin plan) | hecho (#58) | `GET /api/clients` trae `state` (`routes/clients.ts:37,49`, reglas de `inbox.ts:262`); la app lo usa (`api_pro.dart:78`) | `ai-bandeja.test.ts` «sin plan → atención → al día → propuesta, según quién mira; con filtro ?state=»; Flutter `pro_api_test` «Clientes: los cuatro de Karla con el estado que da la API», `ficha_cliente_test` «la lista usa el estado de la API…» |
 | Ficha: la llena el cliente al aceptar la invitación | hecho | `services/profile.ts:83,88` / `ficha_screen.dart` | `cuentas-ficha.test.ts` «preguntas del servidor…»; Flutter «invitación por enlace: … responde su ficha» |
-| Ficha: el profesional la ve y la completa | parcial | API `profile.ts:152-205`. La app no tiene pantalla de ficha (solo «Le pregunto») | `cuentas-ficha.test.ts` «el profesional con acceso la ve, la completa…» |
-| Progreso con resumen de la IA | parcial | `routes/tracking.ts:631` / `client_screen.dart`: resumen, peso, cargas y check-ins; las fotos solo como «N fotos» y de las medidas solo la cintura | `ai-bandeja.test.ts` «resumen de progreso…»; Flutter «progreso del cliente…» |
+| Ficha: el profesional la ve y la completa | hecho (#112) | API `routes/profile.ts:190-223` / `ui/pro/client_ficha.dart:26`, `data/ficha_api.dart:72` | `cuentas-ficha.test.ts` «el profesional con acceso la ve, la completa…»; Flutter `ficha_cliente_pro_test` «en Clientes se ven sus molestias y se abre su ficha», «corrige un dato de su ficha», «el profesional da por resuelta la que confirmó…» |
+| Progreso con resumen de la IA | hecho (#77) | `routes/tracking.ts:748` / `client_screen.dart:134,399`: resumen, peso, cargas y check-ins con la nota, todas las medidas y las fotos | `ai-bandeja.test.ts` «resumen de progreso…»; Flutter `ficha_cliente_test` «el check-in muestra la nota, todas las medidas, las fotos y el comentario ya dejado» |
 | Invitar cliente por WhatsApp | hecho | `routes/team.ts:250` / `invite_sheet.dart` | `cuentas-ficha.test.ts` «sin correo: código corto, texto de WhatsApp…»; Flutter «Invitar cliente (API real)» |
 | Mensajes: chat con cada cliente | hecho | `routes/tracking.ts:307-520` / `lists.dart` | `tracking.test.ts` «hilo entre cliente y su equipo…» |
 | La IA sugiere la respuesta; el profesional la edita y la envía | hecho | `tracking.ts:609` / `lists.dart:383` | `ai-bandeja.test.ts` «solo con un mensaje del cliente sin responder…»; Flutter (falso) |
-| Biblioteca: ejercicios | parcial | `routes/routines.ts:142` / `lists.dart:455`: lista y buscador; tocar no abre la ficha | Flutter «…biblioteca con buscador sin tildes» |
-| Biblioteca: alimentos | falta (app) | API `routes/nutrition.ts:245`. La app no los muestra | — |
-| Biblioteca: plantillas propias que la IA usa | parcial | La API parte de plantillas solo para rutinas (`routes/ai.ts:127`). La app no lista plantillas | `ai-hilos.test.ts` «partir de una plantilla» (2) |
+| Biblioteca: ejercicios | hecho (#68) | `routes/routines.ts:142` / `library_screen.dart:268`: lista, buscador y la ficha del ejercicio | Flutter `biblioteca_test` «un ejercicio abre su ficha: músculos, pasos y consejos…», «con la API: la ficha usa los pasos y consejos que trae /api/exercises» |
+| Biblioteca: alimentos | hecho (#64) | API `routes/nutrition.ts:274` / `library_screen.dart:443`: buscador sin tildes y macros por porción | Flutter `biblioteca_test` «alimentos: busca sin tildes y muestra los macros de la porción que elijas»; `pro_api_test` «Biblioteca: los ejercicios del catálogo y los alimentos de a 30…» |
+| Biblioteca: plantillas propias que la IA usa | hecho | La API parte de plantillas de rutina y de dieta (`routes/ai.ts:138-141`). La app las lista, las muestra y las usa como base (`library_screen.dart:463,689`). Se renombran (otra versión), se duplican, se borran (#117) y se editan a mano en la mesa de trabajo (#126) | `ai-hilos.test.ts` «partir de una plantilla» (2); `plantilla-dieta.test.ts`; `plantillas.test.ts`; `plantilla-editar.test.ts`; Flutter `biblioteca_test` «plantillas: rutinas y dietas, verlas y usar una como base en Crear con IA» |
 
 ## La app del cliente
 
@@ -151,11 +153,11 @@ Lo más grave, en orden:
 | No baja de un mínimo de calorías | hecho | `coach-limits.ts:93` (más un déficit máximo del 20 %) | `coach.test.ts` «límites como función pura» |
 | No indica nada médico | hecho | `ai/author.ts:141` (términos vetados) | `ai-autor.test.ts` «… sin términos médicos» |
 | Con dolor: no ajusta sola y recomienda un profesional | hecho | `coach.ts:786-850` | `coach.test.ts` «dolor: pausa lo que carga esa zona, bloquea y recomienda un profesional…», «señal de alarma» |
-| Con una condición médica (un «sí» en el PAR-Q) | parcial → arreglo | Los ajustes automáticos siguen; solo se recortan ejercicios intensos | Ver «Arreglos» |
+| Con una condición médica (un «sí» en el PAR-Q) | hecho | Sin visto bueno no arma el plan: `409 NEEDS_CLEARANCE` (`routes/coach.ts:83`, #49). Y si marca un «sí» cuando ya tiene plan, `coachApply` frena los ajustes automáticos hasta el visto bueno (#128) | `coach.test.ts` «con un «sí» y sin visto bueno no arma el plan (409 NEEDS_CLEARANCE); con el visto bueno, sí», «un «sí» marcado con el plan ya armado frena los ajustes solos…» |
 | Con embarazo | hecho (#49) | Contado en el chat, bloquea todo (`coach.ts:798`). **Marcado en el PAR-Q no frena los ajustes de la dieta**, contra §2.4 («sin ajustes automáticos de dieta») | Ver «Arreglos» |
-| Con una pérdida de peso muy rápida | parcial | `watcher.ts:402` y `coachApply` | `ai-revision.test.ts` «weight_fast abre la señal…», en un gym, no en el espacio personal |
+| Con una pérdida de peso muy rápida | hecho | `watcher.ts:402` y `coachApply` (`coach.ts:1108`) | `ai-revision.test.ts` «weight_fast abre la señal perdida_rapida», en un gym; `coach.test.ts` «pérdida rápida en el espacio personal…»: abre la señal y la dieta no cambia sola |
 | El resto igual: Hoy, Entrenar, Comer y chat con la IA | hecho | `ui/shell.dart:40-44`, `/me/coach/*` | Flutter `catalog_test` «rutas: el directo tiene catálogo y entrenador…»; `coach.test.ts` «una pregunta: Luna responde…» |
-| Progreso del directo | parcial (app) | `/progreso` existe, pero **no hay pestaña** en la barra del directo ni enlace desde Hoy | — |
+| Progreso del directo | hecho (#76) | Pestaña Progreso en la barra del directo (`ui/shell.dart:44`) | Flutter `directo_test` «Progreso es pestaña; Buscar un profesional queda en Hoy» |
 | Puerta a un profesional del catálogo | hecho | pestaña «Buscar», acción `open_catalog` | Flutter `catalog_test` «… dolor → pausa y catálogo por rodilla → contratar…» |
 
 ## Catálogo de profesionales
@@ -165,19 +167,19 @@ Lo más grave, en orden:
 | Aparecen los independientes que eligen aparecer | hecho | `services/pro-profiles.ts:60`, `PUT /api/me/pro-profile` / `pro/public_profile_screen.dart` | `catalogo.test.ts` «búsqueda: … oculto o sin cupo no aparece»; Flutter «perfil público: guardar visible…» |
 | Aparecen los profesionales de un gym | hecho (#50) | Hace falta que el gym active `catalogEnabled`, y **no había interruptor** ni en el panel ni en la app | `catalogo.test.ts` (lo activa por base de datos). Ver «Arreglos» |
 | Perfil: foto, especialidad, modalidad y zona | hecho | `pro-profiles.ts` / `catalog/profile_screen.dart` | `catalogo.test.ts` «búsqueda…»; Flutter «perfil y fila del catálogo…» |
-| Perfil: idiomas | parcial (app) | La API los guarda y los devuelve. La app no los muestra, y el profesional no los edita (fijo en `['es']`) | — |
+| Perfil: idiomas | hecho (#64) | La API los guarda. La app los muestra (`catalog/profile_screen.dart:158`) y el profesional los elige (`public_profile_screen.dart:239`) | Flutter `catalogo_filtros_test` «el perfil dice en qué idiomas atiende», «el profesional elige sus idiomas en su perfil público…» |
 | Estrellas de 1 a 5 y número de reseñas | hecho | `services/reviews.ts:372` / `profile_screen.dart` | `catalogo.test.ts` «puntuar tras 2 semanas…» |
-| Clientes activos, tiempo de respuesta y cumplimiento medio | parcial | `reviews.ts:387`, cada noche (`jobs/daily.ts:13`) | «números nocturnos» solo comprueba los clientes activos |
+| Clientes activos, tiempo de respuesta y cumplimiento medio | hecho (#61) | `reviews.ts:387`, cada noche (`jobs/daily.ts:13`) | `catalogo.test.ts` «números nocturnos: clientes activos asignados», «números nocturnos: mediana de respuesta a sus clientes y cumplimiento medio» |
 | Sin precios | hecho | No hay campo de precio | `catalogo.test.ts` (no hay `price` ni `precio`); Flutter «… sin precio» |
-| Filtros: objetivo, especialidad, modalidad, distrito y puntuación | parcial | API `routes/catalog.ts:95-110`. La app no tiene selector de puntuación ni de especialidad | Sin prueba de API de esos filtros (solo cercanía, articulación y páginas) |
-| Filtro de disponibilidad | falta | La API no lo tiene: la app manda `available: true` y la API lo ignora | — |
+| Filtros: objetivo, especialidad, modalidad, distrito y puntuación | hecho (#61, #64) | API `routes/catalog.ts:95-110` / `catalog/catalog_screen.dart:73,83` (especialidad y puntuación) | `catalogo.test.ts` «objetivo, especialidad, disciplina, modalidad, distrito, puntuación y texto»; Flutter `catalogo_filtros_test` «filtrar por especialidad y por puntuación…» |
+| Filtro de disponibilidad | falta | No hay filtro. Solo aparecen los que reciben clientes (`acceptsClients`, `pro-profiles.ts:186`), y la app ya no manda `available` (#64) | `catalogo.test.ts` «búsqueda: … oculto o sin cupo no aparece» (solo lo de no recibir clientes) |
 | Contratar: envía su ficha | hecho | `services/hire.ts:156` / `request_screen.dart` | `catalogo.test.ts` «pedir: una pendiente por persona…» |
 | El profesional acepta y pasa a ser su cliente, con la regla de aprobación | hecho | `hire.ts:364,430` / `pro/requests_screen.dart` | `catalogo.test.ts` «aceptar con historial…»; Flutter «solicitud del catálogo: … aceptar…» |
 | Su historial y su progreso van con él | hecho | `hire.ts:520-547` | `catalogo.test.ts` «aceptar con historial», «aceptar sin historial», «dejar y volver» |
 | Puntúa solo quien fue cliente 2 semanas o más | hecho | `reviews.ts:27,181` | `catalogo.test.ts` «puntuar tras 2 semanas, una vez al mes…» |
 | Estrellas y comentario, con nueva oportunidad cada mes | hecho | `reviews.ts:29,191` / `catalog/review_screen.dart` | Ídem (409 antes del mes) |
 | El profesional puede responder | hecho | `POST /api/reviews/:id/reply` / `public_profile_screen.dart` | `catalogo.test.ts`; Flutter «… responder una reseña» |
-| Moderación con ayuda de Jev | parcial | `reviews.ts:60`, `GET /api/admin/reviews`. No hay pantalla para la cola del equipo de Rutina Club, y la app no tiene botón para reportar | `catalogo.test.ts` «moderación…» |
+| Moderación con ayuda de Jev | hecho | `reviews.ts:60`, `GET /api/admin/reviews`. La app ya reporta una reseña (`catalog/profile_screen.dart:182`, #64). El equipo de Rutina Club revisa la cola en el panel, en «Revisar reseñas» (`/revision-resenas`, #124) | `catalogo.test.ts` «moderación…»; Flutter `catalogo_filtros_test` «reportar una reseña: motivo, nota y enviar…» |
 | Orden: puntuación, cumplimiento real, tiempo de respuesta y cercanía | hecho | `shared/catalog-score.ts`, `pro-profiles.ts:241` | `catalog-score.test.ts` (6); `catalogo.test.ts` «búsqueda: cercanía…» |
 | Sin comisión | hecho | No hay cobro por contratación | — |
 
@@ -187,7 +189,7 @@ Lo más grave, en orden:
 |---|---|---|---|
 | Solo para organizaciones: el dueño o un administrador de un gym ve Reportes y Equipo | hecho | API `services/reports.ts:30` / `lib/permissions.ts`, `routes/_app.tsx` | `cobro.test.ts` (403 al entrenador y al dueño de un espacio propio); `logic.test.ts`; e2e `panel.spec.ts` |
 | El profesional de un gym entra solo a Inicio, que lo manda a la app | hecho | `components/app-home.tsx` | `panel.test.tsx` «entrenador o nutricionista: solo Inicio…»; e2e `reportes.spec.ts` «un entrenador no ve Reportes…» |
-| Un cliente que entra al panel | parcial | Lo manda a crear una organización, en vez de decirle que lo suyo está en la app | `onboarding.test.tsx` «quien no tiene organización…» |
+| Un cliente que entra al panel | hecho | Lo manda a `/crear-organizacion`, que le dice que lo suyo está en la app (`routes/crear-organizacion.tsx:198`) | `onboarding.test.tsx` «un cliente que entra al panel: le dice que lo suyo está en la app…» |
 | Reportes: clientes activos | hecho | `services/reports.ts:132` / tarjeta «Usuarios activos» | `cobro.test.ts` «usuarios, cumplimiento…»; e2e `reportes.spec.ts` |
 | Reportes: cumplimiento de rutinas | hecho | `reports.ts:69-130` y el gráfico de 8 semanas | Ídem; `panel.test.tsx` «cada barra dice hechas de planeadas…» |
 | Reportes: cumplimiento de dietas | hecho (#57) | `services/reports.ts` › `dietComplianceByClient`: días con comidas sobre días con dieta vigente; tarjeta y columna «Dieta» | `cobro.test.ts` «cumplimiento de la dieta… y retención» |
@@ -209,9 +211,9 @@ Lo más grave, en orden:
 | Promesa | Estado | Dónde | Prueba |
 |---|---|---|---|
 | «Tengo una invitación» como cliente | hecho | `auth/entry.dart`, `/invitacion` / `routes/team.ts:370,385` | Flutter `widgets_test` «enlace de invitación…», «código a mano…»; `team.test.ts` |
-| «Tengo una invitación» como miembro de un equipo | parcial (app) | La app dice «acéptala desde el panel web» (`entry.dart:2118`). La API ya las lista: `GET /api/me/invitations` (#56) | `team.test.ts` «mis invitaciones (aceptar dentro de la app)» |
+| «Tengo una invitación» como miembro de un equipo | hecho (#74) | `ui/team/invitations.dart:13`; `GET /api/me/invitations` y aceptar (`data/repositories.dart:112,129`) | `team.test.ts` «mis invitaciones (aceptar dentro de la app)»; Flutter `invitaciones_test` «el sobre avisa, abre la invitación y al unirse entra a Gym Fuerza…» |
 | «Soy entrenador o nutricionista» | hecho | `entry.dart` / `routes/onboarding.ts:32` | Flutter «soy entrenadora: su espacio…»; `catalogo.test.ts` «profesional independiente…» |
-| «Tengo un gym» | parcial (app) | `entry.dart` / `onboarding.ts:64`. La app todavía pide el tamaño del equipo, que la API ignora desde #45, y no pide el color de la marca | Flutter «tengo un gym: nombre, distrito y tamaño del equipo» |
+| «Tengo un gym» | hecho (#132) | `entry.dart` / `onboarding.ts:64`. Ya no pide el tamaño del equipo y pide el color de la marca (`brandColor`); sin elegir, va el de fábrica | Flutter `pro_test` «tengo un gym: nombre y distrito (sin preguntar el tamaño del equipo)» y «tengo un gym: elige el color de su marca y la API lo recibe» |
 | «Quiero entrenar por mi cuenta» | hecho | `entry.dart` / `onboarding.ts:102` | Flutter «sin espacio no es un callejón…» |
 | «Entrar» | hecho | `welcome.dart:104`, `entry.dart:1249` | Flutter «sin sesión da la bienvenida; entrar con la clave mala…» |
 
@@ -223,8 +225,8 @@ Lo más grave, en orden:
 | La organización paga por los usuarios de su gym | hecho | `/api/billing/summary`, `/api/billing/users` | `cobro.test.ts` «cuenta por uso, reparte sin repetir…» |
 | El independiente paga por los suyos | hecho | El mismo conteo en los espacios `trainer` / `pro/my_plan_screen.dart` | Flutter «Mi plan: solo el dueño; conteos sin montos» |
 | El cliente de un profesional no paga | hecho (#49) | Al contratar por el catálogo sí se cumple. Pero **un directo que acepta una invitación** sigue con su espacio personal activo y cuenta también allí | Ver «Arreglos» |
-| El directo paga su cupo | parcial (app) | 14 días de prueba (`/api/me/subscription`). Al vencer (#52): el plan sigue y se entrena, el entrenador IA queda en pausa (`409 SUBSCRIPTION_LAPSED`), sin borrar nada. La app no tiene pantalla de suscripción | `coach.test.ts` «prueba vencida…» |
-| Al contratar por el catálogo, el cupo pasa al profesional | parcial | `hire.ts:452-490` quita el mes del espacio personal. El profesional lo cuenta desde el primer uso del cliente en su espacio, que es lo que pide el cobro por uso | `catalogo.test.ts` solo prueba el lado personal |
+| El directo paga su cupo | parcial | 14 días de prueba que arranca la API (#65). Al vencer: el plan sigue y el entrenador IA queda en pausa. La app tiene «Mi suscripción» (`ui/direct/subscription_screen.dart`, #76). Un pago recibido a mano se registra con `dist/pago-manual.js` (marca `paidUntil`, la suscripción pasa a `active`). Falta la pasarela: el botón lleva a rutinaclub.com | `coach.test.ts` «la prueba de 14 días la arranca la API…», «prueba vencida…»; `pago-manual.test.ts`; Flutter `directo_test` «Mi cuenta dice cuántos días de prueba quedan y abre Mi suscripción», «prueba vencida…» |
+| Al contratar por el catálogo, el cupo pasa al profesional | hecho | `hire.ts:430` (`pausePersonal`) quita el mes del espacio personal y `hire.ts:512` deja que el profesional lo cuente desde su primer uso | `catalogo.test.ts` «aceptar con historial…» (lado personal) y «aceptar sin historial…»: su primer uso en el espacio de Karla lo cuenta una vez, como cliente del catálogo; `cobro.test.ts` «cuenta por uso…» |
 | No hay montos | hecho | — | `cobro.test.ts` |
 
 ## Camino a producción
@@ -236,7 +238,7 @@ Lo más grave, en orden:
 | La semilla demo no corre en producción | hecho (#47) | Antes solo lo evitaba que compose no pasa `--demo`. Ahora `seedDemo` y `seed/cli.ts --demo` fallan con `NODE_ENV=production` antes de tocar la base | `demo-and-ai.test.ts` «nunca en producción…»; CI `docker` «Producción sin demo» |
 | La API no arranca en producción sin sus variables | hecho (#47) | `config.ts`: además de `BETTER_AUTH_SECRET`, ahora exige `WEB_ORIGIN` y `PUBLIC_API_URL` o `BETTER_AUTH_URL`. Antes arrancaba con localhost sin avisar | `client-ip.test.ts` «configuración de producción» |
 | `infra/prod/.env.example` con todas las variables | hecho (#47) | Faltaban `AI_DAILY_GENERATIONS`, `AI_DAILY_COACH_MESSAGES` y `AI_RUN_CONCURRENCY` (tienen valor de fábrica), y `AI_MODE` en «no poner en producción» | — |
-| Correo real | **bloquea abrir al público** | `SMTP_URL` está vacío: verificar el correo, restablecer la contraseña y las invitaciones por correo solo quedan en el log | — |
+| Correo real | **bloquea abrir al público** | Listo desde #94: solo falta poner `SMTP_URL`. Sin ella, verificar el correo, restablecer la contraseña y las invitaciones por correo solo quedan en el log | `correo-smtp.test.ts` |
 | Claves de la IA | parcial | Sin `OPENAI_API_KEY` y `TYPESAFE_API_KEY` todo va simulado. Es correcto para la CI, pero en producción hay que ponerlas | — |
 
 ---
@@ -258,32 +260,31 @@ Lo más grave, en orden:
 | #58 | Estado en `GET /api/clients` (`propuesta`, `atencion`, `sin_plan`, `al_dia`) con las reglas de la bandeja, y filtro `?state=` | integrado |
 | #60 | Regla 2, lo que faltaba: la tendencia del peso y los patrones de las comidas («Suele saltarse media tarde», «Cena tarde…») en el contexto de la IA, por reglas | integrado |
 | #61 | Las pruebas que faltaban: leer el pedido, lote con éxito, hilo de plantilla, aviso al aprobar un hilo, `runWatcherTick`, filtros del catálogo y cifras nocturnas | integrado |
-| #63 | `GET /api/foods?q=` sin tildes ni mayúsculas («platano» encuentra «Plátano») | abierto |
-| #64 | App: biblioteca (alimentos de las Tablas Peruanas con macros por porción y plantillas, con «Usar como base en Crear con IA») y catálogo (filtros por especialidad y puntuación, idiomas, reportar reseña, sin `available`) | abierto |
-| #65 | La prueba del directo la arranca la API al crear el espacio personal (y en espacios viejos, al primer uso del entrenador): antes nadie la iniciaba y `SUBSCRIPTION_LAPSED` nunca llegaba | abierto |
+| #63 | `GET /api/foods?q=` sin tildes ni mayúsculas («platano» encuentra «Plátano») | integrado |
+| #64 | App: biblioteca (alimentos de las Tablas Peruanas con macros por porción y plantillas, con «Usar como base en Crear con IA») y catálogo (filtros por especialidad y puntuación, idiomas, reportar reseña, sin `available`) | integrado |
+| #65 | La prueba del directo la arranca la API al crear el espacio personal (y en espacios viejos, al primer uso del entrenador): antes nadie la iniciaba y `SUBSCRIPTION_LAPSED` nunca llegaba | integrado |
 
-Con #58, #60 y #61 integrados, y #63 y #65 abiertos, no queda nada de API ni panel en esta auditoría: lo que sigue es de la app (abajo) y el correo transaccional para abrir al público.
+Todo lo de esta tabla está integrado. Ya se integraron la pantalla de moderación (#124), el vigilante con la cintura (#125), las plantillas a mano (#117, #126), la membresía y las notas por cliente en el panel (#123) y el freno del PAR-Q a los ajustes (#128). Falta el correo transaccional para abrir al público.
 
 ## Para la app (lista corta, por prioridad)
 
-1. **El dictado por voz real.** Hoy, en producción, siempre «dicta» la misma frase de prueba (`FakeDictation`).
-2. **Aceptar en la app una invitación de equipo.** Hoy la manda al panel web. Con #56, `GET /api/me/invitations` las lista; se aceptan con `POST /api/invitations/:id/accept` (o `/by-code/:code/accept` las del enlace).
-3. **Volver a los borradores.** `Inbox.drafts` (#54) en Inicio y la lista de hilos abiertos (`GET /api/ai/threads`): hoy, lo que no se aprobó no se puede retomar.
-4. **Crear con IA completo:**
-   - el ajuste del plan vigente (hoy responde «llega pronto»);
-   - para varios clientes (`/api/ai/threads/batch`);
-   - como plantilla.
-5. **La ficha del cliente desde Clientes**, para verla y completarla (`GET`/`PATCH /api/clients/:id/profile` y lesiones).
-6. **Mostrar el resumen del día en Inicio.** Ya llega en `ProHome.summary`.
-7. **El alta del gym.** Quitar el tamaño del equipo, que la API ignora desde #45, y pedir el color de la marca.
+1. ~~**El dictado por voz real.**~~ Hecho en #72.
+2. ~~**Aceptar en la app una invitación de equipo.**~~ Hecho en #74.
+3. ~~**Volver a los borradores.**~~ Hecho en #75 («Para retomar» en Inicio) y #120 (descartar un hilo abierto).
+4. ~~**Crear con IA completo:**~~ el ajuste del plan vigente (#78), para varios clientes (#82) y como plantilla, de rutina y de dieta (#97, #101).
+5. ~~**La ficha del cliente desde Clientes.**~~ Hecho en #77 y #112 (verla, corregirla y notas del equipo).
+6. ~~**Mostrar el resumen del día en Inicio.**~~ Hecho en #84.
+7. **El alta del gym.** Ya no pide el tamaño del equipo, y desde #132 pide el color de la marca.
 8. **El directo:**
-   - una pestaña o enlace a Progreso;
-   - la pantalla «Mi suscripción» (`subscription()` ya está en el repositorio; con #65 la prueba la arranca la API y `startTrial()` sobra);
-   - mostrar el `409 NEEDS_CLEARANCE` cuando llegue.
-9. **Check-ins en la app del profesional.** Marcarlos revisados desde la app (`POST /api/checkins/:id/review`), y ver las fotos y todas las medidas en el progreso del cliente.
-10. **Biblioteca:** alimentos y plantillas en #64 («Usar como base» queda completo con `fromTemplateId` en Crear con IA). Falta abrir la ficha del ejercicio.
-11. **Catálogo:** hecho en #64 (puntuación y especialidad, sin `available`, idiomas, reportar reseña).
+   - ~~una pestaña o enlace a Progreso~~ (#76);
+   - ~~la pantalla «Mi suscripción»~~ (#76); falta el pago, que hoy no marca nada en la API;
+   - ~~mostrar el `409 NEEDS_CLEARANCE`~~ (#69; desde #115 se actualiza el filtro de salud en Mi ficha).
+9. ~~**Check-ins en la app del profesional.**~~ Hecho en #77: revisarlos con un comentario y ver fotos y medidas.
+10. ~~**Biblioteca.**~~ Hecho en #64 y #68. Las plantillas a mano (nombre, duplicar, borrar y editar) en #117 y #126.
+11. ~~**Catálogo.**~~ Hecho en #64.
 12. ~~**Pruebas sobre `FakeApi`** de Inicio, Clientes, Biblioteca, el hilo y aprobar.~~ Hecho en `test/pro_api_test.dart`, con respuestas reales de la API, incluidos Mensajes y la edición del borrador.
+
+También integrados: «Editar a mano» desde una propuesta (#121) y las invitaciones de clientes sin aceptar en Clientes (#122).
 
 ## Decisiones (tomadas el 12 de diciembre; PRODUCTO.md ya actualizado)
 

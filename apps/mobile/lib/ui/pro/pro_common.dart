@@ -11,9 +11,12 @@ import '../hilo/hilo.dart';
 
 /// La cabecera de las pantallas del profesional: atrás, título y una línea de estado.
 class ProAppBar extends StatelessWidget implements PreferredSizeWidget {
-  const ProAppBar({super.key, required this.title, this.subtitle});
+  const ProAppBar({super.key, required this.title, this.subtitle, this.actions});
   final String title;
   final String? subtitle;
+
+  /// A la derecha: un menú de la pantalla («Más opciones»).
+  final List<Widget>? actions;
 
   @override
   Size get preferredSize => const Size.fromHeight(68);
@@ -33,6 +36,7 @@ class ProAppBar extends StatelessWidget implements PreferredSizeWidget {
         onPressed: () => context.canPop() ? context.pop() : context.go('/pro'),
       ),
       titleSpacing: 0,
+      actions: actions,
       title: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [

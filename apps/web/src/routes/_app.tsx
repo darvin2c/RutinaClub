@@ -8,7 +8,9 @@ export const Route = createFileRoute("/_app")({
   beforeLoad: async ({ context, location }) => {
     const me = await context.queryClient.ensureQueryData(meQueryOptions)
     if (!me) throw redirect({ to: "/entrar", search: { redirect: location.href } })
-    if (staffMemberships(me).length === 0) throw redirect({ to: "/crear-organizacion" })
+    if (staffMemberships(me).length === 0)
+      // El equipo de Rutina Club sin gym ni espacio propio entra directo a revisar reseñas.
+      throw redirect({ to: me.user.platformRole === "staff" ? "/revision-resenas" : "/crear-organizacion" })
   },
   component: AppLayout,
 })

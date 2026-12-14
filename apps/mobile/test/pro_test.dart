@@ -335,6 +335,22 @@ void main() {
       expect(find.byKey(const Key('proposal-discard')), findsNothing);
     });
 
+    testWidgets('editar a mano una propuesta: abre su borrador en la mesa de trabajo, sin pedirle nada a la IA', (tester) async {
+      await pumpApp(tester, proApi());
+      await scrollTo(tester, find.byKey(const Key('deck-open')), const Key('pro-home'));
+      await tester.tap(find.byKey(const Key('deck-open')));
+      await settle(tester);
+      await scrollTo(tester, find.byKey(const Key('proposal-edit-hand')), const Key('proposal'));
+      expect(find.text('Editar a mano'), findsOneWidget);
+      await tester.tap(find.byKey(const Key('proposal-edit-hand')));
+      await settle(tester);
+      final at = GoRouterState.of(tester.element(find.byType(ThreadScreen))).uri;
+      expect(at.path, '/pro/hilo');
+      expect(at.queryParameters, {'id': 'edit-p-lucia-rodilla', 'editar': '1'});
+      await tester.pumpWidget(const SizedBox());
+      await tester.pump(const Duration(seconds: 5));
+    });
+
     testWidgets('descartar una propuesta: dice por qué y vuelve al inicio', (tester) async {
       await pumpApp(tester, proApi());
       await scrollTo(tester, find.byKey(const Key('deck-open')), const Key('pro-home'));
@@ -828,6 +844,29 @@ void main() {
       expect(api.calls('POST', '/api/onboarding/gym').single.json, {
         'name': 'Gym Titan',
         'district': 'Miraflores',
+      });
+      expect(find.byKey(const Key('pro-home')), findsOneWidget);
+    });
+
+    testWidgets('tengo un gym: elige el color de su marca y la API lo recibe', (tester) async {
+      final api = newApi();
+      await pumpApp(tester, api, signedIn: false);
+      await choose(tester, 'go-gym');
+      await fill(tester);
+      await submit(tester);
+      expect(find.text('Color del gym'), findsOneWidget);
+      await tester.enterText(find.byKey(const Key('signup-space')), 'Gym Andes');
+      await tester.enterText(find.byKey(const Key('signup-district')), 'Surco');
+      await scrollTo(tester, find.byKey(const Key('space-color-#15803d')), const Key('entry-sheet'));
+      await tapIn(tester, find.byKey(const Key('space-color-#15803d')));
+      await settle(tester);
+      await scrollTo(tester, find.byKey(const Key('gym-submit')), const Key('entry-sheet'));
+      await tapIn(tester, find.byKey(const Key('gym-submit')));
+      await settle(tester, 40);
+      expect(api.calls('POST', '/api/onboarding/gym').single.json, {
+        'name': 'Gym Andes',
+        'district': 'Surco',
+        'brandColor': '#15803d',
       });
       expect(find.byKey(const Key('pro-home')), findsOneWidget);
     });

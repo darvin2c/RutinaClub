@@ -155,6 +155,15 @@ jobs:
             echo "La semilla demo corrió en producción" && exit 1
           fi
           $C exec -T postgres psql -U rutinaclub -d rutinaclub -tAc "select count(*) from \"user\"" | grep -qx 0
+      - name: Respaldo comprobado
+        run: |
+          C="docker compose --env-file infra/prod/.env -f compose.prod.yaml"
+          # Una vuelta del servicio backup: pg_dump, restaurarlo en una base temporal y empaquetar uploads.
+          $C run --rm -e BACKUP_ONCE=1 backup | tee respaldo.log
+          grep -q "comprobado: [1-9][0-9]* migraciones y [1-9][0-9]* ejercicios" respaldo.log
+          $C run --rm --entrypoint sh backup -c 'ls /backups/db-*.dump /backups/uploads-*.tar.gz && pg_restore --list /backups/db-*.dump | grep -q "TABLE public exercises"'
+          # La base temporal de la comprobación no queda.
+          $C exec -T postgres psql -U rutinaclub -d postgres -tAc "select count(*) from pg_database where datname = 'rutinaclub_verificacion'" | grep -qx 0
       - if: always()
         name: Registros del stack
         run: |

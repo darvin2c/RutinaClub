@@ -9,6 +9,13 @@ export const PANEL = "https://app.rutinaclub.com"
 export const CORREO = "hola@rutinaclub.com"
 export const MAILTO = `mailto:${CORREO}`
 
+/** Quién está detrás de Rutina Club (la misma empresa que odentIA). */
+export const EMPRESA = {
+  razonSocial: "SALLCA GROUP E.I.R.L.",
+  ruc: "20603338741",
+  domicilio: "Av. General Andrés de Santa Cruz 176, Urb. Fundo Oyague, Jesús María, Lima, Perú",
+}
+
 /** Número de WhatsApp, solo dígitos con código de país (ej. 51999999999). Vacío: se usa el correo. */
 export const WHATSAPP = ""
 

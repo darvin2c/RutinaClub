@@ -23,9 +23,22 @@ abstract interface class ProRepository {
   /// Las plantillas del espacio: rutinas y dietas sin cliente, con todo su contenido.
   Future<List<LibraryTemplate>> templates();
 
+  /// Le cambia el nombre (`PATCH /api/routines/:id` o `/api/diets/:id`, de 1 a 120 caracteres).
+  Future<LibraryTemplate> renameTemplate(LibraryTemplate t, String name);
+
+  /// Una plantilla aparte, «… (copia)», con el mismo contenido (`POST …/:id/duplicate`).
+  Future<LibraryTemplate> duplicateTemplate(LibraryTemplate t);
+
+  /// La borra de la biblioteca (`DELETE …/:id`). Los planes que salieron de ella no cambian.
+  Future<void> deleteTemplate(LibraryTemplate t);
+
   /// Los hilos con la IA que siguen abiertos (borrador sin aprobar, esperando al cliente o a medias),
   /// el más reciente primero.
   Future<List<OpenThread>> openThreads();
+
+  /// Descarta un hilo abierto (`DELETE /api/ai/threads/:id`): deja de estar «para retomar» y su borrador no
+  /// llega a nadie. 409 `APPROVED` si ya se aprobó.
+  Future<void> discardThread(String threadId);
 
   /// Una propuesta entera: por qué, en qué se basa y qué cambia.
   Future<Proposal> proposal(String proposalId);
@@ -91,6 +104,10 @@ abstract interface class AiRepository {
   /// Para editar el plan que el cliente ya tiene: el hilo de ajuste abierto o uno nuevo, sin pedido (su v1 es el
   /// plan tal cual). Devuelve el id del hilo.
   Future<String> editPlan(String clientId, DraftKind kind);
+
+  /// Para editar a mano una plantilla de la biblioteca (`POST /api/routines|diets/:id/edit`): retoma la edición
+  /// abierta o abre una cuya v1 es la plantilla tal cual. Al aprobar se guarda en el sitio. Devuelve el id del hilo.
+  Future<String> editTemplate(String templateId, DraftKind kind, {required String name});
 
   /// La nota que leerá el cliente al recibir el plan (la redacta la IA; el profesional la edita).
   Future<String> note(String threadId);

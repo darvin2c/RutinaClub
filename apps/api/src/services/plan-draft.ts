@@ -25,7 +25,7 @@ import type {
   RoutineRow,
 } from "@easygym/shared/api-ia-types"
 import type { Diet, Routine } from "@easygym/shared/api-types"
-import { and, asc, eq, inArray, ne, sql } from "drizzle-orm"
+import { and, asc, eq, inArray, ne, or, sql } from "drizzle-orm"
 import type { Deps } from "../deps"
 import { dietsOut } from "./diets"
 import { routinesOut } from "./routines"
@@ -242,6 +242,9 @@ export async function supersedePending(
  * Aplica `after` sobre el plan `ref` si sigue activo y en `ref.version`; si no → 409 SUPERSEDED.
  * Devuelve la versión nueva. Corre dentro de la transacción de quien aprueba.
  */
+/** Un plan que se puede cambiar en el sitio: el vigente de un cliente o una plantilla (que nunca es «activa»). */
+const live = (t: typeof routines | typeof diets) => or(eq(t.active, true), eq(t.isTemplate, true))
+
 export async function applyInPlace(
   tx: Tx,
   ref: PlanRef,
@@ -261,12 +264,12 @@ export async function applyInPlace(
       ? await tx
           .update(routines)
           .set({ ...stamp, name: after.name, ...routineMeta(after as RoutineDraft) })
-          .where(and(eq(routines.id, ref.id), eq(routines.version, ref.version), eq(routines.active, true)))
+          .where(and(eq(routines.id, ref.id), eq(routines.version, ref.version), live(routines)))
           .returning({ version: routines.version })
       : await tx
           .update(diets)
           .set({ ...stamp, name: after.name, ...dietMeta(after as DietDraft) })
-          .where(and(eq(diets.id, ref.id), eq(diets.version, ref.version), eq(diets.active, true)))
+          .where(and(eq(diets.id, ref.id), eq(diets.version, ref.version), live(diets)))
           .returning({ version: diets.version })
   if (!claimed) {
     const [now] = await tx.select({ version: t.version }).from(t).where(eq(t.id, ref.id))

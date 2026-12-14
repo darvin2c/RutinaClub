@@ -34,6 +34,8 @@ export const INCOMPLETE_MAX = 0.75
 export const ADHERENCE_MIN = 0.5
 export const WEIGHT_FLAT_PCT = 0.2
 export const WEIGHT_FAST_PCT = 1
+/** Cintura: 1 cm menos en esas 3 semanas ya es grasa que se va aunque la balanza no lo muestre. */
+export const WAIST_DROP_CM = 1
 export const FOOD_OFF_PCT = 15
 export const KCAL_STEP_DOWN = 125
 export const KCAL_STEP_UP = 150
@@ -74,6 +76,8 @@ export type ClientData = {
   sessions: Session[]
   pains: PainSignal[]
   weights: { date: string; kg: number }[]
+  /** Cintura de los check-ins (cm), del más viejo al más nuevo. */
+  waists?: { date: string; cm: number }[]
   foodDays: { date: string; kcal: number }[]
   routineWorld: ThreadWorld | null
   dietWorld: ThreadWorld | null
@@ -419,6 +423,13 @@ export function weightRules(data: ClientData): Draft[] {
   const span = (Date.parse(three.at(-1)?.date ?? "") - Date.parse(three[0]?.date ?? "")) / 86_400_000
   const logged = data.foodDays.filter((f) => f.date > addDays(data.today, -21)).length
   if (flat == null || span < 19 || Math.abs(flat) > WEIGHT_FLAT_PCT || logged < 21 * 0.7) return []
+  // Bajando grasa, el peso quieto con la cintura bajando es recomposición: el plan funciona, no se recorta.
+  if (goal === "bajar_grasa") {
+    const waists = (data.waists ?? []).filter((p) => p.date >= addDays(data.today, -24))
+    const first = waists[0]
+    const last = waists.at(-1)
+    if (first && last && last.date > first.date && first.cm - last.cm >= WAIST_DROP_CM) return []
+  }
   const next = retarget(plan.draft, goal === "bajar_grasa" ? target - KCAL_STEP_DOWN : target + KCAL_STEP_UP, w)
   if (!next) return []
   const kcal = next.kcal
@@ -520,14 +531,16 @@ export async function loadClientData(deps: Deps, org: OrgRow, clientId: string):
     .select()
     .from(riskSignals)
     .where(and(eq(riskSignals.userId, clientId), eq(riskSignals.kind, "dolor"), isNull(riskSignals.closedAt)))
-  const weights = (
+  const cs = (
     await deps.db
-      .select({ date: checkins.date, kg: checkins.weightKg })
+      .select({ date: checkins.date, kg: checkins.weightKg, measurements: checkins.measurements })
       .from(checkins)
       .where(and(eq(checkins.orgId, org.id), eq(checkins.clientId, clientId), gte(checkins.date, since)))
+  ).sort((a, b) => a.date.localeCompare(b.date))
+  const weights = cs.filter((x): x is typeof x & { kg: number } => x.kg != null).map(({ date, kg }) => ({ date, kg }))
+  const waists = cs.flatMap(({ date, measurements: m }) =>
+    typeof m?.waistCm === "number" && m.waistCm > 0 ? [{ date, cm: m.waistCm }] : [],
   )
-    .filter((x): x is { date: string; kg: number } => x.kg != null)
-    .sort((a, b) => a.date.localeCompare(b.date))
   const logs = dietId
     ? await deps.db
         .select({ date: foodLogs.date, kcal: foodLogs.kcal })
@@ -566,14 +579,35 @@ export async function loadClientData(deps: Deps, org: OrgRow, clientId: string):
         source: p.sourceType === "checkin" || p.sourceType === "request" ? p.sourceType : ("message" as const),
       })),
     weights,
+    waists,
     foodDays: [...byDay.entries()].map(([date, kcal]) => ({ date, kcal })),
     routineWorld,
     dietWorld,
   }
 }
 
+/**
+ * Pasadas en curso por cliente. Dos pasadas a la vez del mismo cliente (dos check-ins seguidos, o la del evento
+ * con la de la noche) leerían lo mismo y crearían dos veces la misma señal o propuesta: van en fila. La API es un
+ * solo proceso, así que basta con la fila en memoria.
+ */
+const running = new Map<string, Promise<unknown>>()
+
 /** Una pasada para un cliente: corre las reglas y crea las propuestas que correspondan. */
-export async function watchClient(deps: Deps, org: OrgRow, clientId: string, only?: (typeof RULES)[number][]) {
+export function watchClient(deps: Deps, org: OrgRow, clientId: string, only?: (typeof RULES)[number][]) {
+  const key = `${org.id}:${clientId}`
+  const prev = running.get(key) ?? Promise.resolve()
+  const next = prev.catch(() => {}).then(() => watchClientNow(deps, org, clientId, only))
+  running.set(key, next)
+  void next
+    .finally(() => {
+      if (running.get(key) === next) running.delete(key)
+    })
+    .catch(() => {})
+  return next
+}
+
+async function watchClientNow(deps: Deps, org: OrgRow, clientId: string, only?: (typeof RULES)[number][]) {
   const data = await loadClientData(deps, org, clientId)
   if (!data) return []
   // Usuario directo (§8.1): nadie aprueba; el entrenador IA aplica solo dentro de los límites, o bloquea por riesgo.

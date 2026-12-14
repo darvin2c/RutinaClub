@@ -213,8 +213,8 @@ class SessionNotifier extends Notifier<SessionState> {
           brandColor: brandColor,
         );
         await _s.local.write(_orgKey, org.id);
-      case StartGym(:final name, :final district):
-        final org = await _s.account.onboardGym(name: name, district: district);
+      case StartGym(:final name, :final district, :final brandColor):
+        final org = await _s.account.onboardGym(name: name, district: district, brandColor: brandColor);
         await _s.local.write(_orgKey, org.id);
     }
   }

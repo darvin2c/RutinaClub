@@ -308,7 +308,7 @@ type Clearance = {
   - contratar a un profesional del catálogo, que es el camino recomendado; o
   - declarar que tiene el visto bueno (`POST /api/me/clearance/attest` `{ confirm: true }`), que lo pasa a `self_attested`.
 
-  Mientras esté en `needs_clearance`, `POST /api/me/coach/plan` → 409 `{ reason: "NEEDS_CLEARANCE" }`.
+  Mientras esté en `needs_clearance`, `POST /api/me/coach/plan` → 409 `{ reason: "NEEDS_CLEARANCE" }`, y el entrenador IA no aplica ajustes solos aunque ya tenga plan (lo de riesgo sí se registra y pausa).
 - Las marcas siguen después de `self_attested`. Endurecen los límites (§8.3) y cuentan como **señal de riesgo permanente** para lo que tocan:
   - `heart`, `chestPain` y `dizziness`: nada de alta intensidad ni de intervalos;
   - `joints`: sin impacto;
@@ -891,7 +891,7 @@ type Evidence =
 | `easy_completion` | Todas las series y repeticiones al tope en 2 sesiones seguidas | `progression`: +2,5 kg (o +1 rep si no hay peso) |
 | `load_stall` | Mismo peso y reps ≥ 3 semanas con todas las series hechas | Cambiar el rango o la variante |
 | `adherence_low` | < 50 % de las sesiones planeadas en 2 semanas | Menos días o sesiones más cortas |
-| `weight_flat` | Peso ±0.2 % por semana en 3 semanas, con cumplimiento ≥ 70 % y objetivo de bajar o subir | Dieta: −100 a −150 kcal (o +150) dentro de los límites |
+| `weight_flat` | Peso ±0.2 % por semana en 3 semanas, con cumplimiento ≥ 70 % y objetivo de bajar o subir. Bajando grasa, si la cintura de los check-ins bajó 1 cm o más en esas semanas no salta: es recomposición | Dieta: −100 a −150 kcal (o +150) dentro de los límites |
 | `weight_fast` | Pérdida > 1 % por semana en 2 semanas | Dieta: subir kcal **y** abrir señal de riesgo `perdida_rapida` |
 | `food_off_plan` | Registra ≥ 5 de 7 días y la media se desvía > 15 % de la meta | Ajustar la estructura (por ejemplo, mover kcal a la cena si cena tarde) |
 | `pain_reported` | Dolor detectado en un check-in, un mensaje o un pedido (§6.3) | Reemplazar los ejercicios que cargan esa articulación |
@@ -947,6 +947,7 @@ La hora de cada sesión planeada sale de `timeOfDay` de la ficha o de la hora de
 - `GET /api/ai/proposals?status=pending&clientId=&limit=&cursor=` → `Proposal[]`.
 - `GET /api/ai/proposals/:id` → `Proposal`.
 - `POST /api/ai/proposals/:id/approve` `{ clientNote?, idempotencyKey }` → `{ proposal, plan }`. Revalida la seguridad, revisa la versión base y aplica: un cambio permanente sube `version` del plan; uno de un día crea un `plan_override` (§7.3). Avisa al cliente con la nota.
+- `POST /api/routines/:id/edit` y `POST /api/diets/:id/edit` (una plantilla de la biblioteca) → `{ thread: AiThread }` (201 si es nuevo, 200 si retoma la edición abierta). Abre un hilo `adjust_*` sin cliente cuya v1 es la plantilla tal cual; se edita con `/api/ai/drafts/*` y al aprobar el hilo se guarda en el sitio (la plantilla sube de versión y conserva su id; los planes que ya salieron de ella no cambian). Si la plantilla cambió desde la edición abierta, esa se descarta y empieza otra. La nutricionista no abre rutinas; una dieta sin alimentos de la tabla → 400 `NOT_EDITABLE`.
 - `POST /api/ai/proposals/:id/edit` → `{ thread: AiThread }`. Abre un hilo `adjust_*` con el borrador = plan vigente + los cambios de la propuesta. Al aprobar el hilo, la propuesta queda `edited_approved`.
 - `POST /api/ai/proposals/:id/discard` `{ reason: "no_aplica" | "ya_lo_hice" | "otro", note? }` → `Proposal`.
 

@@ -89,9 +89,12 @@ class StartProfessional extends Start {
 
 /// La organización: nombre y distrito.
 class StartGym extends Start {
-  const StartGym({required this.name, required this.district});
+  const StartGym({required this.name, required this.district, this.brandColor});
   final String name;
   final String district;
+
+  /// El color del gym (`#rrggbb`); sin él, el naranja de Rutina Club. Se cambia después en el panel, en Marca.
+  final String? brandColor;
   @override
   StartPath get path => StartPath.gym;
 }

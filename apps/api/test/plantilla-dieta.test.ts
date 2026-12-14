@@ -396,3 +396,19 @@ describe("dietFromTemplate", () => {
     expect(r.draft.meals[1]?.items.map((i) => i.foodId)).toEqual(["quinua", "avena"])
   })
 })
+
+describe("duplicar una plantilla de dieta armada por la IA", () => {
+  it("la copia trae las mismas comidas con sus alimentos y porciones", async () => {
+    const { planId } = await savedTemplate("Plantilla de 1800 kcal, cinco comidas")
+    const before = (await w.env.request("GET", `/api/diets/${planId}`, as(w.nutri))).data
+    const dup = await w.env.request("POST", `/api/diets/${planId}/duplicate`, as(w.nutri))
+    expect(dup.status).toBe(201)
+    expect(dup.data.name).toBe(`${before.name} (copia)`)
+    expect(dup.data).toMatchObject({ isTemplate: true, clientId: null, kcalTarget: before.kcalTarget })
+    const foodsOf = (d: {
+      meals: { name: string; items: { foodId?: string; food?: { id: string }; grams: number }[] }[]
+    }) => d.meals.map((m) => [m.name, m.items.map((i) => [i.food?.id ?? i.foodId, i.grams])])
+    expect(before.meals.some((m: { items: unknown[] }) => m.items.length > 0)).toBe(true)
+    expect(foodsOf(dup.data)).toEqual(foodsOf(before))
+  })
+})
