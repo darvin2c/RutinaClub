@@ -409,7 +409,7 @@ void main() {
         await scrollTo(tester, find.byKey(const Key('row-a2')), const Key('thread'));
         await tapIn(tester, find.byKey(const Key('row-a2')));
         await settle(tester);
-        expect(find.text('Editando en el sitio'), findsOneWidget);
+        expect(find.text('Editando aquí'), findsOneWidget);
         await tapIn(tester, find.bySemanticsLabel('Más Reps'));
         await tester.pump();
         await tapIn(tester, find.byKey(const Key('editor-close')));

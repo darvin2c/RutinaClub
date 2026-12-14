@@ -449,7 +449,7 @@ const reportReasons = {'ofensiva': 'Es ofensiva', 'falsa': 'Parece falsa', 'otra
 Future<void> reportReview(BuildContext context, WidgetRef ref, Review review) async {
   final sent = await showGlassSheet<(String, String?)>(
     context,
-    barrierLabel: 'Cerrar reportar',
+    barrierLabel: 'Cerrar reporte',
     builder: (_) => Padding(padding: sheetPadding, child: _ReportSheet(review: review)),
   );
   if (sent == null || !context.mounted) return;
@@ -561,7 +561,7 @@ class _AllReviews extends ConsumerWidget {
 
 /// "Contratar a Karla": lo que verá ella, el mensaje y el aviso de que su cupo pasa a su cuenta.
 Future<void> showHireSheet(BuildContext context, ProProfile profile) =>
-    showGlassSheet<void>(context, barrierLabel: 'Cerrar contratar', builder: (_) => Padding(padding: sheetPadding, child: _HireSheet(profile: profile)));
+    showGlassSheet<void>(context, barrierLabel: 'Cerrar solicitud', builder: (_) => Padding(padding: sheetPadding, child: _HireSheet(profile: profile)));
 
 class _HireSheet extends ConsumerStatefulWidget {
   const _HireSheet({required this.profile});
