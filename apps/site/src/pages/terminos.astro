@@ -3,7 +3,7 @@ import Closing from "../components/Closing.astro"
 import Legal from "../components/Legal.astro"
 import Nav from "../components/Nav.astro"
 import Base from "../layouts/Base.astro"
-import { MAILTO } from "../lib/site"
+import { EMPRESA, MAILTO } from "../lib/site"
 
 const migas = [{ nombre: "Términos", href: "/terminos" }]
 ---
@@ -24,6 +24,10 @@ const migas = [{ nombre: "Términos", href: "/terminos" }]
         sus clientes, y para personas que entrenan por su cuenta. En la app, la IA prepara borradores de rutinas, dietas,
         ajustes y respuestas, y el profesional los revisa y aprueba. Las organizaciones tienen además un panel web con
         reportes y el manejo de su equipo.
+      </p>
+      <p>
+        Rutina Club es de {EMPRESA.razonSocial}, RUC {EMPRESA.ruc}, con domicilio en {EMPRESA.domicilio}. Estos términos
+        se rigen por las leyes del Perú.
       </p>
 
       <h2>2. Quién usa el servicio</h2>
