@@ -335,6 +335,22 @@ void main() {
       expect(find.byKey(const Key('proposal-discard')), findsNothing);
     });
 
+    testWidgets('editar a mano una propuesta: abre su borrador en la mesa de trabajo, sin pedirle nada a la IA', (tester) async {
+      await pumpApp(tester, proApi());
+      await scrollTo(tester, find.byKey(const Key('deck-open')), const Key('pro-home'));
+      await tester.tap(find.byKey(const Key('deck-open')));
+      await settle(tester);
+      await scrollTo(tester, find.byKey(const Key('proposal-edit-hand')), const Key('proposal'));
+      expect(find.text('Editar a mano'), findsOneWidget);
+      await tester.tap(find.byKey(const Key('proposal-edit-hand')));
+      await settle(tester);
+      final at = GoRouterState.of(tester.element(find.byType(ThreadScreen))).uri;
+      expect(at.path, '/pro/hilo');
+      expect(at.queryParameters, {'id': 'edit-p-lucia-rodilla', 'editar': '1'});
+      await tester.pumpWidget(const SizedBox());
+      await tester.pump(const Duration(seconds: 5));
+    });
+
     testWidgets('descartar una propuesta: dice por qué y vuelve al inicio', (tester) async {
       await pumpApp(tester, proApi());
       await scrollTo(tester, find.byKey(const Key('deck-open')), const Key('pro-home'));

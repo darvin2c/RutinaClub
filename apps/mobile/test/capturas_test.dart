@@ -1170,6 +1170,150 @@ void main() {
       });
     });
 
+    // Editar a mano una propuesta (docs/app-ia/capturas/propuesta-editar-a-mano/).
+    testWidgets('propuesta editar a mano $tag', skip: !_on, (tester) async {
+      await withClock(Clock.fixed(DateTime(2026, 12, 12, 10, 24)), () async {
+        _keepGoingOnOverflow();
+        final sem = tester.ensureSemantics();
+        debugDisableShadows = false;
+        systemDark(tester);
+        await pumpApp(tester, proApi(dark: dark), withServices: demo4, size: size, textScale: scale);
+        await go(tester, '/pro/propuesta/p-lucia-rodilla');
+        await reveal(tester, find.byKey(const Key('proposal-edit-hand')));
+        await Scrollable.ensureVisible(tester.element(find.byKey(const Key('proposal-edit-hand'))), alignment: 0.6);
+        await settle(tester);
+        // Lo que abre es la mesa de trabajo de siempre (capturas en edicion-directa/).
+        await _snap(tester, 'pm-01-propuesta-$tag');
+        await tester.pumpWidget(const SizedBox());
+        await tester.pump(const Duration(seconds: 6));
+        debugDisableShadows = true;
+        sem.dispose();
+      });
+    });
+
+    // Invitaciones sin aceptar en Clientes (docs/app-ia/capturas/invitaciones-pendientes/).
+    testWidgets('invitaciones pendientes $tag', skip: !_on, (tester) async {
+      await withClock(Clock.fixed(DateTime(2026, 12, 12, 10, 24)), () async {
+        _keepGoingOnOverflow();
+        final sem = tester.ensureSemantics();
+        debugDisableShadows = false;
+        systemDark(tester);
+        Map<String, dynamic> inv(String id, String channel, {String? name, String? phone, String? email, int days = 5}) => {
+          'id': id, 'email': email, 'channel': channel, 'name': name, 'phone': phone, 'role': 'client', 'status': 'pending',
+          'expiresAt': DateTime(2026, 12, 12, 10, 24).add(Duration(days: days)).toUtc().toIso8601String(),
+          'invitedBy': {'id': 'karla', 'name': 'Karla Mendoza'},
+        };
+        final api = proApi(dark: dark)
+          ..on('GET', '/api/invitations', (_) => [
+            inv('i-andrea', 'link', name: 'Andrea Salas', phone: '987 654 321'),
+            inv('i-pedro', 'email', email: 'pedro@correo.pe', days: 1),
+          ]);
+        await pumpApp(tester, api, withServices: demo4, size: size, textScale: scale);
+        await go(tester, '/pro/clientes', push: false);
+        await reveal(tester, find.byKey(const Key('pending-invites')));
+        await Scrollable.ensureVisible(tester.element(find.byKey(const Key('pending-invites'))), alignment: 0.3);
+        await settle(tester);
+        await _snap(tester, 'ip-01-lista-$tag');
+        await tap(tester, find.byKey(const Key('pending-invite-i-andrea')));
+        await _snap(tester, 'ip-02-whatsapp-$tag');
+        await tap(tester, find.byKey(const Key('pending-invite-cancel')));
+        await _snap(tester, 'ip-03-cancelar-$tag');
+        await tap(tester, find.text('Dejarla'));
+        await tap(tester, find.byKey(const Key('pending-invite-i-pedro')));
+        await _snap(tester, 'ip-04-correo-$tag');
+        await tester.pump(const Duration(seconds: 6));
+        debugDisableShadows = true;
+        sem.dispose();
+      });
+    });
+
+    // Descartar un hilo abierto (docs/app-ia/capturas/hilos-descartar/).
+    testWidgets('hilos descartar $tag', skip: !_on, (tester) async {
+      await withClock(Clock.fixed(DateTime(2026, 12, 12, 10, 24)), () async {
+        _keepGoingOnOverflow();
+        final sem = tester.ensureSemantics();
+        debugDisableShadows = false;
+        systemDark(tester);
+        await pumpApp(tester, proApi(dark: dark), withServices: demo4, size: size, textScale: scale);
+        await go(tester, '/pro/hilos');
+        await _snap(tester, 'hd-01-lista-$tag');
+        await tap(tester, find.byKey(const Key('open-thread-discard-th-sofia')));
+        await _snap(tester, 'hd-02-confirmar-$tag');
+        await tap(tester, find.text('Descartar').last);
+        await _snap(tester, 'hd-03-descartado-$tag');
+        await tester.pump(const Duration(seconds: 6));
+        debugDisableShadows = true;
+        sem.dispose();
+      });
+    });
+
+    // Plantillas a mano: cambiar nombre, duplicar y borrar (docs/app-ia/capturas/plantillas-editar/).
+    testWidgets('plantillas editar $tag', skip: !_on, (tester) async {
+      await withClock(Clock.fixed(DateTime(2026, 12, 12, 10, 24)), () async {
+        _keepGoingOnOverflow();
+        final sem = tester.ensureSemantics();
+        debugDisableShadows = false;
+        systemDark(tester);
+        await pumpApp(tester, proApi(dark: dark), withServices: demo4, size: size, textScale: scale);
+        await go(tester, '/pro/biblioteca/plantilla/tpl-fullbody');
+        await tap(tester, find.byKey(const Key('template-menu')));
+        await _snap(tester, 'pe-01-menu-$tag');
+        await tap(tester, find.byKey(const Key('template-rename')));
+        await tester.enterText(find.byKey(const Key('template-rename-field')), 'Full body para empezar');
+        await settle(tester);
+        await _snap(tester, 'pe-02-nombre-$tag');
+        await tap(tester, find.byKey(const Key('template-rename-save')));
+        await _snap(tester, 'pe-03-renombrada-$tag');
+        await tester.pump(const Duration(seconds: 6));
+        await settle(tester);
+        await tap(tester, find.byKey(const Key('template-menu')));
+        await tap(tester, find.byKey(const Key('template-duplicate')));
+        await _snap(tester, 'pe-04-copia-$tag');
+        await tester.pump(const Duration(seconds: 6));
+        await settle(tester);
+        await tap(tester, find.byKey(const Key('template-menu')));
+        await tap(tester, find.byKey(const Key('template-delete')));
+        await _snap(tester, 'pe-05-borrar-$tag');
+        await tap(tester, find.text('Borrar').last);
+        await _snap(tester, 'pe-06-biblioteca-$tag');
+        await tester.pump(const Duration(seconds: 6));
+        debugDisableShadows = true;
+        sem.dispose();
+      });
+    });
+
+    // Editar a mano una plantilla en la mesa de trabajo (docs/app-ia/capturas/plantilla-mesa/).
+    testWidgets('plantilla mesa $tag', skip: !_on, (tester) async {
+      await withClock(Clock.fixed(DateTime(2026, 12, 12, 10, 24)), () async {
+        _keepGoingOnOverflow();
+        final sem = tester.ensureSemantics();
+        debugDisableShadows = false;
+        systemDark(tester);
+        await pumpApp(tester, proApi(dark: dark), withServices: demo4, size: size, textScale: scale);
+        await go(tester, '/pro/biblioteca/plantilla/tpl-fullbody');
+        await tap(tester, find.byKey(const Key('template-menu')));
+        await _snap(tester, 'pm-01-menu-$tag');
+        await tap(tester, find.byKey(const Key('template-edit')));
+        await settle(tester, 30);
+        await _snap(tester, 'pm-02-mesa-$tag');
+        final row = find.byWidgetPredicate((w) => w.key is ValueKey<String> && (w.key! as ValueKey<String>).value.startsWith('row-')).first;
+        await tester.ensureVisible(row);
+        await settle(tester, 4);
+        await tester.drag(row, const Offset(-600, 0));
+        await settle(tester, 30);
+        await tap(tester, find.text('Listo').last);
+        await tester.ensureVisible(find.byKey(const Key('to-assign')));
+        await settle(tester);
+        await _snap(tester, 'pm-03-guardar-$tag');
+        await tap(tester, find.byKey(const Key('to-assign')));
+        await settle(tester, 30);
+        await _snap(tester, 'pm-04-guardada-$tag');
+        await tester.pump(const Duration(seconds: 6));
+        debugDisableShadows = true;
+        sem.dispose();
+      });
+    });
+
     // Editar a mano, sin la IA (docs/app-ia/capturas/edicion-directa/).
     testWidgets('edicion directa $tag', skip: !_on, (tester) async {
       await withClock(Clock.fixed(DateTime(2026, 12, 12, 10, 24)), () async {

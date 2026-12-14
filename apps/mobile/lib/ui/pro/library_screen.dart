@@ -1,12 +1,15 @@
 import 'dart:async';
 
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/api/api_client.dart';
 import '../../core/format.dart' show decimal;
 import '../../core/theme/app_theme.dart';
 import '../../models/diet.dart';
+import '../../models/org.dart';
 import '../../models/training.dart';
 import '../../pro/ai_thread.dart' show dietItemFromJson, equipmentLabel, muscleLabel;
 import '../../pro/library.dart';
@@ -15,10 +18,11 @@ import '../../state/services.dart';
 import '../../state/session.dart';
 import '../common.dart';
 import '../fx/brand_fx.dart';
+import '../fx/glass_sheet.dart' show sheetPadding, showConfirmSheet, showGlassSheet;
 import '../fx/kit.dart';
 import '../workout/exercise_sheet.dart' show showLibraryExerciseSheet;
 import 'pro_common.dart';
-import 'thread_screen.dart' show useTemplate;
+import 'thread_screen.dart' show editPlanPath, useTemplate;
 
 final proLibraryProvider = FutureProvider<List<LibraryItem>>((ref) {
   ref.watch(activeOrgIdProvider);
@@ -655,9 +659,15 @@ class TemplateScreen extends ConsumerWidget {
     final g = context.grays;
     final list = ref.watch(proTemplatesProvider);
     final t = list.value?.where((t) => t.id == id).firstOrNull;
+    // Las rutinas son del equipo de entrenamiento: el nutricionista solo las ve (la API se lo niega igual).
+    final role = ref.watch(activeMembershipProvider)?.role;
+    final canEdit = t != null && !(t.kind == TemplateKind.routine && role == Role.nutritionist);
     return Scaffold(
       backgroundColor: g.canvas,
-      appBar: ProAppBar(title: t == null ? 'Plantilla' : (t.kind == TemplateKind.routine ? 'Rutina base' : 'Dieta base')),
+      appBar: ProAppBar(
+        title: t == null ? 'Plantilla' : (t.kind == TemplateKind.routine ? 'Rutina base' : 'Dieta base'),
+        actions: canEdit ? [_TemplateMenu(template: t), const SizedBox(width: 6)] : null,
+      ),
       body: switch (list) {
         AsyncData() when t == null => const _Empty('Esta plantilla ya no está.'),
         AsyncData() => ListView(
@@ -752,6 +762,208 @@ class TemplateScreen extends ConsumerWidget {
       ),
     ),
   ];
+}
+
+// ─── Renombrar, duplicar y borrar una plantilla (a mano, sin la IA) ─────────────────────────────
+
+enum _TemplateAction { edit, rename, duplicate, delete }
+
+class _TemplateMenu extends ConsumerStatefulWidget {
+  const _TemplateMenu({required this.template});
+  final LibraryTemplate template;
+
+  @override
+  ConsumerState<_TemplateMenu> createState() => _TemplateMenuState();
+}
+
+class _TemplateMenuState extends ConsumerState<_TemplateMenu> {
+  bool _busy = false;
+
+  LibraryTemplate get _t => widget.template;
+  String get _what => _t.kind == TemplateKind.routine ? 'rutina' : 'dieta';
+
+  Future<void> _run(Future<void> Function() action) async {
+    setState(() => _busy = true);
+    try {
+      await action();
+    } catch (e) {
+      if (mounted) showToast(context, ApiException.from(e).message, error: true);
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  Future<void> _refresh() async {
+    ref.invalidate(proTemplatesProvider);
+    await ref.read(proTemplatesProvider.future).catchError((_) => <LibraryTemplate>[]);
+  }
+
+  Future<void> _rename() async {
+    final name = await showGlassSheet<String>(context, builder: (_) => _RenameSheet(name: _t.name));
+    if (name == null || name == _t.name || !mounted) return;
+    await _run(() async {
+      await ref.read(servicesProvider).pro.renameTemplate(_t, name);
+      await _refresh();
+      if (!mounted) return;
+      HapticFeedback.lightImpact();
+      showToast(context, 'Listo: ahora se llama «$name».');
+    });
+  }
+
+  /// Una rutina, o una dieta por alimentos de la tabla: se edita a mano en la mesa de trabajo, como un plan.
+  bool get _editable => _t.kind == TemplateKind.routine || _t.diet?.byFood == true;
+
+  Future<void> _edit() => _run(() async {
+    final kind = _t.kind == TemplateKind.diet ? DraftKind.diet : DraftKind.routine;
+    final id = await ref.read(servicesProvider).ai.editTemplate(_t.id, kind, name: _t.name);
+    if (!mounted) return;
+    await context.push(editPlanPath(id));
+    // Al volver: lo guardado ya está en la plantilla.
+    if (mounted) await _refresh();
+  });
+
+  Future<void> _duplicate() => _run(() async {
+    final copy = await ref.read(servicesProvider).pro.duplicateTemplate(_t);
+    await _refresh();
+    if (!mounted) return;
+    HapticFeedback.lightImpact();
+    showToast(context, 'Copia lista: «${copy.name}».');
+    // Se abre la copia, para cambiarle el nombre o usarla ahí mismo.
+    context.pushReplacement('/pro/biblioteca/plantilla/${Uri.encodeComponent(copy.id)}');
+  });
+
+  Future<void> _delete() async {
+    final ok = await showConfirmSheet(
+      context,
+      title: '¿Borrar «${_t.name}»?',
+      message: 'Sale de tu biblioteca y no se puede recuperar. Los clientes que ya tienen un plan hecho con ella lo siguen '
+          'teniendo igual.',
+      confirm: 'Borrar',
+      cancel: 'Cancelar',
+      icon: Icons.delete_outline_rounded,
+      danger: true,
+    );
+    if (!ok || !mounted) return;
+    await _run(() async {
+      await ref.read(servicesProvider).pro.deleteTemplate(_t);
+      if (!mounted) return;
+      HapticFeedback.mediumImpact();
+      showToast(context, 'Borraste la $_what «${_t.name}».');
+      ref.invalidate(proTemplatesProvider);
+      context.canPop() ? context.pop() : context.go('/pro/biblioteca');
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final g = context.grays;
+    PopupMenuItem<_TemplateAction> item(_TemplateAction a, IconData icon, String label, {Color? color}) => PopupMenuItem(
+      key: Key('template-${a.name}'),
+      value: a,
+      child: Row(
+        children: [
+          Icon(icon, size: 21, color: color ?? g.foreground),
+          const SizedBox(width: 12),
+          Flexible(child: Text(label, style: TextStyle(fontWeight: FontWeight.w600, color: color))),
+        ],
+      ),
+    );
+    return PopupMenuButton<_TemplateAction>(
+      key: const Key('template-menu'),
+      tooltip: 'Más opciones',
+      enabled: !_busy,
+      icon: _busy
+          ? const SizedBox.square(dimension: 20, child: CircularProgressIndicator(strokeWidth: 2.2))
+          : const Icon(Icons.more_vert_rounded),
+      position: PopupMenuPosition.under,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+      color: g.card,
+      onSelected: (a) => switch (a) {
+        _TemplateAction.edit => _edit(),
+        _TemplateAction.rename => _rename(),
+        _TemplateAction.duplicate => _duplicate(),
+        _TemplateAction.delete => _delete(),
+      },
+      itemBuilder: (_) => [
+        if (_editable) item(_TemplateAction.edit, Icons.tune_rounded, 'Editar a mano'),
+        item(_TemplateAction.rename, Icons.edit_outlined, 'Cambiar nombre'),
+        item(_TemplateAction.duplicate, Icons.copy_rounded, 'Duplicar'),
+        item(_TemplateAction.delete, Icons.delete_outline_rounded, 'Borrar', color: const Color(0xffdc2626)),
+      ],
+    );
+  }
+}
+
+/// El nombre nuevo: de 1 a 120 caracteres (lo que acepta la API). Devuelve el nombre o nada.
+class _RenameSheet extends StatefulWidget {
+  const _RenameSheet({required this.name});
+  final String name;
+
+  @override
+  State<_RenameSheet> createState() => _RenameSheetState();
+}
+
+class _RenameSheetState extends State<_RenameSheet> {
+  late final _c = TextEditingController(text: widget.name);
+
+  @override
+  void initState() {
+    super.initState();
+    _c.addListener(() => setState(() {}));
+  }
+
+  @override
+  void dispose() {
+    _c.dispose();
+    super.dispose();
+  }
+
+  String get _name => _c.text.trim();
+
+  @override
+  Widget build(BuildContext context) {
+    final g = context.grays;
+    OutlineInputBorder border(Color c, [double w = 1]) =>
+        OutlineInputBorder(borderRadius: BorderRadius.circular(16), borderSide: BorderSide(color: c, width: w));
+    final ok = _name.isNotEmpty && _name != widget.name;
+    return SingleChildScrollView(
+      key: const Key('template-rename-sheet'),
+      padding: sheetPadding.copyWith(bottom: sheetPadding.bottom + MediaQuery.viewInsetsOf(context).bottom),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text('Cambiar nombre', style: RcFont.title(24, color: g.foreground)),
+          const SizedBox(height: 6),
+          const Muted('Así la encuentras en tu biblioteca. Tus clientes no ven el nombre de la plantilla.', size: 14.5),
+          const SizedBox(height: 18),
+          TextField(
+            key: const Key('template-rename-field'),
+            controller: _c,
+            autofocus: true,
+            maxLength: 120,
+            textCapitalization: TextCapitalization.sentences,
+            textInputAction: TextInputAction.done,
+            onSubmitted: (_) => ok ? Navigator.of(context).pop(_name) : null,
+            decoration: InputDecoration(
+              counterText: '',
+              filled: true,
+              fillColor: g.card,
+              border: border(g.border),
+              enabledBorder: border(g.border),
+              focusedBorder: border(context.brand.fill, 2),
+            ),
+          ),
+          const SizedBox(height: 20),
+          BrandButton(
+            key: const Key('template-rename-save'),
+            label: 'Guardar',
+            icon: Icons.check_rounded,
+            onTap: ok ? () => Navigator.of(context).pop(_name) : null,
+          ),
+        ],
+      ),
+    );
+  }
 }
 
 class _ExerciseLine extends StatelessWidget {

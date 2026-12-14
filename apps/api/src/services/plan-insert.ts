@@ -148,3 +148,9 @@ export async function insertDiet(tx: Tx, d: DietDraft, m: PlanMeta): Promise<str
   }
   return dietId
 }
+
+/** «Torso / Pierna (copia)», sin pasar el largo máximo del nombre (120). */
+export function copyName(name: string): string {
+  const tail = " (copia)"
+  return name.length + tail.length <= 120 ? `${name}${tail}` : `${name.slice(0, 120 - tail.length).trimEnd()}${tail}`
+}

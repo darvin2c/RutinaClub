@@ -26,8 +26,9 @@ class AiThreadInfo {
   });
   final String id;
 
-  /// Una plantilla: el hilo no tiene cliente y al aprobarse se guarda en la biblioteca (D12).
-  bool get template => clientId == null && !adjust;
+  /// Una plantilla: el hilo no tiene cliente y al aprobarse se guarda en la biblioteca (D12). Con [adjust], es la
+  /// edición a mano de una plantilla que ya está en la biblioteca: se guarda en el sitio.
+  bool get template => clientId == null;
   final DraftKind kind;
 
   /// Un ajuste del plan que ya tiene (`adjust_*`): al aprobar se aplica en el sitio.

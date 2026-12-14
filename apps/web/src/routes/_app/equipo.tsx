@@ -20,6 +20,7 @@ import {
 import { Button } from "@/components/ui/button"
 import {
   DropdownMenu,
+  DropdownMenuCheckboxItem,
   DropdownMenuContent,
   DropdownMenuGroup,
   DropdownMenuItem,
@@ -31,12 +32,13 @@ import {
 } from "@/components/ui/dropdown-menu"
 import { Skeleton } from "@/components/ui/skeleton"
 import { errorMessage } from "@/lib/api"
-import type { Invitation, Role, TeamMember } from "@/lib/api-types"
+import type { Discipline, Invitation, Role, TeamMember } from "@/lib/api-types"
 import { ROLE_LABEL } from "@/lib/format"
 import { canSee, canSeeBilling } from "@/lib/permissions"
 import {
   useBillingSummary,
   useCancelInvitation,
+  useChangeDisciplines,
   useChangeRole,
   useInvitations,
   useRemoveMember,
@@ -55,6 +57,16 @@ export const Route = createFileRoute("/_app/equipo")({
 
 const STAFF_ROLES: Role[] = ["trainer", "nutritionist", "admin"]
 const PROFESSIONALS: Role[] = ["trainer", "nutritionist"]
+
+const DISCIPLINE_LABEL: Record<Discipline, string> = { training: "Entrenamiento", nutrition: "Nutrición" }
+const DISCIPLINES: Discipline[] = ["training", "nutrition"]
+
+/** «Entrenamiento», «Nutrición» o «Entrenamiento y nutrición». */
+export function disciplinesText(list: Discipline[]): string {
+  const sorted = DISCIPLINES.filter((d) => list.includes(d))
+  if (sorted.length === 2) return "Entrenamiento y nutrición"
+  return sorted.map((d) => DISCIPLINE_LABEL[d]).join("")
+}
 
 function TeamPage() {
   const { role, org } = useOrg()
@@ -129,6 +141,7 @@ function Members({ query }: { query: ReturnType<typeof useTeam> }) {
   const { role, me, org } = useOrg()
   // Aquí y no en cada fila: al quitar a alguien su fila se va enseguida (optimista) y el aviso tiene que llegar igual.
   const changeRole = useChangeRole()
+  const changeDisciplines = useChangeDisciplines()
   const removeMember = useRemoveMember()
   const { persona } = Route.useSearch()
   const listRef = useRef<HTMLDivElement>(null)
@@ -147,11 +160,21 @@ function Members({ query }: { query: ReturnType<typeof useTeam> }) {
   if (query.data.length === 0) return <EmptyState icon={BriefcaseIcon} title="Aún no hay equipo" className="border-0" />
   const actionsFor = (m: TeamMember) => {
     const isMe = m.person.id === me.user.id
+    // El rol y quitarlo: nunca al dueño ni a uno mismo. Qué hace (disciplinas): a cualquiera, también al dueño.
     const editable = m.role !== "owner" && !isMe && (role === "owner" || m.role !== "admin" || role === "admin")
-    if (!editable) return null
     return (
       <MemberActions
         member={m}
+        roleEditable={editable}
+        onDisciplines={(next) =>
+          changeDisciplines.mutate(
+            { userId: m.person.id, disciplines: next },
+            {
+              onSuccess: () => toast.success(`${m.person.name.split(" ")[0]}: ${disciplinesText(next).toLowerCase()}`),
+              onError: (err) => toast.error(errorMessage(err)),
+            },
+          )
+        }
         onRole={(next) =>
           changeRole.mutate(
             { userId: m.person.id, role: next },
@@ -197,6 +220,7 @@ function Members({ query }: { query: ReturnType<typeof useTeam> }) {
                 </span>
                 <span className="truncate text-muted-foreground text-sm">
                   {m.title ?? ROLE_LABEL[m.role]}
+                  {m.disciplines.length ? ` · ${disciplinesText(m.disciplines)}` : ""}
                   {works || m.clientsCount > 0
                     ? ` · ${m.clientsCount} ${m.clientsCount === 1 ? "cliente" : "clientes"}`
                     : ""}
@@ -250,7 +274,14 @@ function Members({ query }: { query: ReturnType<typeof useTeam> }) {
                       </span>
                     </span>
                   </td>
-                  <td className="px-3 text-[15px]">{m.title ?? ROLE_LABEL[m.role]}</td>
+                  <td className="px-3 text-[15px]">
+                    <span className="flex flex-col">
+                      <span>{m.title ?? ROLE_LABEL[m.role]}</span>
+                      {m.disciplines.length ? (
+                        <span className="text-muted-foreground text-sm">{disciplinesText(m.disciplines)}</span>
+                      ) : null}
+                    </span>
+                  </td>
                   <td className="px-3 text-right text-[15px] tabular-nums">
                     {works || m.clientsCount > 0 ? m.clientsCount : <span className="text-muted-foreground">—</span>}
                   </td>
@@ -269,12 +300,16 @@ function Members({ query }: { query: ReturnType<typeof useTeam> }) {
   )
 }
 
-function MemberActions({
+export function MemberActions({
   member,
+  roleEditable,
+  onDisciplines,
   onRole,
   onRemove,
 }: {
   member: TeamMember
+  roleEditable: boolean
+  onDisciplines: (disciplines: Discipline[]) => void
   onRole: (role: Role) => void
   onRemove: () => void
 }) {
@@ -286,27 +321,52 @@ function MemberActions({
         <DropdownMenuTrigger render={<Button variant="ghost" size="icon-sm" aria-label={`Acciones para ${name}`} />}>
           <EllipsisVerticalIcon />
         </DropdownMenuTrigger>
-        <DropdownMenuContent align="end" className="w-56">
+        <DropdownMenuContent align="end" className="w-60">
           <DropdownMenuGroup>
-            <DropdownMenuLabel>Rol</DropdownMenuLabel>
-            <DropdownMenuRadioGroup
-              value={member.role}
-              onValueChange={(value) => {
-                if (value !== member.role) onRole(value as Role)
-              }}
-            >
-              {STAFF_ROLES.map((r) => (
-                <DropdownMenuRadioItem key={r} value={r}>
-                  {ROLE_LABEL[r]}
-                </DropdownMenuRadioItem>
-              ))}
-            </DropdownMenuRadioGroup>
+            <DropdownMenuLabel>Qué hace</DropdownMenuLabel>
+            {DISCIPLINES.map((d) => {
+              const on = member.disciplines.includes(d)
+              // Al menos una: sin ninguna no aparece en el catálogo con lo que hace.
+              const last = on && member.disciplines.length === 1
+              return (
+                <DropdownMenuCheckboxItem
+                  key={d}
+                  checked={on}
+                  disabled={last}
+                  onCheckedChange={(checked) =>
+                    onDisciplines(checked ? [...member.disciplines, d] : member.disciplines.filter((x) => x !== d))
+                  }
+                >
+                  {DISCIPLINE_LABEL[d]}
+                </DropdownMenuCheckboxItem>
+              )
+            })}
           </DropdownMenuGroup>
-          <DropdownMenuSeparator />
-          <DropdownMenuItem variant="destructive" onClick={() => setConfirming(true)}>
-            <Trash2Icon />
-            Quitar del equipo
-          </DropdownMenuItem>
+          {roleEditable ? (
+            <>
+              <DropdownMenuSeparator />
+              <DropdownMenuGroup>
+                <DropdownMenuLabel>Rol</DropdownMenuLabel>
+                <DropdownMenuRadioGroup
+                  value={member.role}
+                  onValueChange={(value) => {
+                    if (value !== member.role) onRole(value as Role)
+                  }}
+                >
+                  {STAFF_ROLES.map((r) => (
+                    <DropdownMenuRadioItem key={r} value={r}>
+                      {ROLE_LABEL[r]}
+                    </DropdownMenuRadioItem>
+                  ))}
+                </DropdownMenuRadioGroup>
+              </DropdownMenuGroup>
+              <DropdownMenuSeparator />
+              <DropdownMenuItem variant="destructive" onClick={() => setConfirming(true)}>
+                <Trash2Icon />
+                Quitar del equipo
+              </DropdownMenuItem>
+            </>
+          ) : null}
         </DropdownMenuContent>
       </DropdownMenu>
       <AlertDialog open={confirming} onOpenChange={setConfirming}>

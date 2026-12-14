@@ -1287,6 +1287,7 @@ class _ThreadScreenState extends ConsumerState<ThreadScreen> {
     if (_c.saving) return 'Guardando…';
     if (_c.editing != null) return 'Editando en el sitio';
     if (_c.editMode) return 'Editando a mano · se guarda solo';
+    if (_c.unchangedAdjust && _c.template) return 'La plantilla de hoy · cámbiala aquí';
     if (_c.unchangedAdjust) return _c.kind == DraftKind.diet ? 'Su dieta de hoy · cámbiala aquí' : 'Su rutina de hoy · cámbiala aquí';
     final d = _c.draft;
     if (d == null) return 'Con la IA · nada se envía sin tu visto bueno';
@@ -1455,7 +1456,9 @@ class _ThreadScreenState extends ConsumerState<ThreadScreen> {
                     if (_c.ready && _c.editing == null && _c.unchangedAdjust) ...[
                       const SizedBox(height: 10),
                       Muted(
-                        'Cambia algo y apruébalo: a ${_c.clientName.split(' ').first} le llega con aviso.',
+                        _c.template
+                            ? 'Cambia algo y guárdalo: los planes que ya salieron de ella no cambian.'
+                            : 'Cambia algo y apruébalo: a ${_c.clientName.split(' ').first} le llega con aviso.',
                         key: const Key('adjust-hint'),
                         size: 14,
                         align: TextAlign.center,
@@ -1465,7 +1468,7 @@ class _ThreadScreenState extends ConsumerState<ThreadScreen> {
                       BrandButton(
                         key: const Key('to-assign'),
                         label: _c.template
-                            ? 'Guardar como plantilla'
+                            ? (_c.thread?.adjust == true ? 'Guardar en la plantilla' : 'Guardar como plantilla')
                             : _c.thread?.adjust == true
                             ? 'Listo para aprobar'
                             : 'Listo para asignar',

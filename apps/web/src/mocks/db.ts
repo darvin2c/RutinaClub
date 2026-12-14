@@ -1,9 +1,10 @@
 // Datos simulados de la API (solo desarrollo y pruebas, con VITE_MOCK=1 o en vitest).
 // Imitan el contrato de docs/API.md y docs/API-IA.md (§10, §12) con un gym demo: dueno@demo.pe / demo1234.
 import { brandPalette } from "@easygym/shared"
+import type { AdminReview } from "@easygym/shared/api-ia-types"
 import type { AppNotification, Brand, ClientStatus, Org, OrgKind, Person, Role, TeamMember } from "@/lib/api-types"
 
-export type UserRow = Person & { password: string; emailVerified?: boolean }
+export type UserRow = Person & { password: string; emailVerified?: boolean; platformRole?: "staff" | null }
 export type MemberRow = {
   orgId: string
   userId: string
@@ -11,6 +12,11 @@ export type MemberRow = {
   clientStatus: ClientStatus | null
   trainerId: string | null
   nutritionistId: string | null
+  /** Solo clientes: hasta cuándo va su membresía y las notas del equipo. */
+  membershipEndsAt?: string | null
+  notes?: string | null
+  /** Solo equipo: qué hace (si falta, lo de su rol). */
+  disciplines?: ("training" | "nutrition")[]
 }
 export type OrgRow = Omit<Org, "brand"> & { brandColor: string; appTheme: "light" | "dark"; logoUrl: string | null }
 export type InvitationRow = {
@@ -45,6 +51,8 @@ export type Db = {
   notifications: NotificationRow[]
   staff: Record<string, StaffExtra>
   usage: UsageRow[]
+  /** Reseñas del catálogo, para la revisión de la plataforma. */
+  reviews: AdminReview[]
 }
 
 let counter = 1000
@@ -105,6 +113,7 @@ export function createDb(): Db {
     person("u_rosa", "Rosa Chávez", "rosa@demo.pe"),
     person("u_valeria", "Valeria Ríos", "valeria@demo.pe"),
     person("u_piero", "Piero Vargas", "piero@demo.pe"),
+    { ...person("u_staff", "Equipo Rutina Club", "equipo@demo.pe"), platformRole: "staff" },
   ]
   const base = { kind: "gym" as OrgKind, timezone: "America/Lima", staffSeesAllClients: false }
   const orgs: OrgRow[] = [
@@ -142,6 +151,7 @@ export function createDb(): Db {
     trainerId: null,
     nutritionistId: null,
   })
+  const daysFromToday = (n: number) => new Date(Date.now() + n * 86_400_000).toISOString().slice(0, 10)
   const client = (userId: string, extra: Partial<MemberRow> = {}): MemberRow => ({
     orgId: ORG,
     userId,
@@ -159,8 +169,13 @@ export function createDb(): Db {
     staff("u_owner", "admin", ORG2),
     client("u_lucia", { trainerId: "u_diego", nutritionistId: "u_luis" }),
     client("u_marco", { trainerId: "u_diego" }),
-    client("u_andrea", { trainerId: "u_karla", nutritionistId: "u_luis" }),
-    client("u_jose", { trainerId: "u_karla" }),
+    client("u_andrea", {
+      trainerId: "u_karla",
+      nutritionistId: "u_luis",
+      membershipEndsAt: daysFromToday(20),
+      notes: "Lesión antigua de rodilla: nada de saltos.",
+    }),
+    client("u_jose", { trainerId: "u_karla", membershipEndsAt: daysFromToday(-3) }),
     client("u_rosa", { trainerId: "u_diego", nutritionistId: "u_luis" }),
     client("u_valeria"),
     client("u_piero", { clientStatus: "inactive", trainerId: "u_karla" }),
@@ -190,7 +205,60 @@ export function createDb(): Db {
   }
   usage.sort((a, b) => a.firstUseAt.localeCompare(b.firstUseAt) || a.client.id.localeCompare(b.client.id))
 
+  const review = (
+    rid: string,
+    author: string,
+    pro: [string, string],
+    r: Partial<AdminReview> & Pick<AdminReview, "stars" | "status">,
+  ): AdminReview => ({
+    id: rid,
+    author: { displayName: author },
+    tags: [],
+    comment: null,
+    reply: null,
+    createdAt: at(-2, 19, 30),
+    editedAt: null,
+    professional: { userId: pro[0], name: pro[1] },
+    queued: false,
+    reports: 0,
+    moderation: null,
+    ...r,
+  })
+  const reviews: AdminReview[] = [
+    review("rev_1", "Lucía P.", ["u_karla", "Karla Mendoza"], {
+      stars: 1,
+      status: "held",
+      queued: true,
+      comment: "No contesta nunca y la rutina es copiada de internet, una estafa total.",
+      moderation: { scores: { harassment: 0.62 }, reason: "Puede ser un ataque personal" },
+      createdAt: at(0, 8, 15),
+    }),
+    review("rev_2", "Marco Q.", ["u_diego", "Diego Rojas"], {
+      stars: 5,
+      status: "held",
+      queued: true,
+      reports: 3,
+      tags: ["responde_rapido", "me_motiva"],
+      comment: "Diego me cambió la rutina cuando me lesioné la rodilla y me escribe cada semana.",
+      createdAt: at(-1, 20, 40),
+    }),
+    review("rev_3", "Rosa C.", ["u_luis", "Luis Torres"], {
+      stars: 4,
+      status: "published",
+      tags: ["explica_bien"],
+      comment: "Me explicó la dieta paso a paso.",
+      createdAt: at(-6, 12, 0),
+    }),
+    review("rev_4", "Piero V.", ["u_karla", "Karla Mendoza"], {
+      stars: 1,
+      status: "removed",
+      comment: "Texto con insultos.",
+      createdAt: at(-9, 22, 5),
+    }),
+  ]
+
   return {
+    reviews,
     users,
     orgs,
     members,

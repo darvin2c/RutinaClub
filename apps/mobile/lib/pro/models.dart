@@ -186,9 +186,11 @@ class DraftVersion {
     int sectionChanges = 0,
     bool? byPerson,
     List<SafetyNote>? warnings,
+    String? title,
+    String? why,
   }) => DraftVersion(
-    title: title,
-    why: why,
+    title: title ?? this.title,
+    why: why ?? this.why,
     totals: totals,
     complete: complete,
     sections: sections,

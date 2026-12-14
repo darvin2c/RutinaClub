@@ -1,7 +1,7 @@
 ---
 // El cierre de todas las páginas: la franja naranja con la última llamada (solo letra blanca grande y en negrita)
 // y, debajo, el pie en grafito con los enlaces.
-import { audiencias, funciones, PANEL, PROBAR, PROBAR_TEXTO } from "../lib/site"
+import { audiencias, EMPRESA, funciones, PANEL, PROBAR, PROBAR_TEXTO } from "../lib/site"
 import Logo from "./Logo.astro"
 
 export interface Props {
@@ -76,7 +76,7 @@ const year = 2026
         </div>
       </div>
       <div class="footer__legal">
-        <span>&copy; {year} Rutina Club</span>
+        <span>&copy; {year} Rutina Club · {EMPRESA.razonSocial} · RUC {EMPRESA.ruc}</span>
         <button class="mode-toggle" type="button" data-mode-toggle
           ><span data-when="claro">Modo oscuro</span><span data-when="oscuro">Modo claro</span></button
         >

@@ -60,7 +60,7 @@ type ClientStatus = "active" | "inactive"
 
 ## Yo y organizaciones
 
-- `GET /api/me` → `{ user: Person & { emailVerified: boolean }, memberships: [{ org: Org, role: Role, clientStatus: ClientStatus | null }] }`
+- `GET /api/me` → `{ user: Person & { emailVerified: boolean, platformRole: "staff" | null }, memberships: [{ org: Org, role: Role, clientStatus: ClientStatus | null }] }`
 - `PATCH /api/me` `{ name?, phone? }` → `Person`
 - `PUT /api/me/photo` (multipart `file`, JPG/PNG/WebP/HEIC ≤ 10 MB) → `Person`. Se recorta cuadrada (512 px, JPEG) y reemplaza la anterior. `DELETE /api/me/photo` → `Person` con `image: null`.
 - `GET /api/avatars/:userId/:file` → la foto (`image/jpeg`, `Cache-Control: private, max-age=31536000, immutable`: cada foto nueva tiene otra URL). La ve la persona y quien comparte alguna organización con ella; si no, 404. `Person.image` trae esta URL. Se borra al eliminar la cuenta.
@@ -128,6 +128,8 @@ Músculos (`primaryMuscle`): `pecho, espalda, hombros, biceps, triceps, antebraz
 - `GET /api/routines?templates=true` → plantillas; `?clientId=` → la del cliente
 - `POST /api/routines` `RoutineInput` → `Routine` · `GET /api/routines/:id` → `Routine` · `PUT /api/routines/:id` `RoutineInput` → `Routine` · `DELETE /api/routines/:id` → 204
 - `POST /api/routines/:id/assign` `{ clientId, startDate }` → `Routine` (copia del cliente; reemplaza la activa anterior)
+- Plantillas a mano, sin la IA: `PATCH /api/routines/:id` `{ name }` (de 1 a 120 caracteres; otro campo da 400; solo plantillas, y sube la versión) → `Routine` · `POST /api/routines/:id/duplicate` → `Routine` 201: una plantilla aparte, «… (copia)», con los días, su enfoque y su duración. Solo plantillas: duplicar el plan de un cliente da 400. Borrar una plantilla (`DELETE`) no cambia los planes que salieron de ella. owner/admin/trainer
+- Editar a mano una plantilla en la mesa de trabajo: `POST /api/routines/:id/edit` o `POST /api/diets/:id/edit` → `{ thread: AiThread }` (201 nuevo, 200 si retoma el abierto sobre la misma versión). Es un hilo `adjust_*` sin cliente cuya versión 1 es la plantilla tal cual; se edita con `/api/ai/drafts/*` y al aprobarlo (`POST /api/ai/threads/:id/approve`) se guarda en el sitio: mismo id, otra versión. Los planes que ya salieron de ella no cambian. Una dieta solo con menú de ejemplo (sin alimentos de la tabla) da 400. Con el permiso de crear ese tipo de plan
 
 ```ts
 type RoutineInput = { name: string; description?: string; isTemplate: boolean; days: { name: string; exercises: { exerciseId: string; sets: number; repsMin: number; repsMax: number; restSeconds: number; targetWeightKg?: number | null; notes?: string | null; durationS?: number | null }[] }[] }
@@ -155,7 +157,7 @@ type Workout = { id: string; clientId: string; routineDayId: string; dayName: st
 
 - `GET /api/exchange-groups` → `[{ key, name }]` (cereales, verduras, frutas, lacteos, carnes, grasas, azucares, leguminosas…)
 - `GET /api/foods?q=&group=&dishes=true&limit=50&cursor=` → `Food[]` (`q`: cada palabra debe aparecer, en cualquier orden; `limit` 1–200; paginado con `X-Next-Cursor`) · `POST /api/foods` → `Food` (de la organización)
-- `GET /api/diets?templates=true` / `?clientId=` · `POST /api/diets` · `GET/PUT/DELETE /api/diets/:id` · `POST /api/diets/:id/assign` `{ clientId, startDate }` (mismo patrón que rutinas; owner/admin/nutritionist, y trainer si no hay nutricionista asignado)
+- `GET /api/diets?templates=true` / `?clientId=` · `POST /api/diets` · `GET/PUT/DELETE /api/diets/:id` · `POST /api/diets/:id/assign` `{ clientId, startDate }` · `PATCH /api/diets/:id` `{ name }` · `POST /api/diets/:id/duplicate` (la copia conserva las comidas con sus alimentos y porciones) (mismo patrón que rutinas; owner/admin/nutritionist, y trainer si no hay nutricionista asignado)
 
 ```ts
 type Food = { id: string; orgId: string | null; name: string; group: string; isDish: boolean; per100g: { kcal: number; proteinG: number; carbsG: number; fatG: number; fiberG: number | null }; portions: { label: string; grams: number }[]; source: string }
@@ -274,7 +276,7 @@ Contrato completo en `docs/API-IA.md` §9 (hasta que ese documento se funda aqu�
 
 - Perfil propio: `GET`/`PUT /api/me/pro-profile`. Buscar: `GET /api/catalog/professionals` (paginado), `GET /api/catalog/professionals/:userId` (con 3 reseñas), `GET …/:userId/reviews`.
 - Contratar: `POST /api/catalog/professionals/:userId/requests`, `GET /api/me/hire-requests`, `POST /api/me/hire-requests/:id/cancel`; 🏢 `GET /api/hire-requests`, `GET /api/hire-requests/:id`, `POST /api/hire-requests/:id/accept` y `/reject`. Dejar al profesional: `POST /api/me/leave`.
-- Reseñas: `GET /api/me/reviewable`, `POST /api/catalog/professionals/:userId/reviews`, `POST /api/reviews/:id/reply`, `POST /api/reviews/:id/report`. Plataforma (`user.platformRole = "staff"`): `GET /api/admin/reviews`, `POST /api/admin/reviews/:id/decide`.
+- Reseñas: `GET /api/me/reviewable`, `POST /api/catalog/professionals/:userId/reviews`, `POST /api/reviews/:id/reply`, `POST /api/reviews/:id/report`. Plataforma (`user.platformRole = "staff"`): `GET /api/admin/reviews?status=held|published|removed` → `AdminReview[]` (paginado con `X-Next-Cursor`; retenidas que esperan a una persona primero), `POST /api/admin/reviews/:id/decide` `{ status: "published" | "removed", note }` (el porqué es obligatorio; resuelve sus reportes). En el panel: `/revision-resenas` (menú de la cuenta, «Revisar reseñas»; sin espacio propio se entra directo ahí).
 
 ## Matriz de permisos (resumen)
 

@@ -83,6 +83,47 @@ typedef Joined = ({Org org, bool profileQuestions});
 /// Una invitación por enlace recién creada: el enlace y el texto listo para WhatsApp.
 typedef LinkInvitation = ({String link, String whatsappText});
 
+/// Una invitación que todavía nadie aceptó (`GET /api/invitations`): por enlace (WhatsApp) o por correo.
+class PendingInvitation {
+  const PendingInvitation({
+    required this.id,
+    required this.channel,
+    required this.role,
+    required this.expiresAt,
+    this.name,
+    this.phone,
+    this.email,
+    this.invitedByName = '',
+  });
+
+  factory PendingInvitation.fromJson(Json j) => PendingInvitation(
+    id: str(j['id']) ?? '',
+    channel: str(j['channel']) ?? 'link',
+    role: str(j['role']) ?? 'client',
+    expiresAt: DateTime.tryParse(str(j['expiresAt']) ?? '')?.toLocal() ?? DateTime.now(),
+    name: str(j['name']),
+    phone: str(j['phone']),
+    email: str(j['email']),
+    invitedByName: str(asJson(j['invitedBy'])['name']) ?? '',
+  );
+
+  final String id;
+
+  /// `link` (por WhatsApp o copiando el enlace) o `email`.
+  final String channel;
+  final String role;
+  final DateTime expiresAt;
+  final String? name;
+  final String? phone;
+  final String? email;
+  final String invitedByName;
+
+  bool get byLink => channel == 'link';
+
+  /// Cómo se la nombra: su nombre, o el correo si no lo tiene.
+  String get who => (name ?? '').trim().isNotEmpty ? name!.trim() : (email ?? 'Sin nombre');
+}
+
 /// Yo, organizaciones, invitaciones.
 class AccountRepository {
   AccountRepository(this.api);
@@ -119,6 +160,21 @@ class AccountRepository {
       await api.post('/api/invitations', body: {'channel': 'link', 'role': 'client', 'name': name, 'phone': ?phone}),
     );
     return (link: res['link'] as String, whatsappText: res['whatsappText'] as String);
+  }
+
+  /// Las invitaciones sin aceptar del espacio activo (el dueño o un admin ve todas; los demás, las suyas).
+  Future<List<PendingInvitation>> pendingInvitations() async =>
+      listOf(await api.get('/api/invitations'), PendingInvitation.fromJson);
+
+  /// La cancela: el enlace deja de servir.
+  Future<void> cancelInvitation(String id) async => api.delete('/api/invitations/${Uri.encodeComponent(id)}');
+
+  /// La reenvía con 7 días más. Por enlace trae un código nuevo (el enlace viejo deja de servir) y el mensaje para
+  /// WhatsApp; por correo, la API vuelve a mandar el correo y no hay nada que compartir (`null`).
+  Future<LinkInvitation?> resendInvitation(String id) async {
+    final res = asJson(await api.post('/api/invitations/${Uri.encodeComponent(id)}/resend'));
+    final text = res['whatsappText'];
+    return text is String ? (link: res['link'] as String, whatsappText: text) : null;
   }
 
   /// Acepta y devuelve el espacio. [Joined.profileQuestions]: el cliente responde su ficha al entrar.
