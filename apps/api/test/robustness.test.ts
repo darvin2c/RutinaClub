@@ -119,7 +119,7 @@ describe("límites", () => {
       json: { email: "RL@test.pe", password: "clave-segura-1" },
     })
     expect(blocked.status).toBe(429)
-    expect(blocked.data.error.message).toMatch(/^Demasiados intentos\. Prueba de nuevo en \d+ minutos?\.$/)
+    expect(blocked.data.error.message).toMatch(/^Demasiados intentos\. Intenta de nuevo en \d+ minutos?\.$/)
     expect(Number(blocked.headers.get("retry-after"))).toBeGreaterThan(0)
     // Otra cuenta no se ve afectada.
     await env.signUp("rl2@test.pe")

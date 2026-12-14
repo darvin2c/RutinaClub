@@ -373,7 +373,7 @@ export function coachPlanJob(deps: Deps, ctx: OrgCtx, threadId: string, wanted: 
         }${notNow}En una semana miro cómo te fue y ajusto si hace falta.`
       : failed.length
         ? `${notNow}${needsPro.length ? `Para ${listEs(needsPro)} te conviene un profesional.` : ""}`.trim()
-        : `No puedo armar ${listEs(needsPro)} sola con lo que hay en tu ficha: te conviene un profesional.`
+        : `No puedo armar ${listEs(needsPro)} por mi cuenta con lo que hay en tu ficha: te conviene un profesional.`
     // Si algo falló, el texto va tal cual: la app y la persona tienen que leer qué faltó.
     await reply(deps, run, org, threadId, meta, { base, parts, fixed: !made.length || failed.length > 0 })
   }
@@ -862,7 +862,7 @@ export async function pauseForJoint(deps: Deps, org: OrgRow, userId: string, joi
 
 /**
  * El camino de riesgo: no ajusta nada solo. Pausa lo que carga la zona, deja la propuesta `blocked_risk` (la tarjeta
- * «Esto no lo ajusto sola») y responde con plantilla fija, más «ve a un médico» si es una señal de alarma.
+ * «Esto no lo ajusto por mi cuenta») y responde con plantilla fija, más «ve a un médico» si es una señal de alarma.
  */
 async function riskPath(
   deps: Deps,
@@ -901,7 +901,7 @@ async function riskPath(
   })
   const where = joint ? JOINT_NAME[joint] : "esa zona"
   const body = pregnant
-    ? "Un embarazo cambia lo que conviene entrenar, y eso no lo ajusto sola: necesitas un profesional que te acompañe. No subo ni agrego nada hasta entonces."
+    ? "Un embarazo cambia lo que conviene entrenar, y eso no lo ajusto por mi cuenta: necesitas un profesional que te acompañe. No subo ni agrego nada hasta entonces."
     : paused.length
       ? `No sé si es por un ejercicio o por otra cosa, y cambiarte el plan a ciegas podría empeorarlo. Mientras tanto pausé lo que carga ${where}:`
       : `No sé si es por un ejercicio o por otra cosa, y cambiarte el plan a ciegas podría empeorarlo. Ningún ejercicio de tu plan carga ${where}; si molesta al entrenar, para.`
@@ -914,12 +914,12 @@ async function riskPath(
   return {
     base: alarm
       ? `Lo que me cuentas puede ser serio: ve a un médico antes de volver a entrenar. ${body}`
-      : `Una molestia así necesita a una persona, no la ajusto sola. ${body}`,
+      : `Una molestia así necesita a una persona, no la ajusto por mi cuenta. ${body}`,
     fixed: true,
     parts: [
       {
         type: "risk",
-        title: alarm ? "Esto necesita un médico" : "Esto no lo ajusto sola",
+        title: alarm ? "Esto necesita un médico" : "Esto no lo ajusto por mi cuenta",
         body,
         paused,
         alarm: alarm || joint ? ALARM_TEXT : null,
@@ -988,7 +988,7 @@ async function blockRisk(
     dedupeKey: `coach:risk:${o.target}:${now.getTime()}`,
     title: o.title,
     reason: o.reason,
-    why: "Con una señal de riesgo no ajusto el plan sola: recomiendo un profesional.",
+    why: "Con una señal de riesgo no ajusto el plan por mi cuenta: recomiendo un profesional.",
     writtenBy: "plantilla",
     planKind: any.kind,
     planId: any.ref.id,
@@ -1239,8 +1239,8 @@ async function planChange(deps: Deps, org: OrgRow, userId: string): Promise<Repl
   if (await riskOpen(deps, org, userId))
     return {
       base: (await riskJoint(deps, org, userId))
-        ? "Mientras tengas una molestia abierta no cambio tu plan sola. Cuando la marques resuelta en tu ficha, vuelvo a ajustarlo; si quieres, busca un profesional."
-        : "Por lo que me contaste hace poco, por unos días no cambio tu plan sola. Pasado ese tiempo vuelvo a ajustarlo; si quieres, busca un profesional.",
+        ? "Mientras tengas una molestia abierta no cambio tu plan por mi cuenta. Cuando la marques resuelta en tu ficha, vuelvo a ajustarlo; si quieres, busca un profesional."
+        : "Por lo que me contaste hace poco, por unos días no cambio tu plan por mi cuenta. Pasado ese tiempo vuelvo a ajustarlo; si quieres, busca un profesional.",
       fixed: true,
       parts: [{ type: "actions", items: [{ label: "Buscar un profesional", action: "open_catalog", query: {} }] }],
     }
