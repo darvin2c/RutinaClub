@@ -4,13 +4,13 @@
    profesional aprueba pasa a tinta, con el visto bueno en el naranja de la marca. En claro es una hoja de rutina
    sobre tiza; en oscuro, una pizarra de gimnasio. La demostración de arriba usa datos reales del catálogo. */
 import { Picture } from "astro:assets"
+import ejercicios from "../../../../packages/db/seed/data/exercises.json"
+import alimentos from "../../../../packages/db/seed/data/foods.json"
 import Closing from "../components/Closing.astro"
 import Faq from "../components/Faq.astro"
 import Nav from "../components/Nav.astro"
 import Phone from "../components/Phone.astro"
 import Base from "../layouts/Base.astro"
-import ejercicios from "../../../../packages/db/seed/data/exercises.json"
-import alimentos from "../../../../packages/db/seed/data/foods.json"
 import { EJEMPLOS } from "../lib/demo"
 import { foto } from "../lib/img"
 import { aplicacion, faq } from "../lib/schema"
@@ -61,14 +61,19 @@ const muestraEjercicios = [
   if (!e) throw new Error(`No existe el ejercicio: ${n}`)
   return { nombre: e.name, musculo: MUSCULOS[e.primaryMuscle] ?? e.primaryMuscle, nivel: e.level }
 })
-const muestraPlatos = ["Lomo saltado con arroz", "Ají de gallina con arroz", "Causa", "Arroz con pollo", "Quinua cocida", "Palta"].map(
-  (n) => {
-    const a = alimentos.find((x) => x.name === n)
-    if (!a) throw new Error(`No existe el alimento: ${n}`)
-    const p = a.portions[0]
-    return { nombre: a.name, porcion: p.label, kcal: Math.round((a.per100g.kcal * p.grams) / 100) }
-  },
-)
+const muestraPlatos = [
+  "Lomo saltado con arroz",
+  "Ají de gallina con arroz",
+  "Causa",
+  "Arroz con pollo",
+  "Quinua cocida",
+  "Palta",
+].map((n) => {
+  const a = alimentos.find((x) => x.name === n)
+  if (!a) throw new Error(`No existe el alimento: ${n}`)
+  const p = a.portions[0]
+  return { nombre: a.name, porcion: p.label, kcal: Math.round((a.per100g.kcal * p.grams) / 100) }
+})
 const miles = (n: number) => String(n)
 
 const cliente = [
@@ -98,7 +103,11 @@ const paraQuien = [
     titulo: "Entrenadores y nutricionistas",
     texto: "Tus clientes con tu marca, y una IA que arma y vigila por ti.",
   },
-  { href: "/gimnasios", titulo: "Gimnasios", texto: "Tu equipo crea con IA en la app; tú ves reportes y equipo en el panel." },
+  {
+    href: "/gimnasios",
+    titulo: "Gimnasios",
+    texto: "Tu equipo crea con IA en la app; tú ves reportes y equipo en el panel.",
+  },
   {
     href: "/entrena-por-tu-cuenta",
     titulo: "Si entrenas por tu cuenta",
