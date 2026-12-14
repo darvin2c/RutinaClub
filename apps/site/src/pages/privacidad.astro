@@ -3,7 +3,7 @@ import Closing from "../components/Closing.astro"
 import Legal from "../components/Legal.astro"
 import Nav from "../components/Nav.astro"
 import Base from "../layouts/Base.astro"
-import { MAILTO } from "../lib/site"
+import { EMPRESA, MAILTO } from "../lib/site"
 
 const migas = [{ nombre: "Privacidad", href: "/privacidad" }]
 ---
@@ -18,6 +18,11 @@ const migas = [{ nombre: "Privacidad", href: "/privacidad" }]
   <Nav />
   <main id="top">
     <Legal titulo="Política de privacidad" migas={migas} actualizado="11 de diciembre de 2026" borrador>
+      <h2>Quién es el responsable</h2>
+      <p>
+        El responsable de tus datos es {EMPRESA.razonSocial}, RUC {EMPRESA.ruc}, con domicilio en {EMPRESA.domicilio}.
+      </p>
+
       <h2>Qué datos guardamos</h2>
       <ul>
         <li>De tu cuenta: nombre, correo y foto de perfil si la subes.</li>
