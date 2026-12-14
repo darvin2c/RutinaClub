@@ -586,8 +586,28 @@ export async function loadClientData(deps: Deps, org: OrgRow, clientId: string):
   }
 }
 
+/**
+ * Pasadas en curso por cliente. Dos pasadas a la vez del mismo cliente (dos check-ins seguidos, o la del evento
+ * con la de la noche) leerían lo mismo y crearían dos veces la misma señal o propuesta: van en fila. La API es un
+ * solo proceso, así que basta con la fila en memoria.
+ */
+const running = new Map<string, Promise<unknown>>()
+
 /** Una pasada para un cliente: corre las reglas y crea las propuestas que correspondan. */
-export async function watchClient(deps: Deps, org: OrgRow, clientId: string, only?: (typeof RULES)[number][]) {
+export function watchClient(deps: Deps, org: OrgRow, clientId: string, only?: (typeof RULES)[number][]) {
+  const key = `${org.id}:${clientId}`
+  const prev = running.get(key) ?? Promise.resolve()
+  const next = prev.catch(() => {}).then(() => watchClientNow(deps, org, clientId, only))
+  running.set(key, next)
+  void next
+    .finally(() => {
+      if (running.get(key) === next) running.delete(key)
+    })
+    .catch(() => {})
+  return next
+}
+
+async function watchClientNow(deps: Deps, org: OrgRow, clientId: string, only?: (typeof RULES)[number][]) {
   const data = await loadClientData(deps, org, clientId)
   if (!data) return []
   // Usuario directo (§8.1): nadie aprueba; el entrenador IA aplica solo dentro de los límites, o bloquea por riesgo.

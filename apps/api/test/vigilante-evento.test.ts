@@ -1,8 +1,9 @@
-import { riskSignals } from "@easygym/db"
+import { proposals, riskSignals } from "@easygym/db"
 import { and, eq } from "drizzle-orm"
 import { beforeAll, describe, expect, it } from "vitest"
 import type { Deps } from "../src/deps"
-import { WatcherQueue } from "../src/services/watcher"
+import { orgRow } from "../src/services/proposals"
+import { WatcherQueue, watchClient } from "../src/services/watcher"
 import { approvedPlan, type IaWorld, iaWorld } from "./setup-ia"
 
 // La pasada del vigilante por evento (docs/API-IA.md §5): al registrar algo, sin esperar a la de la noche.
@@ -69,5 +70,23 @@ describe("la pasada por evento, de punta a punta", () => {
       .where(and(eq(riskSignals.userId, w.client.id), eq(riskSignals.kind, "perdida_rapida")))
     expect(open).toHaveLength(1)
     expect(open[0]?.sourceType).toBe("watcher")
+  })
+
+  it("dos pasadas a la vez del mismo cliente van en fila: ni la señal ni la propuesta se duplican", async () => {
+    // Después de la prueba anterior: la señal y la propuesta weight_fast ya están abiertas. Se cierran para empezar de cero.
+    await w.env.db.delete(riskSignals).where(eq(riskSignals.userId, w.client.id))
+    await w.env.db.delete(proposals).where(eq(proposals.clientId, w.client.id))
+    const org = await orgRow(w.env.deps, w.orgId)
+    await Promise.all([1, 2, 3].map(() => watchClient(w.env.deps, org, w.client.id)))
+    const open = await w.env.db
+      .select()
+      .from(riskSignals)
+      .where(and(eq(riskSignals.userId, w.client.id), eq(riskSignals.kind, "perdida_rapida")))
+    expect(open).toHaveLength(1)
+    const fast = await w.env.db
+      .select()
+      .from(proposals)
+      .where(and(eq(proposals.clientId, w.client.id), eq(proposals.rule, "weight_fast")))
+    expect(fast).toHaveLength(1)
   })
 })
