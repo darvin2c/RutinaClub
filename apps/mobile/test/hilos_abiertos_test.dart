@@ -105,6 +105,49 @@ void main() {
       await tester.pump(const Duration(seconds: 5));
     });
 
+    testWidgets('descartar un hilo: pregunta antes y deja de estar en la lista y en Inicio', (tester) async {
+      await pumpApp(tester, proApi());
+      router(tester).push('/pro/hilos');
+      await settle(tester);
+      await tester.tap(find.byKey(const Key('open-thread-discard-th-sofia')));
+      await settle(tester);
+      expect(find.text('¿Descartar «Rutina para Sofía»?'), findsOneWidget);
+      expect(find.textContaining('El borrador no llega a nadie'), findsOneWidget);
+      await tester.tap(find.text('Cancelar'));
+      await settle(tester);
+      expect(find.byKey(const Key('open-thread-th-sofia')), findsOneWidget);
+
+      await tester.tap(find.byKey(const Key('open-thread-discard-th-sofia')));
+      await settle(tester);
+      await tester.tap(find.text('Descartar').last);
+      await settle(tester, 40);
+      expect(find.text('Descartaste «Rutina para Sofía».'), findsOneWidget);
+      expect(find.byKey(const Key('open-thread-th-sofia')), findsNothing);
+      expect(find.byKey(const Key('open-thread-th-milagros')), findsOneWidget);
+      router(tester).pop();
+      await settle(tester, 40);
+      await scrollTo(tester, find.byKey(const Key('open-threads')), const Key('pro-home'));
+      expect(find.text('PARA RETOMAR · 2'), findsOneWidget);
+      await tester.pump(const Duration(seconds: 6));
+    });
+
+    testWidgets('el que espera al cliente lo dice al descartar', (tester) async {
+      await pumpApp(tester, proApi());
+      router(tester).push('/pro/hilos');
+      await settle(tester);
+      await tester.tap(find.byKey(const Key('open-thread-discard-th-milagros')));
+      await settle(tester);
+      expect(find.textContaining('Deja de esperar la respuesta'), findsOneWidget);
+      await tester.tap(find.text('Cancelar'));
+      await settle(tester);
+    });
+
+    test('la API: descartar es DELETE /api/ai/threads/:id', () async {
+      final api = FakeApi()..on('DELETE', '/api/ai/threads/t1', (_) => FakeResponse(204, null));
+      await ApiProRepository(fakeServices(api).api).discardThread('t1');
+      expect(api.calls('DELETE', '/api/ai/threads/t1'), hasLength(1));
+    });
+
     testWidgets('sin nada abierto, Inicio no muestra la sección y la lista lo dice', (tester) async {
       await pumpApp(tester, proApi(), withServices: _with(const []));
       expect(find.byKey(const Key('open-threads')), findsNothing);
