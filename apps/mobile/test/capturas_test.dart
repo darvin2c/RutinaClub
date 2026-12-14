@@ -1170,6 +1170,27 @@ void main() {
       });
     });
 
+    // Editar a mano una propuesta (docs/app-ia/capturas/propuesta-editar-a-mano/).
+    testWidgets('propuesta editar a mano $tag', skip: !_on, (tester) async {
+      await withClock(Clock.fixed(DateTime(2026, 12, 12, 10, 24)), () async {
+        _keepGoingOnOverflow();
+        final sem = tester.ensureSemantics();
+        debugDisableShadows = false;
+        systemDark(tester);
+        await pumpApp(tester, proApi(dark: dark), withServices: demo4, size: size, textScale: scale);
+        await go(tester, '/pro/propuesta/p-lucia-rodilla');
+        await reveal(tester, find.byKey(const Key('proposal-edit-hand')));
+        await Scrollable.ensureVisible(tester.element(find.byKey(const Key('proposal-edit-hand'))), alignment: 0.6);
+        await settle(tester);
+        // Lo que abre es la mesa de trabajo de siempre (capturas en edicion-directa/).
+        await _snap(tester, 'pm-01-propuesta-$tag');
+        await tester.pumpWidget(const SizedBox());
+        await tester.pump(const Duration(seconds: 6));
+        debugDisableShadows = true;
+        sem.dispose();
+      });
+    });
+
     // Descartar un hilo abierto (docs/app-ia/capturas/hilos-descartar/).
     testWidgets('hilos descartar $tag', skip: !_on, (tester) async {
       await withClock(Clock.fixed(DateTime(2026, 12, 12, 10, 24)), () async {

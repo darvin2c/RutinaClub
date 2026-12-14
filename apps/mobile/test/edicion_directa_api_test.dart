@@ -246,6 +246,28 @@ void main() {
       });
     });
 
+    testWidgets('«Editar a mano» en una propuesta abre su hilo de ajuste en la mesa de trabajo', (tester) async {
+      await withClock(Clock.fixed(today), () async {
+        // POST …/edit responde el hilo de ajuste (la forma real: `{ thread }`); aquí, el ajuste grabado de Sofía.
+        final api = editApi()..on('POST', '/api/ai/proposals/$luciaProposal/edit', (_) => {'thread': ed('thread')});
+        await pumpApp(tester, api, withServices: withRealPro);
+        await settle(tester, 30);
+        router(tester).push('/pro/propuesta/$luciaProposal');
+        await settle(tester, 30);
+        await reveal(tester, find.byKey(const Key('proposal-edit-hand')));
+        await tester.tap(find.byKey(const Key('proposal-edit-hand')));
+        await settle(tester, 30);
+        expect(api.calls('POST', '/api/ai/proposals/$luciaProposal/edit'), hasLength(1));
+        expect(router(tester).state.uri.queryParameters, {'id': thread, 'editar': '1'});
+        // Abre editando, sin un mensaje a la IA.
+        expect(find.text('Listo'), findsOneWidget, reason: 'en edición');
+        expect(find.byKey(const Key('edit-hint')), findsOneWidget);
+        expect(api.calls('POST', '/api/ai/threads/$thread/messages'), isEmpty);
+        await tester.pumpWidget(const SizedBox());
+        await tester.pump(const Duration(seconds: 7));
+      });
+    });
+
     testWidgets('si el borrador cambió en otro lado, la fila deslizada vuelve y lo dice, sin ofrecer deshacer', (tester) async {
       await withClock(Clock.fixed(today), () async {
         final api = editApi()
