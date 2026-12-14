@@ -248,6 +248,14 @@ $C up -d api tunnel
 
 ## Antes de abrir al público
 
+- **Quién modera las reseñas.** Las reseñas retenidas (insultos, teléfonos) esperan a alguien del equipo de Rutina Club. Esa persona se registra en la app o el panel con su correo y después, en el VPS:
+
+  ```sh
+  docker compose --env-file infra/prod/.env -f compose.prod.yaml exec api node dist/moderador.js correo@x.com
+  # --lista muestra quién modera; --quitar correo@x.com le quita el rol
+  ```
+
+  Al entrar al panel sin gym ni espacio propio, va directo a «Revisión de reseñas».
 - **Correo (SMTP).** Todo está listo: solo falta `SMTP_URL`. Con ella vacía, los correos de verificación, restablecer contraseña e invitación no salen (el log de inicio lo avisa) y en producción la API tampoco devuelve el enlace de invitación. Pasos, proveedores, SPF/DKIM/DMARC y la prueba con `probar-correo` en [CORREO.md](CORREO.md).
 - **Respaldos.** El servicio `backup` ya corre con el stack. Falta crear el bucket de R2 y poner sus cuatro variables: sin ellas los respaldos quedan solo en el VPS (ver «Respaldos»).
 - **IA:** sin `OPENAI_API_KEY`, la foto del plato y Luna usan el proveedor simulado, y la app lo dice.
