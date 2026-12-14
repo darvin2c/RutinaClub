@@ -12,7 +12,7 @@ import {
   reviews,
   user,
 } from "@easygym/db"
-import type { Review, ReviewTag } from "@easygym/shared/api-ia-types"
+import type { AdminReview, ReviewTag } from "@easygym/shared/api-ia-types"
 import { and, avg, count, desc, eq, gte, inArray, ne, or } from "drizzle-orm"
 import { trackDecider } from "../ai/decider"
 import type { Deps } from "../deps"
@@ -290,13 +290,6 @@ export async function reportReview(
 }
 
 // ─── Revisión de la plataforma ─────────────────────────────────────────────────────────────────
-
-export type AdminReview = Review & {
-  professional: { userId: string; name: string }
-  queued: boolean
-  reports: number
-  moderation: { scores: Record<string, number> | null; reason: string | null } | null
-}
 
 export async function adminReviews(
   deps: Deps,

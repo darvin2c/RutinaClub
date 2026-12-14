@@ -16,6 +16,7 @@ import { Route as CrearOrganizacionRouteImport } from './routes/crear-organizaci
 import { Route as EntrarRouteImport } from './routes/entrar'
 import { Route as OlvideContrasenaRouteImport } from './routes/olvide-contrasena'
 import { Route as RestablecerRouteImport } from './routes/restablecer'
+import { Route as RevisionResenasRouteImport } from './routes/revision-resenas'
 import { Route as AppIndexRouteImport } from './routes/_app/index'
 import { Route as AppAjustesRouteImport } from './routes/_app/ajustes'
 import { Route as AppCuentaRouteImport } from './routes/_app/cuenta'
@@ -57,6 +58,11 @@ const RestablecerRoute = RestablecerRouteImport.update({
   path: '/restablecer',
   getParentRoute: () => rootRouteImport,
 } as any)
+const RevisionResenasRoute = RevisionResenasRouteImport.update({
+  id: '/revision-resenas',
+  path: '/revision-resenas',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const AppIndexRoute = AppIndexRouteImport.update({
   id: '/',
   path: '/',
@@ -96,6 +102,7 @@ export interface FileRoutesByFullPath {
   '/entrar': typeof EntrarRoute
   '/olvide-contrasena': typeof OlvideContrasenaRoute
   '/restablecer': typeof RestablecerRoute
+  '/revision-resenas': typeof RevisionResenasRoute
   '/ajustes': typeof AppAjustesRoute
   '/cuenta': typeof AppCuentaRoute
   '/equipo': typeof AppEquipoRoute
@@ -109,6 +116,7 @@ export interface FileRoutesByTo {
   '/entrar': typeof EntrarRoute
   '/olvide-contrasena': typeof OlvideContrasenaRoute
   '/restablecer': typeof RestablecerRoute
+  '/revision-resenas': typeof RevisionResenasRoute
   '/ajustes': typeof AppAjustesRoute
   '/cuenta': typeof AppCuentaRoute
   '/equipo': typeof AppEquipoRoute
@@ -125,6 +133,7 @@ export interface FileRoutesById {
   '/entrar': typeof EntrarRoute
   '/olvide-contrasena': typeof OlvideContrasenaRoute
   '/restablecer': typeof RestablecerRoute
+  '/revision-resenas': typeof RevisionResenasRoute
   '/_app/ajustes': typeof AppAjustesRoute
   '/_app/cuenta': typeof AppCuentaRoute
   '/_app/equipo': typeof AppEquipoRoute
@@ -142,6 +151,7 @@ export interface FileRouteTypes {
     | '/entrar'
     | '/olvide-contrasena'
     | '/restablecer'
+    | '/revision-resenas'
     | '/ajustes'
     | '/cuenta'
     | '/equipo'
@@ -155,6 +165,7 @@ export interface FileRouteTypes {
     | '/entrar'
     | '/olvide-contrasena'
     | '/restablecer'
+    | '/revision-resenas'
     | '/ajustes'
     | '/cuenta'
     | '/equipo'
@@ -170,6 +181,7 @@ export interface FileRouteTypes {
     | '/entrar'
     | '/olvide-contrasena'
     | '/restablecer'
+    | '/revision-resenas'
     | '/_app/ajustes'
     | '/_app/cuenta'
     | '/_app/equipo'
@@ -186,6 +198,7 @@ export interface RootRouteChildren {
   EntrarRoute: typeof EntrarRoute
   OlvideContrasenaRoute: typeof OlvideContrasenaRoute
   RestablecerRoute: typeof RestablecerRoute
+  RevisionResenasRoute: typeof RevisionResenasRoute
   InvitacionIdRoute: typeof InvitacionIdRoute
 }
 
@@ -238,6 +251,13 @@ declare module '@tanstack/react-router' {
       path: '/restablecer'
       fullPath: '/restablecer'
       preLoaderRoute: typeof RestablecerRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/revision-resenas': {
+      id: '/revision-resenas'
+      path: '/revision-resenas'
+      fullPath: '/revision-resenas'
+      preLoaderRoute: typeof RevisionResenasRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/_app/': {
@@ -311,6 +331,7 @@ const rootRouteChildren: RootRouteChildren = {
   EntrarRoute: EntrarRoute,
   OlvideContrasenaRoute: OlvideContrasenaRoute,
   RestablecerRoute: RestablecerRoute,
+  RevisionResenasRoute: RevisionResenasRoute,
   InvitacionIdRoute: InvitacionIdRoute,
 }
 export const routeTree = rootRouteImport

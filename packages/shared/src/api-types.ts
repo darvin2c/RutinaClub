@@ -80,7 +80,8 @@ export type PublicInvitation = {
 export type Membership = { org: Org; role: Role; clientStatus: ClientStatus | null; disciplines: Discipline[] }
 export type Me = Person & { emailVerified: boolean }
 export type MeResponse = {
-  user: Me
+  /** `platformRole`: "staff" es el equipo de Rutina Club (revisa reseñas en el panel); si no, null. */
+  user: Me & { platformRole: "staff" | null }
   memberships: Membership[]
   /** 0..100: avance de la ficha (docs/API-IA.md §3). */
   profileComplete: number
