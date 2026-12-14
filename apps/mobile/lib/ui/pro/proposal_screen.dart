@@ -18,6 +18,7 @@ import '../fx/motion.dart';
 import '../hilo/hilo.dart';
 import 'home.dart' show proHomeProvider;
 import 'pro_common.dart';
+import 'thread_screen.dart' show editPlanPath;
 
 /// Una propuesta de la IA abierta (dirección B del prototipo, «Ajuste para Lucía»): por qué, en qué
 /// se basa, qué cambia y lo que leerá el cliente. El profesional siempre decide.
@@ -163,8 +164,11 @@ class _ProposalScreenState extends ConsumerState<ProposalScreen> {
     }
   }
 
-  /// Pedir un cambio sobre la propuesta: se sigue en un hilo de ajuste con la IA.
-  Future<void> _edit(String text) async {
+  /// Cambiarla uno mismo: el hilo de ajuste se abre con el borrador en la mesa de trabajo, sin pedirle nada a la IA.
+  Future<void> _editByHand() => _edit('', byHand: true);
+
+  /// Pedir un cambio sobre la propuesta: se sigue en un hilo de ajuste con la IA (o a mano, con [byHand]).
+  Future<void> _edit(String text, {bool byHand = false}) async {
     final p = _p;
     if (p == null || _busy) return;
     setState(() => _busy = true);
@@ -172,7 +176,7 @@ class _ProposalScreenState extends ConsumerState<ProposalScreen> {
       final thread = await ref.read(servicesProvider).pro.editProposal(p.id);
       if (!mounted) return;
       setState(() => _busy = false);
-      await context.push('/pro/hilo?id=$thread', extra: text.trim());
+      await (byHand ? context.push(editPlanPath(thread)) : context.push('/pro/hilo?id=$thread', extra: text.trim()));
       if (mounted) unawaited(_load());
     } on ApiException catch (e) {
       if (!mounted) return;
@@ -239,8 +243,23 @@ class _ProposalScreenState extends ConsumerState<ProposalScreen> {
           const SizedBox(height: 18),
           if (p.blocked)
             _RiskCard(first: first)
-          else
+          else ...[
             _ChangesCard(proposal: p, seen: _done != null),
+            // También se cambia a mano, fila por fila, sin conversar con la IA.
+            if (_done == null && _gone == null)
+              Align(
+                alignment: Alignment.centerLeft,
+                child: Padding(
+                  padding: const EdgeInsets.only(top: 10),
+                  child: TextButton.icon(
+                    key: const Key('proposal-edit-hand'),
+                    onPressed: _busy ? null : _editByHand,
+                    icon: const Icon(Icons.edit_outlined, size: 19),
+                    label: const Text('Editar a mano', style: TextStyle(fontSize: 15.5, fontWeight: FontWeight.w800)),
+                  ),
+                ),
+              ),
+          ],
           if (_blocked.isNotEmpty) ...[
             const SizedBox(height: 14),
             SafetyList(_blocked, key: const Key('proposal-safety')),
