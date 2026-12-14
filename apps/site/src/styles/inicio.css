@@ -70,7 +70,7 @@
   gap: var(--space-md);
 }
 .i-app__cab .rc-label {
-  margin-bottom: var(--space-xs);
+  margin-top: var(--space-xs);
 }
 .i-app__titulo {
   font-size: clamp(1.5rem, 1.2vw + 1rem, 2.125rem);

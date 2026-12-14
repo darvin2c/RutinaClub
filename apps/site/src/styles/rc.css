@@ -320,6 +320,7 @@ textarea {
 }
 .rc-section--2 {
   background: var(--color-paper-2);
+  color: var(--color-ink);
 }
 /* Banda en tinta: invierte papel y tinta dentro. */
 .rc-section--tinta {
@@ -516,6 +517,7 @@ textarea {
 }
 .rc-section--2 .rc-well {
   background: var(--color-paper);
+  color: var(--color-ink);
 }
 /* Una captura real de la app, sin marco de teléfono: el producto sobre la superficie. */
 .rc-shot {
@@ -678,6 +680,7 @@ a.rc-row,
 }
 .rc-section--2 .rc-card {
   background: var(--color-paper);
+  color: var(--color-ink);
 }
 .rc-card p {
   color: var(--color-muted);
@@ -762,7 +765,6 @@ a.rc-card {
   background: var(--color-paper);
   box-shadow: inset 0 0 0 var(--rule-pill) var(--color-rule-2);
   font-size: var(--text-md);
-  transition: box-shadow var(--dur-micro) var(--ease-out);
 }
 .rc-field textarea {
   border-radius: var(--radius-card);
@@ -890,7 +892,7 @@ a.rc-card {
 }
 .rc-nav__menu a {
   display: grid;
-  gap: 2px;
+  gap: var(--space-3xs);
   padding: var(--space-sm);
   border-radius: var(--radius-inner);
   text-decoration: none;
@@ -1215,7 +1217,12 @@ html:not([data-scheme="oscuro"]) .rc-modo [data-cuando="oscuro"] {
     width: 18px;
     height: 18px;
   }
+  /* Sin script, la hoja no existe: los mismos enlaces están en el pie. */
   .rc-nav__links {
+    display: none;
+  }
+  .js.rc-nav .rc-nav__links {
+    display: flex;
     position: absolute;
     top: calc(var(--nav-h) + var(--space-xs));
     left: 0;
@@ -1240,7 +1247,7 @@ html:not([data-scheme="oscuro"]) .rc-modo [data-cuando="oscuro"] {
       transform 200ms var(--ease-out),
       visibility 0s linear 200ms;
   }
-  .rc-nav[data-abierto] .rc-nav__links {
+  .js.rc-nav[data-abierto] .rc-nav__links {
     opacity: 1;
     visibility: visible;
     transform: none;
@@ -1248,6 +1255,9 @@ html:not([data-scheme="oscuro"]) .rc-modo [data-cuando="oscuro"] {
       opacity 220ms var(--ease-out),
       transform 220ms var(--ease-out),
       visibility 0s;
+  }
+  .rc-nav:not(.js) .rc-nav__toggle {
+    display: none;
   }
   .rc-nav__link {
     min-height: 48px;
