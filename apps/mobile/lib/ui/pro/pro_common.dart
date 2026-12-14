@@ -163,7 +163,7 @@ class _DictationSheetState extends State<_DictationSheet> {
   static (String, String, bool) _explain(DictationProblem p) => switch (p) {
     DictationProblem.permission => (
       'Necesito el micrófono',
-      'Para dictar, permite que Rutina Club use el micrófono. Si ya dijiste que no, actívalo en Ajustes › Apps › Rutina Club › Permisos.',
+      'Para dictar, permite que Rutina Club use el micrófono. Si ya dijiste que no, actívalo en Configuración › Apps › Rutina Club › Permisos.',
       true,
     ),
     DictationProblem.unavailable => (

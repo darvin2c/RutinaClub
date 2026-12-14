@@ -168,7 +168,7 @@ void main() {
       expect((rec.created.single.template, rec.created.single.kind), (true, DraftKind.diet));
       expect(find.text('Plantilla de dieta'), findsOneWidget);
       // Sin meta en el pedido: pregunta para unas cuántas kcal, sin «Le pregunto a…» (no hay a quién).
-      expect(find.textContaining('¿Para unas cuántas kcal armo la plantilla?'), findsOneWidget);
+      expect(find.textContaining('¿Para cuántas kcal armo la plantilla, más o menos?'), findsOneWidget);
       expect(find.byKey(const Key('answer-1800 kcal')), findsOneWidget);
       expect(find.textContaining('Le pregunto a'), findsNothing);
       expect(find.textContaining('Una dieta necesita a alguien'), findsNothing);
@@ -227,7 +227,7 @@ void main() {
     await withClock(Clock.fixed(DateTime(2026, 12, 10, 10, 24)), () async {
       final rec = await open(tester, text: 'Plantilla de dieta de 2000 kcal');
       expect(rec.created.single.kind, DraftKind.diet);
-      expect(find.textContaining('¿Para unas cuántas kcal'), findsNothing);
+      expect(find.textContaining('¿Para cuántas kcal'), findsNothing);
       expect(find.text('Plantilla · 2000 kcal'), findsWidgets);
       await done(tester);
     });

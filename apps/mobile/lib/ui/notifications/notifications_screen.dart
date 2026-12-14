@@ -590,7 +590,7 @@ class PushCard extends ConsumerWidget {
           const SizedBox(height: 8),
           Text(
             blocked
-                ? 'Los avisos de Rutina Club están apagados en Android. Actívalos en sus ajustes para enterarte cuando tu entrenador te escriba o cambie tu plan.'
+                ? 'Los avisos de Rutina Club están apagados en Android. Actívalos en su configuración para enterarte cuando tu entrenador te escriba o cambie tu plan.'
                 : 'Te avisamos cuando tu entrenador te escriba, revise tu check-in o cambie tu plan, aunque la app esté cerrada.',
             style: TextStyle(fontSize: 13.5, height: 1.4, fontWeight: FontWeight.w600, color: b.meshInk(0.9)),
           ),
@@ -610,7 +610,7 @@ class PushCard extends ConsumerWidget {
               alignment: Alignment.center,
               decoration: BoxDecoration(color: ink, borderRadius: BorderRadius.circular(23)),
               child: Text(
-                blocked ? 'Abrir ajustes de Android' : 'Activar avisos',
+                blocked ? 'Abrir configuración de Android' : 'Activar avisos',
                 style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: b.fill),
               ),
             ),

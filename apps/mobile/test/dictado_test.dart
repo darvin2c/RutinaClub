@@ -54,7 +54,7 @@ void main() {
       ]);
       await _openDictation(tester, d);
       expect(find.text('Necesito el micrófono'), findsOneWidget);
-      expect(find.textContaining('Ajustes › Apps › Rutina Club › Permisos'), findsOneWidget);
+      expect(find.textContaining('Configuración › Apps › Rutina Club › Permisos'), findsOneWidget);
       expect(find.byKey(const Key('dictation-use')), findsNothing);
       await tapIn(tester, find.byKey(const Key('dictation-retry')));
       await settle(tester);

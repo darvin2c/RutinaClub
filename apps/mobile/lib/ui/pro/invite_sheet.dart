@@ -20,7 +20,7 @@ const _whatsappGreen = Color(0xff15803d);
 /// "Invitar cliente": nombre y WhatsApp, el mensaje que le llegará y enviarlo por WhatsApp o copiar
 /// el enlace. La invitación se crea en la API al enviar o copiar (una sola vez por nombre y número).
 Future<void> showInviteClient(BuildContext context) =>
-    showGlassSheet<void>(context, barrierLabel: 'Cerrar invitar', builder: (_) => const InviteClientSheet());
+    showGlassSheet<void>(context, barrierLabel: 'Cerrar invitación', builder: (_) => const InviteClientSheet());
 
 /// El número tal como lo pide wa.me: solo dígitos y con el código del país (Perú si no lo trae).
 String? whatsappNumber(String phone) {

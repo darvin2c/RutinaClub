@@ -212,7 +212,7 @@ void main() {
       final push = FakePush(status: PushPermission.blocked);
       await pumpApp(tester, demoApi(), push: push);
       await openInbox(tester);
-      expect(find.text('Abrir ajustes de Android'), findsOneWidget);
+      expect(find.text('Abrir configuración de Android'), findsOneWidget);
       await tester.tap(find.byKey(const Key('push-enable')));
       await settle(tester);
       expect(push.settingsOpened, 1);
