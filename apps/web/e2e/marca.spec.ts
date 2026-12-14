@@ -49,7 +49,7 @@ test("sube el logo, se ve en el menú y en la vista previa, y se quita", async (
   await expect(page.getByText("Logo quitado")).toBeVisible()
   await expect(page.getByTestId("org-logo")).toHaveCount(0)
   await expect(page.getByTestId("preview-logo")).toHaveCount(0)
-  await expect(page.getByText("Suelta aquí el logo o toca para elegirlo")).toBeVisible()
+  await expect(page.getByText("Suelta aquí el logo o haz clic para elegirlo")).toBeVisible()
 })
 
 test("rechaza un archivo que no es imagen", async ({ page }) => {
