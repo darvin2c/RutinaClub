@@ -308,7 +308,7 @@ type Clearance = {
   - contratar a un profesional del catálogo, que es el camino recomendado; o
   - declarar que tiene el visto bueno (`POST /api/me/clearance/attest` `{ confirm: true }`), que lo pasa a `self_attested`.
 
-  Mientras esté en `needs_clearance`, `POST /api/me/coach/plan` → 409 `{ reason: "NEEDS_CLEARANCE" }`.
+  Mientras esté en `needs_clearance`, `POST /api/me/coach/plan` → 409 `{ reason: "NEEDS_CLEARANCE" }`, y el entrenador IA no aplica ajustes solos aunque ya tenga plan (lo de riesgo sí se registra y pausa).
 - Las marcas siguen después de `self_attested`. Endurecen los límites (§8.3) y cuentan como **señal de riesgo permanente** para lo que tocan:
   - `heart`, `chestPain` y `dizziness`: nada de alta intensidad ni de intervalos;
   - `joints`: sin impacto;
