@@ -402,12 +402,18 @@ export function routineRoutes(deps: Deps) {
     const ctx = c.get("ctx")
     requireRole(ctx, [...WRITE_ROUTINES], "Solo el equipo de entrenamiento cambia rutinas.")
     const row = await loadRoutine(ctx, c.req.param("id"))
+    if (!row.isTemplate) throw invalid("Solo se renombran plantillas.")
     const input = await body(c, z.object({ name: z.string().trim().min(1).max(120) }).strict())
-    const [updated] = await deps.db
-      .update(routines)
-      .set({ name: input.name })
-      .where(eq(routines.id, row.id))
-      .returning()
+    // Otra versión: un ajuste abierto sobre la anterior no le devuelve el nombre viejo al guardarse (D19).
+    const updated = await deps.db.transaction(async (tx) => {
+      const [u] = await tx
+        .update(routines)
+        .set({ name: input.name, version: sql`${routines.version} + 1` })
+        .where(eq(routines.id, row.id))
+        .returning()
+      await supersedePending(tx, { planId: row.id })
+      return u
+    })
     const [out] = await routinesOut(deps, [updated as typeof routines.$inferSelect])
     return c.json(out)
   })

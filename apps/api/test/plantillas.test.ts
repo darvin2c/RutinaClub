@@ -38,6 +38,8 @@ describe("plantillas de rutina", () => {
     const renamed = await env.request("PATCH", `/api/routines/${id}`, { ...T, json: { name: "  Fuerza en casa  " } })
     expect(renamed.status).toBe(200)
     expect(renamed.data).toMatchObject({ id, name: "Fuerza en casa", isTemplate: true })
+    // Renombrar es otra versión: un ajuste abierto sobre la anterior no le devuelve el nombre viejo.
+    expect(renamed.data.version).toBe(tpl.data.version + 1)
     expect((await env.request("PATCH", `/api/routines/${id}`, { ...T, json: { name: " " } })).status).toBe(400)
     expect((await env.request("PATCH", `/api/routines/${id}`, { ...T, json: { name: "X", days: [] } })).status).toBe(
       400,
@@ -74,6 +76,10 @@ describe("plantillas de rutina", () => {
     })
     expect(assigned.status).toBe(201)
     expect((await env.request("POST", `/api/routines/${assigned.data.id}/duplicate`, T)).status).toBe(400)
+    // Ni se renombra desde la biblioteca: su nombre se cambia editándolo, con aviso al cliente.
+    expect(
+      (await env.request("PATCH", `/api/routines/${assigned.data.id}`, { ...T, json: { name: "Otra" } })).status,
+    ).toBe(400)
     // Borrar la que ya se asignó: el plan del cliente sigue.
     expect((await env.request("DELETE", `/api/routines/${id}`, T)).status).toBe(204)
     expect((await env.request("GET", `/api/routines/${assigned.data.id}`, T)).status).toBe(200)
@@ -102,7 +108,7 @@ describe("plantillas de dieta", () => {
     expect(tpl.status).toBe(201)
     const id = tpl.data.id as string
     const renamed = await env.request("PATCH", `/api/diets/${id}`, { ...N, json: { name: "Déficit suave" } })
-    expect(renamed.data).toMatchObject({ id, name: "Déficit suave", kcalTarget: 1800 })
+    expect(renamed.data).toMatchObject({ id, name: "Déficit suave", kcalTarget: 1800, version: tpl.data.version + 1 })
     const dup = await env.request("POST", `/api/diets/${id}/duplicate`, N)
     expect(dup.status).toBe(201)
     expect(dup.data).toMatchObject({

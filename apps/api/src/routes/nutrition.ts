@@ -496,8 +496,18 @@ export function nutritionRoutes(deps: Deps) {
     const ctx = c.get("ctx")
     const { row, client } = await loadDiet(ctx, c.req.param("id"))
     await requireDietWriter(ctx, client)
+    if (!row.isTemplate) throw invalid("Solo se renombran plantillas.")
     const input = await body(c, z.object({ name: z.string().trim().min(1).max(120) }).strict())
-    const [updated] = await deps.db.update(diets).set({ name: input.name }).where(eq(diets.id, row.id)).returning()
+    // Otra versión: un ajuste abierto sobre la anterior no le devuelve el nombre viejo al guardarse (D19).
+    const updated = await deps.db.transaction(async (tx) => {
+      const [u] = await tx
+        .update(diets)
+        .set({ name: input.name, version: sql`${diets.version} + 1` })
+        .where(eq(diets.id, row.id))
+        .returning()
+      await supersedePending(tx, { planId: row.id })
+      return u
+    })
     return c.json((await dietsOut(deps, [updated as typeof diets.$inferSelect]))[0])
   })
 
