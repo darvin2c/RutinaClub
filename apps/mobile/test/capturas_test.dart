@@ -1170,6 +1170,26 @@ void main() {
       });
     });
 
+    // Descartar un hilo abierto (docs/app-ia/capturas/hilos-descartar/).
+    testWidgets('hilos descartar $tag', skip: !_on, (tester) async {
+      await withClock(Clock.fixed(DateTime(2026, 12, 12, 10, 24)), () async {
+        _keepGoingOnOverflow();
+        final sem = tester.ensureSemantics();
+        debugDisableShadows = false;
+        systemDark(tester);
+        await pumpApp(tester, proApi(dark: dark), withServices: demo4, size: size, textScale: scale);
+        await go(tester, '/pro/hilos');
+        await _snap(tester, 'hd-01-lista-$tag');
+        await tap(tester, find.byKey(const Key('open-thread-discard-th-sofia')));
+        await _snap(tester, 'hd-02-confirmar-$tag');
+        await tap(tester, find.text('Descartar').last);
+        await _snap(tester, 'hd-03-descartado-$tag');
+        await tester.pump(const Duration(seconds: 6));
+        debugDisableShadows = true;
+        sem.dispose();
+      });
+    });
+
     // Editar a mano, sin la IA (docs/app-ia/capturas/edicion-directa/).
     testWidgets('edicion directa $tag', skip: !_on, (tester) async {
       await withClock(Clock.fixed(DateTime(2026, 12, 12, 10, 24)), () async {
