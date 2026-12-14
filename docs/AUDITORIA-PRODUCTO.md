@@ -27,7 +27,7 @@ Las rutas son relativas a `apps/api/src`, `apps/web/src` y `apps/mobile/lib`. La
 | Área | hecho | parcial | falta |
 |---|---|---|---|
 | Quién la usa y marca | 7 | 0 | 0 |
-| Regla de oro de la IA | 21 | 1 | 0 |
+| Regla de oro de la IA | 22 | 0 | 0 |
 | App del profesional | 31 | 0 | 0 |
 | App del cliente | 10 | 0 | 0 |
 | Usuario directo | 14 | 0 | 0 |
@@ -75,7 +75,7 @@ Lo que más pesa hoy: el correo (falta `SMTP_URL`) y las claves de la IA en prod
 | 3. Vigila: series que no se completan | hecho | `services/watcher.ts:106` | `ai-propuestas.test.ts` «sets_incomplete y easy_completion…» |
 | Vigila: pesos estancados | hecho | `watcher.ts:199` | `ai-revision.test.ts` «load_stall: 3 semanas…» (función pura) |
 | Vigila: comidas fuera del plan | hecho | `watcher.ts:443` | `ai-revision.test.ts` «food_off_plan…» (función pura) |
-| Vigila: check-ins con cambios | parcial | `watcher.ts`: del check-in mira el peso (`weight_fast`/`weight_flat`) y, desde #125, la cintura: bajando grasa, si bajó 1 cm o más el peso quieto no recorta calorías. Todavía no mira la nota | `ai-revision.test.ts` «weight_fast y weight_flat…» (con la cintura) |
+| Vigila: check-ins con cambios | hecho | `watcher.ts`: del check-in mira el peso (`weight_fast`/`weight_flat`) y, desde #125, la cintura: bajando grasa, si bajó 1 cm o más el peso quieto no recorta calorías. La nota pasa por la detección de dolor y alarma (`routes/tracking.ts` › `afterCheckin`, §6.3): con dolor abre la señal y corre `pain_reported` | `ai-revision.test.ts` «weight_fast y weight_flat…» (con la cintura) y «la nota del check-in: con dolor abre la señal y la propuesta pain_reported…» |
 | Vigila: mensajes de dolor | hecho | `watcher.ts:305`, `services/ai-pain.ts:56` | `ai-propuestas.test.ts` «dolor en un mensaje → propuesta pain_reported…»; `ai-dolor.test.ts` (4) |
 | Vigila sola con el tiempo (03:00 cada día y al registrar algo) | hecho | `jobs/watcher.ts:16` (cada 10 minutos; desde las 03:00 de cada espacio, una vez al día). Al registrar algo, `WatcherQueue.poke` (`services/watcher.ts:629`) desde `routes/workouts.ts:438,450,465` y `routes/tracking.ts:263,762,781` | `ai-cobertura.test.ts` «vence lo vencido en cada pasada; mira cada espacio una vez al día desde las 03:00» (#61); `vigilante-evento.test.ts` «dos check-ins con una bajada rápida abren la señal perdida_rapida sin llamar al vigilante a mano» (#130) |
 | La propuesta queda esperando la aprobación | hecho | `routes/proposals.ts` | `ai-propuestas.test.ts` «aprobar aplica en el sitio…», «…el cliente no ve propuestas (D1)» |
