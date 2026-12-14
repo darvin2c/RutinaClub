@@ -159,6 +159,26 @@ describe("reglas del vigilante con datos sembrados", () => {
       .where(and(eq(riskSignals.userId, w.client.id), eq(riskSignals.kind, "perdida_rapida")))
     expect(open).toHaveLength(1)
   })
+
+  it("la nota del check-in: con dolor abre la señal y la propuesta pain_reported, citando la nota", async () => {
+    const f = new FormData()
+    const note = "esta semana me duele la rodilla al bajar escaleras"
+    f.set("data", JSON.stringify({ date: day(-3), weightKg: 68.4, note }))
+    const ck = await w.env.request("POST", "/api/checkins", { ...client(), form: f })
+    expect(ck.status).toBe(201)
+    await w.env.deps.background.idle()
+    const signals = await w.env.db
+      .select()
+      .from(riskSignals)
+      .where(and(eq(riskSignals.userId, w.client.id), eq(riskSignals.sourceRefId, ck.data.id)))
+    expect(signals).toEqual([expect.objectContaining({ kind: "dolor", joint: "rodilla", sourceType: "checkin" })])
+    const rows = await w.env.db
+      .select()
+      .from(proposals)
+      .where(and(eq(proposals.clientId, w.client.id), eq(proposals.rule, "pain_reported")))
+    expect(rows).toEqual([expect.objectContaining({ priority: "risk", target: "rodilla", status: "pending" })])
+    expect(rows[0]?.evidence).toEqual(expect.arrayContaining([expect.objectContaining({ type: "quote", text: note })]))
+  })
 })
 
 describe("arreglos de la revisión", () => {

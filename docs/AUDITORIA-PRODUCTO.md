@@ -27,17 +27,17 @@ Las rutas son relativas a `apps/api/src`, `apps/web/src` y `apps/mobile/lib`. La
 | Área | hecho | parcial | falta |
 |---|---|---|---|
 | Quién la usa y marca | 7 | 0 | 0 |
-| Regla de oro de la IA | 21 | 1 | 0 |
+| Regla de oro de la IA | 22 | 0 | 0 |
 | App del profesional | 31 | 0 | 0 |
 | App del cliente | 10 | 0 | 0 |
-| Usuario directo | 13 | 1 | 0 |
+| Usuario directo | 14 | 0 | 0 |
 | Catálogo | 17 | 0 | 1 |
-| Panel web | 17 | 1 | 0 |
-| Entrada a la app | 5 | 1 | 0 |
-| Modelo de negocio | 5 | 2 | 0 |
+| Panel web | 18 | 0 | 0 |
+| Entrada a la app | 6 | 0 | 0 |
+| Modelo de negocio | 6 | 1 | 0 |
 | Camino a producción | 5 | 1 | 0 (y el correo, que bloquea abrir al público) |
 
-Al día con lo integrado hasta #130 (14 de diciembre de 2026); los PRs abiertos se anotan con → PR #N. Una fila con un PR abierto sigue con su estado hasta que se integra. Las decisiones de #48 ya cuentan como hechas.
+Al día con lo integrado hasta #132 (14 de diciembre de 2026); los PRs abiertos se anotan con → PR #N. Una fila con un PR abierto sigue con su estado hasta que se integra. Las decisiones de #48 ya cuentan como hechas.
 
 Lo más grave al auditar (12 de diciembre), y cómo quedó:
 
@@ -75,7 +75,7 @@ Lo que más pesa hoy: el correo (falta `SMTP_URL`) y las claves de la IA en prod
 | 3. Vigila: series que no se completan | hecho | `services/watcher.ts:106` | `ai-propuestas.test.ts` «sets_incomplete y easy_completion…» |
 | Vigila: pesos estancados | hecho | `watcher.ts:199` | `ai-revision.test.ts` «load_stall: 3 semanas…» (función pura) |
 | Vigila: comidas fuera del plan | hecho | `watcher.ts:443` | `ai-revision.test.ts` «food_off_plan…» (función pura) |
-| Vigila: check-ins con cambios | parcial | `watcher.ts`: del check-in mira el peso (`weight_fast`/`weight_flat`) y, desde #125, la cintura: bajando grasa, si bajó 1 cm o más el peso quieto no recorta calorías. Todavía no mira la nota | `ai-revision.test.ts` «weight_fast y weight_flat…» (con la cintura) |
+| Vigila: check-ins con cambios | hecho | `watcher.ts`: del check-in mira el peso (`weight_fast`/`weight_flat`) y, desde #125, la cintura: bajando grasa, si bajó 1 cm o más el peso quieto no recorta calorías. La nota pasa por la detección de dolor y alarma (`routes/tracking.ts` › `afterCheckin`, §6.3): con dolor abre la señal y corre `pain_reported` | `ai-revision.test.ts` «weight_fast y weight_flat…» (con la cintura) y «la nota del check-in: con dolor abre la señal y la propuesta pain_reported…» |
 | Vigila: mensajes de dolor | hecho | `watcher.ts:305`, `services/ai-pain.ts:56` | `ai-propuestas.test.ts` «dolor en un mensaje → propuesta pain_reported…»; `ai-dolor.test.ts` (4) |
 | Vigila sola con el tiempo (03:00 cada día y al registrar algo) | hecho | `jobs/watcher.ts:16` (cada 10 minutos; desde las 03:00 de cada espacio, una vez al día). Al registrar algo, `WatcherQueue.poke` (`services/watcher.ts:629`) desde `routes/workouts.ts:438,450,465` y `routes/tracking.ts:263,762,781` | `ai-cobertura.test.ts` «vence lo vencido en cada pasada; mira cada espacio una vez al día desde las 03:00» (#61); `vigilante-evento.test.ts` «dos check-ins con una bajada rápida abren la señal perdida_rapida sin llamar al vigilante a mano» (#130) |
 | La propuesta queda esperando la aprobación | hecho | `routes/proposals.ts` | `ai-propuestas.test.ts` «aprobar aplica en el sitio…», «…el cliente no ve propuestas (D1)» |
@@ -155,7 +155,7 @@ Lo que más pesa hoy: el correo (falta `SMTP_URL`) y las claves de la IA en prod
 | Con dolor: no ajusta sola y recomienda un profesional | hecho | `coach.ts:786-850` | `coach.test.ts` «dolor: pausa lo que carga esa zona, bloquea y recomienda un profesional…», «señal de alarma» |
 | Con una condición médica (un «sí» en el PAR-Q) | hecho | Sin visto bueno no arma el plan: `409 NEEDS_CLEARANCE` (`routes/coach.ts:83`, #49). Y si marca un «sí» cuando ya tiene plan, `coachApply` frena los ajustes automáticos hasta el visto bueno (#128) | `coach.test.ts` «con un «sí» y sin visto bueno no arma el plan (409 NEEDS_CLEARANCE); con el visto bueno, sí», «un «sí» marcado con el plan ya armado frena los ajustes solos…» |
 | Con embarazo | hecho (#49) | Contado en el chat, bloquea todo (`coach.ts:798`). **Marcado en el PAR-Q no frena los ajustes de la dieta**, contra §2.4 («sin ajustes automáticos de dieta») | Ver «Arreglos» |
-| Con una pérdida de peso muy rápida | parcial | `watcher.ts:402` y `coachApply` (`coach.ts:1108`) | `ai-revision.test.ts` «weight_fast abre la señal perdida_rapida», en un gym. Falta la prueba en el espacio personal |
+| Con una pérdida de peso muy rápida | hecho | `watcher.ts:402` y `coachApply` (`coach.ts:1108`) | `ai-revision.test.ts` «weight_fast abre la señal perdida_rapida», en un gym; `coach.test.ts` «pérdida rápida en el espacio personal…»: abre la señal y la dieta no cambia sola |
 | El resto igual: Hoy, Entrenar, Comer y chat con la IA | hecho | `ui/shell.dart:40-44`, `/me/coach/*` | Flutter `catalog_test` «rutas: el directo tiene catálogo y entrenador…»; `coach.test.ts` «una pregunta: Luna responde…» |
 | Progreso del directo | hecho (#76) | Pestaña Progreso en la barra del directo (`ui/shell.dart:44`) | Flutter `directo_test` «Progreso es pestaña; Buscar un profesional queda en Hoy» |
 | Puerta a un profesional del catálogo | hecho | pestaña «Buscar», acción `open_catalog` | Flutter `catalog_test` «… dolor → pausa y catálogo por rodilla → contratar…» |
@@ -189,7 +189,7 @@ Lo que más pesa hoy: el correo (falta `SMTP_URL`) y las claves de la IA en prod
 |---|---|---|---|
 | Solo para organizaciones: el dueño o un administrador de un gym ve Reportes y Equipo | hecho | API `services/reports.ts:30` / `lib/permissions.ts`, `routes/_app.tsx` | `cobro.test.ts` (403 al entrenador y al dueño de un espacio propio); `logic.test.ts`; e2e `panel.spec.ts` |
 | El profesional de un gym entra solo a Inicio, que lo manda a la app | hecho | `components/app-home.tsx` | `panel.test.tsx` «entrenador o nutricionista: solo Inicio…»; e2e `reportes.spec.ts` «un entrenador no ve Reportes…» |
-| Un cliente que entra al panel | parcial | Ya le dice que lo suyo está en la app (`routes/crear-organizacion.tsx:198`), pero ninguna prueba lo comprueba | `onboarding.test.tsx` «quien no tiene organización puede salir o eliminar su cuenta» (no mira ese texto) |
+| Un cliente que entra al panel | hecho | Lo manda a `/crear-organizacion`, que le dice que lo suyo está en la app (`routes/crear-organizacion.tsx:198`) | `onboarding.test.tsx` «un cliente que entra al panel: le dice que lo suyo está en la app…» |
 | Reportes: clientes activos | hecho | `services/reports.ts:132` / tarjeta «Usuarios activos» | `cobro.test.ts` «usuarios, cumplimiento…»; e2e `reportes.spec.ts` |
 | Reportes: cumplimiento de rutinas | hecho | `reports.ts:69-130` y el gráfico de 8 semanas | Ídem; `panel.test.tsx` «cada barra dice hechas de planeadas…» |
 | Reportes: cumplimiento de dietas | hecho (#57) | `services/reports.ts` › `dietComplianceByClient`: días con comidas sobre días con dieta vigente; tarjeta y columna «Dieta» | `cobro.test.ts` «cumplimiento de la dieta… y retención» |
@@ -213,7 +213,7 @@ Lo que más pesa hoy: el correo (falta `SMTP_URL`) y las claves de la IA en prod
 | «Tengo una invitación» como cliente | hecho | `auth/entry.dart`, `/invitacion` / `routes/team.ts:370,385` | Flutter `widgets_test` «enlace de invitación…», «código a mano…»; `team.test.ts` |
 | «Tengo una invitación» como miembro de un equipo | hecho (#74) | `ui/team/invitations.dart:13`; `GET /api/me/invitations` y aceptar (`data/repositories.dart:112,129`) | `team.test.ts` «mis invitaciones (aceptar dentro de la app)»; Flutter `invitaciones_test` «el sobre avisa, abre la invitación y al unirse entra a Gym Fuerza…» |
 | «Soy entrenador o nutricionista» | hecho | `entry.dart` / `routes/onboarding.ts:32` | Flutter «soy entrenadora: su espacio…»; `catalogo.test.ts` «profesional independiente…» |
-| «Tengo un gym» | parcial (app) | `entry.dart:1407` / `onboarding.ts:64`. Ya no pide el tamaño del equipo. Todavía no pide el color de la marca, que la API acepta (`brandColor`) | Flutter `pro_test` «tengo un gym: nombre y distrito (sin preguntar el tamaño del equipo)» |
+| «Tengo un gym» | hecho (#132) | `entry.dart` / `onboarding.ts:64`. Ya no pide el tamaño del equipo y pide el color de la marca (`brandColor`); sin elegir, va el de fábrica | Flutter `pro_test` «tengo un gym: nombre y distrito (sin preguntar el tamaño del equipo)» y «tengo un gym: elige el color de su marca y la API lo recibe» |
 | «Quiero entrenar por mi cuenta» | hecho | `entry.dart` / `onboarding.ts:102` | Flutter «sin espacio no es un callejón…» |
 | «Entrar» | hecho | `welcome.dart:104`, `entry.dart:1249` | Flutter «sin sesión da la bienvenida; entrar con la clave mala…» |
 
@@ -226,7 +226,7 @@ Lo que más pesa hoy: el correo (falta `SMTP_URL`) y las claves de la IA en prod
 | El independiente paga por los suyos | hecho | El mismo conteo en los espacios `trainer` / `pro/my_plan_screen.dart` | Flutter «Mi plan: solo el dueño; conteos sin montos» |
 | El cliente de un profesional no paga | hecho (#49) | Al contratar por el catálogo sí se cumple. Pero **un directo que acepta una invitación** sigue con su espacio personal activo y cuenta también allí | Ver «Arreglos» |
 | El directo paga su cupo | parcial | 14 días de prueba que arranca la API (#65). Al vencer: el plan sigue y el entrenador IA queda en pausa. La app tiene «Mi suscripción» (`ui/direct/subscription_screen.dart`, #76). Falta cobrar: el botón lleva a rutinaclub.com y nada marca `paidUntil`, así que nadie pasa a `active` | `coach.test.ts` «la prueba de 14 días la arranca la API…», «prueba vencida…»; Flutter `directo_test` «Mi cuenta dice cuántos días de prueba quedan y abre Mi suscripción», «prueba vencida…» |
-| Al contratar por el catálogo, el cupo pasa al profesional | parcial | `hire.ts:430` (`pausePersonal`) quita el mes del espacio personal y `hire.ts:512` deja que el profesional lo cuente desde su primer uso. Falta una prueba de punta a punta del lado del profesional | `catalogo.test.ts` prueba el lado personal; `cobro.test.ts` «cuenta por uso, reparte sin repetir…» cuenta uno con `origin: catalog` puesto en la base |
+| Al contratar por el catálogo, el cupo pasa al profesional | hecho | `hire.ts:430` (`pausePersonal`) quita el mes del espacio personal y `hire.ts:512` deja que el profesional lo cuente desde su primer uso | `catalogo.test.ts` «aceptar con historial…» (lado personal) y «aceptar sin historial…»: su primer uso en el espacio de Karla lo cuenta una vez, como cliente del catálogo; `cobro.test.ts` «cuenta por uso…» |
 | No hay montos | hecho | — | `cobro.test.ts` |
 
 ## Camino a producción
@@ -274,7 +274,7 @@ Todo lo de esta tabla está integrado. Ya se integraron la pantalla de moderaci�
 4. ~~**Crear con IA completo:**~~ el ajuste del plan vigente (#78), para varios clientes (#82) y como plantilla, de rutina y de dieta (#97, #101).
 5. ~~**La ficha del cliente desde Clientes.**~~ Hecho en #77 y #112 (verla, corregirla y notas del equipo).
 6. ~~**Mostrar el resumen del día en Inicio.**~~ Hecho en #84.
-7. **El alta del gym.** Ya no pide el tamaño del equipo. Falta pedir el color de la marca.
+7. **El alta del gym.** Ya no pide el tamaño del equipo, y desde #132 pide el color de la marca.
 8. **El directo:**
    - ~~una pestaña o enlace a Progreso~~ (#76);
    - ~~la pantalla «Mi suscripción»~~ (#76); falta el pago, que hoy no marca nada en la API;

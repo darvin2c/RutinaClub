@@ -491,6 +491,24 @@ describe("contratar y traspaso", () => {
       .from(clients)
       .where(and(eq(clients.orgId, beto.personal), eq(clients.userId, beto.id)))
     expect(personal?.status).toBe("inactive")
+
+    // Del lado de Karla: el cupo se cuenta desde su primer uso, como cliente del catálogo.
+    const K = { token: karla.token, org: karlaOrg }
+    const before = (await env.request("GET", "/api/billing/summary", K)).data
+    expect((await env.request("GET", "/api/me/plan", { token: beto.token, org: karlaOrg })).status).toBe(200)
+    const month = monthInZone(new Date(), "America/Lima")
+    const counted = await env.db
+      .select()
+      .from(clientActiveMonth)
+      .where(and(eq(clientActiveMonth.orgId, karlaOrg), eq(clientActiveMonth.clientUserId, beto.id)))
+    expect(counted.map((c) => c.month)).toEqual([month])
+    const after = (await env.request("GET", "/api/billing/summary", K)).data
+    expect(after.billable).toBe(before.billable + 1)
+    expect(after.breakdown.catalog).toBe(before.breakdown.catalog + 1)
+    expect(after.fromCatalogThisMonth).toBe(before.fromCatalogThisMonth)
+    // Volver a abrir la app el mismo mes no lo cuenta dos veces.
+    await env.request("GET", "/api/me/plan", { token: beto.token, org: karlaOrg })
+    expect((await env.request("GET", "/api/billing/summary", K)).data.billable).toBe(after.billable)
   })
 
   it("dejar y volver: la copia vuelve al personal (plan revalidado como directo) y al volver no se duplica", async () => {

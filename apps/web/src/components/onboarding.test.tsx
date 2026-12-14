@@ -282,6 +282,16 @@ describe("alta de la organización", () => {
     expect(screen.queryByRole("link", { name: "Volver al panel" })).not.toBeInTheDocument()
   })
 
+  it("un cliente que entra al panel: le dice que lo suyo está en la app y puede crear su espacio", async () => {
+    mock.ref.session.userId = "u_lucia"
+    const { router } = await renderApp("/")
+    expect(await screen.findByRole("heading", { level: 1, name: "¿Cómo trabajas?" })).toBeInTheDocument()
+    expect(router.state.location.pathname).toBe("/crear-organizacion")
+    expect(screen.getByText(/Tu cuenta es de cliente: tu rutina y tu dieta están en la app\./)).toBeInTheDocument()
+    expect(screen.getByRole("link", { name: /Tengo un gym/ })).toBeInTheDocument()
+    expect(screen.queryByRole("link", { name: "Volver al panel" })).not.toBeInTheDocument()
+  })
+
   it("quien ya tiene organización vuelve al panel", async () => {
     await renderApp("/crear-organizacion")
     expect(await screen.findByRole("heading", { level: 1, name: "Crea otra organización" })).toBeInTheDocument()
