@@ -1,5 +1,5 @@
 ---
-import Bloque from "../../components/Bloque.astro"
+// Ajustes y pedidos de cambio: lo que la IA mira, cómo lo apruebas, el pedido del cliente y lo que él ve mientras tanto.
 import Closing from "../../components/Closing.astro"
 import Faq from "../../components/Faq.astro"
 import Nav from "../../components/Nav.astro"
@@ -8,6 +8,7 @@ import Phone from "../../components/Phone.astro"
 import Base from "../../layouts/Base.astro"
 import { faq } from "../../lib/schema"
 import { preguntas } from "../../lib/site"
+import "../../styles/funciones-pro.css"
 
 const migas = [
   { nombre: "Funciones", href: "/funciones" },
@@ -27,70 +28,138 @@ const lasPreguntas = preguntas(
   migas={migas}
   schema={[faq(lasPreguntas)]}
 >
-  <Nav current="/funciones" />
+  <Nav />
   <main id="top">
     <PageHero
       titulo="La IA vigila y te deja el ajuste listo para aprobar"
       lead="Tu inicio abre con «Por aprobar»: los ajustes que la IA detectó y los pedidos de tus clientes, cada uno con su motivo en una línea. Apruebas, editas o descartas."
       migas={migas}
     >
-      <div class="duo">
-        <Phone shot="por-aprobar" alt="Inicio con Por aprobar: el pedido de cambio de Sofía, con lo de ahora y la propuesta" eager sizes="(min-width: 1024px) 290px, 150px" />
-        <Phone shot="propuesta-ajuste" alt="Ajuste propuesto por la IA para Lucía, con el motivo" eager sizes="(min-width: 1024px) 290px, 150px" />
+      <div class="rc-shots fp-par fp-duo" style="--n:2">
+        <Phone
+          shot="por-aprobar"
+          alt="Inicio con Por aprobar: el pedido de cambio de Sofía, con lo de ahora y la propuesta"
+          eager
+          sizes="(min-width: 1024px) 300px, 45vw"
+        />
+        <Phone shot="propuesta-ajuste" alt="Ajuste propuesto por la IA para Lucía, con el motivo" eager sizes="(min-width: 1024px) 300px, 45vw" />
       </div>
     </PageHero>
 
-    <Bloque
-      id="vigila"
-      titulo="Lo que la IA mira por ti"
-      respuesta="Series que no se completan, pesos estancados, comidas fuera del plan, check-ins con cambios y mensajes de dolor. Con eso prepara una propuesta concreta, no una alarma."
-    >
-      <p class="muted">Ejemplo real: «Hace 3 semanas que su mejor serie de press inclinado con mancuernas es 12,5 kg × 10, con todas las series hechas. Cambiar el estímulo ayuda a destrabarlo.»</p>
-      <div slot="visual" class="phones">
-        <Phone shot="propuesta-ajuste" alt="La propuesta de la IA: cambiar press inclinado por aperturas planas, con el porqué" sizes="(min-width: 1024px) 270px, 45vw" />
-        <Phone shot="ajuste-conversando" alt="Editando el ajuste en el sitio: la fila cambiada en el borrador Torso / Pierna 4 días" sizes="(min-width: 1024px) 270px, 45vw" />
+    <section class="rc-section rc-section--2" id="vigila" aria-labelledby="vigila-h">
+      <div class="rc-container rc-grid rc-grid--centro">
+        <div class="c-1-5 fp-texto">
+          <h2 id="vigila-h">Lo que la IA mira por ti</h2>
+          <p class="rc-lead">
+            Series que no se completan, pesos estancados, comidas fuera del plan, check-ins con cambios y mensajes de dolor.
+            Con eso prepara una propuesta concreta, no una alarma.
+          </p>
+          <figure class="fp-cita">
+            <blockquote>
+              <p>
+                «Hace 3 semanas que su mejor serie de press inclinado con mancuernas es 12,5 kg × 10, con todas las series
+                hechas. Cambiar el estímulo ayuda a destrabarlo.»
+              </p>
+            </blockquote>
+            <figcaption class="rc-label">Ejemplo real</figcaption>
+          </figure>
+        </div>
+        <div class="c-7-12 rc-shots fp-par" style="--n:2">
+          <Phone
+            shot="propuesta-ajuste"
+            alt="La propuesta de la IA: cambiar press inclinado por aperturas planas, con el porqué"
+            sizes="(min-width: 1024px) 300px, 45vw"
+          />
+          <Phone
+            shot="ajuste-conversando"
+            alt="Editando el ajuste en el sitio: la fila cambiada en el borrador Torso / Pierna 4 días"
+            sizes="(min-width: 1024px) 300px, 45vw"
+          />
+        </div>
       </div>
-    </Bloque>
+    </section>
 
-    <Bloque
-      id="aprobar"
-      titulo="Lo revisas, lo ajustas y lo apruebas"
-      respuesta="Puedes cambiar la propuesta conversando o tocando, igual que un plan nuevo. Si algo no corresponde al nivel del cliente, la app te lo advierte y te pide el motivo antes de aprobar."
-      fondo="surface"
-      invertir
-    >
-      <div slot="visual" class="phones">
-        <Phone shot="ajuste-advertencia" alt="Aprobar ajuste para Lucía: advertencias y el motivo para seguir" sizes="(min-width: 1024px) 270px, 45vw" />
-        <Phone shot="ajuste-aprobado" alt="Ajuste asignado: Lucía ya lo ve, con el cambio marcado" sizes="(min-width: 1024px) 270px, 45vw" />
+    <section class="rc-section rc-section--tinta" id="aprobar" aria-labelledby="aprobar-h">
+      <div class="rc-container rc-grid rc-grid--centro fp-inverso">
+        <div class="c-8-12 fp-texto">
+          <h2 id="aprobar-h">Lo revisas, lo ajustas y lo apruebas</h2>
+          <p class="rc-lead">
+            Puedes cambiar la propuesta conversando o tocando, igual que un plan nuevo. Si algo no corresponde al nivel del
+            cliente, la app te lo advierte y te pide el motivo antes de aprobar.
+          </p>
+        </div>
+        <div class="c-1-6 rc-shots fp-par" style="--n:2">
+          <Phone
+            shot="ajuste-advertencia"
+            alt="Aprobar ajuste para Lucía: advertencias y el motivo para seguir"
+            sizes="(min-width: 1024px) 300px, 45vw"
+          />
+          <Phone
+            shot="ajuste-aprobado"
+            alt="Ajuste asignado: Lucía ya lo ve, con el cambio marcado"
+            sizes="(min-width: 1024px) 300px, 45vw"
+          />
+        </div>
       </div>
-    </Bloque>
+    </section>
 
-    <Bloque
-      id="pedidos"
-      titulo="Tu cliente pide el cambio; la IA prepara la alternativa"
-      respuesta="«Hoy entreno en casa, no tengo máquinas, solo mancuernas de 6 kg.» La IA arma ese día con el equipo que tiene, mismo músculo y mismo patrón, y te lo deja para aprobar."
-    >
-      <p class="muted">Puedes aprobarlo solo por ese día: el plan vuelve a lo normal después.</p>
-      <div slot="visual" class="phones">
-        <Phone shot="propuesta-pedido" alt="Pedido de Sofía con la propuesta de la IA para el día C con mancuernas" sizes="(min-width: 1024px) 270px, 45vw" />
-        <Phone shot="pedido-aprobado" alt="Pedido aprobado por ti: solo el viernes 11, después vuelve su plan normal" sizes="(min-width: 1024px) 270px, 45vw" />
+    <section class="rc-section" id="pedidos" aria-labelledby="pedidos-h">
+      <div class="rc-container">
+        <div class="rc-head rc-head--split">
+          <h2 id="pedidos-h">Tu cliente pide el cambio; la IA prepara la alternativa</h2>
+          <p class="rc-lead">
+            «Hoy entreno en casa, no tengo máquinas, solo mancuernas de 6 kg.» La IA arma ese día con el equipo que tiene,
+            mismo músculo y mismo patrón, y te lo deja para aprobar.
+          </p>
+        </div>
+        <div class="rc-grid rc-grid--abajo">
+          <p class="c-1-4 rc-muted">Puedes aprobarlo solo por ese día: el plan vuelve a lo normal después.</p>
+          <div class="c-5-12 rc-shots fp-par" style="--n:2">
+            <Phone
+              shot="propuesta-pedido"
+              alt="Pedido de Sofía con la propuesta de la IA para el día C con mancuernas"
+              sizes="(min-width: 1024px) 400px, 45vw"
+            />
+            <Phone
+              shot="pedido-aprobado"
+              alt="Pedido aprobado por ti: solo el viernes 11, después vuelve su plan normal"
+              sizes="(min-width: 1024px) 400px, 45vw"
+            />
+          </div>
+        </div>
       </div>
-    </Bloque>
+    </section>
 
-    <Bloque
-      id="cliente"
-      titulo="Mientras tanto, tu cliente ve que lo estás revisando"
-      respuesta="Tu cliente no ve la propuesta de la IA, solo «Esperando a Karla» y algo útil para hacer mientras tanto. Cuando apruebas, le llega tu versión con tu nota."
-      fondo="surface"
-      invertir
-      enlace={{ href: "/funciones/app-del-cliente", texto: "Ver la app del cliente" }}
-    >
-      <div slot="visual" class="phones phones--3">
-        <Phone shot="cliente-pedir" alt="«¿Qué cambiamos hoy?»: las opciones y el mensaje de Sofía" sizes="(min-width: 1024px) 200px, 30vw" />
-        <Phone shot="cliente-esperando" alt="«Esperando a Karla», con la sugerencia de calentar mientras tanto" sizes="(min-width: 1024px) 200px, 30vw" />
-        <Phone shot="cliente-aprobado" alt="«Karla aprobó tu cambio» y el Día C de hoy" sizes="(min-width: 1024px) 200px, 30vw" />
+    <section class="rc-section rc-section--2" id="cliente" aria-labelledby="cliente-h">
+      <div class="rc-container">
+        <div class="rc-head rc-head--split">
+          <h2 id="cliente-h">Mientras tanto, tu cliente ve que lo estás revisando</h2>
+          <p class="rc-lead">
+            Tu cliente no ve la propuesta de la IA, solo «Esperando a Karla» y algo útil para hacer mientras tanto. Cuando
+            apruebas, le llega tu versión con tu nota.
+          </p>
+        </div>
+        <ul class="rc-shots rc-shots--rail fp-lista" style="--n:3">
+          <li>
+            <Phone shot="cliente-pedir" alt="«¿Qué cambiamos hoy?»: las opciones y el mensaje de Sofía" sizes="(min-width: 1024px) 400px, 72vw" />
+            <p class="rc-caption"><strong>«¿Qué cambiamos hoy?»</strong></p>
+          </li>
+          <li>
+            <Phone
+              shot="cliente-esperando"
+              alt="«Esperando a Karla», con la sugerencia de calentar mientras tanto"
+              sizes="(min-width: 1024px) 400px, 72vw"
+            />
+            <p class="rc-caption"><strong>«Esperando a Karla»</strong></p>
+          </li>
+          <li>
+            <Phone shot="cliente-aprobado" alt="«Karla aprobó tu cambio» y el Día C de hoy" sizes="(min-width: 1024px) 400px, 72vw" />
+            <p class="rc-caption"><strong>«Karla aprobó tu cambio»</strong></p>
+          </li>
+        </ul>
+        <p class="fp-pie"><a class="rc-link" href="/funciones/app-del-cliente">Ver la app del cliente</a></p>
       </div>
-    </Bloque>
+    </section>
 
     <Faq preguntas={lasPreguntas} titulo="Preguntas sobre ajustes" fondo="base" />
   </main>

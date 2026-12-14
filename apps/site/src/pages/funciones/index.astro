@@ -1,10 +1,12 @@
 ---
+// Funciones: el índice. Las del profesional en una fila de capturas; las del cliente y el gym en filas con hairline.
 import Closing from "../../components/Closing.astro"
-import Migas from "../../components/Migas.astro"
 import Nav from "../../components/Nav.astro"
+import PageHero from "../../components/PageHero.astro"
 import Phone from "../../components/Phone.astro"
 import Base from "../../layouts/Base.astro"
 import { aplicacion } from "../../lib/schema"
+import "../../styles/funciones-pro.css"
 
 const migas = [{ nombre: "Funciones", href: "/funciones" }]
 const grupos = [
@@ -70,6 +72,7 @@ const grupos = [
     ],
   },
 ]
+const [profesional, cliente] = grupos
 ---
 
 <Base
@@ -79,77 +82,57 @@ const grupos = [
   migas={migas}
   schema={[aplicacion]}
 >
-  <Nav current="/funciones" />
+  <Nav />
   <main id="top">
-    <section class="section pagina-texto" aria-labelledby="hero-h">
-      <div class="wrap">
-        <div class="grid grid--top">
-          <div class="span-7 stack-5">
-            <Migas migas={migas} />
-            <h1 id="hero-h">Todo lo que hace Rutina Club</h1>
-            <p class="t-lead">
-              Una app Android para el profesional y su cliente, con una IA que arma, vigila y redacta, y un panel web para
-              los gimnasios. Siempre con tu aprobación.
-            </p>
-          </div>
+    <PageHero
+      titulo="Todo lo que hace Rutina Club"
+      lead="Una app Android para el profesional y su cliente, con una IA que arma, vigila y redacta, y un panel web para los gimnasios. Siempre con tu aprobación."
+      migas={migas}
+    />
+
+    <section class="rc-section rc-section--2" id={profesional.id} aria-labelledby={`g-${profesional.id}`}>
+      <div class="rc-container">
+        <div class="rc-head">
+          <h2 id={`g-${profesional.id}`}>{profesional.titulo}</h2>
         </div>
-        {
-          grupos.map((g) => (
-            <section class="funciones-grupo" aria-labelledby={`g-${g.id}`}>
-              <h2 id={`g-${g.id}`}>{g.titulo}</h2>
-              <div class="grid">
-                {g.items.map((f) => (
-                  <a class="card card--open card--link span-3 funcion" href={f.href}>
-                    <div class="panel funcion__vista">
-                      <Phone shot={f.shot} alt={f.alt} sizes="200px" />
-                    </div>
-                    <h3>{f.nombre}</h3>
-                    <p>{f.texto}</p>
-                  </a>
-                ))}
-              </div>
-            </section>
-          ))
-        }
+        <ul class="rc-shots rc-shots--rail fp-lista" style="--n:4">
+          {
+            profesional.items.map((f) => (
+              <li>
+                <a class="fp-funcion" href={f.href}>
+                  <Phone shot={f.shot} alt={f.alt} recorte sizes="(min-width: 1024px) 320px, 72vw" />
+                  <p class="rc-caption">
+                    <strong>{f.nombre}</strong>
+                    <span>{f.texto}</span>
+                  </p>
+                </a>
+              </li>
+            ))
+          }
+        </ul>
+      </div>
+    </section>
+
+    <section class="rc-section" id={cliente.id} aria-labelledby={`g-${cliente.id}`}>
+      <div class="rc-container">
+        <div class="rc-head">
+          <h2 id={`g-${cliente.id}`}>{cliente.titulo}</h2>
+        </div>
+        <ul class="rc-rows fp-filas">
+          {
+            cliente.items.map((f) => (
+              <li>
+                <a class="rc-row" href={f.href}>
+                  <h3>{f.nombre}</h3>
+                  <p>{f.texto}</p>
+                  <Phone shot={f.shot} alt={f.alt} recorte sizes="140px" />
+                </a>
+              </li>
+            ))
+          }
+        </ul>
       </div>
     </section>
   </main>
   <Closing />
 </Base>
-
-<style is:global>
-  .funciones-grupo {
-    margin-top: var(--s-9, 96px);
-  }
-  .funciones-grupo > h2 {
-    font-size: var(--t-h3, 28px);
-    margin-bottom: var(--s-6);
-  }
-  .funciones-grupo .grid {
-    row-gap: var(--s-7);
-  }
-  .funcion__vista {
-    height: 300px;
-    overflow: hidden;
-    padding: var(--s-5) var(--s-5) 0;
-    display: flex;
-    justify-content: center;
-  }
-  .funcion__vista .phone {
-    width: 180px;
-    flex: none;
-  }
-  @media (max-width: 1023px) {
-    .funcion {
-      grid-column: auto / span 6;
-    }
-  }
-  @media (max-width: 639px) {
-    .funcion {
-      grid-column: 1 / -1;
-    }
-    .funcion__vista {
-      height: 240px;
-    }
-  }
-</style>

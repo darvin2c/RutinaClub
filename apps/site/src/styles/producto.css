@@ -1,0 +1,88 @@
+/* Hallmark · pages: funciones/app-del-cliente, funciones/nutricion, funciones/panel, como-funciona-la-ia · theme: ultraviolet in brand orange (see rc.css) · prefix: pd- */
+
+/* El texto de una sección partida: h2, la respuesta y el detalle, con aire entre piezas. */
+.pd-texto {
+  display: grid;
+  gap: var(--space-lg);
+  align-content: start;
+}
+.pd-texto .rc-link {
+  justify-self: start;
+}
+
+/* Dos capturas en el héroe: la segunda baja un poco, para que se lean como dos pantallas y no como una tira. */
+.pd-duo {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--gap-columns);
+  max-width: 600px;
+  margin-inline: auto 0;
+}
+.pd-duo > :nth-child(2) {
+  margin-top: var(--space-3xl);
+}
+
+/* Dos capturas lado a lado; en celular siguen de a dos. */
+.rc-shots.pd-par {
+  --n: 2;
+}
+.pd-par--der {
+  max-width: 720px;
+  margin-inline: auto 0;
+}
+
+/* Listas de capturas en secuencia. */
+.pd-lista {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+
+/* Filas bajo una captura ancha. */
+.pd-filas {
+  margin-top: var(--space-2xl);
+}
+.pd-pie {
+  margin-top: var(--space-xl);
+}
+
+/* La foto ancha del plato. */
+.pd-foto-ancha {
+  aspect-ratio: 21 / 9;
+}
+
+/* En la banda de tinta, el texto gris y los títulos de las capturas pasan a papel. */
+.rc-section--tinta :is(.rc-rows p, .rc-caption span) {
+  color: color-mix(in oklab, var(--color-paper) 72%, var(--color-ink));
+}
+.rc-section--tinta .rc-caption strong {
+  color: var(--color-paper);
+}
+.rc-section--tinta .rc-link {
+  text-decoration-color: color-mix(in oklab, var(--color-paper) 40%, var(--color-ink));
+}
+
+/* Sección partida con la imagen a la izquierda: el texto va primero en el código y en celular. */
+@media (min-width: 60.0625rem) {
+  .pd-fila {
+    grid-row: 1;
+  }
+}
+
+@media (max-width: 60rem) {
+  .pd-duo,
+  .pd-par--der {
+    margin-inline: 0;
+  }
+  .pd-duo > :nth-child(2) {
+    margin-top: var(--space-2xl);
+  }
+  .pd-foto-ancha {
+    aspect-ratio: 4 / 3;
+  }
+}
+@media (max-width: 40rem) {
+  .rc-shots.pd-par {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}

@@ -4,6 +4,7 @@
    el borrador de Sofía con ejercicios reales del catálogo y el botón de aprobar. Más abajo, capturas reales de la app
    (Gym Titan). Estilos propios en src/styles/inicio.css. */
 import { Picture } from "astro:assets"
+import ejerciciosSeed from "../../../../packages/db/seed/data/exercises.json"
 import Closing from "../components/Closing.astro"
 import Faq from "../components/Faq.astro"
 import Nav from "../components/Nav.astro"
@@ -11,7 +12,6 @@ import Phone from "../components/Phone.astro"
 import Base from "../layouts/Base.astro"
 import { foto } from "../lib/img"
 import { aplicacion, faq } from "../lib/schema"
-import ejerciciosSeed from "../../../../packages/db/seed/data/exercises.json"
 import { CATALOGO, PROBAR, PROBAR_TEXTO, preguntas } from "../lib/site"
 import "../styles/inicio.css"
 
@@ -140,7 +140,6 @@ const borrador = [
   if (!ejerciciosSeed.some((e) => e.name === nombre)) throw new Error(`No existe el ejercicio: ${nombre}`)
   return { nombre, series, descanso }
 })
-
 ---
 
 <Base

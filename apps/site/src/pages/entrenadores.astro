@@ -1,5 +1,7 @@
 ---
-import Bloque from "../components/Bloque.astro"
+/* Entrenadores y nutricionistas. Héroe con dos capturas; después las bandas se alternan: texto y par de capturas,
+   la regla «tú apruebas» en tinta, el seguimiento con la cabeza arriba, mensajes con el visual a la izquierda,
+   nutrición en papel 2 y el catálogo en filas. Estilos propios en src/styles/audiencias.css. */
 import Closing from "../components/Closing.astro"
 import Faq from "../components/Faq.astro"
 import Nav from "../components/Nav.astro"
@@ -8,6 +10,7 @@ import Phone from "../components/Phone.astro"
 import Base from "../layouts/Base.astro"
 import { faq } from "../lib/schema"
 import { CATALOGO, preguntas } from "../lib/site"
+import "../styles/audiencias.css"
 
 const migas = [{ nombre: "Entrenadores y nutricionistas", href: "/entrenadores" }]
 const lasPreguntas = preguntas(
@@ -17,6 +20,7 @@ const lasPreguntas = preguntas(
   "¿El catálogo cobra comisión?",
   "¿Cobran a mis clientes?",
 )
+const par = "(min-width: 1024px) 270px, 45vw"
 ---
 
 <Base
@@ -26,101 +30,130 @@ const lasPreguntas = preguntas(
   migas={migas}
   schema={[faq(lasPreguntas)]}
 >
-  <Nav current="/entrenadores" />
+  <Nav />
   <main id="top">
     <PageHero
       titulo="La IA arma el borrador. Tu criterio decide."
       lead="Para entrenadores personales y nutricionistas, independientes o de un gym: le pides el plan a la IA, lo ajustas conversando y lo apruebas. Tus clientes lo cumplen en la app."
       migas={migas}
     >
-      <div class="duo">
-        <Phone shot="inicio-al-dia" alt="Inicio de Karla: la caja para pedirle a la IA y el aviso Todo al día" eager sizes="(min-width: 1024px) 290px, 150px" />
-        <Phone shot="conversando" alt="Karla pide «cambia la sentadilla por prensa» y la IA cambia esa fila del borrador de Sofía" eager sizes="(min-width: 1024px) 290px, 150px" />
+      <div class="au-par">
+        <Phone shot="inicio-al-dia" alt="Inicio de Karla: la caja para pedirle a la IA y el aviso Todo al día" eager sizes="(min-width: 1024px) 290px, 45vw" />
+        <Phone shot="conversando" alt="Karla pide «cambia la sentadilla por prensa» y la IA cambia esa fila del borrador de Sofía" eager sizes="(min-width: 1024px) 290px, 45vw" />
       </div>
     </PageHero>
 
-    <Bloque
-      id="minutos"
-      titulo="Un plan a medida en minutos, no en una noche"
-      respuesta="Escribes o dictas lo que sabes del cliente y la IA suma su ficha: objetivo, nivel, lesiones, equipo, días y tiempo. En segundos tienes días, ejercicios, series, repeticiones y descanso, con una explicación corta de por qué."
-      enlace={{ href: "/funciones/crear-con-ia", texto: "Ver cómo se crea con IA" }}
-    >
-      <p class="muted">Si a la IA le falta un dato importante, por ejemplo una lesión, te lo pregunta antes de armar.</p>
-      <div slot="visual" class="phones">
-        <Phone shot="borrador" alt="El borrador Cuerpo completo 3 días para Sofía con la explicación de la IA" sizes="(min-width: 1024px) 270px, 45vw" />
-        <Phone shot="tocando" alt="Editar una fila tocándola: series, repeticiones y descanso, y ejercicios parecidos del catálogo para cambiar" sizes="(min-width: 1024px) 270px, 45vw" />
+    <section class="rc-section" id="minutos" aria-labelledby="minutos-h">
+      <div class="rc-container rc-grid rc-grid--centro">
+        <div class="c-1-5 au-texto">
+          <h2 id="minutos-h">Un plan a medida en minutos, no en una noche</h2>
+          <p class="rc-lead">
+            Escribes o dictas lo que sabes del cliente y la IA suma su ficha: objetivo, nivel, lesiones, equipo, días y
+            tiempo. En segundos tienes días, ejercicios, series, repeticiones y descanso, con una explicación corta de por
+            qué.
+          </p>
+          <p class="rc-muted">Si a la IA le falta un dato importante, por ejemplo una lesión, te lo pregunta antes de armar.</p>
+          <a class="rc-link" href="/funciones/crear-con-ia">Ver cómo se crea con IA</a>
+        </div>
+        <div class="c-7-12 au-par">
+          <Phone shot="borrador" alt="El borrador Cuerpo completo 3 días para Sofía con la explicación de la IA" sizes={par} />
+          <Phone shot="tocando" alt="Editar una fila tocándola: series, repeticiones y descanso, y ejercicios parecidos del catálogo para cambiar" sizes={par} />
+        </div>
       </div>
-    </Bloque>
+    </section>
 
-    <Bloque
-      id="apruebas"
-      titulo="Tú apruebas todo lo que llega a tu cliente"
-      respuesta="El borrador dice «Sofía aún no lo ve» hasta que lo asignas. Si algo de la IA no le corresponde al nivel de tu cliente, te lo advierte y te pide el motivo para seguir, que queda registrado con tu nombre."
-      fondo="surface"
-      invertir
-      enlace={{ href: "/como-funciona-la-ia", texto: "Ver la regla «tú apruebas»" }}
-    >
-      <div slot="visual" class="phones">
-        <Phone shot="ajuste-advertencia" alt="Antes de aprobar: advertencias de nivel y el motivo de Karla para seguir, con Desliza para aprobar" sizes="(min-width: 1024px) 270px, 45vw" />
-        <Phone shot="asignado" alt="Rutina asignada a Sofía: empieza el lunes 14, y la IA avisa si no completa una sesión" sizes="(min-width: 1024px) 270px, 45vw" />
+    <section class="rc-section rc-section--tinta" id="apruebas" aria-labelledby="apruebas-h">
+      <div class="rc-container rc-grid rc-grid--centro au-fila">
+        <div class="c-8-12 au-texto">
+          <h2 id="apruebas-h">Tú apruebas todo lo que llega a tu cliente</h2>
+          <p class="rc-lead">
+            El borrador dice «Sofía aún no lo ve» hasta que lo asignas. Si algo de la IA no le corresponde al nivel de tu
+            cliente, te lo advierte y te pide el motivo para seguir, que queda registrado con tu nombre.
+          </p>
+          <a class="rc-link" href="/como-funciona-la-ia">Por qué tú apruebas siempre</a>
+        </div>
+        <div class="c-1-6 au-par">
+          <Phone shot="ajuste-advertencia" alt="Antes de aprobar: advertencias de nivel y el motivo de Karla para seguir, con Desliza para aprobar" sizes={par} />
+          <Phone shot="asignado" alt="Rutina asignada a Sofía: empieza el lunes 14, y la IA avisa si no completa una sesión" sizes={par} />
+        </div>
       </div>
-    </Bloque>
+    </section>
 
-    <Bloque
-      id="vigila"
-      titulo="Seguimiento sin perseguir a nadie por WhatsApp"
-      respuesta="La IA mira cada serie, cada comida y cada check-in. Cuando algo se estanca o alguien escribe que le duele, te deja el ajuste listo en «Por aprobar», con el motivo en una línea."
-      enlace={{ href: "/funciones/ajustes", texto: "Ver ajustes y pedidos de cambio" }}
-    >
-      <div slot="visual" class="phones">
-        <Phone shot="por-aprobar" alt="Inicio con Por aprobar: el pedido de cambio de Sofía, con lo de ahora y la propuesta" sizes="(min-width: 1024px) 270px, 45vw" />
-        <Phone shot="propuesta-pedido" alt="El pedido de Sofía, «Hoy entreno en casa, no tengo máquinas, solo mancuernas de 6 kg», con la propuesta de la IA para el día C" sizes="(min-width: 1024px) 270px, 45vw" />
+    <section class="rc-section rc-section--2" id="vigila" aria-labelledby="vigila-h">
+      <div class="rc-container">
+        <div class="rc-head rc-head--split">
+          <h2 id="vigila-h">Seguimiento sin perseguir a nadie por WhatsApp</h2>
+          <p class="rc-lead">
+            La IA mira cada serie, cada comida y cada check-in. Cuando algo se estanca o alguien escribe que le duele, te deja
+            el ajuste listo en «Por aprobar», con el motivo en una línea.
+          </p>
+        </div>
+        <div class="rc-grid rc-grid--abajo">
+          <div class="c-1-4">
+            <a class="rc-link" href="/funciones/ajustes">Ver ajustes y pedidos de cambio</a>
+          </div>
+          <div class="c-5-12 au-par au-par--angosto">
+            <Phone shot="por-aprobar" alt="Inicio con Por aprobar: el pedido de cambio de Sofía, con lo de ahora y la propuesta" sizes={par} />
+            <Phone shot="propuesta-pedido" alt="El pedido de Sofía, «Hoy entreno en casa, no tengo máquinas, solo mancuernas de 6 kg», con la propuesta de la IA para el día C" sizes={par} />
+          </div>
+        </div>
       </div>
-    </Bloque>
+    </section>
 
-    <Bloque
-      id="mensajes"
-      titulo="Respondes más rápido, con tus palabras"
-      respuesta="En el chat, la IA te sugiere la respuesta con el contexto del cliente. Tú la editas y la envías; nada sale solo."
-      fondo="surface"
-      invertir
-      enlace={{ href: "/funciones/mensajes", texto: "Ver mensajes" }}
-    >
-      <div slot="visual" class="phones">
-        <Phone shot="respuesta-sugerida" alt="Chat con Sofía: la respuesta sugerida por la IA a su pregunta sobre dolor de rodilla, con Editar y Descartar" sizes="(min-width: 1024px) 270px, 45vw" />
-        <Phone shot="respuesta-enviada" alt="La respuesta ya enviada a Sofía, marcada como sugerida por la IA y aprobada por ti" sizes="(min-width: 1024px) 270px, 45vw" />
+    <section class="rc-section" id="mensajes" aria-labelledby="mensajes-h">
+      <div class="rc-container rc-grid rc-grid--centro au-fila">
+        <div class="c-8-12 au-texto">
+          <h2 id="mensajes-h">Respondes más rápido, con tus palabras</h2>
+          <p class="rc-lead">
+            En el chat, la IA te sugiere la respuesta con el contexto del cliente. Tú la editas y la envías; nada sale solo.
+          </p>
+          <a class="rc-link" href="/funciones/mensajes">Ver mensajes</a>
+        </div>
+        <div class="c-1-6 au-par">
+          <Phone shot="respuesta-sugerida" alt="Chat con Sofía: la respuesta sugerida por la IA a su pregunta sobre dolor de rodilla, con Editar y Descartar" sizes={par} />
+          <Phone shot="respuesta-enviada" alt="La respuesta ya enviada a Sofía, marcada como sugerida por la IA y aprobada por ti" sizes={par} />
+        </div>
       </div>
-    </Bloque>
+    </section>
 
-    <Bloque
-      id="nutricionistas"
-      titulo="Para nutricionistas: dietas con comida peruana"
-      respuesta={`Le pides la dieta con las calorías, las restricciones y los gustos del cliente. La IA elige de los ${CATALOGO.alimentos} alimentos de las Tablas Peruanas del INS/CENAN, y tú la ajustas: «baja a 1800 kcal», «sin lácteos».`}
-      enlace={{ href: "/funciones/nutricion", texto: "Ver dietas y foto del plato" }}
-    >
-      <p class="muted">Tu cliente registra lo que come con una foto del plato y tú ves si cumple, sin pedirle capturas.</p>
-      <div slot="visual" class="phones">
-        <Phone shot="cliente-hoy" alt="La app de Sofía con su dieta de hoy: 870 de 2000 kcal, proteína, carbohidratos y grasas, y el botón Foto del plato" sizes="(min-width: 1024px) 270px, 45vw" />
-        <Phone shot="resultado" alt="Foto del plato: la app propone lomo saltado con arroz y la porción, y calcula 374 kcal con proteína, carbohidratos y grasas" sizes="(min-width: 1024px) 270px, 45vw" />
+    <section class="rc-section rc-section--2" id="nutricionistas" aria-labelledby="nutricionistas-h">
+      <div class="rc-container rc-grid rc-grid--centro">
+        <div class="c-1-5 au-texto">
+          <h2 id="nutricionistas-h">Para nutricionistas: dietas con comida peruana</h2>
+          <p class="rc-lead">
+            Le pides la dieta con las calorías, las restricciones y los gustos del cliente. La IA elige de los{" "}
+            {CATALOGO.alimentos} alimentos de las Tablas Peruanas del INS/CENAN, y tú la ajustas: «baja a 1800 kcal», «sin
+            lácteos».
+          </p>
+          <p class="rc-muted">Tu cliente registra lo que come con una foto del plato y tú ves si cumple, sin pedirle capturas.</p>
+          <a class="rc-link" href="/funciones/nutricion">Ver dietas y foto del plato</a>
+        </div>
+        <div class="c-7-12 au-par">
+          <Phone shot="cliente-hoy" alt="La app de Sofía con su dieta de hoy: 870 de 2000 kcal, proteína, carbohidratos y grasas, y el botón Foto del plato" sizes={par} />
+          <Phone shot="resultado" alt="Foto del plato: la app propone lomo saltado con arroz y la porción, y calcula 374 kcal con proteína, carbohidratos y grasas" sizes={par} />
+        </div>
       </div>
-    </Bloque>
+    </section>
 
-    <Bloque
-      id="catalogo"
-      titulo="Consigue clientes en el catálogo, sin comisión"
-      respuesta="Si eliges aparecer, quienes entrenan por su cuenta te encuentran por especialidad, zona, estrellas y resultados reales. La tarifa la acuerdan ustedes; Rutina Club no se queda con nada."
-      fondo="surface"
-      invertir
-      enlace={{ href: "/profesionales", texto: "Ver el catálogo de profesionales" }}
-    >
-      <ul slot="visual" class="lista-grande">
-        <li><b>Te ordena tu trabajo,</b> no tu presupuesto: puntuación, cumplimiento de tus clientes, tiempo de respuesta y cercanía.</li>
-        <li><b>Reseñas de verdad:</b> solo puntúa quien fue tu cliente al menos dos semanas, y tú puedes responder.</li>
-        <li><b>Su historial viene con él:</b> cuando un usuario te contrata, su ficha y su progreso pasan a tu espacio.</li>
-      </ul>
-    </Bloque>
+    <section class="rc-section" id="catalogo" aria-labelledby="catalogo-h">
+      <div class="rc-container rc-grid">
+        <div class="c-1-5 au-texto">
+          <h2 id="catalogo-h">Consigue clientes en el catálogo, sin comisión</h2>
+          <p class="rc-lead">
+            Si eliges aparecer, quienes entrenan por su cuenta te encuentran por especialidad, zona, estrellas y resultados
+            reales. La tarifa la acuerdan ustedes; Rutina Club no se queda con nada.
+          </p>
+          <a class="rc-link" href="/profesionales">Ver el catálogo de profesionales</a>
+        </div>
+        <ul class="c-7-12 au-lista">
+          <li><b>Te ordena tu trabajo,</b> no tu presupuesto: puntuación, cumplimiento de tus clientes, tiempo de respuesta y cercanía.</li>
+          <li><b>Reseñas de verdad:</b> solo puntúa quien fue tu cliente al menos dos semanas, y tú puedes responder.</li>
+          <li><b>Su historial viene con él:</b> cuando un usuario te contrata, su ficha y su progreso pasan a tu espacio.</li>
+        </ul>
+      </div>
+    </section>
 
-    <Faq preguntas={lasPreguntas} titulo="Preguntas de entrenadores y nutricionistas" fondo="base" />
+    <Faq preguntas={lasPreguntas} titulo="Preguntas de entrenadores y nutricionistas" fondo="surface" />
   </main>
   <Closing title="Arma tu próxima rutina con IA" line="Crea tu espacio, invita a tus clientes por WhatsApp y prueba la IA con ellos. Tu primera prueba es gratis." />
 </Base>

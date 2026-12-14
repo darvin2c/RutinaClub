@@ -1,6 +1,7 @@
 ---
+/* Nutrición. Héroe con la foto del plato, la dieta partida, el registro como secuencia de tres pantallas y las
+   Tablas Peruanas en la banda de tinta con la foto ancha del plato. Estilos en producto.css. */
 import { Picture } from "astro:assets"
-import Bloque from "../../components/Bloque.astro"
 import Closing from "../../components/Closing.astro"
 import Faq from "../../components/Faq.astro"
 import Nav from "../../components/Nav.astro"
@@ -10,6 +11,7 @@ import Base from "../../layouts/Base.astro"
 import { foto } from "../../lib/img"
 import { faq } from "../../lib/schema"
 import { CATALOGO, preguntas } from "../../lib/site"
+import "../../styles/producto.css"
 
 const migas = [
   { nombre: "Funciones", href: "/funciones" },
@@ -20,6 +22,23 @@ const lasPreguntas = preguntas(
   "¿Cómo funciona la foto del plato?",
   "¿Qué límites tiene la IA si entreno solo?",
 )
+const registro = [
+  {
+    titulo: "«Mirando tu plato…»",
+    shot: "escaneo",
+    alt: "«Mirando tu plato…» mientras la app analiza la foto",
+  },
+  {
+    titulo: "¿Cuánto comiste?",
+    shot: "resultado",
+    alt: "¿Es otro? y ¿Cuánto comiste?, con medio plato de 225 g elegido",
+  },
+  {
+    titulo: "¡Registrado!",
+    shot: "registrado",
+    alt: "¡Registrado! Lomo saltado con arroz en el almuerzo, 374 kcal",
+  },
+]
 ---
 
 <Base
@@ -29,66 +48,90 @@ const lasPreguntas = preguntas(
   migas={migas}
   schema={[faq(lasPreguntas)]}
 >
-  <Nav current="/funciones" />
+  <Nav />
   <main id="top">
     <PageHero
       titulo="Dietas con comida peruana y foto del plato"
       lead="La IA arma la dieta con las Tablas Peruanas del INS/CENAN y tu cliente registra lo que come con una foto. Las calorías y los macros salen de la tabla, nunca de un cálculo inventado."
       migas={migas}
     >
-      <div class="duo">
-        <Phone shot="cajas" alt="Foto del plato: la app reconoce arroz, carne y camote en un lomo saltado" eager sizes="(min-width: 1024px) 290px, 150px" />
-        <Phone shot="resultado" alt="La app propone lomo saltado con arroz, la porción y 374 kcal con sus macros" eager sizes="(min-width: 1024px) 290px, 150px" />
+      <div class="pd-duo">
+        <Phone shot="cajas" alt="Foto del plato: la app reconoce arroz, carne y camote en un lomo saltado" eager sizes="(min-width: 1024px) 290px, 45vw" />
+        <Phone shot="resultado" alt="La app propone lomo saltado con arroz, la porción y 374 kcal con sus macros" eager sizes="(min-width: 1024px) 290px, 45vw" />
       </div>
     </PageHero>
 
-    <Bloque
-      id="dieta"
-      titulo="La dieta, pedida en una línea"
-      respuesta="«Dieta para Lucía, 1800 kcal, sin lácteos, almuerza fuera.» La IA arma comidas, porciones, calorías y macros con alimentos de la tabla, y tú la ajustas conversando o tocando antes de aprobarla."
-      enlace={{ href: "/funciones/crear-con-ia", texto: "Ver cómo se crea con IA" }}
-    >
-      <p class="muted">Sin profesional de por medio, la IA nunca baja de un mínimo de calorías.</p>
-      <div slot="visual" class="phones">
-        <Phone shot="cliente-hoy" alt="La dieta de hoy en la app de Sofía: 870 de 2000 kcal con proteína, carbohidratos y grasas" sizes="(min-width: 1024px) 270px, 45vw" />
-        <Phone shot="comer" alt="La pantalla Comer: la meta del día, lo que queda y las comidas con sus calorías" sizes="(min-width: 1024px) 270px, 45vw" />
+    <section class="rc-section rc-section--2" id="dieta" aria-labelledby="dieta-h">
+      <div class="rc-container rc-grid rc-grid--centro">
+        <div class="c-1-5 pd-texto">
+          <h2 id="dieta-h">La dieta, pedida en una línea</h2>
+          <p class="rc-lead">
+            «Dieta para Lucía, 1800 kcal, sin lácteos, almuerza fuera.» La IA arma comidas, porciones, calorías y macros con
+            alimentos de la tabla, y tú la ajustas conversando o tocando antes de aprobarla.
+          </p>
+          <p class="rc-muted">Sin profesional de por medio, la IA nunca baja de un mínimo de calorías.</p>
+          <a class="rc-link" href="/funciones/crear-con-ia">Ver cómo se crea con IA</a>
+        </div>
+        <div class="c-6-12">
+          <div class="rc-shots pd-par pd-par--der">
+            <Phone shot="cliente-hoy" alt="La dieta de hoy en la app de Sofía: 870 de 2000 kcal con proteína, carbohidratos y grasas" sizes="(min-width: 1024px) 340px, 45vw" />
+            <Phone shot="comer" alt="La pantalla Comer: la meta del día, lo que queda y las comidas con sus calorías" sizes="(min-width: 1024px) 340px, 45vw" />
+          </div>
+        </div>
       </div>
-    </Bloque>
+    </section>
 
-    <Bloque
-      id="foto"
-      titulo="Foto del plato: confirma y listo"
-      respuesta="Tu cliente toma la foto, la app le propone el plato y la porción, y él confirma o corrige. Recién entonces se registra la comida con sus calorías, proteína, carbohidratos y grasas."
-      fondo="surface"
-      invertir
-    >
-      <div slot="visual" class="phones phones--3">
-        <Phone shot="escaneo" alt="«Mirando tu plato…» mientras la app analiza la foto" sizes="(min-width: 1024px) 200px, 30vw" />
-        <Phone shot="resultado" alt="¿Es otro? y ¿Cuánto comiste?, con medio plato de 225 g elegido" sizes="(min-width: 1024px) 200px, 30vw" />
-        <Phone shot="registrado" alt="¡Registrado! Lomo saltado con arroz en el almuerzo, 374 kcal" sizes="(min-width: 1024px) 200px, 30vw" />
+    <section class="rc-section" id="foto" aria-labelledby="foto-h">
+      <div class="rc-container">
+        <div class="rc-head rc-head--split">
+          <h2 id="foto-h">Foto del plato: confirma y listo</h2>
+          <p class="rc-lead">
+            Tu cliente toma la foto, la app le propone el plato y la porción, y él confirma o corrige. Recién entonces se
+            registra la comida con sus calorías, proteína, carbohidratos y grasas.
+          </p>
+        </div>
+        <ol class="rc-shots rc-shots--rail pd-lista" style="--n: 3">
+          {
+            registro.map((r) => (
+              <li>
+                <Phone shot={r.shot} alt={r.alt} sizes="(min-width: 1024px) 400px, 72vw" />
+                <p class="rc-caption">
+                  <strong>{r.titulo}</strong>
+                </p>
+              </li>
+            ))
+          }
+        </ol>
       </div>
-    </Bloque>
+    </section>
 
-    <Bloque
-      id="tabla"
-      titulo="Las Tablas Peruanas, no una base extranjera"
-      respuesta="Lomo saltado, ají de gallina, causa o pan francés: alimentos y porciones que se comen acá, con los valores oficiales del INS/CENAN por cada 100 g."
-      enlace={{ href: "/guias/tablas-peruanas-de-alimentos", texto: "Leer la guía de las Tablas Peruanas" }}
-    >
-      <figure slot="visual" class="foto-marco">
-        <Picture
-          src={foto("plato")}
-          alt="Un lomo saltado servido con arroz"
-          formats={["avif", "webp"]}
-          widths={[640, 960, 1280]}
-          sizes="(min-width: 1024px) 870px, 92vw"
-          loading="lazy"
-          data-source="stand-in"
-        />
-      </figure>
-    </Bloque>
+    <section class="rc-section rc-section--tinta" id="tabla" aria-labelledby="tabla-h">
+      <div class="rc-container">
+        <div class="rc-head rc-head--split">
+          <h2 id="tabla-h">Las Tablas Peruanas, no una base extranjera</h2>
+          <div class="pd-texto">
+            <p class="rc-lead">
+              Lomo saltado, ají de gallina, causa o pan francés: alimentos y porciones que se comen acá, con los valores
+              oficiales del INS/CENAN por cada 100 g.
+            </p>
+            <a class="rc-link" href="/guias/tablas-peruanas-de-alimentos">Leer la guía de las Tablas Peruanas</a>
+          </div>
+        </div>
+        <figure class="rc-foto pd-foto-ancha">
+          <Picture
+            src={foto("plato")}
+            alt="Un lomo saltado servido con arroz"
+            formats={["avif", "webp"]}
+            widths={[640, 960, 1280]}
+            sizes="(min-width: 1440px) 1312px, 92vw"
+            loading="lazy"
+            data-source="stand-in"
+          />
+        </figure>
+      </div>
+    </section>
 
-    <Faq preguntas={lasPreguntas} titulo="Preguntas sobre nutrición" fondo="surface" />
+    <Faq preguntas={lasPreguntas} titulo="Preguntas sobre nutrición" />
   </main>
   <Closing />
 </Base>

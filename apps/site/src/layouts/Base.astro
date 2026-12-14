@@ -24,15 +24,7 @@ export interface Props {
   ligera?: boolean
 }
 
-const {
-  title,
-  description,
-  path,
-  noindex = false,
-  migas: lasMigas = [],
-  schema = [],
-  tipo = "website",
-} = Astro.props
+const { title, description, path, noindex = false, migas: lasMigas = [], schema = [], tipo = "website" } = Astro.props
 const canonical = new URL(path, Astro.site).href
 // Una imagen para compartir por página (scripts/og.mjs las genera en public/og).
 const slug = path === "/" ? "inicio" : path.replace(/^\//, "").replaceAll("/", "-")

@@ -1,5 +1,5 @@
 ---
-import Bloque from "../../components/Bloque.astro"
+// Mensajes: la respuesta sugerida que no se envía sola, y la prudencia cuando hay dolor.
 import Closing from "../../components/Closing.astro"
 import Faq from "../../components/Faq.astro"
 import Nav from "../../components/Nav.astro"
@@ -8,6 +8,7 @@ import Phone from "../../components/Phone.astro"
 import Base from "../../layouts/Base.astro"
 import { faq } from "../../lib/schema"
 import { preguntas } from "../../lib/site"
+import "../../styles/funciones-pro.css"
 
 const migas = [
   { nombre: "Funciones", href: "/funciones" },
@@ -26,44 +27,90 @@ const lasPreguntas = preguntas(
   migas={migas}
   schema={[faq(lasPreguntas)]}
 >
-  <Nav current="/funciones" />
+  <Nav />
   <main id="top">
     <PageHero
       titulo="Responde a tiempo, con la ayuda de la IA y con tus palabras"
       lead="Cada cliente tiene su chat contigo. La IA lee el contexto (su rutina, su ficha, lo que te contó) y te deja una respuesta sugerida. Tú la editas y la envías."
       migas={migas}
     >
-      <div class="duo">
-        <Phone shot="respuesta-sugerida" alt="Chat con Sofía con la respuesta sugerida por la IA: «no se envía sola»" eager sizes="(min-width: 1024px) 290px, 150px" />
-        <Phone shot="respuesta-enviada" alt="La respuesta enviada a Sofía: sugerida por la IA, aprobada por ti" eager sizes="(min-width: 1024px) 290px, 150px" />
+      <div class="rc-shots fp-par fp-duo" style="--n:2">
+        <Phone
+          shot="respuesta-sugerida"
+          alt="Chat con Sofía con la respuesta sugerida por la IA: «no se envía sola»"
+          eager
+          sizes="(min-width: 1024px) 300px, 45vw"
+        />
+        <Phone
+          shot="respuesta-enviada"
+          alt="La respuesta enviada a Sofía: sugerida por la IA, aprobada por ti"
+          eager
+          sizes="(min-width: 1024px) 300px, 45vw"
+        />
       </div>
     </PageHero>
 
-    <Bloque
-      id="sugerida"
-      titulo="La respuesta sugerida no se envía sola"
-      respuesta="Aparece como borrador debajo del último mensaje, con la marca «no se envía sola». La editas, la descartas o la envías tal cual. En el chat queda dicho que la sugirió la IA y la aprobaste tú."
-    >
-      <div slot="visual" class="phones">
-        <Phone shot="respuesta-sugerida" alt="Respuesta sugerida con Editar y Descartar" sizes="(min-width: 1024px) 270px, 45vw" />
-        <Phone shot="respuesta-enviada" alt="Respuesta enviada: «sugerido por la IA, aprobado por ti»" sizes="(min-width: 1024px) 270px, 45vw" />
+    <section class="rc-section rc-section--2" id="sugerida" aria-labelledby="sugerida-h">
+      <div class="rc-container">
+        <div class="rc-head rc-head--split">
+          <h2 id="sugerida-h">La respuesta sugerida no se envía sola</h2>
+          <p class="rc-lead">
+            Aparece como borrador debajo del último mensaje, con la marca «no se envía sola». La editas, la descartas o la
+            envías tal cual. En el chat queda dicho que la sugirió la IA y la aprobaste tú.
+          </p>
+        </div>
+        <div class="rc-grid">
+          <ul class="c-5-12 rc-shots rc-shots--rail fp-lista" style="--n:2">
+            <li>
+              <Phone shot="respuesta-sugerida" alt="Respuesta sugerida con Editar y Descartar" sizes="(min-width: 1024px) 400px, 72vw" />
+              <p class="rc-caption"><strong>«no se envía sola»</strong></p>
+            </li>
+            <li>
+              <Phone
+                shot="respuesta-enviada"
+                alt="Respuesta enviada: «sugerido por la IA, aprobado por ti»"
+                sizes="(min-width: 1024px) 400px, 72vw"
+              />
+              <p class="rc-caption"><strong>«sugerido por la IA, aprobado por ti»</strong></p>
+            </li>
+          </ul>
+        </div>
       </div>
-    </Bloque>
+    </section>
 
-    <Bloque
-      id="prudencia"
-      titulo="Prudente cuando hay dolor"
-      respuesta="Si tu cliente escribe que le duele algo, la sugerencia lo toma con calma: no diagnostica, propone bajar o cambiar lo que molesta y te avisa. La IA, además, puede dejarte un ajuste de la rutina en «Por aprobar»."
-      fondo="surface"
-      invertir
-      enlace={{ href: "/funciones/ajustes", texto: "Ver ajustes y pedidos" }}
-    >
-      <p class="muted">Ejemplo real de sugerencia: «Si te duele la rodilla, mejor no salgas a correr el sábado ni hagas algo que aumente la molestia. Puedes descansar o elegir una actividad suave que no te incomode.»</p>
-      <div slot="visual" class="phones">
-        <Phone shot="respuesta-sugerida" alt="La sugerencia ante el dolor de rodilla de Sofía, sin diagnóstico" sizes="(min-width: 1024px) 270px, 45vw" />
-        <Phone shot="propuesta-ajuste" alt="Un ajuste de rutina propuesto por la IA, esperando aprobación" sizes="(min-width: 1024px) 270px, 45vw" />
+    <section class="rc-section rc-section--tinta" id="prudencia" aria-labelledby="prudencia-h">
+      <div class="rc-container rc-grid rc-grid--centro fp-inverso">
+        <div class="c-8-12 fp-texto">
+          <h2 id="prudencia-h">Prudente cuando hay dolor</h2>
+          <p class="rc-lead">
+            Si tu cliente escribe que le duele algo, la sugerencia lo toma con calma: no diagnostica, propone bajar o cambiar lo
+            que molesta y te avisa. La IA, además, puede dejarte un ajuste de la rutina en «Por aprobar».
+          </p>
+          <figure class="fp-cita">
+            <blockquote>
+              <p>
+                «Si te duele la rodilla, mejor no salgas a correr el sábado ni hagas algo que aumente la molestia. Puedes
+                descansar o elegir una actividad suave que no te incomode.»
+              </p>
+            </blockquote>
+            <figcaption class="rc-label">Ejemplo real de sugerencia</figcaption>
+          </figure>
+          <a class="rc-link" href="/funciones/ajustes">Ver ajustes y pedidos</a>
+        </div>
+        <div class="c-1-6 rc-shots fp-par" style="--n:2">
+          <Phone
+            shot="respuesta-sugerida"
+            alt="La sugerencia ante el dolor de rodilla de Sofía, sin diagnóstico"
+            sizes="(min-width: 1024px) 300px, 45vw"
+          />
+          <Phone
+            shot="propuesta-ajuste"
+            alt="Un ajuste de rutina propuesto por la IA, esperando aprobación"
+            sizes="(min-width: 1024px) 300px, 45vw"
+          />
+        </div>
       </div>
-    </Bloque>
+    </section>
 
     <Faq preguntas={lasPreguntas} titulo="Preguntas sobre mensajes" fondo="base" />
   </main>

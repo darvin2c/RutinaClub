@@ -13,7 +13,15 @@ export interface Props {
   /** Recorta la captura a la parte de arriba (para filas de pantallas). */
   recorte?: boolean
 }
-const { shot, alt, eager = false, sizes = "(min-width: 1024px) 320px, 70vw", class: cls, style, recorte = false } = Astro.props
+const {
+  shot,
+  alt,
+  eager = false,
+  sizes = "(min-width: 1024px) 320px, 70vw",
+  class: cls,
+  style,
+  recorte = false,
+} = Astro.props
 const src = app(shot)
 ---
 

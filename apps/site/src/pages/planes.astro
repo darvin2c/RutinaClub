@@ -1,4 +1,6 @@
 ---
+/* Planes. El héroe con la regla de cobro, los tres planes lado a lado sobre superficies (el de profesionales
+   marcado) y la tabla de quién paga en cada uno. Estilos propios en src/styles/planes.css. */
 import Closing from "../components/Closing.astro"
 import Faq from "../components/Faq.astro"
 import Migas from "../components/Migas.astro"
@@ -6,6 +8,7 @@ import Nav from "../components/Nav.astro"
 import Base from "../layouts/Base.astro"
 import { faq } from "../lib/schema"
 import { DEMO, escribir, PROBAR, PROBAR_TEXTO, preguntas } from "../lib/site"
+import "../styles/planes.css"
 
 const migas = [{ nombre: "Planes", href: "/planes" }]
 const lasPreguntas = preguntas(
@@ -67,83 +70,77 @@ const planes = [
   migas={migas}
   schema={[faq(lasPreguntas)]}
 >
-  <Nav current="/planes" />
+  <Nav />
   <main id="top">
-    <section class="section pagina-texto" aria-labelledby="hero-h">
-      <div class="wrap">
-        <div class="grid grid--top">
-          <div class="span-7 stack-5">
-            <Migas migas={migas} />
-            <h1 id="hero-h">Pagas por usuario de la app, y solo el dueño de la cuenta</h1>
-            <p class="t-lead">
-              El gym paga por los usuarios de su gym y el entrenador independiente por los suyos. Tus clientes no le pagan
-              nada a Rutina Club. Tu primera prueba es gratis.
-            </p>
-          </div>
+    <section class="rc-hero pl-hero" aria-labelledby="hero-h">
+      <div class="rc-container rc-grid">
+        <div class="c-1-8 rc-hero__texto">
+          <Migas migas={migas} />
+          <h1 id="hero-h">Pagas por usuario de la app, y solo el dueño de la cuenta</h1>
+          <p class="rc-lead">
+            El gym paga por los usuarios de su gym y el entrenador independiente por los suyos. Tus clientes no le pagan nada
+            a Rutina Club. Tu primera prueba es gratis.
+          </p>
         </div>
-        <div class="grid planes">
+      </div>
+    </section>
+
+    <section class="rc-section pl-planes" aria-label="Los planes">
+      <div class="rc-container">
+        <div class="rc-cards" style="--n:3">
           {
             planes.map((p) => (
-              <article class:list={["span-4 plan", p.destacado && "plan--destacado"]} aria-labelledby={`plan-${p.id}`}>
-                <h2 id={`plan-${p.id}`}>{p.quien}</h2>
-                <p class="plan__paga">{p.paga}</p>
-                <ul class="lista-check">
+              <article class:list={["rc-card pl-plan", p.destacado && "pl-plan--destacado"]} aria-labelledby={`plan-${p.id}`}>
+                <div class="pl-plan__cab">
+                  {p.destacado && <span class="rc-pill rc-pill--acento">recomendado</span>}
+                  <h2 id={`plan-${p.id}`}>{p.quien}</h2>
+                </div>
+                <ul class="rc-checks">
                   {p.incluye.map((i) => (
                     <li>{i}</li>
                   ))}
                 </ul>
-                <a class:list={["btn", p.destacado ? "btn--primary" : "btn--secondary"]} href={p.href}>
+                <a class:list={["rc-btn", p.destacado ? "rc-btn--primario" : "rc-btn--secundario"]} href={p.href}>
                   {p.accion}
                 </a>
               </article>
             ))
           }
         </div>
-        <p class="muted planes__nota">
-          Los montos dependen de cuántos usuarios tiene tu cuenta. Escríbenos y te contamos los planes vigentes para tu caso.
-        </p>
       </div>
     </section>
-    <Faq preguntas={lasPreguntas} titulo="Preguntas sobre los planes" />
+
+    <section class="rc-section rc-section--2" id="quien-paga" aria-labelledby="quien-paga-h">
+      <div class="rc-container">
+        <div class="rc-head rc-head--split">
+          <h2 id="quien-paga-h">Quién paga en cada plan</h2>
+          <p class="rc-lead">
+            Los montos dependen de cuántos usuarios tiene tu cuenta. Escríbenos y te contamos los planes vigentes para tu caso.
+          </p>
+        </div>
+        <table class="rc-table pl-tabla">
+          <caption class="visually-hidden">Quién paga en cada plan de Rutina Club</caption>
+          <thead>
+            <tr>
+              <th scope="col">plan</th>
+              <th scope="col">quién paga</th>
+            </tr>
+          </thead>
+          <tbody>
+            {
+              planes.map((p) => (
+                <tr>
+                  <th scope="row">{p.quien}</th>
+                  <td>{p.paga}</td>
+                </tr>
+              ))
+            }
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <Faq preguntas={lasPreguntas} titulo="Preguntas sobre los planes" fondo="base" />
   </main>
   <Closing title="Pruébala gratis con tus clientes" line="Crea tu espacio, invita a tus clientes y deja que la IA arme tu primera rutina." segunda={{ href: "/preguntas#planes", texto: "Más preguntas" }} />
 </Base>
-
-<style is:global>
-  .planes {
-    margin-top: var(--s-8);
-    align-items: stretch;
-  }
-  .plan {
-    display: flex;
-    flex-direction: column;
-    gap: var(--s-5);
-    padding: var(--s-6);
-    border: 1px solid var(--line-strong);
-    border-radius: var(--r-lg);
-    background: var(--surface);
-  }
-  .plan--destacado {
-    border: 2px solid var(--rc-color-naranja);
-  }
-  .plan h2 {
-    font-size: var(--t-h3, 28px);
-  }
-  .plan__paga {
-    font-size: var(--t-lead);
-  }
-  .plan .lista-check {
-    flex: 1;
-  }
-  .plan .btn {
-    align-self: flex-start;
-  }
-  .planes__nota {
-    margin-top: var(--s-6);
-  }
-  @media (max-width: 1023px) {
-    .plan {
-      grid-column: 1 / -1;
-    }
-  }
-</style>
