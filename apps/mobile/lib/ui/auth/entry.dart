@@ -1040,7 +1040,11 @@ class _EntryScreenState extends ConsumerState<EntryScreen> {
       _districtError = _district.text.trim().isEmpty ? 'Escribe el distrito.' : null;
     });
     if ([_spaceError, _districtError].any((e) => e != null)) return _fail();
-    final start = StartGym(name: _space.text.trim(), district: _district.text.trim());
+    final start = StartGym(
+      name: _space.text.trim(),
+      district: _district.text.trim(),
+      brandColor: _spaceColor == spaceColors.keys.first ? null : _spaceColor,
+    );
     await _run(
       () => ref.read(sessionProvider.notifier).signUp(_name.text.trim(), _email.text.trim(), _newPassword.text, start: start),
     );
@@ -1403,7 +1407,25 @@ class _EntryScreenState extends ConsumerState<EntryScreen> {
     ),
   );
 
-  /// El gym: nombre, distrito y cuántos son; qué hace cada uno en la app y en el panel.
+  /// Los colores de la marca, para el espacio del profesional y para el gym.
+  Widget _colorRow() => Row(
+    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+    children: [
+      for (final MapEntry(key: c, value: name) in spaceColors.entries)
+        _Swatch(
+          key: Key('space-color-$c'),
+          color: c,
+          name: name,
+          selected: c == _spaceColor,
+          onTap: () {
+            HapticFeedback.selectionClick();
+            setState(() => _spaceColor = c);
+          },
+        ),
+    ],
+  );
+
+  /// El gym: nombre, distrito y color; qué hace cada uno en la app y en el panel.
   (Widget, Widget?) _gymForm() {
     final b = context.brand;
     Widget where(IconData icon, String title, String text) => Expanded(
@@ -1459,6 +1481,9 @@ class _EntryScreenState extends ConsumerState<EntryScreen> {
             ],
           ),
         ),
+        const SizedBox(height: 18),
+        const _PickLabel('Color del gym'),
+        _colorRow(),
         const SizedBox(height: 18),
         IntrinsicHeight(
           child: Row(
@@ -1525,22 +1550,7 @@ class _EntryScreenState extends ConsumerState<EntryScreen> {
         ),
         const SizedBox(height: 18),
         const _PickLabel('Color'),
-        Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-          children: [
-            for (final MapEntry(key: c, value: name) in spaceColors.entries)
-              _Swatch(
-                key: Key('space-color-$c'),
-                color: c,
-                name: name,
-                selected: c == _spaceColor,
-                onTap: () {
-                  HapticFeedback.selectionClick();
-                  setState(() => _spaceColor = c);
-                },
-              ),
-          ],
-        ),
+        _colorRow(),
         const SizedBox(height: 18),
         Container(
           padding: const EdgeInsets.all(14),
