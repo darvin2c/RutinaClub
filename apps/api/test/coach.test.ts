@@ -554,6 +554,19 @@ describe("filtro de salud (§2.4)", () => {
     const held = await dietDraft(pia)
     expect(await coachApply(env.deps, held.org, pia.id, [held.draft])).toHaveLength(0)
   })
+
+  it("un «sí» marcado con el plan ya armado frena los ajustes solos hasta el visto bueno", async () => {
+    const ro = await direct("coach-parq-despues@test.pe", "Ro Después")
+    await req("POST", "/api/me/coach/plan", ro)
+    await env.deps.aiRuns.idle()
+    expect((await req("PUT", "/api/me/parq", ro, { ...NO_PARQ, dizziness: true })).status).toBe(200)
+    const held = await dietDraft(ro)
+    expect(await coachApply(env.deps, held.org, ro.id, [held.draft])).toHaveLength(0)
+    // Con el visto bueno, el mismo ajuste se aplica.
+    expect((await req("POST", "/api/me/clearance/attest", ro, { confirm: true })).status).toBe(200)
+    const again = await dietDraft(ro)
+    expect(await coachApply(env.deps, again.org, ro.id, [again.draft])).toHaveLength(1)
+  })
 })
 
 describe("ajustes solos (§8.1, §8.3)", () => {
