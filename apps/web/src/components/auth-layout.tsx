@@ -55,7 +55,7 @@ function PlatformBand() {
           Cada rutina, cumplida.
         </p>
         <p className="max-w-[15rem] font-bold text-[1.0625rem] leading-normal sm:max-w-[24rem] lg:text-lg">
-          Tu gym arma el plan en el panel. Tus clientes lo cumplen en la app.
+          Tu equipo arma los planes en la app. Tus clientes los cumplen y tú lo ves aquí.
         </p>
       </div>
       <BigCheck />
