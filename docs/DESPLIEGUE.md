@@ -256,6 +256,12 @@ $C up -d api tunnel
   ```
 
   Al entrar al panel sin gym ni espacio propio, va directo a «Revisión de reseñas».
+- **Cobrar a quien entrena por su cuenta.** Todavía no hay pasarela. Mientras tanto, un pago recibido a mano (Yape, transferencia) se registra así, y la suscripción queda activa:
+
+  ```sh
+  docker compose --env-file infra/prod/.env -f compose.prod.yaml exec api node dist/pago-manual.js correo@x.com 1
+  # 1 = un mes más, sumado a lo que ya tenía pagado; 0 = quitar el pago
+  ```
 - **Correo (SMTP).** Todo está listo: solo falta `SMTP_URL`. Con ella vacía, los correos de verificación, restablecer contraseña e invitación no salen (el log de inicio lo avisa) y en producción la API tampoco devuelve el enlace de invitación. Pasos, proveedores, SPF/DKIM/DMARC y la prueba con `probar-correo` en [CORREO.md](CORREO.md).
 - **Respaldos.** El servicio `backup` ya corre con el stack. Falta crear el bucket de R2 y poner sus cuatro variables: sin ellas los respaldos quedan solo en el VPS (ver «Respaldos»).
 - **IA:** sin `OPENAI_API_KEY`, la foto del plato y Luna usan el proveedor simulado, y la app lo dice.
