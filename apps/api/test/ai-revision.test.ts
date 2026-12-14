@@ -108,6 +108,25 @@ describe("reglas del vigilante con datos sembrados", () => {
     const after = flat[0]?.after as { targets: { kcal: number; proteinG: number } }
     expect(after.targets.kcal).toBeLessThan(target)
     expect(after.targets.kcal).toBeGreaterThanOrEqual(1200)
+    // El peso quieto pero la cintura bajando: recomposición, el plan funciona y no se recorta.
+    const flatInput = {
+      ...data,
+      today: day(0),
+      goal: "bajar_grasa" as const,
+      weights: [
+        { date: day(-21), kg: 70 },
+        { date: day(-10), kg: 70.05 },
+        { date: day(0), kg: 70 },
+      ],
+      foodDays: Array.from({ length: 20 }, (_, i) => ({ date: day(-i), kcal: target })),
+    }
+    const waists = (cm: number) => [
+      { date: day(-21), cm: 84 },
+      { date: day(0), cm },
+    ]
+    expect(weightRules({ ...flatInput, waists: waists(82.5) })).toEqual([])
+    // Medio centímetro no alcanza: puede ser cómo se midió.
+    expect(weightRules({ ...flatInput, waists: waists(83.5) })[0]).toMatchObject({ rule: "weight_flat" })
   })
 
   it("food_off_plan: registra 5 de 7 días lejos de la meta → acerca la meta, como mucho 150 kcal", () => {

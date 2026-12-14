@@ -891,7 +891,7 @@ type Evidence =
 | `easy_completion` | Todas las series y repeticiones al tope en 2 sesiones seguidas | `progression`: +2,5 kg (o +1 rep si no hay peso) |
 | `load_stall` | Mismo peso y reps ≥ 3 semanas con todas las series hechas | Cambiar el rango o la variante |
 | `adherence_low` | < 50 % de las sesiones planeadas en 2 semanas | Menos días o sesiones más cortas |
-| `weight_flat` | Peso ±0.2 % por semana en 3 semanas, con cumplimiento ≥ 70 % y objetivo de bajar o subir | Dieta: −100 a −150 kcal (o +150) dentro de los límites |
+| `weight_flat` | Peso ±0.2 % por semana en 3 semanas, con cumplimiento ≥ 70 % y objetivo de bajar o subir. Bajando grasa, si la cintura de los check-ins bajó 1 cm o más en esas semanas no salta: es recomposición | Dieta: −100 a −150 kcal (o +150) dentro de los límites |
 | `weight_fast` | Pérdida > 1 % por semana en 2 semanas | Dieta: subir kcal **y** abrir señal de riesgo `perdida_rapida` |
 | `food_off_plan` | Registra ≥ 5 de 7 días y la media se desvía > 15 % de la meta | Ajustar la estructura (por ejemplo, mover kcal a la cena si cena tarde) |
 | `pain_reported` | Dolor detectado en un check-in, un mensaje o un pedido (§6.3) | Reemplazar los ejercicios que cargan esa articulación |
