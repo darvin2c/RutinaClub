@@ -86,7 +86,8 @@ test.describe("dueño del gimnasio", () => {
     await expect(karla).toContainText("Entrenadora")
     await page.getByRole("link", { name: "Equipo", exact: true }).click()
     const member = page.getByTestId("team-member").filter({ hasText: "Karla Mendoza" })
-    await expect(member.getByRole("cell", { name: "Entrenadora", exact: true })).toBeVisible()
+    // La celda del rol lleva debajo qué hace (Entrenamiento).
+    await expect(member.getByRole("cell", { name: /^Entrenadora/ })).toBeVisible()
     // Sin oficio escrito, el rol de siempre.
     await expect(page.getByTestId("team-member").filter({ hasText: "Martín Salazar" })).toContainText("Dueño")
   })

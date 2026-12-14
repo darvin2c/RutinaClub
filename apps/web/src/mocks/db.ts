@@ -11,6 +11,11 @@ export type MemberRow = {
   clientStatus: ClientStatus | null
   trainerId: string | null
   nutritionistId: string | null
+  /** Solo clientes: hasta cuándo va su membresía y las notas del equipo. */
+  membershipEndsAt?: string | null
+  notes?: string | null
+  /** Solo equipo: qué hace (si falta, lo de su rol). */
+  disciplines?: ("training" | "nutrition")[]
 }
 export type OrgRow = Omit<Org, "brand"> & { brandColor: string; appTheme: "light" | "dark"; logoUrl: string | null }
 export type InvitationRow = {
@@ -142,6 +147,7 @@ export function createDb(): Db {
     trainerId: null,
     nutritionistId: null,
   })
+  const daysFromToday = (n: number) => new Date(Date.now() + n * 86_400_000).toISOString().slice(0, 10)
   const client = (userId: string, extra: Partial<MemberRow> = {}): MemberRow => ({
     orgId: ORG,
     userId,
@@ -159,8 +165,13 @@ export function createDb(): Db {
     staff("u_owner", "admin", ORG2),
     client("u_lucia", { trainerId: "u_diego", nutritionistId: "u_luis" }),
     client("u_marco", { trainerId: "u_diego" }),
-    client("u_andrea", { trainerId: "u_karla", nutritionistId: "u_luis" }),
-    client("u_jose", { trainerId: "u_karla" }),
+    client("u_andrea", {
+      trainerId: "u_karla",
+      nutritionistId: "u_luis",
+      membershipEndsAt: daysFromToday(20),
+      notes: "Lesión antigua de rodilla: nada de saltos.",
+    }),
+    client("u_jose", { trainerId: "u_karla", membershipEndsAt: daysFromToday(-3) }),
     client("u_rosa", { trainerId: "u_diego", nutritionistId: "u_luis" }),
     client("u_valeria"),
     client("u_piero", { clientStatus: "inactive", trainerId: "u_karla" }),
