@@ -28,16 +28,16 @@ Las rutas son relativas a `apps/api/src`, `apps/web/src` y `apps/mobile/lib`. La
 |---|---|---|---|
 | Quién la usa y marca | 7 | 0 | 0 |
 | Regla de oro de la IA | 19 | 3 | 0 |
-| App del profesional | 29 | 2 | 0 |
+| App del profesional | 31 | 0 | 0 |
 | App del cliente | 10 | 0 | 0 |
-| Usuario directo | 12 | 2 | 0 |
-| Catálogo | 16 | 1 | 1 |
+| Usuario directo | 13 | 1 | 0 |
+| Catálogo | 17 | 0 | 1 |
 | Panel web | 17 | 1 | 0 |
 | Entrada a la app | 5 | 1 | 0 |
 | Modelo de negocio | 5 | 2 | 0 |
 | Camino a producción | 5 | 1 | 0 (y el correo, que bloquea abrir al público) |
 
-Al día con lo integrado hasta #116 (14 de diciembre de 2026); los PRs abiertos se anotan con → PR #N. Una fila con un PR abierto sigue con su estado hasta que se integra. Las decisiones de #48 ya cuentan como hechas.
+Al día con lo integrado hasta #129 (14 de diciembre de 2026); los PRs abiertos se anotan con → PR #N. Una fila con un PR abierto sigue con su estado hasta que se integra. Las decisiones de #48 ya cuentan como hechas.
 
 Lo más grave al auditar (12 de diciembre), y cómo quedó:
 
@@ -75,7 +75,7 @@ Lo que más pesa hoy: el correo (falta `SMTP_URL`) y las claves de la IA en prod
 | 3. Vigila: series que no se completan | hecho | `services/watcher.ts:106` | `ai-propuestas.test.ts` «sets_incomplete y easy_completion…» |
 | Vigila: pesos estancados | hecho | `watcher.ts:199` | `ai-revision.test.ts` «load_stall: 3 semanas…» (función pura) |
 | Vigila: comidas fuera del plan | hecho | `watcher.ts:443` | `ai-revision.test.ts` «food_off_plan…» (función pura) |
-| Vigila: check-ins con cambios | parcial | `watcher.ts:382`: del check-in solo mira el peso (`weight_fast`/`weight_flat`), no las medidas ni la nota. La cintura que baja con el peso quieto → PR #125 | `ai-revision.test.ts` «weight_fast y weight_flat…» |
+| Vigila: check-ins con cambios | parcial | `watcher.ts`: del check-in mira el peso (`weight_fast`/`weight_flat`) y, desde #125, la cintura: bajando grasa, si bajó 1 cm o más el peso quieto no recorta calorías. Todavía no mira la nota | `ai-revision.test.ts` «weight_fast y weight_flat…» (con la cintura) |
 | Vigila: mensajes de dolor | hecho | `watcher.ts:305`, `services/ai-pain.ts:56` | `ai-propuestas.test.ts` «dolor en un mensaje → propuesta pain_reported…»; `ai-dolor.test.ts` (4) |
 | Vigila sola con el tiempo (03:00 cada día y al registrar algo) | parcial | `jobs/watcher.ts:16` (cada 10 minutos; desde las 03:00 de cada espacio, una vez al día). Al registrar algo, `WatcherQueue.poke` (`services/watcher.ts:629`) desde `routes/workouts.ts:438,450,465` y `routes/tracking.ts:263,762,781`. Falta probar la pasada por evento: en las pruebas está apagada (`test/helpers.ts:96`) | `ai-cobertura.test.ts` «vence lo vencido en cada pasada; mira cada espacio una vez al día desde las 03:00» (#61) |
 | La propuesta queda esperando la aprobación | hecho | `routes/proposals.ts` | `ai-propuestas.test.ts` «aprobar aplica en el sitio…», «…el cliente no ve propuestas (D1)» |
@@ -95,7 +95,7 @@ Lo que más pesa hoy: el correo (falta `SMTP_URL`) y las claves de la IA en prod
 | Promesa | Estado | Dónde | Prueba |
 |---|---|---|---|
 | Inicio, «Por aprobar»: ajustes que detectó la IA | hecho | `services/inbox.ts:288`, `routes/proposals.ts:59` / `ui/pro/home.dart:86` | `ai-bandeja.test.ts` «trae saludo, resumen, propuestas…»; Flutter «aprobar del mazo…» (falso) |
-| «Por aprobar»: rutinas y dietas nuevas | parcial (app) | API: `Inbox.drafts` (#54). La app los muestra en «Para retomar» (`ui/pro/home.dart:92`, `open_threads.dart:29`; `GET /api/ai/threads` en `api_pro.dart:182`) y los abre. Falta descartar un hilo abierto → PR #120 | `ai-bandeja.test.ts` «un borrador listo sin aprobar aparece…»; Flutter `hilos_abiertos_test` «Inicio muestra los hilos abiertos con lo que falta y abre el hilo», «la API: abiertos y esperando al cliente juntos…» |
+| «Por aprobar»: rutinas y dietas nuevas | hecho | API: `Inbox.drafts` (#54). La app los muestra en «Para retomar» (`ui/pro/home.dart:92`, `open_threads.dart:29`; `GET /api/ai/threads` en `api_pro.dart:182`) y los abre. Se descarta un hilo abierto desde ahí (#120) | `ai-bandeja.test.ts` «un borrador listo sin aprobar aparece…»; Flutter `hilos_abiertos_test` «Inicio muestra los hilos abiertos con lo que falta y abre el hilo», «la API: abiertos y esperando al cliente juntos…» |
 | Cada propuesta trae el motivo en una línea | hecho | `routes/proposals.ts:140-186` / `proposal_screen.dart` | `ai-redaccion.test.ts` «el porqué de una propuesta…»; Flutter «abrir una propuesta: por qué…» |
 | Se aprueba, se edita o se descarta | hecho | `routes/proposals.ts:87,109,121` / `proposal_screen.dart:167` | `ai-propuestas.test.ts` (aprobar, «descartar guarda el motivo…», «editar abre un hilo…»); Flutter: aprobar y descartar, no editar. «Editar a mano» → PR #121 |
 | Atención: quien no entrena hace X días (7) | hecho | `inbox.ts:196` / `home.dart:99` | `ai-bandeja.test.ts` «trae saludo…» (`no_workout`) |
@@ -124,7 +124,7 @@ Lo que más pesa hoy: el correo (falta `SMTP_URL`) y las claves de la IA en prod
 | La IA sugiere la respuesta; el profesional la edita y la envía | hecho | `tracking.ts:609` / `lists.dart:383` | `ai-bandeja.test.ts` «solo con un mensaje del cliente sin responder…»; Flutter (falso) |
 | Biblioteca: ejercicios | hecho (#68) | `routes/routines.ts:142` / `library_screen.dart:268`: lista, buscador y la ficha del ejercicio | Flutter `biblioteca_test` «un ejercicio abre su ficha: músculos, pasos y consejos…», «con la API: la ficha usa los pasos y consejos que trae /api/exercises» |
 | Biblioteca: alimentos | hecho (#64) | API `routes/nutrition.ts:274` / `library_screen.dart:443`: buscador sin tildes y macros por porción | Flutter `biblioteca_test` «alimentos: busca sin tildes y muestra los macros de la porción que elijas»; `pro_api_test` «Biblioteca: los ejercicios del catálogo y los alimentos de a 30…» |
-| Biblioteca: plantillas propias que la IA usa | parcial | La API parte de plantillas de rutina y de dieta (`routes/ai.ts:138-141`). La app las lista, las muestra y las usa como base (`library_screen.dart:463,689`). Falta cambiarles el nombre, duplicarlas, borrarlas y editarlas a mano → PR #117, #126 | `ai-hilos.test.ts` «partir de una plantilla» (2); `plantilla-dieta.test.ts`; Flutter `biblioteca_test` «plantillas: rutinas y dietas, verlas y usar una como base en Crear con IA» |
+| Biblioteca: plantillas propias que la IA usa | hecho | La API parte de plantillas de rutina y de dieta (`routes/ai.ts:138-141`). La app las lista, las muestra y las usa como base (`library_screen.dart:463,689`). Se renombran (otra versión), se duplican, se borran (#117) y se editan a mano en la mesa de trabajo (#126) | `ai-hilos.test.ts` «partir de una plantilla» (2); `plantilla-dieta.test.ts`; `plantillas.test.ts`; `plantilla-editar.test.ts`; Flutter `biblioteca_test` «plantillas: rutinas y dietas, verlas y usar una como base en Crear con IA» |
 
 ## La app del cliente
 
@@ -153,7 +153,7 @@ Lo que más pesa hoy: el correo (falta `SMTP_URL`) y las claves de la IA en prod
 | No baja de un mínimo de calorías | hecho | `coach-limits.ts:93` (más un déficit máximo del 20 %) | `coach.test.ts` «límites como función pura» |
 | No indica nada médico | hecho | `ai/author.ts:141` (términos vetados) | `ai-autor.test.ts` «… sin términos médicos» |
 | Con dolor: no ajusta sola y recomienda un profesional | hecho | `coach.ts:786-850` | `coach.test.ts` «dolor: pausa lo que carga esa zona, bloquea y recomienda un profesional…», «señal de alarma» |
-| Con una condición médica (un «sí» en el PAR-Q) | parcial | Sin visto bueno no arma el plan: `409 NEEDS_CLEARANCE` (`routes/coach.ts:83`, #49). Pero `coachApply` (`coach.ts:1108`) no mira el PAR-Q: si marca un «sí» cuando ya tiene plan, los ajustes automáticos siguen | `coach.test.ts` «con un «sí» y sin visto bueno no arma el plan (409 NEEDS_CLEARANCE); con el visto bueno, sí» |
+| Con una condición médica (un «sí» en el PAR-Q) | hecho | Sin visto bueno no arma el plan: `409 NEEDS_CLEARANCE` (`routes/coach.ts:83`, #49). Y si marca un «sí» cuando ya tiene plan, `coachApply` frena los ajustes automáticos hasta el visto bueno (#128) | `coach.test.ts` «con un «sí» y sin visto bueno no arma el plan (409 NEEDS_CLEARANCE); con el visto bueno, sí», «un «sí» marcado con el plan ya armado frena los ajustes solos…» |
 | Con embarazo | hecho (#49) | Contado en el chat, bloquea todo (`coach.ts:798`). **Marcado en el PAR-Q no frena los ajustes de la dieta**, contra §2.4 («sin ajustes automáticos de dieta») | Ver «Arreglos» |
 | Con una pérdida de peso muy rápida | parcial | `watcher.ts:402` y `coachApply` (`coach.ts:1108`) | `ai-revision.test.ts` «weight_fast abre la señal perdida_rapida», en un gym. Falta la prueba en el espacio personal |
 | El resto igual: Hoy, Entrenar, Comer y chat con la IA | hecho | `ui/shell.dart:40-44`, `/me/coach/*` | Flutter `catalog_test` «rutas: el directo tiene catálogo y entrenador…»; `coach.test.ts` «una pregunta: Luna responde…» |
@@ -179,7 +179,7 @@ Lo que más pesa hoy: el correo (falta `SMTP_URL`) y las claves de la IA en prod
 | Puntúa solo quien fue cliente 2 semanas o más | hecho | `reviews.ts:27,181` | `catalogo.test.ts` «puntuar tras 2 semanas, una vez al mes…» |
 | Estrellas y comentario, con nueva oportunidad cada mes | hecho | `reviews.ts:29,191` / `catalog/review_screen.dart` | Ídem (409 antes del mes) |
 | El profesional puede responder | hecho | `POST /api/reviews/:id/reply` / `public_profile_screen.dart` | `catalogo.test.ts`; Flutter «… responder una reseña» |
-| Moderación con ayuda de Jev | parcial | `reviews.ts:60`, `GET /api/admin/reviews`. La app ya reporta una reseña (`catalog/profile_screen.dart:182`, #64). Falta la pantalla para la cola del equipo de Rutina Club → PR #124 | `catalogo.test.ts` «moderación…»; Flutter `catalogo_filtros_test` «reportar una reseña: motivo, nota y enviar…» |
+| Moderación con ayuda de Jev | hecho | `reviews.ts:60`, `GET /api/admin/reviews`. La app ya reporta una reseña (`catalog/profile_screen.dart:182`, #64). El equipo de Rutina Club revisa la cola en el panel, en «Revisar reseñas» (`/revision-resenas`, #124) | `catalogo.test.ts` «moderación…»; Flutter `catalogo_filtros_test` «reportar una reseña: motivo, nota y enviar…» |
 | Orden: puntuación, cumplimiento real, tiempo de respuesta y cercanía | hecho | `shared/catalog-score.ts`, `pro-profiles.ts:241` | `catalog-score.test.ts` (6); `catalogo.test.ts` «búsqueda: cercanía…» |
 | Sin comisión | hecho | No hay cobro por contratación | — |
 
@@ -264,13 +264,13 @@ Lo que más pesa hoy: el correo (falta `SMTP_URL`) y las claves de la IA en prod
 | #64 | App: biblioteca (alimentos de las Tablas Peruanas con macros por porción y plantillas, con «Usar como base en Crear con IA») y catálogo (filtros por especialidad y puntuación, idiomas, reportar reseña, sin `available`) | integrado |
 | #65 | La prueba del directo la arranca la API al crear el espacio personal (y en espacios viejos, al primer uso del entrenador): antes nadie la iniciaba y `SUBSCRIPTION_LAPSED` nunca llegaba | integrado |
 
-Todo lo de esta tabla está integrado. Lo que sigue de API y panel está en las filas: la pantalla de moderación (→ PR #124), el vigilante con la cintura (→ PR #125), las plantillas a mano (→ PR #117, #126) y el correo transaccional para abrir al público.
+Todo lo de esta tabla está integrado. Ya se integraron la pantalla de moderación (#124), el vigilante con la cintura (#125), las plantillas a mano (#117, #126), la membresía y las notas por cliente en el panel (#123) y el freno del PAR-Q a los ajustes (#128). Falta el correo transaccional para abrir al público.
 
 ## Para la app (lista corta, por prioridad)
 
 1. ~~**El dictado por voz real.**~~ Hecho en #72.
 2. ~~**Aceptar en la app una invitación de equipo.**~~ Hecho en #74.
-3. ~~**Volver a los borradores.**~~ Hecho en #75 («Para retomar» en Inicio). Falta descartar un hilo abierto → PR #120.
+3. ~~**Volver a los borradores.**~~ Hecho en #75 («Para retomar» en Inicio) y #120 (descartar un hilo abierto).
 4. ~~**Crear con IA completo:**~~ el ajuste del plan vigente (#78), para varios clientes (#82) y como plantilla, de rutina y de dieta (#97, #101).
 5. ~~**La ficha del cliente desde Clientes.**~~ Hecho en #77 y #112 (verla, corregirla y notas del equipo).
 6. ~~**Mostrar el resumen del día en Inicio.**~~ Hecho en #84.
@@ -280,11 +280,11 @@ Todo lo de esta tabla está integrado. Lo que sigue de API y panel está en las 
    - ~~la pantalla «Mi suscripción»~~ (#76); falta el pago, que hoy no marca nada en la API;
    - ~~mostrar el `409 NEEDS_CLEARANCE`~~ (#69; desde #115 se actualiza el filtro de salud en Mi ficha).
 9. ~~**Check-ins en la app del profesional.**~~ Hecho en #77: revisarlos con un comentario y ver fotos y medidas.
-10. ~~**Biblioteca.**~~ Hecho en #64 y #68. Las plantillas a mano (nombre, duplicar, borrar y editar) → PR #117, #126.
+10. ~~**Biblioteca.**~~ Hecho en #64 y #68. Las plantillas a mano (nombre, duplicar, borrar y editar) en #117 y #126.
 11. ~~**Catálogo.**~~ Hecho en #64.
 12. ~~**Pruebas sobre `FakeApi`** de Inicio, Clientes, Biblioteca, el hilo y aprobar.~~ Hecho en `test/pro_api_test.dart`, con respuestas reales de la API, incluidos Mensajes y la edición del borrador.
 
-Abiertos para la app: «Editar a mano» desde una propuesta → PR #121, y las invitaciones de clientes sin aceptar en Clientes → PR #122.
+También integrados: «Editar a mano» desde una propuesta (#121) y las invitaciones de clientes sin aceptar en Clientes (#122).
 
 ## Decisiones (tomadas el 12 de diciembre; PRODUCTO.md ya actualizado)
 
