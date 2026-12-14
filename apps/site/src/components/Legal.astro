@@ -12,33 +12,27 @@ export interface Props {
 const { titulo, migas, actualizado, borrador = false } = Astro.props
 ---
 
-<section class="section pagina-texto" aria-labelledby="hero-h">
-  <div class="wrap">
-    <div class="grid grid--top">
-      <div class="span-8 stack-5">
-        <Migas migas={migas} />
-        <h1 id="hero-h">{titulo}</h1>
-        {actualizado && <p class="muted">Última actualización: {actualizado}.</p>}
-        {
-          borrador && (
-            <p class="aviso-borrador" role="note">
-              <b>Borrador.</b> Este texto está en revisión y todavía no es la versión final. Si tienes dudas, escríbenos
-              a hola@rutinaclub.com.
-            </p>
-          )
-        }
-      </div>
-    </div>
-    <div class="grid grid--top">
-      <div class="span-8 prosa legal-cuerpo">
-        <slot />
-      </div>
+<section class="rc-hero" aria-labelledby="hero-h" style="padding-bottom: var(--space-2xl)">
+  <div class="rc-container rc-grid">
+    <div class="c-1-8 rc-hero__texto">
+      <Migas migas={migas} />
+      <h1 id="hero-h">{titulo}</h1>
+      {actualizado && <p class="rc-muted">Última actualización: {actualizado}.</p>}
+      {
+        borrador && (
+          <p class="rc-well" role="note">
+            <b>Borrador.</b> Este texto está en revisión y todavía no es la versión final. Si tienes dudas, escríbenos a
+            hola@rutinaclub.com.
+          </p>
+        )
+      }
     </div>
   </div>
 </section>
-
-<style is:global>
-  .legal-cuerpo {
-    margin-top: var(--s-7);
-  }
-</style>
+<section class="rc-section" style="padding-top: 0">
+  <div class="rc-container rc-grid">
+    <div class="c-1-8 rc-prose">
+      <slot />
+    </div>
+  </div>
+</section>

@@ -1,6 +1,6 @@
 ---
-// El héroe de las páginas internas: migas, H1, la respuesta corta, las dos acciones y, a la derecha, el
-// producto grande en la caja naranja (lo que va en el slot: capturas reales de la app).
+// El héroe de las páginas internas: migas, H1, la respuesta corta, una acción rellena y otra en contorno, y a la
+// derecha el producto (lo que va en el slot: capturas reales de la app).
 import type { Miga } from "../lib/schema"
 import { PROBAR, PROBAR_TEXTO } from "../lib/site"
 import Migas from "./Migas.astro"
@@ -23,24 +23,27 @@ const {
   href = PROBAR,
   segunda = { href: "/como-funciona-la-ia", texto: "Cómo funciona la IA" },
 } = Astro.props
+const conVisual = Astro.slots.has("default")
 ---
 
-<section class="hero hero--collage hero--interna" data-enter aria-labelledby="hero-h">
-  <div class="wrap">
-    <div class="hero-text grid hero__grid">
-      <div class="hero__text span-5">
-        <Migas migas={migas} />
-        <h1 id="hero-h">{titulo}</h1>
-        <p class="hero__lead">{lead}</p>
-        <div class="btn-row">
-          <a class="btn btn--primary" href={href}>{accion}</a>
-          {segunda && <a class="btn btn--secondary" href={segunda.href}>{segunda.texto}</a>}
-        </div>
-        <slot name="nota" />
+<section class="rc-hero" aria-labelledby="hero-h">
+  <div class="rc-container rc-grid rc-grid--centro">
+    <div class:list={["rc-hero__texto", conVisual ? "c-1-6" : "c-1-8"]}>
+      <Migas migas={migas} />
+      <h1 id="hero-h">{titulo}</h1>
+      <p class="rc-lead">{lead}</p>
+      <div class="rc-acciones">
+        <a class="rc-btn rc-btn--primario" href={href}>{accion}</a>
+        {segunda && <a class="rc-btn rc-btn--secundario" href={segunda.href}>{segunda.texto}</a>}
       </div>
-      <div class="hero__art span-7 start-6">
-        <slot />
-      </div>
+      <slot name="nota" />
     </div>
+    {
+      conVisual && (
+        <div class="rc-hero__visual c-7-12">
+          <slot />
+        </div>
+      )
+    }
   </div>
 </section>

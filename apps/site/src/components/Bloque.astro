@@ -1,6 +1,6 @@
 ---
 // Una sección de contenido: el H2, una primera frase que responde directo (para buscadores y asistentes),
-// el detalle y, al lado, la imagen real (slot "visual"). Una idea por pantalla.
+// el detalle y, al lado, la imagen real (slot "visual").
 export interface Props {
   id: string
   titulo: string
@@ -12,18 +12,16 @@ export interface Props {
 const { id, titulo, respuesta, invertir = false, fondo = "base", enlace } = Astro.props
 ---
 
-<section class:list={["section bloque", fondo === "surface" && "ground-surface", invertir && "bloque--invertir"]} id={id} aria-labelledby={`${id}-h`}>
-  <div class="wrap">
-    <div class="grid grid--top bloque__grid">
-      <div class="span-4 stack-5 bloque__texto">
-        <h2 id={`${id}-h`}>{titulo}</h2>
-        <p class="t-lead">{respuesta}</p>
-        <slot />
-        {enlace && <a class="link" href={enlace.href}>{enlace.texto}</a>}
-      </div>
-      <div class="span-8 start-5 bloque__visual">
-        <slot name="visual" />
-      </div>
+<section class:list={["rc-section", fondo === "surface" && "rc-section--2"]} id={id} aria-labelledby={`${id}-h`}>
+  <div class="rc-container rc-grid rc-grid--centro">
+    <div class:list={["rc-bloque__texto", invertir ? "c-8-12" : "c-1-5"]} style={invertir ? "grid-row: 1" : undefined}>
+      <h2 id={`${id}-h`}>{titulo}</h2>
+      <p class="rc-lead">{respuesta}</p>
+      <slot />
+      {enlace && <a class="rc-link" href={enlace.href}>{enlace.texto}</a>}
+    </div>
+    <div class:list={["rc-bloque__visual", invertir ? "c-1-7" : "c-6-12"]} style={invertir ? "grid-row: 1" : undefined}>
+      <slot name="visual" />
     </div>
   </div>
 </section>

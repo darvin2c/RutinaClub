@@ -1,6 +1,5 @@
 ---
-// El cierre de todas las páginas: la franja naranja con la última llamada (solo letra blanca grande y en negrita)
-// y, debajo, el pie en grafito con los enlaces.
+// El cierre de todas las páginas: la última llamada en el campo naranja y el pie con el logotipo grande.
 import { audiencias, EMPRESA, funciones, PANEL, PROBAR, PROBAR_TEXTO } from "../lib/site"
 import Logo from "./Logo.astro"
 
@@ -18,70 +17,59 @@ const {
 const year = 2026
 ---
 
-<footer class="footer closing" id="contact" aria-labelledby="close-h">
-  <div class="closing__cta ground-naranja">
-    <div class="wrap close--word">
-      <div class="section-head--split">
-        <div>
-          <h2 id="close-h">{title}</h2>
-          <p class="closing__line">{line}</p>
-        </div>
-        <div class="btn-row">
-          <a class="btn btn--primary" href={PROBAR}
-            >{PROBAR_TEXTO}<svg class="m-arrow" viewBox="0 0 12 12" aria-hidden="true"
-              ><path class="m-arrow__stem" d="M1 6h8"></path><path class="m-arrow__head" d="M4.5 2.5 8 6l-3.5 3.5"></path></svg
-            ></a
-          >
-          <a class="btn btn--secondary" href={segunda.href}>{segunda.texto}</a>
-        </div>
-      </div>
-      <div class="close__logo" aria-hidden="true"><Logo etiqueta="" /></div>
+<section class="rc-cierre" aria-labelledby="cierre-h">
+  <div class="rc-container rc-cierre__fila">
+    <div class="rc-cierre__texto">
+      <h2 id="cierre-h">{title}</h2>
+      <p>{line}</p>
+    </div>
+    <div class="rc-acciones">
+      <a class="rc-btn rc-btn--primario rc-btn--grande" href={PROBAR}>{PROBAR_TEXTO}</a>
+      <a class="rc-btn rc-btn--secundario rc-btn--grande" href={segunda.href}>{segunda.texto}</a>
     </div>
   </div>
-  <div class="closing__links ground-inverse">
-    <div class="wrap">
-      <div class="grid">
-        <div class="span-4 stack-4">
-          <a class="nav__logo" href="/" aria-label="Rutina Club, inicio"><Logo /></a>
-          <p class="footer__lede">La app con IA para entrenadores y nutricionistas. La IA propone; tú apruebas.</p>
-        </div>
-        <div class="span-2 footer__col">
-          <h3>Funciones</h3>
-          <ul>{funciones.map((f) => <li><a href={f.href}>{f.nombre}</a></li>)}</ul>
-        </div>
-        <div class="span-2 footer__col">
-          <h3>Para quién</h3>
-          <ul>
-            {audiencias.map((a) => <li><a href={a.href}>{a.nombre}</a></li>)}
-            <li><a href="/planes">Planes</a></li>
-          </ul>
-        </div>
-        <div class="span-2 footer__col">
-          <h3>Recursos</h3>
-          <ul>
-            <li><a href="/como-funciona-la-ia">Cómo funciona la IA</a></li>
-            <li><a href="/guias">Guías</a></li>
-            <li><a href="/preguntas">Preguntas</a></li>
-            <li><a href="/contacto">Contacto</a></li>
-            <li><a href={PANEL}>Panel del gym</a></li>
-          </ul>
-        </div>
-        <div class="span-2 footer__col">
-          <h3>Legal</h3>
-          <ul>
-            <li><a href="/terminos">Términos</a></li>
-            <li><a href="/privacidad">Privacidad</a></li>
-            <li><a href="/creditos">Créditos</a></li>
-          </ul>
-        </div>
+</section>
+<footer class="rc-pie" id="contact">
+  <div class="rc-container">
+    <a class="rc-pie__marca" href="/" aria-label="Rutina Club, inicio"><Logo etiqueta="Rutina Club" /></a>
+    <div class="rc-pie__cols">
+      <p class="rc-pie__lede">La app con IA para entrenadores y nutricionistas. La IA propone; tú apruebas.</p>
+      <div>
+        <h3>Funciones</h3>
+        <ul>{funciones.map((f) => <li><a href={f.href}>{f.nombre}</a></li>)}</ul>
       </div>
-      <div class="footer__legal">
-        <span>&copy; {year} Rutina Club, de {EMPRESA.razonSocial} (RUC {EMPRESA.ruc})</span>
-        <button class="mode-toggle" type="button" data-mode-toggle
-          ><span data-when="claro">Modo oscuro</span><span data-when="oscuro">Modo claro</span></button
-        >
-        <a class="credits" href="/creditos">Fotos: Unsplash, Pexels y Wikimedia Commons</a>
+      <div>
+        <h3>Para quién</h3>
+        <ul>
+          {audiencias.map((a) => <li><a href={a.href}>{a.nombre}</a></li>)}
+          <li><a href="/planes">Planes</a></li>
+        </ul>
       </div>
+      <div>
+        <h3>Recursos</h3>
+        <ul>
+          <li><a href="/como-funciona-la-ia">Cómo funciona la IA</a></li>
+          <li><a href="/guias">Guías</a></li>
+          <li><a href="/preguntas">Preguntas</a></li>
+          <li><a href="/contacto">Contacto</a></li>
+          <li><a href={PANEL}>Panel del gym</a></li>
+        </ul>
+      </div>
+      <div>
+        <h3>Legal</h3>
+        <ul>
+          <li><a href="/terminos">Términos</a></li>
+          <li><a href="/privacidad">Privacidad</a></li>
+          <li><a href="/creditos">Créditos</a></li>
+        </ul>
+      </div>
+    </div>
+    <div class="rc-pie__legal">
+      <span>&copy; {year} Rutina Club, de {EMPRESA.razonSocial} (RUC {EMPRESA.ruc})</span>
+      <a href="/creditos">Fotos: Unsplash, Pexels y Wikimedia Commons</a>
+      <button class="rc-modo" type="button" data-mode-toggle
+        ><span data-cuando="claro">Modo oscuro</span><span data-cuando="oscuro">Modo claro</span></button
+      >
     </div>
   </div>
 </footer>

@@ -1,6 +1,6 @@
 ---
-// La captura real del panel web dentro de un marco de navegador. Las capturas salen de
-// apps/web/docs/revision (e2e/revision/*.spec.ts): cuando el panel cambia, se vuelven a exportar.
+// La captura real del panel web, sin marco de navegador dibujado: la pantalla sobre la superficie.
+// Las capturas salen de apps/web/docs/revision (e2e/revision/*.spec.ts).
 import { Picture } from "astro:assets"
 import { panel } from "../lib/img"
 
@@ -12,14 +12,10 @@ export interface Props {
   sizes?: string
   class?: string
 }
-const { shot, alt, path = "", eager = false, sizes = "(min-width: 1024px) 720px, 100vw", class: cls } = Astro.props
+const { shot, alt, eager = false, sizes = "(min-width: 1024px) 720px, 100vw", class: cls } = Astro.props
 ---
 
-<figure class:list={["browser", cls]}>
-  <div class="browser__bar" aria-hidden="true">
-    <span class="browser__dots"><i></i><i></i><i></i></span>
-    <span class="browser__url">app.rutinaclub.com{path}</span>
-  </div>
+<figure class:list={["rc-shot rc-shot--panel", cls]}>
   <Picture
     src={panel(shot)}
     alt={alt}

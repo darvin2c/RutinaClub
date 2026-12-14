@@ -1,313 +1,180 @@
-/* Hallmark · shape: Narrative Workflow · genre: modern-minimal · theme: brand · redesign: full · draw: 9bafdb
- * paper: oklch(16.5% 0.009 45) oscuro, oklch(98.6% 0.002 50) claro · accent: oklch(66.5% 0.215 37) · display: Bricolage Grotesque · body: Figtree · hero: Corridor · nav: kept (site-wide) · footer: kept (site-wide index, real sitemap) · signature: la bandeja «Por aprobar» de la app real, subiendo desde el borde del primer pantallazo
- * axes: dark/grotesk-heavy/chromatic-orange · posture: committed (one orange field band; the accent elsewhere is a signal) · contrast: pass (white on the brand orange only on bold text of 19px or more, WCAG large, 3.25:1) · fold: pass · v2.0.0 */
-/* Hallmark · pre-emit critique: P4 H4 E4 S3 R4 V4 · weakest: S, the stages are all phone captures; each stage takes another composition (switcher, field band, grid, pinned, showcase) so they never read as one feature row */
-/* Hallmark · waive 37 · display face Bricolage Grotesque is also the Editorial theme's · it is the brand's own face, loaded site-wide */
-/* Hallmark · reworded "La app con IA para entrenadores y nutricionistas" to "La IA propone. Tú apruebas." · 58 names it (8 words); the category moved to the lead and the title tag */
-/* Hallmark · dropped the figures row (201, 1631, 0) · the draw leaves out Figures; 201 and 1631 live in a sentence of stage 1, the 0 is stage 2's own headline */
-/* Hallmark · kept nav and footer (shared by 26 pages; no search on the site, the footer is a real sitemap) · swaps from the draw's search-led bar and colophon block */
+/* Hallmark · page: inicio · theme: ultraviolet in brand orange (see rc.css) · hero: split, the app built as live interface · signature: the approve button on the hero draft */
 
-/* ── Tokens ─────────────────────────────────────────────────────────────────────────── */
-:root {
-  --space-3xs: 2px;
-  --space-2xs: 4px;
-  --space-xs: 8px;
-  --space-sm: 12px;
-  --space-md: 16px;
-  --space-lg: 24px;
-  --space-xl: 40px;
-  --space-2xl: 64px;
-  --space-3xl: 96px;
-  --space-4xl: 144px;
-  --text-sm: 0.875rem;
-  --text-md: 1rem;
-  --text-btn: 1.1875rem;
-  --text-display-s: clamp(2.25rem, 4vw + 0.5rem, 3.75rem);
-  --text-display: clamp(3rem, 5.6vw + 1rem, 6rem);
-  --text-section: clamp(2rem, 2.5vw + 1rem, 3.5rem);
-  --text-title: clamp(1.25rem, 0.75vw + 0.875rem, 1.625rem);
-  --text-lead: clamp(1.125rem, 0.35vw + 1rem, 1.375rem);
-  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
-  --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
-  --dur-micro: 120ms;
-  --dur-press: 160ms;
-  --dur-short: 220ms;
-  --dur-long: 420ms;
-  --section-gap-s: 120px;
-  --section-gap: 144px;
-  --section-gap-l: 176px;
-  --gap-columns: 32px;
-  --z-raised: 10;
-  --radius-card: 20px;
-  --radius-inner: 12px;
-  --radius-pill: 999px;
-  --rule-hair: 1px;
-  --tracking-display: -0.03em;
-  --hm-display: "Bricolage Grotesque Variable", "Bricolage Grotesque", ui-sans-serif, system-ui, sans-serif;
-  --hm-body: "Figtree Variable", "Figtree", ui-sans-serif, system-ui, sans-serif;
-
-  /* La marca: el naranja de Rutina Club (#FF5A1F) y su letra blanca en negrita. */
-  --color-accent: oklch(66.5% 0.215 37);
-  --color-accent-2: oklch(60% 0.2 37);
-  --color-accent-ink: oklch(99% 0.004 60);
-  --color-focus: oklch(68% 0.2 37);
-
-  /* Claro: papel con un toque cálido hacia el naranja. */
-  --color-paper: oklch(98.6% 0.002 50);
-  --color-paper-2: oklch(95.8% 0.004 50);
-  --color-paper-3: oklch(92.5% 0.005 50);
-  --color-ink: oklch(21% 0.012 45);
-  --color-ink-2: oklch(34% 0.012 45);
-  --color-muted: oklch(47% 0.012 45);
-  --color-rule: oklch(88% 0.005 50);
-  --color-shadow: oklch(20% 0.01 45 / 0.08);
-  --color-field: var(--color-accent);
-  --color-field-ink: var(--color-accent-ink);
-}
-html[data-scheme="oscuro"] {
-  /* Oscuro: grafito cálido, nunca negro puro. */
-  --color-paper: oklch(16.5% 0.009 45);
-  --color-paper-2: oklch(20.5% 0.01 45);
-  --color-paper-3: oklch(24.5% 0.011 45);
-  --color-ink: oklch(95% 0.006 60);
-  --color-ink-2: oklch(85% 0.008 60);
-  --color-muted: oklch(72% 0.01 55);
-  --color-rule: oklch(30% 0.01 45);
-  --color-shadow: oklch(8% 0.01 45 / 0.4);
-}
-
-/* ── Base (lo que el Floor ya decidió) ─────────────────────────────────────────────── */
-html,
-body {
-  overflow-x: clip;
-}
-html {
-  scrollbar-color: var(--color-muted) var(--color-paper);
-}
-body {
-  background: var(--color-paper);
-  color: var(--color-ink);
-}
-::selection {
-  background: color-mix(in oklab, var(--color-accent) 24%, transparent);
-  color: var(--color-ink);
-}
-.inicio :focus-visible {
-  outline: 2px solid var(--color-focus);
-  outline-offset: 3px;
-}
-.inicio {
-  font-family: var(--hm-body);
-  font-size: var(--text-md);
-  line-height: 1.55;
-}
-.inicio h1,
-.inicio h2,
-.inicio h3 {
-  margin: 0;
-  font-family: var(--hm-display);
-  font-weight: 800;
-  font-synthesis: none;
-  letter-spacing: var(--tracking-display);
-  line-height: 1.02;
-  color: var(--color-ink);
-  overflow-wrap: break-word;
-  min-width: 0;
-  text-wrap: balance;
-}
-.inicio h2 {
-  font-size: var(--text-section);
-  max-width: 22ch;
-}
-.inicio h3 {
-  font-size: var(--text-title);
-  line-height: 1.15;
-  letter-spacing: -0.015em;
-  max-width: 40ch;
-}
-.inicio p {
-  margin: 0;
-  text-wrap: pretty;
-}
-.inicio .lead {
-  font-size: var(--text-lead);
-  line-height: 1.45;
-  color: var(--color-ink-2);
-  max-width: 52ch;
-}
-.inicio .num {
-  font-variant-numeric: tabular-nums;
-}
-
-/* El kit pone cada sección a una pantalla de alto: aquí manda el contenido. */
-main.inicio > section {
-  height: auto;
-  min-height: 0;
-  padding: var(--section-gap) 0;
-}
-.contenedor {
-  width: min(100% - 2 * var(--gut, 64px), var(--container, 1280px));
-  margin-inline: auto;
-}
-.rejilla {
-  display: grid;
-  grid-template-columns: repeat(12, minmax(0, 1fr));
-  column-gap: var(--gap-columns);
-}
-.rejilla > * {
-  min-width: 0;
-}
-.cabeza {
-  display: grid;
-  gap: var(--space-lg);
-  margin-bottom: var(--space-2xl);
-}
-
-/* ── Controles: un solo botón relleno por pantalla; lo demás es enlace ──────────────── */
-.boton {
-  display: inline-flex;
-  align-items: center;
-  min-height: 52px;
-  padding: 0 var(--space-lg);
-  border: 1px solid var(--color-accent);
-  border-radius: var(--radius-pill);
-  background: var(--color-accent);
-  color: var(--color-accent-ink);
-  font: 700 var(--text-btn) / 1 var(--hm-body);
-  text-decoration: none;
-  white-space: nowrap;
-  cursor: pointer;
-  transition:
-    background-color var(--dur-short) var(--ease-out),
-    transform var(--dur-press) var(--ease-out);
-}
-.boton:active {
-  transform: scale(0.97);
-}
-.enlace {
-  display: inline-flex;
-  align-items: center;
-  min-height: 44px;
-  color: var(--color-ink);
-  font-weight: 600;
-  text-decoration: underline;
-  text-decoration-color: var(--color-accent);
-  text-decoration-thickness: 2px;
-  text-underline-offset: 6px;
-  transition: color var(--dur-short) var(--ease-out);
-}
-@media (hover: hover) and (pointer: fine) {
-  .boton:hover {
-    background: var(--color-accent-2);
-    border-color: var(--color-accent-2);
-  }
-  .enlace:hover {
-    color: var(--color-accent-2);
-  }
-}
-
-/* ── Hero · Corridor: una columna centrada y la app real subiendo desde el borde ────── */
-main.inicio > section.i-hero {
-  padding: calc(var(--nav, 72px) + var(--space-2xl)) 0 0;
-  min-height: 100svh;
-  display: grid;
-  grid-template-rows: auto minmax(0, 1fr);
-  overflow: clip;
+/* ── Héroe: el borrador vivo ───────────────────────────────────────────────────────── */
+.i-hero {
+  padding-top: calc(var(--nav-top) + var(--nav-h) + var(--space-3xl));
+  padding-bottom: var(--section-gap-s);
 }
 .i-hero__texto {
   display: grid;
-  justify-items: center;
-  text-align: center;
   gap: var(--space-lg);
-  margin-inline: auto;
 }
 .i-hero h1 {
   font-size: var(--text-display);
-  line-height: 0.95;
-  max-width: none;
+  max-width: 9ch;
 }
-.i-hero h1 span {
-  display: block;
-}
-.i-hero .lead {
-  max-width: 34ch;
-}
-.i-hero__acciones {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  align-items: center;
-  gap: var(--space-sm) var(--space-lg);
+.i-hero .rc-acciones {
   margin-top: var(--space-xs);
 }
-.i-hero__nota {
-  font-size: var(--text-sm);
+.i-app {
+  display: grid;
+  gap: var(--space-sm);
+  padding: var(--space-sm);
+  border-radius: 28px;
+  background: var(--color-paper-2);
+}
+.i-app__pedido {
+  display: flex;
+  align-items: center;
+  gap: var(--space-sm);
+  padding: var(--space-sm) var(--space-sm) var(--space-sm) var(--space-lg);
+  border-radius: var(--radius-pill);
+  background: var(--color-paper);
+  box-shadow: 0 0 0 1px var(--color-ring);
+}
+.i-app__pedido p {
+  flex: 1;
+  color: var(--color-ink);
+}
+.i-app__quien {
+  flex: none;
+  font: 500 var(--text-sm) / 1 var(--font-display);
   color: var(--color-muted);
 }
-.i-hero__app {
-  position: relative;
-  display: flex;
-  justify-content: center;
-  align-items: flex-start;
-  gap: var(--space-xl);
-  min-height: 300px;
-  margin-top: var(--space-2xl);
-}
-.i-hero__app .phone {
-  width: clamp(220px, 22vw, 300px);
+.i-app__mic {
   flex: none;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: var(--radius-pill);
+  background: var(--color-paper-3);
+  color: var(--color-ink);
 }
-.i-hero__app .phone + .phone {
-  margin-top: var(--space-3xl);
+.i-app__mic svg {
+  width: 16px;
+  height: 16px;
 }
-@starting-style {
-  .i-hero__app .phone {
+.i-app__hoja {
+  display: grid;
+  gap: var(--space-lg);
+  padding: var(--space-xl);
+  border-radius: 20px;
+  background: var(--color-paper);
+  box-shadow: 0 0 0 1px var(--color-ring);
+}
+.i-app__cab {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-md);
+}
+.i-app__cab .rc-label {
+  margin-bottom: var(--space-xs);
+}
+.i-app__titulo {
+  font-size: clamp(1.5rem, 1.2vw + 1rem, 2.125rem);
+  letter-spacing: -0.025em;
+  max-width: none;
+}
+.i-app__porque {
+  color: var(--color-ink-2);
+  max-width: 54ch;
+}
+.i-app__tabla {
+  width: 100%;
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+}
+.i-app__tabla th,
+.i-app__tabla td {
+  padding: var(--space-sm) var(--space-sm) var(--space-sm) 0;
+  border-top: var(--rule-hair) solid var(--color-rule);
+  text-align: left;
+  font-weight: 400;
+}
+.i-app__tabla thead th {
+  border-top: 0;
+  padding-top: 0;
+  font: 500 var(--text-xs) / 1.3 var(--font-display);
+  color: var(--color-muted);
+}
+.i-app__tabla tbody th {
+  color: var(--color-ink);
+}
+.i-app__tabla td {
+  color: var(--color-muted);
+  white-space: nowrap;
+}
+.i-app__tabla :is(th, td):last-child {
+  padding-right: 0;
+  text-align: right;
+}
+.i-app__pie {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-md);
+  flex-wrap: wrap;
+}
+.i-app__pie svg {
+  width: 16px;
+  height: 16px;
+}
+[data-borrador] [data-estado] {
+  transition: background-color var(--dur-short) var(--ease-out);
+}
+[data-borrador][data-aprobado] [data-estado] {
+  box-shadow: none;
+  background: var(--color-accent-soft);
+  color: var(--color-ink);
+}
+[data-borrador][data-aprobado] [data-aprobar] {
+  background: var(--color-ink);
+  color: var(--color-paper);
+}
+[data-borrador] [data-aprobar] svg {
+  transition:
+    transform var(--dur-short) var(--ease-out),
+    opacity var(--dur-short) var(--ease-out);
+}
+[data-borrador]:not([data-aprobado]) [data-aprobar] svg {
+  opacity: 0.6;
+  transform: scale(0.85);
+}
+[data-borrador] [data-despues]:not([hidden]) {
+  animation: i-aparece var(--dur-short) var(--ease-out);
+}
+@keyframes i-aparece {
+  from {
     opacity: 0;
-    transform: translateY(24px);
+    filter: blur(2px);
   }
 }
-.i-hero__app .phone {
-  transition:
-    opacity 600ms var(--ease-out),
-    transform 600ms var(--ease-out);
-}
-.i-hero__app .phone + .phone {
-  transition-delay: 90ms;
-}
 
-/* ── 1 · Switcher: los cuatro momentos del pedido ───────────────────────────────────── */
-.i-pedir .rejilla {
-  align-items: start;
-}
+/* ── Pides, la IA arma: pestañas y una pantalla a la vez ───────────────────────────── */
 .i-pedir__texto {
-  grid-column: 1 / span 5;
   display: grid;
-  gap: var(--space-xl);
-}
-.i-cita {
-  font: 600 var(--text-title) / 1.3 var(--hm-display);
-  letter-spacing: -0.01em;
-  color: var(--color-ink);
-  hanging-punctuation: first;
+  gap: var(--space-lg);
+  align-content: start;
 }
 .i-momentos {
   display: grid;
-  border-top: var(--rule-hair) solid var(--color-rule);
+  margin-top: var(--space-lg);
+  border-bottom: var(--rule-hair) solid var(--color-rule);
 }
 .i-momentos button {
   display: grid;
   gap: var(--space-2xs);
-  width: 100%;
   padding: var(--space-md) 0 var(--space-md) var(--space-lg);
   border: 0;
-  border-bottom: var(--rule-hair) solid var(--color-rule);
+  border-top: var(--rule-hair) solid var(--color-rule);
   background: none;
-  color: var(--color-muted);
   text-align: left;
-  font: inherit;
   cursor: pointer;
   position: relative;
-  transition: color var(--dur-short) var(--ease-out);
+  color: var(--color-muted);
+  transition: color var(--dur-micro) var(--ease-out);
 }
 .i-momentos button::before {
   content: "";
@@ -321,9 +188,10 @@ main.inicio > section.i-hero {
   transform: scaleY(0);
   transition: transform var(--dur-short) var(--ease-out);
 }
-.i-momentos button:disabled {
-  opacity: 0.55;
-  cursor: not-allowed;
+.i-momentos button strong {
+  font: 500 var(--text-title) / 1.15 var(--font-display);
+  letter-spacing: -0.02em;
+  text-transform: lowercase;
 }
 .i-momentos button[aria-selected="true"] {
   color: var(--color-ink);
@@ -331,371 +199,201 @@ main.inicio > section.i-hero {
 .i-momentos button[aria-selected="true"]::before {
   transform: scaleY(1);
 }
-.i-momentos strong {
-  font: 700 var(--text-title) / 1.2 var(--hm-display);
-  letter-spacing: -0.015em;
-}
-.i-momentos span {
-  max-width: 46ch;
-}
 @media (hover: hover) and (pointer: fine) {
   .i-momentos button:hover {
     color: var(--color-ink);
   }
 }
-.i-pedir__catalogo {
-  color: var(--color-muted);
-  max-width: 46ch;
-}
 .i-pedir__pantallas {
-  grid-column: 7 / span 6;
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: var(--space-lg);
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--gap-columns);
+}
+.js.i-pedir .i-pedir__pantallas {
+  grid-template-columns: minmax(0, 1fr);
+  justify-items: center;
   padding: var(--space-xl);
   border-radius: var(--radius-card);
   background: var(--color-paper-2);
 }
-.i-pedir__pantallas .phone {
-  width: 100%;
-}
-/* Con script, una pantalla a la vez y grande. */
-.i-pedir.js .i-pedir__pantallas {
-  grid-template-columns: minmax(0, 1fr);
-  justify-items: center;
-  padding: var(--space-2xl) var(--space-xl);
-}
-.i-pedir.js .i-pedir__pantallas > [role="tabpanel"] {
+.js.i-pedir .i-pedir__pantallas > * {
   grid-area: 1 / 1;
-  width: min(100%, 330px);
+  width: min(100%, 340px);
   transition:
-    opacity var(--dur-short) var(--ease-out),
-    transform var(--dur-short) var(--ease-out);
+    opacity var(--dur-long) var(--ease-out),
+    transform var(--dur-long) var(--ease-out);
 }
-.js .i-pedir__pantallas > [data-fuera] {
+.js.i-pedir .i-pedir__pantallas > [data-fuera] {
   opacity: 0;
-  transform: translateY(6px);
+  transform: translateY(8px) scale(0.98);
   pointer-events: none;
-  visibility: hidden;
-}
-.i-momentos[hidden] {
-  display: none;
 }
 
-/* ── 2 · Banda naranja: la regla ────────────────────────────────────────────────────── */
-main.inicio > section.i-regla {
-  padding: var(--section-gap-s) 0;
-  background: var(--color-field);
-  color: var(--color-field-ink);
+/* ── Cifras en la banda de tinta ───────────────────────────────────────────────────── */
+.rc-section--tinta .rc-figures dd {
+  color: var(--color-paper);
 }
-.i-regla h2 {
-  color: var(--color-field-ink);
-  font-size: var(--text-display);
-  line-height: 0.95;
-  max-width: 16ch;
+.rc-section--tinta .rc-figures > div:first-child dd {
+  color: var(--color-accent);
 }
-.i-regla p {
-  margin-top: var(--space-xl);
-  font: 700 var(--text-lead) / 1.4 var(--hm-body);
-  max-width: 48ch;
+.rc-section--tinta .rc-figures dt {
+  color: color-mix(in oklab, var(--color-paper) 70%, var(--color-ink));
 }
 
-/* ── 3 · Grid: lo que ve tu cliente ─────────────────────────────────────────────────── */
-.i-cliente__lista {
+/* ── El cliente ────────────────────────────────────────────────────────────────────── */
+.i-lista {
   list-style: none;
-  margin: 0;
   padding: 0;
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: var(--gap-columns);
-}
-.i-cliente__lista li {
-  display: grid;
-  gap: var(--space-md);
-  align-content: start;
-}
-.i-cliente__lista .phone {
-  width: min(100%, 300px);
-  margin-bottom: var(--space-xs);
-}
-.i-cliente__lista p {
-  color: var(--color-muted);
-  max-width: 34ch;
 }
 .i-pie {
-  margin-top: var(--space-2xl);
+  margin-top: var(--space-xl);
 }
 
-/* ── 4 · Pinned: la IA vigila, tú decides ───────────────────────────────────────────── */
-main.inicio > section.i-vigila {
-  background: var(--color-paper-2);
-  color: var(--color-ink);
-}
-.i-vigila__par {
-  align-items: start;
-}
+/* ── La IA vigila: pasos que se leen y la captura fija al lado ─────────────────────── */
 .i-vigila__pasos {
-  grid-column: 1 / span 6;
   list-style: none;
-  margin: 0;
   padding: 0;
+  display: grid;
+  gap: var(--space-3xl);
 }
 .i-vigila__paso {
   display: grid;
   gap: var(--space-md);
-  padding: var(--space-xl) 0;
-  border-top: var(--rule-hair) solid var(--color-rule);
 }
-.i-vigila__paso p {
-  color: var(--color-ink-2);
+.i-vigila__paso h3 {
+  font-size: clamp(1.5rem, 1.4vw + 1rem, 2.25rem);
+  max-width: 22ch;
+}
+.i-vigila__paso > p {
+  color: var(--color-muted);
   max-width: 48ch;
 }
-.i-vigila__paso ul {
-  margin: 0;
-  padding-left: 1.1em;
-  color: var(--color-muted);
-  display: grid;
-  gap: var(--space-2xs);
-}
-.i-vigila__paso .phone {
-  width: min(100%, 260px);
-  margin-top: var(--space-xs);
+.i-vigila__paso .rc-shot {
+  width: min(100%, 320px);
+  margin-top: var(--space-md);
 }
 .i-vigila__fijo {
   display: none;
 }
 @media (min-width: 60rem) {
-  .i-vigila.js .i-vigila__paso {
-    min-height: 52svh;
-    align-content: center;
+  .js.i-vigila .i-vigila__pasos {
+    gap: 0;
   }
-  .i-vigila.js .i-vigila__paso .phone {
+  .js.i-vigila .i-vigila__paso {
+    min-height: 70svh;
+    align-content: center;
+    opacity: 0.4;
+    transition: opacity var(--dur-long) var(--ease-out);
+  }
+  .js.i-vigila .i-vigila__paso.es-actual {
+    opacity: 1;
+  }
+  .js.i-vigila .i-vigila__paso .rc-shot {
     display: none;
   }
-  .i-vigila.js .i-vigila__fijo {
-    grid-column: 8 / span 4;
+  .js.i-vigila .i-vigila__fijo {
     display: grid;
-    justify-items: center;
     position: sticky;
-    top: calc(var(--nav, 72px) + var(--space-xl));
+    top: calc(var(--nav-h) + var(--nav-top) * 2 + var(--space-lg));
+    align-self: start;
+    justify-items: center;
   }
-  .i-vigila__fijo .phone {
+  .js.i-vigila .i-vigila__fijo .rc-shot {
     grid-area: 1 / 1;
-    width: min(100%, 320px);
-    transition:
-      opacity 250ms var(--ease-in-out),
-      filter 250ms var(--ease-in-out);
-  }
-  .i-vigila__fijo .phone:not(.es-actual) {
+    width: min(100%, 340px);
     opacity: 0;
-    filter: blur(2px);
+    transform: scale(0.98);
+    transition:
+      opacity var(--dur-long) var(--ease-out),
+      transform var(--dur-long) var(--ease-out);
   }
-  .i-vigila.js .i-vigila__paso:not(.es-actual) {
-    color: var(--color-muted);
-  }
-  .i-vigila.js .i-vigila__paso {
-    transition: color var(--dur-short) var(--ease-out);
+  .js.i-vigila .i-vigila__fijo .rc-shot.es-actual {
+    opacity: 1;
+    transform: none;
   }
 }
 
-/* ── 5 · Showcase: el plato y la app ────────────────────────────────────────────────── */
-.i-plato__vista {
-  align-items: end;
-}
+/* ── El plato ──────────────────────────────────────────────────────────────────────── */
 .i-plato__foto {
-  grid-column: 1 / span 8;
-  margin: 0;
-  border-radius: var(--radius-card);
-  overflow: hidden;
-  aspect-ratio: 16 / 10;
-  background: var(--color-paper-3);
-}
-.i-plato__foto img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  display: block;
+  aspect-ratio: 4 / 3;
 }
 .i-plato__app {
-  grid-column: 9 / span 4;
   display: grid;
-  gap: var(--space-lg);
+  gap: var(--space-md);
 }
-.i-plato__app .phone {
-  width: min(100%, 280px);
-}
-.i-plato__app p {
-  color: var(--color-muted);
-  max-width: 34ch;
+.i-plato__app .rc-shot {
+  width: min(100%, 300px);
 }
 
-/* ── Para quién: filas ──────────────────────────────────────────────────────────────── */
-.i-quien__filas {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  border-bottom: var(--rule-hair) solid var(--color-rule);
-}
-.i-quien__filas a {
+/* ── Para quién: filas con su foto ─────────────────────────────────────────────────── */
+.i-quien a.rc-row {
+  grid-column: 1 / -1;
   display: grid;
-  grid-template-columns: repeat(12, minmax(0, 1fr));
+  grid-template-columns: minmax(0, 5fr) minmax(0, 5fr) 160px;
   column-gap: var(--gap-columns);
   align-items: center;
-  padding: var(--space-lg) 0;
-  border-top: var(--rule-hair) solid var(--color-rule);
-  color: inherit;
-  text-decoration: none;
 }
-.i-quien__filas h3 {
-  grid-column: 1 / span 5;
+.i-quien li {
+  display: block;
 }
-.i-quien__filas p {
-  grid-column: 6 / span 5;
-  color: var(--color-muted);
-}
-.i-quien__filas picture,
-.i-quien__filas img {
-  grid-column: 11 / span 2;
-  width: 100%;
-  aspect-ratio: 4 / 3;
+.i-quien img {
+  width: 160px;
+  height: 100px;
   object-fit: cover;
   border-radius: var(--radius-inner);
 }
-@media (hover: hover) and (pointer: fine) {
-  .i-quien__filas h3 {
-    text-decoration: underline;
-    text-decoration-color: transparent;
-    text-decoration-thickness: 2px;
-    text-underline-offset: 6px;
-    transition: text-decoration-color var(--dur-short) var(--ease-out);
-  }
-  .i-quien__filas a:hover h3 {
-    text-decoration-color: var(--color-accent);
-  }
-}
-
-/* ── Preguntas: cabeza al lado, filas ───────────────────────────────────────────────── */
-main.inicio > section.i-faq {
-  background: var(--color-paper-2);
-  color: var(--color-ink);
-}
-.i-faq__cabeza {
-  grid-column: 1 / span 4;
-  display: grid;
-  gap: var(--space-lg);
-  align-content: start;
-}
-.i-faq__cabeza p {
-  color: var(--color-muted);
-}
-.i-faq__filas {
-  grid-column: 6 / span 7;
-  margin: 0;
-}
-.i-faq__filas > div {
-  display: grid;
-  gap: var(--space-sm);
-  padding: var(--space-lg) 0;
-  border-top: var(--rule-hair) solid var(--color-rule);
-}
-.i-faq__filas dt {
-  font: 700 var(--text-title) / 1.2 var(--hm-display);
-  letter-spacing: -0.015em;
-  color: var(--color-ink);
-}
-.i-faq__filas dd {
-  margin: 0;
-  color: var(--color-ink-2);
-  max-width: 62ch;
-}
-
-/* ── Tablet y celular ───────────────────────────────────────────────────────────────── */
 @media (max-width: 60rem) {
-  main.inicio > section {
-    padding: var(--space-3xl) 0;
+  .i-quien a.rc-row {
+    grid-template-columns: minmax(0, 1fr) 96px;
+    row-gap: var(--space-xs);
   }
-  main.inicio > section.i-hero {
-    min-height: 0;
-    padding-top: calc(var(--nav, 56px) + var(--space-xl));
+  .i-quien a.rc-row h3 {
+    grid-column: 1;
   }
-  .i-hero__app {
-    height: 420px;
-    overflow: clip;
-  }
-  .i-hero__app {
-    gap: var(--space-md);
-  }
-  .i-hero__app .phone {
-    width: 40vw;
-    max-width: 260px;
-  }
-  .i-pedir__texto,
-  .i-pedir__pantallas,
-  .i-vigila__pasos,
-  .i-plato__foto,
-  .i-plato__app,
-  .i-faq__cabeza,
-  .i-faq__filas {
-    grid-column: 1 / -1;
-  }
-  .i-pedir__pantallas {
-    margin-top: var(--space-xl);
-  }
-  .i-plato__app {
-    margin-top: var(--space-xl);
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-    align-items: end;
-  }
-  .i-faq__filas {
-    margin-top: var(--space-xl);
-  }
-  .i-quien__filas h3 {
-    grid-column: 1 / span 8;
-  }
-  .i-quien__filas p {
-    grid-column: 1 / span 8;
+  .i-quien a.rc-row p {
+    grid-column: 1;
     grid-row: 2;
-    margin-top: var(--space-xs);
   }
-  .i-quien__filas picture,
-  .i-quien__filas img {
-    grid-column: 9 / -1;
-    grid-row: 1 / span 2;
+  .i-quien picture,
+  .i-quien img {
+    grid-column: 2;
+    grid-row: 1 / 3;
+    width: 96px;
+    height: 72px;
+  }
+  .i-hero h1 {
+    max-width: 12ch;
+  }
+  .i-app__hoja {
+    padding: var(--space-lg);
+  }
+  .i-app__cab {
+    flex-direction: column;
   }
 }
 @media (max-width: 40rem) {
-  :root {
-    --gap-columns: 16px;
+  .i-app__pedido {
+    border-radius: var(--radius-card);
+    align-items: flex-start;
+    flex-wrap: wrap;
   }
-  .i-cliente__lista {
-    grid-template-columns: repeat(3, 78%);
-    overflow-x: auto;
-    scroll-snap-type: x mandatory;
-    overscroll-behavior-x: contain;
-    padding-bottom: var(--space-xs);
+  .i-app__quien {
+    width: 100%;
   }
-  .i-cliente__lista li {
-    scroll-snap-align: start;
+  .i-app__tabla thead th:nth-child(3),
+  .i-app__tabla td:nth-child(3) {
+    display: none;
   }
-  .i-pedir:not(.js) .i-pedir__pantallas {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-  .i-pedir.js .i-pedir__pantallas {
-    padding: var(--space-xl) var(--space-lg);
-  }
-  .i-plato__app {
-    grid-template-columns: minmax(0, 1fr);
+  .js.i-pedir .i-pedir__pantallas {
+    padding: var(--space-md);
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .i-hero__app .phone,
-  .i-pedir.js .i-pedir__pantallas > [role="tabpanel"],
-  .i-vigila__fijo .phone {
-    transition: opacity var(--dur-short) linear;
+  .js.i-pedir .i-pedir__pantallas > [data-fuera],
+  .js.i-vigila .i-vigila__fijo .rc-shot {
     transform: none;
-    filter: none;
   }
-  .boton:active {
+  [data-borrador]:not([data-aprobado]) [data-aprobar] svg {
     transform: none;
   }
 }
