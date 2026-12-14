@@ -1191,6 +1191,42 @@ void main() {
       });
     });
 
+    // Invitaciones sin aceptar en Clientes (docs/app-ia/capturas/invitaciones-pendientes/).
+    testWidgets('invitaciones pendientes $tag', skip: !_on, (tester) async {
+      await withClock(Clock.fixed(DateTime(2026, 12, 12, 10, 24)), () async {
+        _keepGoingOnOverflow();
+        final sem = tester.ensureSemantics();
+        debugDisableShadows = false;
+        systemDark(tester);
+        Map<String, dynamic> inv(String id, String channel, {String? name, String? phone, String? email, int days = 5}) => {
+          'id': id, 'email': email, 'channel': channel, 'name': name, 'phone': phone, 'role': 'client', 'status': 'pending',
+          'expiresAt': DateTime(2026, 12, 12, 10, 24).add(Duration(days: days)).toUtc().toIso8601String(),
+          'invitedBy': {'id': 'karla', 'name': 'Karla Mendoza'},
+        };
+        final api = proApi(dark: dark)
+          ..on('GET', '/api/invitations', (_) => [
+            inv('i-andrea', 'link', name: 'Andrea Salas', phone: '987 654 321'),
+            inv('i-pedro', 'email', email: 'pedro@correo.pe', days: 1),
+          ]);
+        await pumpApp(tester, api, withServices: demo4, size: size, textScale: scale);
+        await go(tester, '/pro/clientes', push: false);
+        await reveal(tester, find.byKey(const Key('pending-invites')));
+        await Scrollable.ensureVisible(tester.element(find.byKey(const Key('pending-invites'))), alignment: 0.3);
+        await settle(tester);
+        await _snap(tester, 'ip-01-lista-$tag');
+        await tap(tester, find.byKey(const Key('pending-invite-i-andrea')));
+        await _snap(tester, 'ip-02-whatsapp-$tag');
+        await tap(tester, find.byKey(const Key('pending-invite-cancel')));
+        await _snap(tester, 'ip-03-cancelar-$tag');
+        await tap(tester, find.text('Dejarla'));
+        await tap(tester, find.byKey(const Key('pending-invite-i-pedro')));
+        await _snap(tester, 'ip-04-correo-$tag');
+        await tester.pump(const Duration(seconds: 6));
+        debugDisableShadows = true;
+        sem.dispose();
+      });
+    });
+
     // Descartar un hilo abierto (docs/app-ia/capturas/hilos-descartar/).
     testWidgets('hilos descartar $tag', skip: !_on, (tester) async {
       await withClock(Clock.fixed(DateTime(2026, 12, 12, 10, 24)), () async {

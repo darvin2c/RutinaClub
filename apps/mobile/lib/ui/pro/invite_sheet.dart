@@ -12,6 +12,7 @@ import '../auth/auth_screens.dart' show AuthField;
 import '../common.dart';
 import '../fx/glass_sheet.dart';
 import '../fx/kit.dart';
+import 'pending_invites.dart' show pendingClientInvitesProvider;
 
 /// El verde del botón de WhatsApp (con letra blanca llega a 5:1).
 const _whatsappGreen = Color(0xff15803d);
@@ -83,6 +84,8 @@ class _InviteClientSheetState extends ConsumerState<InviteClientSheet> {
       final created = await ref.read(servicesProvider).account.createLinkInvitation(name: name, phone: phone.isEmpty ? null : phone);
       _created = created;
       _createdFor = _key;
+      // Aparece entre las sin aceptar de Clientes, se haya abierto desde donde se haya abierto.
+      ref.invalidate(pendingClientInvitesProvider);
       return created;
     } on ApiException catch (e) {
       if (mounted) showToast(context, e.message, error: true);
@@ -185,44 +188,7 @@ class _InviteClientSheetState extends ConsumerState<InviteClientSheet> {
             ),
           ),
           const SizedBox(height: 18),
-          Semantics(
-            button: true,
-            label: 'Enviar por WhatsApp',
-            excludeSemantics: true,
-            child: Material(
-              color: _whatsappGreen,
-              borderRadius: BorderRadius.circular(28),
-              clipBehavior: Clip.antiAlias,
-              child: InkWell(
-                key: const Key('invite-whatsapp'),
-                onTap: _busy ? null : _sendWhatsapp,
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 16),
-                  child: SizedBox(
-                  height: 56,
-                  child: Center(
-                    child: _busy
-                        ? const SizedBox(width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2.6, color: Colors.white))
-                        : const Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              Icon(Icons.chat_rounded, color: Colors.white, size: 22),
-                              SizedBox(width: 10),
-                              Flexible(
-                                child: FittedBox(fit: BoxFit.scaleDown, child: Text(
-                                  'Enviar por WhatsApp',
-                                  maxLines: 1,
-                                  style: TextStyle(color: Colors.white, fontSize: 17, fontWeight: FontWeight.w800),
-                                )),
-                              ),
-                            ],
-                          ),
-                  ),
-                  ),
-                ),
-              ),
-            ),
-          ),
+          WhatsappButton(key: const Key('invite-whatsapp'), label: 'Enviar por WhatsApp', busy: _busy, onTap: _sendWhatsapp),
           const SizedBox(height: 6),
           Center(
             child: TextButton.icon(
@@ -242,4 +208,55 @@ class _InviteClientSheetState extends ConsumerState<InviteClientSheet> {
       ),
     );
   }
+}
+
+/// El botón verde de WhatsApp (con letra blanca llega a 5:1).
+class WhatsappButton extends StatelessWidget {
+  const WhatsappButton({super.key, required this.label, required this.onTap, this.busy = false});
+  final String label;
+  final VoidCallback onTap;
+  final bool busy;
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+    button: true,
+    label: label,
+    onTap: busy ? null : onTap,
+    excludeSemantics: true,
+    child: Material(
+      color: _whatsappGreen,
+      borderRadius: BorderRadius.circular(28),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: busy ? null : onTap,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 16),
+          child: SizedBox(
+            height: 56,
+            child: Center(
+              child: busy
+                  ? const SizedBox(width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2.6, color: Colors.white))
+                  : Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        const Icon(Icons.chat_rounded, color: Colors.white, size: 22),
+                        const SizedBox(width: 10),
+                        Flexible(
+                          child: FittedBox(
+                            fit: BoxFit.scaleDown,
+                            child: Text(
+                              label,
+                              maxLines: 1,
+                              style: const TextStyle(color: Colors.white, fontSize: 17, fontWeight: FontWeight.w800),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+            ),
+          ),
+        ),
+      ),
+    ),
+  );
 }

@@ -14,6 +14,7 @@ import '../fx/kit.dart';
 import '../hilo/hilo.dart';
 import 'pro_common.dart';
 import 'invite_sheet.dart';
+import 'pending_invites.dart';
 
 final proClientsProvider = FutureProvider<List<ClientRow>>((ref) {
   ref.watch(activeOrgIdProvider);
@@ -181,14 +182,20 @@ class ProClientsScreen extends ConsumerWidget {
       children: [
         _async(list, (clients) {
           if (clients.isEmpty) {
-            return const Padding(
-              padding: EdgeInsets.only(top: 8),
-              child: ProEmpty(
-                key: Key('clients-empty'),
-                icon: Icons.groups_rounded,
-                title: 'Aún no tienes clientes',
-                text: 'Con «Invitar» le llega un enlace. Al entrar, aparece aquí con su ficha y lo que le falta.',
-              ),
+            return const Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Padding(
+                  padding: EdgeInsets.only(top: 8),
+                  child: ProEmpty(
+                    key: Key('clients-empty'),
+                    icon: Icons.groups_rounded,
+                    title: 'Aún no tienes clientes',
+                    text: 'Con «Invitar» le llega un enlace. Al entrar, aparece aquí con su ficha y lo que le falta.',
+                  ),
+                ),
+                PendingInvitesSection(),
+              ],
             );
           }
           Widget tile(ClientRow c, {String? detail}) => _PersonTile(
@@ -213,6 +220,8 @@ class ProClientsScreen extends ConsumerWidget {
                 SectionLabel('En pausa', trailing: '${paused.length}', key: const Key('clients-paused')),
                 _group(context, [for (final c in paused) tile(c, detail: 'Ve su historial, no registra')]),
               ],
+              // Al final: los que todavía no entran con su invitación.
+              const PendingInvitesSection(),
             ],
           );
         }),
