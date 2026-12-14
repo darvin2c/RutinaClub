@@ -1225,6 +1225,38 @@ void main() {
       });
     });
 
+    // Editar a mano una plantilla en la mesa de trabajo (docs/app-ia/capturas/plantilla-mesa/).
+    testWidgets('plantilla mesa $tag', skip: !_on, (tester) async {
+      await withClock(Clock.fixed(DateTime(2026, 12, 12, 10, 24)), () async {
+        _keepGoingOnOverflow();
+        final sem = tester.ensureSemantics();
+        debugDisableShadows = false;
+        systemDark(tester);
+        await pumpApp(tester, proApi(dark: dark), withServices: demo4, size: size, textScale: scale);
+        await go(tester, '/pro/biblioteca/plantilla/tpl-fullbody');
+        await tap(tester, find.byKey(const Key('template-menu')));
+        await _snap(tester, 'pm-01-menu-$tag');
+        await tap(tester, find.byKey(const Key('template-edit')));
+        await settle(tester, 30);
+        await _snap(tester, 'pm-02-mesa-$tag');
+        final row = find.byWidgetPredicate((w) => w.key is ValueKey<String> && (w.key! as ValueKey<String>).value.startsWith('row-')).first;
+        await tester.ensureVisible(row);
+        await settle(tester, 4);
+        await tester.drag(row, const Offset(-600, 0));
+        await settle(tester, 30);
+        await tap(tester, find.text('Listo').last);
+        await tester.ensureVisible(find.byKey(const Key('to-assign')));
+        await settle(tester);
+        await _snap(tester, 'pm-03-guardar-$tag');
+        await tap(tester, find.byKey(const Key('to-assign')));
+        await settle(tester, 30);
+        await _snap(tester, 'pm-04-guardada-$tag');
+        await tester.pump(const Duration(seconds: 6));
+        debugDisableShadows = true;
+        sem.dispose();
+      });
+    });
+
     // Editar a mano, sin la IA (docs/app-ia/capturas/edicion-directa/).
     testWidgets('edicion directa $tag', skip: !_on, (tester) async {
       await withClock(Clock.fixed(DateTime(2026, 12, 12, 10, 24)), () async {

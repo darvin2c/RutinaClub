@@ -947,6 +947,7 @@ La hora de cada sesión planeada sale de `timeOfDay` de la ficha o de la hora de
 - `GET /api/ai/proposals?status=pending&clientId=&limit=&cursor=` → `Proposal[]`.
 - `GET /api/ai/proposals/:id` → `Proposal`.
 - `POST /api/ai/proposals/:id/approve` `{ clientNote?, idempotencyKey }` → `{ proposal, plan }`. Revalida la seguridad, revisa la versión base y aplica: un cambio permanente sube `version` del plan; uno de un día crea un `plan_override` (§7.3). Avisa al cliente con la nota.
+- `POST /api/routines/:id/edit` y `POST /api/diets/:id/edit` (una plantilla de la biblioteca) → `{ thread: AiThread }` (201 si es nuevo, 200 si retoma la edición abierta). Abre un hilo `adjust_*` sin cliente cuya v1 es la plantilla tal cual; se edita con `/api/ai/drafts/*` y al aprobar el hilo se guarda en el sitio (la plantilla sube de versión y conserva su id; los planes que ya salieron de ella no cambian). Si la plantilla cambió desde la edición abierta, esa se descarta y empieza otra. La nutricionista no abre rutinas; una dieta sin alimentos de la tabla → 400 `NOT_EDITABLE`.
 - `POST /api/ai/proposals/:id/edit` → `{ thread: AiThread }`. Abre un hilo `adjust_*` con el borrador = plan vigente + los cambios de la propuesta. Al aprobar el hilo, la propuesta queda `edited_approved`.
 - `POST /api/ai/proposals/:id/discard` `{ reason: "no_aplica" | "ya_lo_hice" | "otro", note? }` → `Proposal`.
 

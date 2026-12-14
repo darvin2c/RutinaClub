@@ -3,6 +3,8 @@ import 'package:easygym/models/diet.dart';
 import 'package:easygym/models/training.dart';
 import 'package:easygym/pro/api_pro.dart';
 import 'package:easygym/pro/library.dart';
+import 'package:easygym/pro/models.dart' show DraftKind;
+import 'package:easygym/state/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
@@ -192,6 +194,55 @@ void main() {
       expect((dCopy.kind, dCopy.id), (TemplateKind.diet, 'd2'));
       await repo.deleteTemplate(d);
       expect(api.calls('DELETE', '/api/diets/d1'), hasLength(1));
+    });
+  });
+
+  group('Editar a mano una plantilla (mesa de trabajo)', () {
+    Finder firstRow() => find.byWidgetPredicate((w) {
+      final k = w.key;
+      return k is ValueKey<String> && k.value.startsWith('row-');
+    }).first;
+
+    testTemplate('rutina: abre la mesa sobre la plantilla, se quita un ejercicio y se guarda en ella', (tester) async {
+      await openTemplate(tester, 'tpl-fullbody');
+      await tap(tester, find.byKey(const Key('template-menu')));
+      expect(find.text('Editar a mano'), findsOneWidget);
+      await tap(tester, find.byKey(const Key('template-edit')));
+      await settle(tester, 30);
+      expect(router(tester).state.uri.queryParameters['editar'], '1');
+      expect(find.text('Editar Full body 3 días'), findsOneWidget);
+      expect(find.byKey(const Key('edit-hint')), findsOneWidget);
+
+      // Sin cambios no hay nada que guardar: lo dice para una plantilla, sin cliente a quien avisar.
+      await tap(tester, find.text('Listo').last);
+      expect(find.byKey(const Key('adjust-hint')), findsOneWidget);
+      expect(find.text('Cambia algo y guárdalo: los planes que ya salieron de ella no cambian.'), findsOneWidget);
+      expect(find.textContaining('le llega con aviso'), findsNothing);
+
+      // Volver a «Editar a mano» retoma la misma mesa.
+      final services = ProviderScope.containerOf(tester.element(find.byType(EasyGymApp))).read(servicesProvider);
+      final again = await services.ai.editTemplate('tpl-fullbody', DraftKind.routine, name: 'Full body 3 días');
+      expect(router(tester).state.uri.queryParameters['id'], again);
+
+      await tap(tester, find.byKey(const Key('draft-edit')));
+      final row = firstRow();
+      await tester.ensureVisible(row);
+      await settle(tester, 4);
+      await tester.drag(row, const Offset(-600, 0));
+      await settle(tester, 30);
+      await tap(tester, find.text('Listo').last);
+      final save = find.byKey(const Key('to-assign'));
+      expect(find.descendant(of: save, matching: find.text('Guardar en la plantilla')), findsOneWidget);
+      await tap(tester, save);
+      await settle(tester, 30);
+      expect(find.text('Guardada en tu biblioteca'), findsOneWidget);
+    });
+
+    testTemplate('una dieta con solo menú de ejemplo no se edita en la mesa (no tiene alimentos de la tabla)', (tester) async {
+      await openTemplate(tester, 'tpl-deficit', role: 'nutritionist');
+      await tap(tester, find.byKey(const Key('template-menu')));
+      expect(find.text('Cambiar nombre'), findsOneWidget);
+      expect(find.text('Editar a mano'), findsNothing);
     });
   });
 }
