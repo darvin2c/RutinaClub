@@ -1,72 +1,113 @@
 ---
-/* Inicio · "La IA propone, tú apruebas"
-   type: software · marca Check (@easygym/brand): letra blanca en negrita sobre el naranja
-   orden de venta: oferta → cómo se pide → la regla → la IA vigila → el cliente cumple → foto del plato →
-   catálogo real → para quién → objeciones → cierre. Todas las capturas son de la app real (Gym Titan, naranja). */
+/* Inicio · «La IA hace el borrador. Tú lo pasas a limpio.»
+   Idea de diseño: lápiz y tinta. Lo que escribe la IA va a lápiz (gris azulado, borde punteado); lo que el
+   profesional aprueba pasa a tinta, con el visto bueno en el naranja de la marca. En claro es una hoja de rutina
+   sobre tiza; en oscuro, una pizarra de gimnasio. La demostración de arriba usa datos reales del catálogo. */
 import { Picture } from "astro:assets"
 import Closing from "../components/Closing.astro"
+import Faq from "../components/Faq.astro"
 import Nav from "../components/Nav.astro"
 import Phone from "../components/Phone.astro"
 import Base from "../layouts/Base.astro"
+import ejercicios from "../../../../packages/db/seed/data/exercises.json"
+import alimentos from "../../../../packages/db/seed/data/foods.json"
+import { EJEMPLOS } from "../lib/demo"
 import { foto } from "../lib/img"
 import { aplicacion, faq } from "../lib/schema"
 import { CATALOGO, PROBAR, PROBAR_TEXTO, preguntas } from "../lib/site"
 
-const pasos = [
+const reparto = [
   {
-    titulo: "Pides",
-    texto: "Escribes o dictas lo que sabes del cliente, en tus palabras.",
-    shot: "inicio-al-dia",
-    alt: "Inicio de Karla en Gym Titan con la caja «¿Qué armamos hoy, Karla?» y el aviso Todo al día",
+    ia: "Arma la rutina o la dieta y te explica por qué la armó así.",
+    tu: "La revisas, la cambias conversando y eliges cuándo empieza.",
   },
   {
-    titulo: "La IA arma el borrador",
-    texto: "Días, ejercicios, series y descanso, con el porqué. Tu cliente aún no lo ve.",
-    shot: "borrador",
-    alt: "Borrador de la IA: Cuerpo completo 3 días para Sofía, con su explicación y el día A. Dice «Sofía aún no lo ve»",
+    ia: "Vigila series sin completar, pesos estancados y check-ins con cambios.",
+    tu: "Decides si el ajuste que propone va o no va.",
   },
   {
-    titulo: "Lo ajustas conversando",
-    texto: "«Cambia la sentadilla por prensa» y cambia esa fila. Se puede deshacer.",
-    shot: "conversando",
-    alt: "Karla escribe «cambia la sentadilla por prensa» y la IA cambia esa fila del borrador, con la opción Deshacer",
+    ia: "Prepara la respuesta cuando tu cliente pide un cambio o avisa que le duele algo, sin diagnosticar.",
+    tu: "La editas y la envías tú.",
   },
   {
-    titulo: "Apruebas y asignas",
-    texto: "Eliges cuándo empieza y le llega un aviso. Recién ahí lo ve.",
-    shot: "asignar",
-    alt: "Asignar a Sofía: cuándo empieza, el mensaje que leerá redactado por la IA y editable, y Desliza para asignar",
+    ia: "Te advierte si un ejercicio no corresponde al nivel de tu cliente.",
+    tu: "Lo cambias, o sigues y anotas tu motivo.",
   },
 ]
 
-const audiencias = [
+// Los músculos vienen sin tildes en el catálogo (son claves); así se leen.
+const MUSCULOS: Record<string, string> = {
+  pecho: "Pecho",
+  espalda: "Espalda",
+  hombros: "Hombros",
+  biceps: "Bíceps",
+  triceps: "Tríceps",
+  abdomen: "Abdomen",
+  cuadriceps: "Cuádriceps",
+  gluteos: "Glúteos",
+  isquiotibiales: "Isquiotibiales",
+  pantorrillas: "Pantorrillas",
+}
+// Una muestra del catálogo, tal cual está en la app.
+const muestraEjercicios = [
+  "Sentadilla en Smith",
+  "Peso muerto rumano con mancuernas",
+  "Jalón al pecho",
+  "Prensa de piernas",
+  "Planchas (flexiones de pecho)",
+  "Hip thrust en máquina",
+].map((n) => {
+  const e = ejercicios.find((x) => x.name === n)
+  if (!e) throw new Error(`No existe el ejercicio: ${n}`)
+  return { nombre: e.name, musculo: MUSCULOS[e.primaryMuscle] ?? e.primaryMuscle, nivel: e.level }
+})
+const muestraPlatos = ["Lomo saltado con arroz", "Ají de gallina con arroz", "Causa", "Arroz con pollo", "Quinua cocida", "Palta"].map(
+  (n) => {
+    const a = alimentos.find((x) => x.name === n)
+    if (!a) throw new Error(`No existe el alimento: ${n}`)
+    const p = a.portions[0]
+    return { nombre: a.name, porcion: p.label, kcal: Math.round((a.per100g.kcal * p.grams) / 100) }
+  },
+)
+const miles = (n: number) => String(n)
+
+const cliente = [
+  {
+    shot: "cliente-pedir",
+    titulo: "Pide un cambio",
+    texto: "No tiene el equipo, tiene menos tiempo o le duele algo: lo pide desde la app.",
+    alt: "Sofía pide un cambio: «¿Qué cambiamos hoy?» con las opciones No tengo el equipo, Me duele algo, Tengo menos tiempo, y su mensaje para Karla",
+  },
+  {
+    shot: "cliente-esperando",
+    titulo: "Ve que lo estás revisando",
+    texto: "No ve la propuesta de la IA. Ve que tú lo estás viendo.",
+    alt: "Sofía ve «Esperando a Karla» con su pedido: «Hoy solo tengo 30 minutos, salgo tarde del trabajo»",
+  },
+  {
+    shot: "cliente-aprobado",
+    titulo: "Recibe lo que apruebas",
+    texto: "Le llega tu nota y el plan del día ya cambiado.",
+    alt: "Karla aprobó el cambio: Sofía ve su nota y el Día C de hoy en 30 minutos y 5 ejercicios",
+  },
+]
+
+const paraQuien = [
   {
     href: "/entrenadores",
     titulo: "Entrenadores y nutricionistas",
-    texto: "Tus clientes, tu marca y una IA que arma y vigila. Tú apruebas.",
-    foto: "entrenador-plan",
-    alt: "Un entrenador repasa el plan con su clienta en el gimnasio",
+    texto: "Tus clientes con tu marca, y una IA que arma y vigila por ti.",
   },
-  {
-    href: "/gimnasios",
-    titulo: "Gimnasios",
-    texto: "Tu equipo crea con IA en la app; tú ves reportes y equipo en el panel.",
-    foto: "estudio-funcional",
-    alt: "Un estudio de entrenamiento funcional con su equipo ordenado",
-  },
+  { href: "/gimnasios", titulo: "Gimnasios", texto: "Tu equipo crea con IA en la app; tú ves reportes y equipo en el panel." },
   {
     href: "/entrena-por-tu-cuenta",
-    titulo: "Entrena por tu cuenta",
+    titulo: "Si entrenas por tu cuenta",
     texto: "La IA hace de entrenador y nutricionista, con límites prudentes.",
-    foto: "cliente-telefono",
-    alt: "Una mujer revisa su teléfono después de entrenar",
   },
   {
     href: "/profesionales",
-    titulo: "Catálogo de profesionales",
-    texto: "Encuentra entrenador o nutricionista por estrellas y resultados.",
-    foto: "entrenador-correccion",
-    alt: "Una entrenadora corrige las flexiones de su cliente",
+    titulo: "Si buscas entrenador o nutricionista",
+    texto: "Elige por calificaciones y resultados de sus clientes.",
   },
 ]
 
@@ -83,336 +124,1008 @@ const lasPreguntas = preguntas(
   title="App con IA para entrenadores y nutricionistas | Rutina Club"
   description={`Pídele a la IA la rutina o la dieta de tu cliente. Arma el borrador con ${CATALOGO.ejercicios} ejercicios y las Tablas Peruanas de Alimentos, y nada llega sin tu aprobación.`}
   path="/"
-  moments={["letters-assemble", "liquid-hover"]}
   schema={[aplicacion, faq(lasPreguntas)]}
 >
   <Nav variant="centre" />
-  <main id="top">
-    <section class="hero hero--collage" data-enter aria-labelledby="hero-h">
-      <div class="wrap">
-        <div class="hero-text grid hero__grid">
-          <div class="hero__text span-5">
-            <p class="hero__claim">La IA propone. Tú apruebas.</p>
-            <h1 id="hero-h">La app con IA para entrenadores y nutricionistas</h1>
-            <p class="hero__lead">
-              Pídele la rutina o la dieta como a un colega. La IA arma el borrador con el catálogo real y nada llega a tu
-              cliente sin tu visto bueno.
-            </p>
-            <div class="btn-row">
-              <a class="btn btn--primary" href={PROBAR}>{PROBAR_TEXTO}</a>
-              <a class="btn btn--secondary" href="/como-funciona-la-ia">Cómo funciona la IA</a>
-            </div>
-            <p class="hero__nota">App Android. Tu primera prueba es gratis.</p>
+  <main id="top" class="rc">
+    <section class="rc-hero" aria-labelledby="hero-h">
+      <div class="rc-wrap rc-hero__grid">
+        <div class="rc-hero__texto">
+          <h1 id="hero-h"><span>Pídele la rutina a la IA.</span> <span>Tú das el visto bueno.</span></h1>
+          <p class="rc-lead">
+            Escribe o dicta lo que necesita tu cliente, como se lo dirías a un colega. La IA arma el borrador con el
+            catálogo real, y tu cliente no ve nada hasta que lo apruebes.
+          </p>
+          <div class="rc-acciones">
+            <a class="rc-btn rc-btn--tinta" href={PROBAR}>{PROBAR_TEXTO}</a>
+            <a class="rc-btn rc-btn--lapiz" href="/como-funciona-la-ia">Cómo funciona la IA</a>
           </div>
-          <div class="hero__art span-7 start-6">
-            <div class="duo">
-              <Phone
-                shot="por-aprobar"
-                alt="Inicio de Karla en Gym Titan: la caja para pedirle a la IA, dos check-ins por revisar y, en Por aprobar, el pedido de cambio de Sofía Rojas"
-                eager
-                sizes="(min-width: 1024px) 290px, 150px"
-              />
-              <Phone
-                shot="borrador"
-                alt="Borrador de la IA: Cuerpo completo 3 días para Sofía, con su explicación; Sofía aún no lo ve"
-                eager
-                sizes="(min-width: 1024px) 290px, 150px"
-              />
-            </div>
+          <p class="rc-nota">App para Android. Tu primera prueba es gratis.</p>
+        </div>
+
+        <div class="rc-demo" data-demo>
+          <div class="rc-demo__tabs" role="tablist" aria-label="Ejemplos">
+            {
+              EJEMPLOS.map((e, i) => (
+                <button
+                  type="button"
+                  role="tab"
+                  id={`tab-${e.id}`}
+                  aria-controls={`hoja-${e.id}`}
+                  aria-selected={i === 0 ? "true" : "false"}
+                  tabindex={i === 0 ? 0 : -1}
+                  data-tab={e.id}
+                >
+                  {e.pestaña}
+                </button>
+              ))
+            }
           </div>
+          {
+            EJEMPLOS.map((e, i) => (
+              <article
+                class="rc-hoja"
+                id={`hoja-${e.id}`}
+                role="tabpanel"
+                aria-labelledby={`tab-${e.id}`}
+                data-hoja={e.id}
+                hidden={i !== 0}
+              >
+                <p class="rc-pedido">
+                  <span class="rc-pedido__quien">Tú</span>
+                  <span class="rc-pedido__texto" data-pedido={e.pedido}>
+                    {e.pedido}
+                  </span>
+                </p>
+                <div class="rc-borrador">
+                  <header class="rc-borrador__cab">
+                    <p class="rc-estado" data-estado>
+                      <span class="rc-estado__lapiz">Borrador de la IA · {e.cliente} aún no lo ve</span>
+                      <span class="rc-estado__tinta">Aprobado · {e.aprobado}</span>
+                    </p>
+                    <h2 class="rc-borrador__titulo">{e.titulo}</h2>
+                    <p class="rc-porque">{e.porque}</p>
+                  </header>
+                  {e.bloques.map((b) => (
+                    <section class="rc-bloque">
+                      <h3>
+                        <span>{b.titulo}</span>
+                        {b.nota && <span class="rc-bloque__nota">{b.nota}</span>}
+                      </h3>
+                      <ul>
+                        {b.filas.map((f) => (
+                          <li class:list={["rc-fila", f.antes && "rc-fila--cambio"]} data-fila>
+                            <span class="rc-fila__nombre">
+                              {f.antes && <s class="rc-fila__antes">{f.antes}</s>}
+                              {f.nombre}
+                            </span>
+                            <span class="rc-fila__detalle">{f.detalle}</span>
+                            <span class="rc-fila__dato">{f.dato}</span>
+                          </li>
+                        ))}
+                      </ul>
+                    </section>
+                  ))}
+                  <div class="rc-firma">
+                    <button type="button" class="rc-visto" data-visto>
+                      <svg viewBox="0 0 24 24" aria-hidden="true">
+                        <path d="M4.5 12.5l5 5L19.5 6.5" />
+                      </svg>
+                      <span class="rc-visto__antes">Dar visto bueno</span>
+                      <span class="rc-visto__despues">Aprobado</span>
+                    </button>
+                    <button type="button" class="rc-otro" data-otro>
+                      Ver otro ejemplo
+                    </button>
+                  </div>
+                </div>
+              </article>
+            ))
+          }
+          <p class="rc-demo__pie">Ejemplos armados con ejercicios y alimentos que existen en la app.</p>
         </div>
       </div>
     </section>
 
-    <section class="section" id="pedir" aria-labelledby="pedir-h">
-      <div class="wrap">
-        <div class="grid grid--top">
-          <h2 id="pedir-h" class="span-5">Se lo pides como a un colega</h2>
-          <p class="span-6 start-7 t-lead muted">
-            «Rutina para Sofía, 3 días, empieza de cero, trabaja de pie todo el día.» La IA suma su ficha, arma el plan y
-            te explica por qué. Tú lo dejas como quieres.
+    <section class="rc-seccion" aria-labelledby="reparto-h">
+      <div class="rc-wrap">
+        <h2 id="reparto-h" class="rc-h2">La IA hace el borrador. Tú lo pasas a limpio.</h2>
+        <table class="rc-reparto">
+          <thead>
+            <tr>
+              <th scope="col" class="rc-col-lapiz">Lo que hace la IA</th>
+              <th scope="col" class="rc-col-tinta">Lo que decides tú</th>
+            </tr>
+          </thead>
+          <tbody>
+            {
+              reparto.map((r) => (
+                <tr>
+                  <td class="rc-col-lapiz">{r.ia}</td>
+                  <td class="rc-col-tinta">{r.tu}</td>
+                </tr>
+              ))
+            }
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="rc-seccion rc-seccion--hoja" aria-labelledby="catalogo-h">
+      <div class="rc-wrap rc-catalogo">
+        <div class="rc-catalogo__texto">
+          <h2 id="catalogo-h" class="rc-h2">Arma con lo que existe. No inventa.</h2>
+          <p class="rc-lead">
+            Elige entre {miles(CATALOGO.ejercicios)} ejercicios con su técnica y {miles(CATALOGO.alimentos)} alimentos de las
+            Tablas Peruanas de Composición de Alimentos del INS/CENAN, con porciones caseras. Las calorías salen de la tabla.
+          </p>
+          <a class="rc-enlace" href="/como-funciona-la-ia">Cómo elige la IA</a>
+        </div>
+        <div class="rc-catalogo__listas">
+          <table class="rc-lista">
+            <caption>Algunos ejercicios</caption>
+            <tbody>
+              {
+                muestraEjercicios.map((e) => (
+                  <tr>
+                    <th scope="row">{e.nombre}</th>
+                    <td>{e.musculo}</td>
+                  </tr>
+                ))
+              }
+            </tbody>
+          </table>
+          <table class="rc-lista">
+            <caption>Algunos alimentos</caption>
+            <tbody>
+              {
+                muestraPlatos.map((p) => (
+                  <tr>
+                    <th scope="row">
+                      {p.nombre} <span>{p.porcion}</span>
+                    </th>
+                    <td>{p.kcal} kcal</td>
+                  </tr>
+                ))
+              }
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <section class="rc-seccion" aria-labelledby="cliente-h">
+      <div class="rc-wrap">
+        <div class="rc-intro">
+          <h2 id="cliente-h" class="rc-h2">Tu cliente solo ve lo que apruebas.</h2>
+          <p class="rc-lead">
+            Ve lo que le toca hoy y entrena guiado. Si un día algo no le cuadra, lo pide en la app; la IA te prepara la
+            alternativa y tú decides.
           </p>
         </div>
-        <ol class="grid pasos rail-movil">
+        <ol class="rc-celulares">
           {
-            pasos.map((p) => (
-              <li class="span-3 paso">
-                <Phone shot={p.shot} alt={p.alt} sizes="(min-width: 1024px) 260px, 62vw" />
-                <h3>{p.titulo}</h3>
-                <p class="muted">{p.texto}</p>
+            cliente.map((c) => (
+              <li>
+                <Phone shot={c.shot} alt={c.alt} sizes="(min-width: 1024px) 280px, 70vw" />
+                <h3>{c.titulo}</h3>
+                <p>{c.texto}</p>
               </li>
             ))
           }
         </ol>
+        <a class="rc-enlace" href="/funciones/app-del-cliente">Ver la app del cliente</a>
       </div>
     </section>
 
-    <section class="section ground-naranja banda" id="regla" data-moment="letters-assemble" aria-labelledby="regla-h">
-      <div class="wrap">
-        <h2 id="regla-h" class="mo-la__type">Nada llega a tu cliente sin tu visto bueno</h2>
-        <p class="mo-la__sub">Rutinas, dietas, ajustes y respuestas: la IA los prepara, tú los apruebas.</p>
-      </div>
-    </section>
-
-    <section class="section" id="vigila" aria-labelledby="vigila-h">
-      <div class="wrap">
-        <div class="grid grid--top">
-          <div class="span-4 stack-5">
-            <h2 id="vigila-h">La IA vigila y te propone el ajuste</h2>
-            <p class="t-lead">
-              Si Lucía no completa la sentadilla dos semanas y avisa que le duele la rodilla, lo encuentras en «Por
-              aprobar» con el cambio listo y el motivo en una línea.
-            </p>
-            <ul class="lista-check">
-              <li>Series sin completar y pesos estancados</li>
-              <li>Comidas fuera del plan y check-ins con cambios</li>
-              <li>Mensajes de dolor, con prudencia y sin diagnosticar</li>
-            </ul>
-            <a class="link" href="/funciones/ajustes">Ver ajustes y pedidos de cambio</a>
-          </div>
-          <div class="span-8 start-5 phones-row rail-movil">
-            <Phone shot="propuesta-ajuste" alt="Ajuste propuesto por la IA para Lucía: cambiar el press inclinado con mancuernas por aperturas planas, con el motivo y las advertencias" />
-            <Phone shot="ajuste-advertencia" alt="Aprobar ajuste para Lucía: el mensaje que leerá, cuatro advertencias de nivel y el motivo de Karla para seguir: «Ya domina la técnica, lo vimos en el gimnasio»" />
-            <Phone shot="ajuste-aprobado" alt="El ajuste ya asignado a Lucía, con el cambio marcado en Torso / Pierna 4 días y el aviso de la IA si no completa una sesión" />
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <section class="section ground-surface" id="cliente" aria-labelledby="cliente-h">
-      <div class="wrap">
-        <div class="grid grid--top">
-          <div class="span-4 stack-5">
-            <h2 id="cliente-h">Tu cliente cumple y pide cambios en la app</h2>
-            <p class="t-lead">
-              Ve lo que le toca hoy y entrena guiado. Si un día no tiene el equipo o el tiempo, lo pide en la app; la IA
-              prepara la alternativa y tú la apruebas.
-            </p>
-            <p class="muted">Mientras esperas, tu cliente no ve la propuesta de la IA: ve que lo estás revisando.</p>
-            <a class="link" href="/funciones/app-del-cliente">Ver la app del cliente</a>
-          </div>
-          <div class="span-8 start-5 phones-row rail-movil">
-            <Phone shot="cliente-pedir" alt="Sofía pide un cambio: «¿Qué cambiamos hoy?» con las opciones No tengo el equipo, Me duele algo, Tengo menos tiempo, y su mensaje para Karla" />
-            <Phone shot="cliente-esperando" alt="Sofía ve «Esperando a Karla» con su pedido: «Hoy solo tengo 30 minutos, salgo tarde del trabajo»" />
-            <Phone shot="cliente-aprobado" alt="Karla aprobó el cambio: Sofía ve su nota y el Día C de hoy en 30 minutos y 5 ejercicios" />
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <section class="section" id="nutricion" aria-labelledby="nutricion-h">
-      <div class="wrap">
-        <div class="grid grid--top">
-          <div class="span-4 stack-5">
-            <h2 id="nutricion-h">Foto del plato con calorías de tabla</h2>
-            <p class="t-lead">
-              Tu cliente fotografía su almuerzo, confirma el plato y la porción, y la app suma calorías y macros.
-            </p>
-            <p class="muted">
-              Los valores salen de las Tablas Peruanas de Composición de Alimentos del INS/CENAN: lomo saltado, ají de
-              gallina o causa, con su porción casera.
-            </p>
-            <a class="link" href="/funciones/nutricion">Ver dietas y foto del plato</a>
-          </div>
-          <figure class="span-4 nutri-photo" data-moment="liquid-hover" data-moment-opts='{"strength": 0.7}'>
-            <Picture
-              src={foto("plato")}
-              alt="Un lomo saltado servido con arroz"
-              formats={["avif", "webp"]}
-              widths={[420, 640, 840]}
-              sizes="(min-width: 1024px) 410px, 92vw"
-              loading="lazy"
-              data-source="stand-in"
-              data-subject="plato de comida"
-            />
-          </figure>
-          <div class="span-4 nutri-phone">
-            <Phone shot="cajas" alt="La app reconoce arroz, carne y camote en la foto de un lomo saltado y propone el plato y la porción" />
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <section class="section seccion-auto ground-surface" id="catalogo" aria-labelledby="catalogo-h">
-      <div class="wrap">
-        <div class="grid grid--top">
-          <h2 id="catalogo-h" class="span-5">La IA elige del catálogo real, no inventa</h2>
-          <p class="span-6 start-7 t-lead muted">
-            Cada ejercicio y cada alimento que propone existe en la app, con su técnica o su tabla. Si algo no le
-            corresponde al nivel de tu cliente, te lo advierte antes de aprobar.
+    <section class="rc-seccion rc-seccion--hoja" aria-labelledby="plato-h">
+      <div class="rc-wrap rc-plato">
+        <div class="rc-plato__texto">
+          <h2 id="plato-h" class="rc-h2">Foto del plato, calorías de tabla.</h2>
+          <p class="rc-lead">
+            Tu cliente le toma foto a su almuerzo, confirma el plato y la porción, y la app suma calorías y macros. Lomo
+            saltado, ají de gallina o causa, con su porción casera.
           </p>
+          <a class="rc-enlace" href="/funciones/nutricion">Ver dietas y foto del plato</a>
         </div>
-        <dl class="grid cifras">
-          <div class="span-4 cifra">
-            <dt>Ejercicios con su técnica</dt>
-            <dd>{CATALOGO.ejercicios}</dd>
-          </div>
-          <div class="span-4 cifra">
-            <dt>Alimentos de las Tablas Peruanas</dt>
-            <dd>{CATALOGO.alimentos.toLocaleString("es-PE")}</dd>
-          </div>
-          <div class="span-4 cifra">
-            <dt>Planes que llegan sin tu aprobación</dt>
-            <dd>0</dd>
-          </div>
-        </dl>
+        <figure class="rc-plato__foto">
+          <Picture
+            src={foto("plato")}
+            alt="Un plato de lomo saltado con arroz servido en la mesa"
+            formats={["avif", "webp"]}
+            widths={[400, 700, 1000]}
+            sizes="(min-width: 1024px) 420px, 90vw"
+            loading="lazy"
+          />
+        </figure>
+        <div class="rc-plato__cel">
+          <Phone shot="cajas" alt="La app reconoce arroz, carne y camote en la foto de un lomo saltado y propone el plato y la porción" sizes="(min-width: 1024px) 260px, 60vw" />
+        </div>
       </div>
     </section>
 
-    <section class="section" id="para-quien" aria-labelledby="para-h">
-      <div class="wrap">
-        <div class="grid grid--top">
-          <h2 id="para-h" class="span-5">Una app para cada forma de entrenar</h2>
-          <p class="span-6 start-7 t-lead muted">
-            La misma app Android: cada persona ve lo suyo según su rol, y puede estar en varios espacios a la vez.
-          </p>
-        </div>
-        <div class="grid audiencias rail-movil">
+    <section class="rc-seccion" aria-labelledby="quien-h">
+      <div class="rc-wrap">
+        <h2 id="quien-h" class="rc-h2">Para quién es.</h2>
+        <ul class="rc-quien">
           {
-            audiencias.map((a) => (
-              <a class="card card--open card--link span-3" href={a.href}>
-                <div class="panel audience">
-                  <Picture
-                    src={foto(a.foto)}
-                    alt={a.alt}
-                    formats={["avif", "webp"]}
-                    widths={[420, 640, 840]}
-                    sizes="(min-width: 1024px) 310px, 80vw"
-                    loading="lazy"
-                    data-source="stand-in"
-                  />
-                </div>
-                <h3>{a.titulo}</h3>
-                <p>{a.texto}</p>
-              </a>
+            paraQuien.map((q) => (
+              <li>
+                <a href={q.href}>
+                  <span class="rc-quien__titulo">{q.titulo}</span>
+                  <span class="rc-quien__texto">{q.texto}</span>
+                </a>
+              </li>
             ))
           }
-        </div>
+        </ul>
       </div>
     </section>
 
-    <section class="section ground-surface" id="preguntas" aria-labelledby="faq-h">
-      <div class="wrap">
-        <div class="grid grid--top">
-          <div class="span-5 stack-4">
-            <h2 id="faq-h">Lo que nos preguntan antes de empezar</h2>
-            <p class="muted">Respuestas cortas a las dudas de entrenadores, nutricionistas y dueños de gym.</p>
-            <a class="link" href="/preguntas">Ver todas las preguntas</a>
-          </div>
-          <div class="faq span-6 start-7">
-            {
-              lasPreguntas.map((p) => (
-                <div class="faq__item">
-                  <h3>{p.q}</h3>
-                  <p>{p.a}</p>
-                </div>
-              ))
-            }
-          </div>
-        </div>
-      </div>
-    </section>
+    <Faq
+      preguntas={lasPreguntas}
+      titulo="Lo que nos preguntan antes de empezar"
+      intro="Respuestas cortas a las dudas de entrenadores, nutricionistas y dueños de gym."
+    />
   </main>
   <Closing />
 </Base>
 
+<script>
+  // La demostración: escribe el pedido, arma las filas a lápiz y espera el visto bueno.
+  // Con movimiento reducido (o sin JavaScript) la hoja aparece completa desde el principio.
+  const demo = document.querySelector<HTMLElement>("[data-demo]")
+  if (demo) {
+    const quieto = matchMedia("(prefers-reduced-motion: reduce)").matches
+    const tabs = [...demo.querySelectorAll<HTMLButtonElement>("[data-tab]")]
+    const hojas = [...demo.querySelectorAll<HTMLElement>("[data-hoja]")]
+    let turno = 0
+
+    const espera = (ms: number) => new Promise((r) => setTimeout(r, ms))
+
+    async function armar(hoja: HTMLElement) {
+      const mio = ++turno
+      hoja.classList.remove("es-aprobado")
+      const pedido = hoja.querySelector<HTMLElement>("[data-pedido]")!
+      const filas = [...hoja.querySelectorAll<HTMLElement>("[data-fila], .rc-bloque h3, .rc-borrador__cab")]
+      const visto = hoja.querySelector<HTMLButtonElement>("[data-visto]")!
+      visto.disabled = false
+      if (quieto) {
+        hoja.classList.add("es-listo")
+        return
+      }
+      hoja.classList.remove("es-listo")
+      hoja.classList.add("es-armando")
+      for (const f of filas) f.classList.remove("se-ve")
+      const texto = pedido.dataset.pedido ?? ""
+      pedido.textContent = ""
+      for (let i = 1; i <= texto.length; i++) {
+        if (mio !== turno) return
+        pedido.textContent = texto.slice(0, i)
+        await espera(texto[i - 1] === " " ? 18 : 26)
+      }
+      await espera(350)
+      for (const f of filas) {
+        if (mio !== turno) return
+        f.classList.add("se-ve")
+        await espera(150)
+      }
+      hoja.classList.remove("es-armando")
+      hoja.classList.add("es-listo")
+    }
+
+    function mostrar(id: string, foco = false) {
+      for (const t of tabs) {
+        const activo = t.dataset.tab === id
+        t.setAttribute("aria-selected", String(activo))
+        t.tabIndex = activo ? 0 : -1
+        if (activo && foco) t.focus()
+      }
+      for (const h of hojas) h.hidden = h.dataset.hoja !== id
+      const hoja = hojas.find((h) => h.dataset.hoja === id)
+      if (hoja) armar(hoja)
+    }
+
+    for (const t of tabs) {
+      t.addEventListener("click", () => mostrar(t.dataset.tab!))
+      t.addEventListener("keydown", (e) => {
+        const i = tabs.indexOf(t)
+        const sig = e.key === "ArrowRight" ? 1 : e.key === "ArrowLeft" ? -1 : 0
+        if (!sig) return
+        e.preventDefault()
+        mostrar(tabs[(i + sig + tabs.length) % tabs.length].dataset.tab!, true)
+      })
+    }
+
+    for (const h of hojas) {
+      const visto = h.querySelector<HTMLButtonElement>("[data-visto]")!
+      visto.addEventListener("click", () => {
+        turno++
+        h.classList.remove("es-armando")
+        h.classList.add("es-listo", "es-aprobado")
+        for (const f of h.querySelectorAll("[data-fila], .rc-bloque h3, .rc-borrador__cab")) f.classList.add("se-ve")
+        const p = h.querySelector<HTMLElement>("[data-pedido]")!
+        p.textContent = p.dataset.pedido ?? ""
+        visto.disabled = true
+        h.querySelector<HTMLElement>("[data-otro]")?.focus()
+      })
+      h.querySelector("[data-otro]")?.addEventListener("click", () => {
+        const i = hojas.indexOf(h)
+        mostrar(hojas[(i + 1) % hojas.length].dataset.hoja!, true)
+      })
+    }
+
+    // Arranca cuando la hoja entra en pantalla, una sola vez.
+    demo.classList.add("con-js")
+    const primera = hojas[0]
+    if (quieto) armar(primera)
+    else {
+      primera.classList.add("es-armando")
+      new IntersectionObserver((entradas, obs) => {
+        if (entradas.some((e) => e.isIntersecting)) {
+          obs.disconnect()
+          armar(primera)
+        }
+      }, { threshold: 0.35 }).observe(demo)
+    }
+  }
+</script>
+
 <style is:global>
-  .pasos {
-    list-style: none;
-    padding: 0;
-    margin: var(--s-7) 0 0;
-    counter-reset: paso;
+  /* ── Tokens: hoja sobre tiza (claro) y pizarra (oscuro) ───────────────────────── */
+  :root:has(main.rc) {
+    --tiza: #eef1ee;
+    --hoja: #ffffff;
+    --tinta: #1b2320;
+    --tinta-suave: #4a5651;
+    --lapiz: #6d7d8c;
+    --lapiz-claro: #a9b5c0;
+    --linea: #d5dbd7;
+    --naranja: #ff5a1f;
+    --naranja-tinta: #c2410c;
+    --sobre-naranja: #ffffff;
+    --f-display: "Bricolage Grotesque Variable", "Bricolage Grotesque", system-ui, sans-serif;
+    --f-texto: "Figtree Variable", "Figtree", system-ui, sans-serif;
   }
-  .paso {
-    counter-increment: paso;
+  .rc {
+    background: var(--tiza);
+    color: var(--tinta);
+    font-family: var(--f-texto);
   }
-  .paso .phone {
-    width: min(100%, 230px);
-    margin: 0 auto var(--s-5);
+  html[data-scheme="oscuro"]:has(main.rc) {
+    --tiza: #1d2925;
+    --hoja: #24322d;
+    --tinta: #eef3ef;
+    --tinta-suave: #b9c6bf;
+    --lapiz: #93a6b4;
+    --lapiz-claro: #5c6f7c;
+    --linea: #3a4b45;
+    --naranja-tinta: #ff7a45;
   }
-  .paso h3 {
-    font-size: var(--t-card, 20px);
-  }
-  .paso h3::before {
-    content: counter(paso) ". ";
-    color: var(--accent);
-  }
-  .paso p {
-    margin-top: var(--s-2);
-  }
-  .phones-row {
-    display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: var(--s-5);
-    align-items: start;
-  }
-  .nutri-photo {
-    margin: 0;
-    overflow: hidden;
-    border-radius: var(--r-lg);
-    aspect-ratio: 4 / 5;
-  }
-  .nutri-photo img {
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
-    display: block;
-  }
-  .nutri-phone .phone {
-    width: min(100%, 280px);
+
+  .rc-wrap {
+    width: min(100% - 2 * var(--gut, 20px), var(--container, 1180px));
     margin-inline: auto;
   }
-  .cifras {
-    margin: var(--s-8) 0 0;
+  /* El kit pone cada sección a una pantalla de alto; esta portada usa la altura de su contenido. */
+  main.rc > section {
+    height: auto;
+    padding: 0;
   }
-  .cifra {
+  main.rc > section.rc-seccion {
+    padding: clamp(3.5rem, 7vw, 6.5rem) 0;
+  }
+  /* El menú es fijo: el hero arranca debajo de él. */
+  main.rc > section.rc-hero {
+    padding: calc(var(--nav, 72px) + clamp(2rem, 4.5vw, 4.5rem)) 0 clamp(3rem, 6vw, 6rem);
+  }
+  /* El menú con los colores de la página. */
+  :root:has(main.rc) .nav {
+    background: color-mix(in oklab, var(--tiza) 92%, transparent);
+    color: var(--tinta);
+    border-bottom: 1px solid var(--linea);
+  }
+  :root:has(main.rc) .nav .nav__link {
+    color: var(--tinta);
+  }
+  .rc h1,
+  .rc .rc-h2,
+  .rc .rc-borrador__titulo {
+    font-family: var(--f-display);
+    letter-spacing: -0.025em;
+    color: var(--tinta);
+    text-wrap: balance;
+  }
+  .rc-lead {
+    font-size: clamp(1.05rem, 0.98rem + 0.3vw, 1.2rem);
+    line-height: 1.55;
+    color: var(--tinta-suave);
+    max-width: 58ch;
+  }
+  .rc-h2 {
+    font-size: clamp(1.9rem, 1.4rem + 2vw, 3rem);
+    font-weight: 700;
+    line-height: 1.05;
+    max-width: 20ch;
+    margin: 0 0 1.5rem;
+  }
+  .rc-enlace {
+    display: inline-block;
+    margin-top: 1.25rem;
+    color: var(--tinta);
+    font-weight: 600;
+    text-decoration: underline;
+    text-decoration-color: var(--naranja);
+    text-decoration-thickness: 2px;
+    text-underline-offset: 4px;
+  }
+  .rc-enlace:hover {
+    color: var(--naranja-tinta);
+  }
+  .rc :focus-visible {
+    outline: 3px solid var(--naranja);
+    outline-offset: 3px;
+    border-radius: 4px;
+  }
+
+  /* ── Botones: tinta (acción principal) y lápiz (secundaria) ───────────────────── */
+  .rc-btn {
+    display: inline-flex;
+    align-items: center;
+    min-height: 48px;
+    padding: 0 1.4rem;
+    border-radius: 999px;
+    font-weight: 700;
+    text-decoration: none;
+    transition: background-color 0.15s, color 0.15s;
+  }
+  .rc-btn--tinta {
+    background: var(--naranja);
+    color: var(--sobre-naranja);
+  }
+  .rc-btn--tinta:hover {
+    background: var(--naranja-tinta);
+  }
+  .rc-btn--lapiz {
+    color: var(--tinta);
+    border: 1.5px dashed var(--lapiz);
+  }
+  .rc-btn--lapiz:hover {
+    border-style: solid;
+    border-color: var(--tinta);
+  }
+
+  /* ── Hero ─────────────────────────────────────────────────────────────────────── */
+  .rc-hero {
+    padding: clamp(2.5rem, 5vw, 5rem) 0 clamp(3rem, 6vw, 6rem);
+  }
+  .rc-hero__grid {
+    display: grid;
+    grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+    gap: clamp(2rem, 5vw, 5rem);
+    align-items: start;
+  }
+  .rc-hero__texto {
+    position: sticky;
+    top: 110px;
+  }
+  .rc h1 {
+    font-size: clamp(2.5rem, 1.6rem + 3.6vw, 4.4rem);
+    font-weight: 800;
+    line-height: 0.98;
+    margin: 0 0 1.5rem;
+  }
+  .rc h1 span {
+    display: block;
+  }
+  .rc-acciones {
     display: flex;
-    flex-direction: column-reverse;
-    gap: var(--s-3);
-    padding-top: var(--s-5);
-    border-top: 2px solid var(--ink);
+    flex-wrap: wrap;
+    gap: 0.75rem;
+    margin-top: 2rem;
   }
-  .cifra dd {
+  .rc-nota {
+    margin-top: 1rem;
+    font-size: 0.9rem;
+    color: var(--lapiz);
+  }
+
+  /* ── La demostración ──────────────────────────────────────────────────────────── */
+  .rc-demo__tabs {
+    display: flex;
+    gap: 0.25rem;
+    margin-bottom: 0.75rem;
+  }
+  .rc-demo__tabs button {
+    font: 600 0.95rem var(--f-texto);
+    color: var(--tinta-suave);
+    background: none;
+    border: 0;
+    padding: 0.55rem 0.9rem;
+    border-radius: 999px;
+    cursor: pointer;
+  }
+  .rc-demo__tabs button[aria-selected="true"] {
+    background: var(--tinta);
+    color: var(--tiza);
+  }
+  .rc-hoja {
+    background: var(--hoja);
+    border-radius: 18px;
+    padding: clamp(1.1rem, 2.5vw, 2rem);
+    box-shadow:
+      0 1px 0 var(--linea),
+      0 24px 48px -32px rgb(27 35 32 / 0.35);
+  }
+  .rc-pedido {
+    display: flex;
+    gap: 0.75rem;
+    align-items: baseline;
+    margin: 0 0 1.25rem;
+    padding-bottom: 1.1rem;
+    border-bottom: 1px solid var(--linea);
+    font-size: 1.05rem;
+    line-height: 1.45;
+    min-height: 3.2em;
+  }
+  .rc-pedido__quien {
+    flex: none;
+    font-weight: 700;
+    color: var(--tinta);
+  }
+  .rc-pedido__texto {
+    color: var(--tinta);
+  }
+  .rc-hoja.es-armando .rc-pedido__texto::after {
+    content: "";
+    display: inline-block;
+    width: 2px;
+    height: 1.1em;
+    margin-left: 2px;
+    vertical-align: -0.15em;
+    background: var(--naranja);
+    animation: rc-cursor 0.9s steps(1) infinite;
+  }
+  @keyframes rc-cursor {
+    50% {
+      opacity: 0;
+    }
+  }
+
+  /* El borrador va a lápiz: borde punteado, letra gris azulada. Al aprobar, pasa a tinta. */
+  .rc-borrador {
+    border: 1.5px dashed var(--lapiz-claro);
+    border-radius: 12px;
+    padding: clamp(1rem, 2vw, 1.5rem);
+    color: var(--lapiz);
+    transition: border-color 0.4s, color 0.4s;
+  }
+  .rc-borrador .rc-borrador__titulo {
+    color: var(--lapiz);
+    font-size: clamp(1.4rem, 1.1rem + 1vw, 1.9rem);
+    font-weight: 700;
+    line-height: 1.1;
+    margin: 0.35rem 0 0.6rem;
+    transition: color 0.4s;
+  }
+  .rc-estado {
     margin: 0;
-    font: var(--display-weight) clamp(64px, 9vw, 140px) / 0.9 var(--font-display);
-    letter-spacing: -0.04em;
+    font-size: 0.88rem;
+    font-weight: 600;
   }
-  .cifra dt {
-    font-size: var(--t-lead);
-    color: var(--muted);
+  .rc-estado__tinta {
+    display: none;
   }
-  .audiencias {
-    margin-top: var(--s-7);
+  .rc-porque {
+    margin: 0 0 1.25rem;
+    font-size: 0.95rem;
+    line-height: 1.5;
+    max-width: 62ch;
   }
-  .audience {
-    aspect-ratio: 4 / 5;
+  .rc-bloque h3 {
+    display: flex;
+    justify-content: space-between;
+    gap: 1rem;
+    margin: 1rem 0 0.25rem;
+    font: 700 0.95rem var(--f-texto);
+    color: inherit;
+  }
+  .rc-bloque__nota {
+    font-weight: 500;
+    font-variant-numeric: tabular-nums;
+  }
+  .rc-bloque ul {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+  .rc-fila {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto 4.5rem;
+    gap: 0.25rem 1rem;
+    align-items: baseline;
+    padding: 0.6rem 0;
+    border-top: 1px dashed var(--lapiz-claro);
+    font-variant-numeric: tabular-nums;
+  }
+  .rc-fila__nombre {
+    font-weight: 600;
+  }
+  .rc-fila__antes {
+    display: block;
+    font-weight: 400;
+    font-size: 0.85rem;
+    opacity: 0.8;
+  }
+  .rc-fila__detalle,
+  .rc-fila__dato {
+    text-align: right;
+    white-space: nowrap;
+  }
+  .rc-fila--cambio {
+    background: color-mix(in oklab, var(--naranja) 8%, transparent);
+    margin-inline: -0.5rem;
+    padding-inline: 0.5rem;
+    border-radius: 6px;
+  }
+
+  .rc-firma {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.75rem 1.25rem;
+    margin-top: 1.5rem;
+  }
+  .rc-visto {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.6rem;
+    min-height: 48px;
+    padding: 0 1.3rem 0 1rem;
+    border: 0;
+    border-radius: 999px;
+    background: var(--naranja);
+    color: var(--sobre-naranja);
+    font: 700 1rem var(--f-texto);
+    cursor: pointer;
+  }
+  .rc-visto:hover:not(:disabled) {
+    background: var(--naranja-tinta);
+  }
+  .rc-visto svg {
+    width: 22px;
+    height: 22px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 3;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+  .rc-visto__despues {
+    display: none;
+  }
+  .rc-otro {
+    display: none;
+    background: none;
+    border: 0;
+    padding: 0.5rem 0;
+    font: 600 0.95rem var(--f-texto);
+    color: var(--tinta);
+    text-decoration: underline;
+    text-decoration-color: var(--naranja);
+    text-underline-offset: 4px;
+    cursor: pointer;
+  }
+  .rc-demo__pie {
+    margin: 0.85rem 0 0;
+    font-size: 0.85rem;
+    color: var(--lapiz);
+  }
+
+  /* Con JavaScript: lo que todavía no se escribió no se ve, y el botón espera a que la hoja esté lista. */
+  .rc-demo.con-js .rc-hoja.es-armando :is([data-fila], .rc-bloque h3, .rc-borrador__cab):not(.se-ve) {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  .rc-demo.con-js :is([data-fila], .rc-bloque h3, .rc-borrador__cab) {
+    transition:
+      opacity 0.3s ease,
+      transform 0.3s ease;
+  }
+  .rc-demo.con-js .rc-hoja.es-armando .rc-firma {
+    visibility: hidden;
+  }
+
+  /* Aprobado: todo pasa a tinta y el visto bueno queda puesto. */
+  .rc-hoja.es-aprobado .rc-borrador {
+    border-style: solid;
+    border-color: var(--tinta);
+    color: var(--tinta);
+  }
+  .rc-hoja.es-aprobado .rc-borrador__titulo {
+    color: var(--tinta);
+  }
+  .rc-hoja.es-aprobado .rc-fila {
+    border-top-style: solid;
+    border-top-color: var(--linea);
+  }
+  .rc-hoja.es-aprobado .rc-estado__lapiz {
+    display: none;
+  }
+  .rc-hoja.es-aprobado .rc-estado__tinta {
+    display: inline;
+    color: var(--naranja-tinta);
+  }
+  .rc-hoja.es-aprobado .rc-visto {
+    background: transparent;
+    color: var(--naranja-tinta);
+    padding-left: 0;
+    cursor: default;
+  }
+  .rc-hoja.es-aprobado .rc-visto svg path {
+    stroke-dasharray: 24;
+    animation: rc-visto 0.45s ease-out;
+  }
+  @keyframes rc-visto {
+    from {
+      stroke-dashoffset: 24;
+    }
+  }
+  .rc-hoja.es-aprobado .rc-visto__antes {
+    display: none;
+  }
+  .rc-hoja.es-aprobado .rc-visto__despues {
+    display: inline;
+  }
+  .rc-hoja.es-aprobado .rc-otro {
+    display: inline-block;
+  }
+
+  /* ── Secciones ────────────────────────────────────────────────────────────────── */
+  .rc-seccion {
+    padding: clamp(3.5rem, 7vw, 6.5rem) 0;
+    border-top: 1px solid var(--linea);
+  }
+  .rc-seccion--hoja {
+    background: var(--hoja);
+  }
+  .rc-intro {
+    max-width: 62ch;
+    margin-bottom: 2.5rem;
+  }
+
+  /* Reparto: la columna de la IA a lápiz, la tuya en tinta. */
+  .rc-reparto {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: clamp(1rem, 0.95rem + 0.25vw, 1.15rem);
+    line-height: 1.45;
+  }
+  .rc-reparto th {
+    text-align: left;
+    font-size: 0.95rem;
+    padding: 0 1.5rem 0.9rem 0;
+  }
+  .rc-reparto td {
+    vertical-align: top;
+    width: 50%;
+    padding: 1.1rem 1.5rem 1.1rem 0;
+    border-top: 1px solid var(--linea);
+  }
+  .rc-reparto .rc-col-lapiz {
+    color: var(--lapiz);
+  }
+  .rc-reparto td.rc-col-lapiz {
+    border-top-style: dashed;
+    border-top-color: var(--lapiz-claro);
+  }
+  .rc-reparto .rc-col-tinta {
+    color: var(--tinta);
+    font-weight: 600;
+    padding-left: 1.5rem;
+    border-left: 2px solid var(--naranja);
+  }
+
+  /* Catálogo */
+  .rc-catalogo {
+    display: grid;
+    grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+    gap: clamp(2rem, 5vw, 5rem);
+    align-items: start;
+  }
+  .rc-catalogo__listas {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 2rem;
+  }
+  .rc-lista {
+    width: 100%;
+    border-collapse: collapse;
+    font-variant-numeric: tabular-nums;
+  }
+  .rc-lista caption {
+    text-align: left;
+    font-weight: 700;
+    padding-bottom: 0.6rem;
+  }
+  .rc-lista th,
+  .rc-lista td {
+    padding: 0.6rem 0;
+    border-top: 1px solid var(--linea);
+    vertical-align: baseline;
+  }
+  .rc-lista th {
+    text-align: left;
+    font-weight: 500;
+    padding-right: 0.75rem;
+  }
+  .rc-lista th span {
+    display: block;
+    font-size: 0.82rem;
+    color: var(--lapiz);
+    font-weight: 400;
+  }
+  .rc-lista td {
+    text-align: right;
+    color: var(--tinta-suave);
+    white-space: nowrap;
+  }
+
+  /* Cliente */
+  .rc-celulares {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: clamp(1.5rem, 3vw, 3rem);
+  }
+  .rc-celulares .phone {
+    width: min(100%, 260px);
+    margin: 0 0 1.25rem;
+  }
+  .rc-celulares h3 {
+    font: 700 1.15rem var(--f-texto);
+    margin: 0 0 0.35rem;
+    color: var(--tinta);
+  }
+  .rc-celulares p {
+    margin: 0;
+    color: var(--tinta-suave);
+    max-width: 34ch;
+  }
+
+  /* Plato */
+  .rc-plato {
+    display: grid;
+    grid-template-columns: minmax(0, 5fr) minmax(0, 4fr) minmax(0, 3fr);
+    gap: clamp(1.5rem, 4vw, 3.5rem);
+    align-items: center;
+  }
+  .rc-plato__foto {
+    margin: 0;
+    border-radius: 18px;
     overflow: hidden;
+    aspect-ratio: 4 / 5;
   }
-  .audience img {
+  .rc-plato__foto img {
     width: 100%;
     height: 100%;
     object-fit: cover;
     display: block;
   }
-  @media (max-width: 1023px) {
-    .phones-row {
-      margin-top: var(--s-6);
+  .rc-plato__cel .phone {
+    width: min(100%, 240px);
+  }
+
+  /* Para quién: filas de texto, la flecha la pone el subrayado. */
+  .rc-quien {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    column-gap: clamp(2rem, 5vw, 5rem);
+  }
+  .rc-quien a {
+    display: block;
+    padding: 1.4rem 0;
+    border-top: 1px solid var(--linea);
+    color: inherit;
+    text-decoration: none;
+  }
+  .rc-quien__titulo {
+    display: block;
+    font-family: var(--f-display);
+    font-size: clamp(1.3rem, 1.1rem + 0.7vw, 1.7rem);
+    font-weight: 700;
+    letter-spacing: -0.015em;
+    color: var(--tinta);
+  }
+  .rc-quien__texto {
+    display: block;
+    margin-top: 0.35rem;
+    color: var(--tinta-suave);
+    max-width: 46ch;
+  }
+  .rc-quien a:hover .rc-quien__titulo {
+    text-decoration: underline;
+    text-decoration-color: var(--naranja);
+    text-decoration-thickness: 2px;
+    text-underline-offset: 5px;
+  }
+
+  /* ── Celular y tablet ─────────────────────────────────────────────────────────── */
+  @media (max-width: 960px) {
+    .rc-hero__grid,
+    .rc-catalogo {
+      grid-template-columns: 1fr;
+    }
+    .rc-hero__texto {
+      position: static;
+    }
+    .rc-plato {
+      grid-template-columns: 1fr 1fr;
+    }
+    .rc-plato__texto {
+      grid-column: 1 / -1;
     }
   }
-  @media (max-width: 639px) {
-    .phones-row.rail-movil,
-    .pasos.rail-movil {
-      grid-template-columns: none;
-      grid-auto-columns: 62%;
+  @media (max-width: 640px) {
+    .rc-catalogo__listas,
+    .rc-quien {
+      grid-template-columns: 1fr;
     }
-    .audiencias.rail-movil {
-      grid-auto-columns: 72%;
+    .rc-celulares {
+      grid-template-columns: repeat(3, 72%);
+      overflow-x: auto;
+      scroll-snap-type: x mandatory;
+      padding-bottom: 0.5rem;
     }
-    .audience {
-      aspect-ratio: 4 / 3;
+    .rc-celulares li {
+      scroll-snap-align: start;
     }
-    .cifra dd {
-      font-size: 64px;
+    .rc-reparto thead {
+      display: none;
+    }
+    .rc-reparto tr {
+      display: block;
+      padding: 1rem 0;
+      border-top: 1px solid var(--linea);
+    }
+    .rc-reparto td {
+      display: block;
+      width: auto;
+      padding: 0.25rem 0 0.25rem 1rem;
+      border: 0;
+    }
+    .rc-reparto td.rc-col-lapiz {
+      border-left: 2px dashed var(--lapiz-claro);
+    }
+    .rc-reparto .rc-col-tinta {
+      padding-left: 1rem;
+      margin-top: 0.4rem;
+    }
+    .rc-fila {
+      grid-template-columns: minmax(0, 1fr) auto;
+    }
+    .rc-fila__nombre {
+      grid-column: 1 / -1;
+    }
+    .rc-fila__detalle {
+      text-align: left;
+      font-size: 0.9rem;
+    }
+    .rc-fila__dato {
+      font-size: 0.9rem;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .rc-hoja.es-aprobado .rc-visto svg path {
+      animation: none;
+    }
+    .rc-demo.con-js :is([data-fila], .rc-bloque h3, .rc-borrador__cab) {
+      transition: none;
     }
   }
 </style>
