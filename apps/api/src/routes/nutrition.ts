@@ -524,7 +524,8 @@ export function nutritionRoutes(deps: Deps) {
               approvedAt: deps.now(),
               threadId: null,
               draftVersionId: null,
-              source: "manual",
+              // El de la original: por él se sabe que es una dieta por alimentos (`dietsOut` muestra sus porciones).
+              source: row.source,
             },
           ),
         )
