@@ -884,6 +884,9 @@ describe("reseñas", () => {
     // Revisión de la plataforma.
     expect((await env.request("GET", "/api/admin/reviews", { token: martin.token })).status).toBe(403)
     await env.db.update(user).set({ platformRole: "staff" }).where(eq(user.id, martin.id))
+    // El panel sabe que es del equipo de Rutina Club: /api/me lo dice.
+    expect((await env.request("GET", "/api/me", { token: martin.token })).data.user.platformRole).toBe("staff")
+    expect((await env.request("GET", "/api/me", { token: karla.token })).data.user.platformRole).toBeNull()
     const queue = await env.request("GET", "/api/admin/reviews?status=held", { token: martin.token })
     expect(queue.data[0]).toMatchObject({
       id: res.data.id,

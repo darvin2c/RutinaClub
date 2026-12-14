@@ -368,11 +368,34 @@ export function createHandlers(db: Db, session: MockSession, base = "http://loca
       x.image = null
       return HttpResponse.json(personOf(x))
     }),
+    // Revisión de la plataforma (solo `platformRole = "staff"`).
+    http.get(u("/api/admin/reviews"), ({ request }) => {
+      const x = user()
+      if (!x) return err(401, "unauthenticated", "Tu sesión terminó. Vuelve a entrar.")
+      if (x.platformRole !== "staff") return err(403, "forbidden", "Esto es del equipo de Rutina Club.")
+      const status = new URL(request.url).searchParams.get("status") ?? "held"
+      const items = db.reviews
+        .filter((r) => r.status === status)
+        .sort((a, b) => Number(b.queued) - Number(a.queued) || b.createdAt.localeCompare(a.createdAt))
+      return HttpResponse.json(items)
+    }),
+    http.post(u("/api/admin/reviews/:id/decide"), async ({ params, request }) => {
+      const x = user()
+      if (!x) return err(401, "unauthenticated", "Tu sesión terminó. Vuelve a entrar.")
+      if (x.platformRole !== "staff") return err(403, "forbidden", "Esto es del equipo de Rutina Club.")
+      const r = db.reviews.find((y) => y.id === params.id)
+      if (!r) return err(404, "not_found", "La reseña ya no existe.")
+      const input = (await request.json()) as { status: "published" | "removed"; note: string }
+      if (!input.note?.trim()) return err(422, "validation_error", "Escribe por qué.")
+      Object.assign(r, { status: input.status, queued: false, reports: 0 })
+      const { professional: _p, queued: _q, reports: _r, moderation: _m, ...out } = r
+      return HttpResponse.json(out)
+    }),
     http.get(u("/api/me"), () => {
       const x = user()
       if (!x) return err(401, "unauthenticated", "Tu sesión terminó. Vuelve a entrar.")
       const me: Me = {
-        user: { ...personOf(x), emailVerified: x.emailVerified ?? true },
+        user: { ...personOf(x), emailVerified: x.emailVerified ?? true, platformRole: x.platformRole ?? null },
         profileComplete: 0,
         clearance: null,
         pendingProfileQuestions: false,

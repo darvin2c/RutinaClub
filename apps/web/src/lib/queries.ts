@@ -1,3 +1,4 @@
+import type { AdminReview, ReviewDecision } from "@easygym/shared/api-ia-types"
 import {
   keepPreviousData,
   type QueryClient,
@@ -266,4 +267,28 @@ function optimistic<T, V>(
       for (const k of related) qc.invalidateQueries({ queryKey: k })
     },
   }
+}
+
+// ─── Revisión de reseñas (equipo de Rutina Club, `platformRole = "staff"`) ──────────────────────
+
+export type ReviewQueue = "held" | "published" | "removed"
+
+/** Reseñas del catálogo por estado; las retenidas primero las que esperan a una persona. Sin organización. */
+export const useAdminReviews = (status: ReviewQueue) =>
+  useInfiniteQuery({
+    queryKey: ["admin", "reviews", status] as const,
+    queryFn: ({ pageParam }) =>
+      apiPage<AdminReview>("/api/admin/reviews", { org: false, query: { status, limit: 30, cursor: pageParam } }),
+    initialPageParam: undefined as string | undefined,
+    getNextPageParam: (last) => last.nextCursor ?? undefined,
+  })
+
+/** Publica o quita una reseña con el porqué; refresca las tres colas. */
+export function useDecideReview() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: ({ id, ...input }: ReviewDecision & { id: string }) =>
+      api(`/api/admin/reviews/${id}/decide`, { method: "POST", org: false, body: input }),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ["admin", "reviews"] }),
+  })
 }

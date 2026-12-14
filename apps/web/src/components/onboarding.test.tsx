@@ -49,7 +49,7 @@ describe("pasos del alta", () => {
   const org = orgOut(mock.ref.db.orgs[0] as (typeof mock.ref.db.orgs)[number])
   const gym = { org, role: "owner" as const, clientStatus: null, disciplines: [] }
   const me = {
-    user: { id: "u", name: "Ana", email: "a@x.pe", phone: null, image: null, emailVerified: true },
+    user: { id: "u", name: "Ana", email: "a@x.pe", phone: null, image: null, emailVerified: true, platformRole: null },
     memberships: [gym],
     profileComplete: 0,
     clearance: null,
