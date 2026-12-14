@@ -44,6 +44,37 @@ class LibraryTemplate {
   String get id => routine?.id ?? diet!.id;
   String get name => routine?.name ?? diet!.name;
 
+  /// La misma plantilla con otro nombre (o como otra, con [id]): para el repositorio simulado.
+  LibraryTemplate copyAs({String? id, String? name}) {
+    final r = routine;
+    if (r != null) {
+      return LibraryTemplate.routine(
+        Routine(
+          id: id ?? r.id,
+          name: name ?? r.name,
+          description: r.description,
+          startDate: r.startDate,
+          createdByName: r.createdByName,
+          byAi: r.byAi,
+          days: r.days,
+        ),
+      );
+    }
+    final d = diet!;
+    return LibraryTemplate.diet(
+      Diet(
+        id: id ?? d.id,
+        name: name ?? d.name,
+        kcalTarget: d.kcalTarget,
+        proteinG: d.proteinG,
+        carbsG: d.carbsG,
+        fatG: d.fatG,
+        notes: d.notes,
+        meals: d.meals,
+      ),
+    );
+  }
+
   /// "3 días · 15 ejercicios" o "1800 kcal · 5 comidas".
   String get detail {
     final r = routine;

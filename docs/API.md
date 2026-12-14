@@ -128,6 +128,7 @@ Músculos (`primaryMuscle`): `pecho, espalda, hombros, biceps, triceps, antebraz
 - `GET /api/routines?templates=true` → plantillas; `?clientId=` → la del cliente
 - `POST /api/routines` `RoutineInput` → `Routine` · `GET /api/routines/:id` → `Routine` · `PUT /api/routines/:id` `RoutineInput` → `Routine` · `DELETE /api/routines/:id` → 204
 - `POST /api/routines/:id/assign` `{ clientId, startDate }` → `Routine` (copia del cliente; reemplaza la activa anterior)
+- Plantillas a mano, sin la IA: `PATCH /api/routines/:id` `{ name }` (de 1 a 120 caracteres; otro campo da 400) → `Routine` · `POST /api/routines/:id/duplicate` → `Routine` 201: una plantilla aparte, «… (copia)», con los días, su enfoque y su duración. Solo plantillas: duplicar el plan de un cliente da 400. Borrar una plantilla (`DELETE`) no cambia los planes que salieron de ella. owner/admin/trainer
 
 ```ts
 type RoutineInput = { name: string; description?: string; isTemplate: boolean; days: { name: string; exercises: { exerciseId: string; sets: number; repsMin: number; repsMax: number; restSeconds: number; targetWeightKg?: number | null; notes?: string | null; durationS?: number | null }[] }[] }
@@ -155,7 +156,7 @@ type Workout = { id: string; clientId: string; routineDayId: string; dayName: st
 
 - `GET /api/exchange-groups` → `[{ key, name }]` (cereales, verduras, frutas, lacteos, carnes, grasas, azucares, leguminosas…)
 - `GET /api/foods?q=&group=&dishes=true&limit=50&cursor=` → `Food[]` (`q`: cada palabra debe aparecer, en cualquier orden; `limit` 1–200; paginado con `X-Next-Cursor`) · `POST /api/foods` → `Food` (de la organización)
-- `GET /api/diets?templates=true` / `?clientId=` · `POST /api/diets` · `GET/PUT/DELETE /api/diets/:id` · `POST /api/diets/:id/assign` `{ clientId, startDate }` (mismo patrón que rutinas; owner/admin/nutritionist, y trainer si no hay nutricionista asignado)
+- `GET /api/diets?templates=true` / `?clientId=` · `POST /api/diets` · `GET/PUT/DELETE /api/diets/:id` · `POST /api/diets/:id/assign` `{ clientId, startDate }` · `PATCH /api/diets/:id` `{ name }` · `POST /api/diets/:id/duplicate` (la copia conserva las comidas con sus alimentos y porciones) (mismo patrón que rutinas; owner/admin/nutritionist, y trainer si no hay nutricionista asignado)
 
 ```ts
 type Food = { id: string; orgId: string | null; name: string; group: string; isDish: boolean; per100g: { kcal: number; proteinG: number; carbsG: number; fatG: number; fiberG: number | null }; portions: { label: string; grams: number }[]; source: string }

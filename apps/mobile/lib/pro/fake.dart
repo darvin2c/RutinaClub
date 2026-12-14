@@ -207,8 +207,33 @@ class FakeProRepository implements ProRepository {
     ]);
   }
 
+  /// Lo que se cambió a mano en la biblioteca: nombres nuevos, copias y borradas.
+  final _renamed = <String, String>{};
+  final _copies = <LibraryTemplate>[];
+  final _deleted = <String>{};
+  var _copyCount = 0;
+
   @override
-  Future<List<LibraryTemplate>> templates() async => [...shelf, ...sampleTemplates];
+  Future<List<LibraryTemplate>> templates() async => [
+    for (final t in [...shelf, ...sampleTemplates, ..._copies])
+      if (!_deleted.contains(t.id)) _renamed[t.id] == null ? t : t.copyAs(name: _renamed[t.id]),
+  ];
+
+  @override
+  Future<LibraryTemplate> renameTemplate(LibraryTemplate t, String name) async {
+    _renamed[t.id] = name.trim();
+    return t.copyAs(name: name.trim());
+  }
+
+  @override
+  Future<LibraryTemplate> duplicateTemplate(LibraryTemplate t) async {
+    final copy = t.copyAs(id: '${t.id}-copia-${++_copyCount}', name: '${t.name} (copia)');
+    _copies.add(copy);
+    return copy;
+  }
+
+  @override
+  Future<void> deleteTemplate(LibraryTemplate t) async => _deleted.add(t.id);
 
   @override
   Future<List<OpenThread>> openThreads() async => sampleOpenThreads(clock.now());

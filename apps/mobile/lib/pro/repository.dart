@@ -23,6 +23,15 @@ abstract interface class ProRepository {
   /// Las plantillas del espacio: rutinas y dietas sin cliente, con todo su contenido.
   Future<List<LibraryTemplate>> templates();
 
+  /// Le cambia el nombre (`PATCH /api/routines/:id` o `/api/diets/:id`, de 1 a 120 caracteres).
+  Future<LibraryTemplate> renameTemplate(LibraryTemplate t, String name);
+
+  /// Una plantilla aparte, «… (copia)», con el mismo contenido (`POST …/:id/duplicate`).
+  Future<LibraryTemplate> duplicateTemplate(LibraryTemplate t);
+
+  /// La borra de la biblioteca (`DELETE …/:id`). Los planes que salieron de ella no cambian.
+  Future<void> deleteTemplate(LibraryTemplate t);
+
   /// Los hilos con la IA que siguen abiertos (borrador sin aprobar, esperando al cliente o a medias),
   /// el más reciente primero.
   Future<List<OpenThread>> openThreads();
