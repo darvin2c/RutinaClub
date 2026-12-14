@@ -128,7 +128,7 @@ Músculos (`primaryMuscle`): `pecho, espalda, hombros, biceps, triceps, antebraz
 - `GET /api/routines?templates=true` → plantillas; `?clientId=` → la del cliente
 - `POST /api/routines` `RoutineInput` → `Routine` · `GET /api/routines/:id` → `Routine` · `PUT /api/routines/:id` `RoutineInput` → `Routine` · `DELETE /api/routines/:id` → 204
 - `POST /api/routines/:id/assign` `{ clientId, startDate }` → `Routine` (copia del cliente; reemplaza la activa anterior)
-- Plantillas a mano, sin la IA: `PATCH /api/routines/:id` `{ name }` (de 1 a 120 caracteres; otro campo da 400) → `Routine` · `POST /api/routines/:id/duplicate` → `Routine` 201: una plantilla aparte, «… (copia)», con los días, su enfoque y su duración. Solo plantillas: duplicar el plan de un cliente da 400. Borrar una plantilla (`DELETE`) no cambia los planes que salieron de ella. owner/admin/trainer
+- Plantillas a mano, sin la IA: `PATCH /api/routines/:id` `{ name }` (de 1 a 120 caracteres; otro campo da 400; solo plantillas, y sube la versión) → `Routine` · `POST /api/routines/:id/duplicate` → `Routine` 201: una plantilla aparte, «… (copia)», con los días, su enfoque y su duración. Solo plantillas: duplicar el plan de un cliente da 400. Borrar una plantilla (`DELETE`) no cambia los planes que salieron de ella. owner/admin/trainer
 
 ```ts
 type RoutineInput = { name: string; description?: string; isTemplate: boolean; days: { name: string; exercises: { exerciseId: string; sets: number; repsMin: number; repsMax: number; restSeconds: number; targetWeightKg?: number | null; notes?: string | null; durationS?: number | null }[] }[] }
