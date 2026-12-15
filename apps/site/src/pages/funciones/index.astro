@@ -81,75 +81,34 @@ const grupos = [
 >
   <Nav current="/funciones" />
   <main id="top">
-    <section class="section pagina-texto" aria-labelledby="hero-h">
-      <div class="wrap">
-        <div class="grid grid--top">
-          <div class="span-7 stack-5">
-            <Migas migas={migas} />
-            <h1 id="hero-h">Todo lo que hace Rutina Club</h1>
-            <p class="t-lead">
-              Una app Android para el profesional y su cliente, con una IA que arma, vigila y redacta, y un panel web para
-              los gimnasios. Siempre con tu aprobación.
-            </p>
-          </div>
-        </div>
-        {
-          grupos.map((g) => (
-            <section class="funciones-grupo" aria-labelledby={`g-${g.id}`}>
-              <h2 id={`g-${g.id}`}>{g.titulo}</h2>
-              <div class="grid">
-                {g.items.map((f) => (
-                  <a class="card card--open card--link span-3 funcion" href={f.href}>
-                    <div class="panel funcion__vista">
-                      <Phone shot={f.shot} alt={f.alt} sizes="200px" />
-                    </div>
-                    <h3>{f.nombre}</h3>
-                    <p>{f.texto}</p>
-                  </a>
-                ))}
-              </div>
-            </section>
-          ))
-        }
+    <section class="heroe heroe--pagina heroe--interna heroe--solo" aria-labelledby="heroe-h">
+      <div class="container">
+        <Migas migas={migas} />
+        <h1 id="heroe-h"><span class="ln"><span>Todo lo que hace Rutina Club</span></span></h1>
+        <p class="lead heroe__lead">Una app Android para el profesional y su cliente, con una IA que arma, vigila y redacta, y un panel web para los gimnasios. Siempre con tu aprobación.</p>
       </div>
     </section>
+    {
+      grupos.map((g, i) => (
+        <section class:list={["funciones-grupo", i % 2 === 1 && "funciones-grupo--tinte"]} aria-labelledby={`g-${g.id}`}>
+          <div class="container">
+            <h2 id={`g-${g.id}`}>{g.titulo}</h2>
+            <ul class="funciones-grid">
+              {g.items.map((f) => (
+                <li data-on>
+                  <a class="funcion" href={f.href}>
+                    <Phone shot={f.shot} alt={f.alt} sizes="240px" />
+                    <span class="funcion__t">{f.nombre}</span>
+                    <span class="funcion__l">{f.texto}</span>
+                  </a>
+                </li>
+              ))}
+            </ul>
+          </div>
+        </section>
+      ))
+    }
   </main>
   <Closing />
 </Base>
 
-<style is:global>
-  .funciones-grupo {
-    margin-top: var(--s-9, 96px);
-  }
-  .funciones-grupo > h2 {
-    font-size: var(--t-h3, 28px);
-    margin-bottom: var(--s-6);
-  }
-  .funciones-grupo .grid {
-    row-gap: var(--s-7);
-  }
-  .funcion__vista {
-    height: 300px;
-    overflow: hidden;
-    padding: var(--s-5) var(--s-5) 0;
-    display: flex;
-    justify-content: center;
-  }
-  .funcion__vista .phone {
-    width: 180px;
-    flex: none;
-  }
-  @media (max-width: 1023px) {
-    .funcion {
-      grid-column: auto / span 6;
-    }
-  }
-  @media (max-width: 639px) {
-    .funcion {
-      grid-column: 1 / -1;
-    }
-    .funcion__vista {
-      height: 240px;
-    }
-  }
-</style>

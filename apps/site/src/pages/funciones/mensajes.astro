@@ -34,8 +34,7 @@ const lasPreguntas = preguntas(
       migas={migas}
     >
       <div class="duo">
-        <Phone shot="respuesta-sugerida" alt="Chat con Sofía con la respuesta sugerida por la IA: «no se envía sola»" eager sizes="(min-width: 1024px) 290px, 150px" />
-        <Phone shot="respuesta-enviada" alt="La respuesta enviada a Sofía: sugerida por la IA, aprobada por ti" eager sizes="(min-width: 1024px) 290px, 150px" />
+        <Phone video="chat" alt="Lucía pregunta si puede correr con dolor de rodilla; la IA sugiere una respuesta prudente y Karla la envía" eager />
       </div>
     </PageHero>
 
@@ -53,15 +52,14 @@ const lasPreguntas = preguntas(
     <Bloque
       id="prudencia"
       titulo="Prudente cuando hay dolor"
-      respuesta="Si tu cliente escribe que le duele algo, la sugerencia lo toma con calma: no diagnostica, propone bajar o cambiar lo que molesta y te avisa. La IA, además, puede dejarte un ajuste de la rutina en «Por aprobar»."
+      respuesta="Si tu cliente dice que le duele algo, la sugerencia no diagnostica: propone bajar o cambiar lo que molesta y te avisa."
       fondo="surface"
       invertir
       enlace={{ href: "/funciones/ajustes", texto: "Ver ajustes y pedidos" }}
     >
-      <p class="muted">Ejemplo real de sugerencia: «Si te duele la rodilla, mejor no salgas a correr el sábado ni hagas algo que aumente la molestia. Puedes descansar o elegir una actividad suave que no te incomode.»</p>
+      <p class="muted">Ejemplo real: «Si te duele la rodilla, mejor no salgas a correr el sábado.»</p>
       <div slot="visual" class="phones">
-        <Phone shot="respuesta-sugerida" alt="La sugerencia ante el dolor de rodilla de Sofía, sin diagnóstico" sizes="(min-width: 1024px) 270px, 45vw" />
-        <Phone shot="propuesta-ajuste" alt="Un ajuste de rutina propuesto por la IA, esperando aprobación" sizes="(min-width: 1024px) 270px, 45vw" />
+        <Phone video="vigila" alt="Lucía mencionó dolor en la rodilla: la IA deja a Karla un ajuste listo, con el motivo, y Karla lo aprueba" />
       </div>
     </Bloque>
 

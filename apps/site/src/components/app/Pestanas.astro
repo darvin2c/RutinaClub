@@ -1,0 +1,14 @@
+---
+import { ic } from "../../lib/iconos"
+
+const tabs = [
+  ["Inicio", ic.casa],
+  ["Clientes", ic.clientes],
+  ["Mensajes", ic.mensajes],
+  ["Biblioteca", ic.biblioteca],
+]
+---
+
+<div class="a-tabs">
+  {tabs.map(([t, i], n) => <span class:list={[n === 0 && "is-on"]}><Fragment set:html={i} />{t}</span>)}
+</div>

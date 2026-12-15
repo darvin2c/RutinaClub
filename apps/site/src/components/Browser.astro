@@ -1,35 +1,63 @@
 ---
-// La captura real del panel web dentro de un marco de navegador. Las capturas salen de
-// apps/web/docs/revision (e2e/revision/*.spec.ts): cuando el panel cambia, se vuelven a exportar.
+// La captura real del panel web, grande y con un marco simple (sin dibujar un navegador). Las capturas salen de
+// apps/web/docs/revision: cuando el panel cambia, se vuelven a exportar.
 import { Picture } from "astro:assets"
 import { panel } from "../lib/img"
 
 export interface Props {
-  shot: string
+  shot?: string
+  /** Grabación del panel (public/videos/<video>.mp4): arranca sola al verse, en bucle y sin sonido. */
+  video?: string
   alt: string
   path?: string
   eager?: boolean
   sizes?: string
   class?: string
 }
-const { shot, alt, path = "", eager = false, sizes = "(min-width: 1024px) 720px, 100vw", class: cls } = Astro.props
+const { shot, video, alt, eager = false, class: cls } = Astro.props
+// El tamaño lo decide el lugar, no la página: en la cabecera mide hasta 760 px; en una sección, el ancho completo.
+const sizes = eager ? "(min-width: 60rem) 760px, 92vw" : "(min-width: 82rem) 1312px, 92vw"
 ---
 
-<figure class:list={["browser", cls]}>
-  <div class="browser__bar" aria-hidden="true">
-    <span class="browser__dots"><i></i><i></i><i></i></span>
-    <span class="browser__url">app.rutinaclub.com{path}</span>
-  </div>
-  <Picture
-    src={panel(shot)}
-    alt={alt}
-    formats={["avif", "webp"]}
-    widths={[480, 720, 960, 1440]}
-    sizes={sizes}
-    loading={eager ? "eager" : "lazy"}
-    fetchpriority={eager ? "high" : "auto"}
-    decoding="async"
-    data-source="client"
-    data-subject="panel web de Rutina Club"
-  />
+<figure class:list={["panel-cap", video && "panel-cap--video", cls]}>
+  {
+    video ? (
+      <>
+        <video
+          class="panel-cap__video"
+          src={`/videos/${video}.mp4`}
+          poster={`/videos/${video}.webp`}
+          data-fin={`/videos/${video}-fin.webp`}
+          data-video
+          muted
+          loop
+          playsinline
+          preload={eager ? "auto" : "none"}
+          aria-label={alt}
+          width="1280"
+          height="800"
+          data-slot={video}
+          data-kind="product"
+        />
+        <button type="button" class="tel__pausa" data-video-toggle aria-pressed="false">
+          Pausar
+        </button>
+      </>
+    ) : (
+      shot && (
+        <Picture
+          src={panel(shot)}
+          alt={alt}
+          formats={["avif", "webp"]}
+          widths={[640, 960, 1440, 2000, 2880]}
+          sizes={sizes}
+          loading={eager ? "eager" : "lazy"}
+          fetchpriority={eager ? "high" : "auto"}
+          decoding="async"
+          data-slot={shot}
+          data-kind="product"
+        />
+      )
+    )
+  }
 </figure>

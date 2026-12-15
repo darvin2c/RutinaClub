@@ -1,5 +1,5 @@
 ---
-// Página de texto largo (legal y créditos): migas, H1, fecha y el texto con estilo de prosa.
+// Página de texto largo (legal y créditos) en el sistema nuevo: migas, título, fecha y el texto.
 import type { Miga } from "../lib/schema"
 import Migas from "./Migas.astro"
 
@@ -12,33 +12,23 @@ export interface Props {
 const { titulo, migas, actualizado, borrador = false } = Astro.props
 ---
 
-<section class="section pagina-texto" aria-labelledby="hero-h">
-  <div class="wrap">
-    <div class="grid grid--top">
-      <div class="span-8 stack-5">
-        <Migas migas={migas} />
-        <h1 id="hero-h">{titulo}</h1>
-        {actualizado && <p class="muted">Última actualización: {actualizado}.</p>}
-        {
-          borrador && (
-            <p class="aviso-borrador" role="note">
-              <b>Borrador.</b> Este texto está en revisión y todavía no es la versión final. Si tienes dudas, escríbenos
-              a hola@rutinaclub.com.
-            </p>
-          )
-        }
-      </div>
-    </div>
-    <div class="grid grid--top">
-      <div class="span-8 prosa legal-cuerpo">
-        <slot />
-      </div>
+<section class="texto-largo" aria-labelledby="heroe-h">
+  <div class="container texto-largo__grid">
+    <header class="texto-largo__cab">
+      <Migas migas={migas} />
+      <h1 id="heroe-h">{titulo}</h1>
+      {actualizado && <p class="texto-largo__fecha">Última actualización: {actualizado}.</p>}
+      {
+        borrador && (
+          <p class="aviso-borrador" role="note">
+            <b>Borrador.</b> Este texto está en revisión y todavía no es la versión final. Si tienes dudas, escríbenos a
+            hola@rutinaclub.com.
+          </p>
+        )
+      }
+    </header>
+    <div class="prosa">
+      <slot />
     </div>
   </div>
 </section>
-
-<style is:global>
-  .legal-cuerpo {
-    margin-top: var(--s-7);
-  }
-</style>

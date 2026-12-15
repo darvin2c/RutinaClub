@@ -1,0 +1,41 @@
+---
+import { audiencias, CORREO, EMPRESA, funciones, MAILTO, PANEL } from "../../lib/site"
+import Logo from "../Logo.astro"
+
+const año = new Date().getFullYear()
+---
+
+<footer class="pie">
+  <div class="container">
+    <div class="pie__grid">
+      <div class="pie__marca">
+        <Logo />
+        <p>La app con IA para entrenadores y nutricionistas. La IA propone, tú apruebas.</p>
+      </div>
+      <div>
+        <h2>Funciones</h2>
+        <ul>{funciones.map((f) => <li><a href={f.href}>{f.nombre}</a></li>)}</ul>
+      </div>
+      <div>
+        <h2>Para quién</h2>
+        <ul>{audiencias.map((a) => <li><a href={a.href}>{a.nombre}</a></li>)}</ul>
+      </div>
+      <div>
+        <h2>Rutina Club</h2>
+        <ul>
+          <li><a href="/como-funciona-la-ia">Cómo funciona la IA</a></li>
+          <li><a href="/planes">Planes</a></li>
+          <li><a href="/preguntas">Preguntas</a></li>
+          <li><a href="/guias">Guías</a></li>
+          <li><a href="/contacto">Contacto</a></li>
+          <li><a href={PANEL}>Panel del gym</a></li>
+          <li><a href={MAILTO}>{CORREO}</a></li>
+        </ul>
+      </div>
+    </div>
+    <div class="pie__legal">
+      <p>© {año} {EMPRESA.razonSocial}, RUC {EMPRESA.ruc}. Lima, Perú.</p>
+      <p><a href="/terminos">Términos</a>&ensp;<a href="/privacidad">Privacidad</a>&ensp;<a href="/creditos">Créditos</a></p>
+    </div>
+  </div>
+</footer>

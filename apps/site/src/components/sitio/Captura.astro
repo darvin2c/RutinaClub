@@ -1,0 +1,19 @@
+---
+// Una captura real de la app en el mismo marco de teléfono que las pantallas construidas en código.
+import { Image } from "astro:assets"
+import { app } from "../../lib/img"
+
+export interface Props {
+  shot: string
+  alt: string
+  class?: string
+  eager?: boolean
+}
+const { shot, alt, class: clase, eager = false } = Astro.props
+---
+
+<div class:list={["tel captura", clase]}>
+  <div class="tel__pantalla" data-slot={shot} data-kind="product">
+    <Image src={app(shot)} alt={alt} widths={[320, 646, 960]} sizes="(min-width: 60rem) 300px, 45vw" loading={eager ? "eager" : "lazy"} />
+  </div>
+</div>

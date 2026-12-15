@@ -35,8 +35,7 @@ const lasPreguntas = preguntas(
       migas={migas}
     >
       <div class="duo">
-        <Phone shot="por-aprobar" alt="Inicio con Por aprobar: el pedido de cambio de Sofía, con lo de ahora y la propuesta" eager sizes="(min-width: 1024px) 290px, 150px" />
-        <Phone shot="propuesta-ajuste" alt="Ajuste propuesto por la IA para Lucía, con el motivo" eager sizes="(min-width: 1024px) 290px, 150px" />
+        <Phone video="vigila" alt="Lucía mencionó dolor en la rodilla: la IA deja a Karla un ajuste listo, con el motivo, y Karla lo aprueba" eager />
       </div>
     </PageHero>
 
@@ -47,8 +46,7 @@ const lasPreguntas = preguntas(
     >
       <p class="muted">Ejemplo real: «Hace 3 semanas que su mejor serie de press inclinado con mancuernas es 12,5 kg × 10, con todas las series hechas. Cambiar el estímulo ayuda a destrabarlo.»</p>
       <div slot="visual" class="phones">
-        <Phone shot="propuesta-ajuste" alt="La propuesta de la IA: cambiar press inclinado por aperturas planas, con el porqué" sizes="(min-width: 1024px) 270px, 45vw" />
-        <Phone shot="ajuste-conversando" alt="Editando el ajuste en el sitio: la fila cambiada en el borrador Torso / Pierna 4 días" sizes="(min-width: 1024px) 270px, 45vw" />
+        <Phone video="revisa" alt="Karla abre el check-in de Lucía: el resumen de 4 semanas, el aviso «Baja rápido de peso» y su nota; deja un comentario y lo marca revisado" />
       </div>
     </Bloque>
 
@@ -60,8 +58,7 @@ const lasPreguntas = preguntas(
       invertir
     >
       <div slot="visual" class="phones">
-        <Phone shot="ajuste-advertencia" alt="Aprobar ajuste para Lucía: advertencias y el motivo para seguir" sizes="(min-width: 1024px) 270px, 45vw" />
-        <Phone shot="ajuste-aprobado" alt="Ajuste asignado: Lucía ya lo ve, con el cambio marcado" sizes="(min-width: 1024px) 270px, 45vw" />
+        <Phone video="editar" alt="Karla le pide a la IA «cambia el bicho muerto por plancha», ve la fila cambiada con Deshacer, y luego toca otra fila para subir series, poner peso y cambiarla por remo en máquina" />
       </div>
     </Bloque>
 
@@ -72,8 +69,7 @@ const lasPreguntas = preguntas(
     >
       <p class="muted">Puedes aprobarlo solo por ese día: el plan vuelve a lo normal después.</p>
       <div slot="visual" class="phones">
-        <Phone shot="propuesta-pedido" alt="Pedido de Sofía con la propuesta de la IA para el día C con mancuernas" sizes="(min-width: 1024px) 270px, 45vw" />
-        <Phone shot="pedido-aprobado" alt="Pedido aprobado por ti: solo el viernes 11, después vuelve su plan normal" sizes="(min-width: 1024px) 270px, 45vw" />
+        <Phone video="aprobar" alt="El pedido de Lucía, «Hoy entreno en casa, solo tengo mancuernas de 6 kg», con la alternativa de la IA; Karla lo aprueba" />
       </div>
     </Bloque>
 
@@ -85,10 +81,8 @@ const lasPreguntas = preguntas(
       invertir
       enlace={{ href: "/funciones/app-del-cliente", texto: "Ver la app del cliente" }}
     >
-      <div slot="visual" class="phones phones--3">
-        <Phone shot="cliente-pedir" alt="«¿Qué cambiamos hoy?»: las opciones y el mensaje de Sofía" sizes="(min-width: 1024px) 200px, 30vw" />
-        <Phone shot="cliente-esperando" alt="«Esperando a Karla», con la sugerencia de calentar mientras tanto" sizes="(min-width: 1024px) 200px, 30vw" />
-        <Phone shot="cliente-aprobado" alt="«Karla aprobó tu cambio» y el Día C de hoy" sizes="(min-width: 1024px) 200px, 30vw" />
+      <div slot="visual" class="phones">
+        <Phone video="pedido" alt="Lucía pide un cambio desde su app: elige «No tengo el equipo», escribe el motivo y queda «Esperando a Karla»" />
       </div>
     </Bloque>
 

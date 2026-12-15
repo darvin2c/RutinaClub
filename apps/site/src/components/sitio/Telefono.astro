@@ -1,0 +1,24 @@
+---
+// Un teléfono Android con la app construida en código a su tamaño real (360 dp de ancho), escalada al marco.
+// La pantalla es un data-slot: una captura real la reemplaza.
+import { ic } from "../../lib/iconos"
+export interface Props {
+  class?: string
+  slot_?: string
+  alt: string
+  /** La pantalla tiene controles que se pueden tocar: entonces no es una imagen. */
+  interactivo?: boolean
+}
+const { class: clase, slot_: nombre = "app", alt, interactivo = false } = Astro.props
+---
+
+<div class:list={["tel", clase]}>
+  <div class="tel__pantalla" data-slot={nombre} data-kind="product" data-alt={alt} role={interactivo ? "group" : "img"} aria-label={alt}>
+    <div class="tel__app">
+      <span class="tel__camara" aria-hidden="true"></span>
+      <div class="tel__barra" aria-hidden="true"><span>12:30</span><Fragment set:html={ic.bateria} /></div>
+      <slot />
+      <span class="tel__gesto" aria-hidden="true"></span>
+    </div>
+  </div>
+</div>

@@ -1,6 +1,6 @@
 ---
-// El héroe de las páginas internas: migas, H1, la respuesta corta, las dos acciones y, a la derecha, el
-// producto grande en la caja naranja (lo que va en el slot: capturas reales de la app).
+// La cabecera de las páginas internas en el sistema nuevo: campo naranja, migas, el título grande, la respuesta
+// corta, las acciones y, al lado, las capturas reales de la app (slot).
 import type { Miga } from "../lib/schema"
 import { PROBAR, PROBAR_TEXTO } from "../lib/site"
 import Migas from "./Migas.astro"
@@ -9,10 +9,8 @@ export interface Props {
   titulo: string
   lead: string
   migas: Miga[]
-  /** Texto de la acción principal (por defecto, probar la app). */
   accion?: string
   href?: string
-  /** La acción secundaria; por defecto, cómo funciona la IA. */
   segunda?: { href: string; texto: string } | null
 }
 const {
@@ -23,24 +21,23 @@ const {
   href = PROBAR,
   segunda = { href: "/como-funciona-la-ia", texto: "Cómo funciona la IA" },
 } = Astro.props
+const largo = titulo.length > 34
 ---
 
-<section class="hero hero--collage hero--interna" data-enter aria-labelledby="hero-h">
-  <div class="wrap">
-    <div class="hero-text grid hero__grid">
-      <div class="hero__text span-5">
-        <Migas migas={migas} />
-        <h1 id="hero-h">{titulo}</h1>
-        <p class="hero__lead">{lead}</p>
-        <div class="btn-row">
-          <a class="btn btn--primary" href={href}>{accion}</a>
-          {segunda && <a class="btn btn--secondary" href={segunda.href}>{segunda.texto}</a>}
-        </div>
-        <slot name="nota" />
+<section class:list={["heroe heroe--pagina heroe--interna", largo && "heroe--largo"]} aria-labelledby="heroe-h">
+  <div class="container heroe__grid">
+    <div class="heroe__texto">
+      <Migas migas={migas} />
+      <h1 id="heroe-h"><span class="ln"><span>{titulo}</span></span></h1>
+      <p class="lead heroe__lead">{lead}</p>
+      <div class="heroe__acciones">
+        <a class="btn btn--primary" href={href}>{accion}</a>
+        {segunda && <a class="btn btn--secondary" href={segunda.href}>{segunda.texto}</a>}
       </div>
-      <div class="hero__art span-7 start-6">
-        <slot />
-      </div>
+      <slot name="nota" />
+    </div>
+    <div class="heroe__demo">
+      <slot />
     </div>
   </div>
 </section>

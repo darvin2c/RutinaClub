@@ -1,0 +1,48 @@
+---
+// La foto del plato en la app del cliente, copiada de las capturas reales (escaneo y resultado): la cámara mira el
+// plato y abajo sube el resultado con la tabla peruana. Gira sola con pausa.
+import { Image } from "astro:assets"
+import { ic } from "../../lib/iconos"
+import { foto } from "../../lib/img"
+import Telefono from "../sitio/Telefono.astro"
+
+export interface Props {
+  class?: string
+}
+const { class: clase } = Astro.props
+const plato = foto("plato")
+---
+
+<figure class:list={["escaneo-demo", clase]} data-escaneo data-loop data-e="resultado">
+  <Telefono slot_="plato" class="tel--oscuro" alt="La foto del plato en la app: la cámara reconoce un lomo saltado con arroz y calcula 374 kcal con las Tablas Peruanas de Alimentos">
+    <div class="a-vista es">
+      <div class="es__cab"><span class="es__x" set:html={ic.cerrar} /><b>Foto del plato</b></div>
+      <div class="es__foto">
+        <Image src={plato} alt="" widths={[360, 720]} sizes="360px" />
+        <span class="es__esq" aria-hidden="true"></span>
+        <span class="es__linea" aria-hidden="true"></span>
+        <span class="es__caja es__caja--a" aria-hidden="true"></span>
+        <span class="es__caja es__caja--b" aria-hidden="true"></span>
+      </div>
+      <p class="es__mirando">Mirando tu plato…<span class="es__puntos"><i></i><i></i><i></i></span></p>
+      <div class="es__hoja">
+        <div class="es__titulo"><p>Lomo saltado con arroz</p><span class="es__seguro"><i></i>Seguro, 94 %</span></div>
+        <p class="es__etq">¿Es otro?</p>
+        <div class="es__chips">
+          <span class="is-on">Lomo saltado con arroz</span><span>Seco de res con arroz</span><span>Estofado de res con arroz</span>
+        </div>
+        <p class="es__etq">¿Cuánto comiste?</p>
+        <div class="es__chips">
+          <span class="is-on">Medio plato, 225 g</span><span>1 plato, 450 g</span>
+        </div>
+        <div class="es__macros">
+          <span><b>374</b>kcal</span><span><b>11,9 g</b>Proteína</span><span><b>44,6 g</b>Carbos</span><span><b>14,9 g</b>Grasas</span>
+        </div>
+      </div>
+    </div>
+  </Telefono>
+  <figcaption class="escaneo-demo__pie">
+    <span>Así registra la comida tu cliente.</span>
+    <button type="button" class="btn btn--quiet loop-toggle" data-loop-toggle aria-pressed="false">Pausar</button>
+  </figcaption>
+</figure>

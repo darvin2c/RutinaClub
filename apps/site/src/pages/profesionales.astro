@@ -49,7 +49,7 @@ const filtros = [
   <main id="top">
     <PageHero
       titulo="Encuentra a tu entrenador o nutricionista por resultados"
-      lead="Un catálogo dentro de la app, como pedir un auto: filtras por objetivo y zona, comparas estrellas y cumplimiento real de sus clientes, y le envías tu ficha."
+      lead="Filtras por objetivo y zona, comparas resultados reales y le envías tu ficha."
       migas={migas}
       segunda={{ href: "/entrena-por-tu-cuenta", texto: "Entrenar por tu cuenta" }}
     >
@@ -68,30 +68,25 @@ const filtros = [
       </div>
     </PageHero>
 
-    <section class="section seccion-auto ground-surface" id="perfil" aria-labelledby="perfil-h">
-      <div class="wrap">
-        <div class="grid grid--top">
-          <div class="span-5 stack-5">
-            <h2 id="perfil-h">Lo que ves de cada profesional</h2>
-            <p class="t-lead">
-              Sin precios: la tarifa la acuerdan tú y el profesional. Lo que sí ves es cómo trabaja y cómo les va a sus
-              clientes.
-            </p>
-            <ul class="chips" aria-label="Filtros del catálogo">
-              {filtros.map((f) => <li>{f}</li>)}
-            </ul>
-          </div>
-          <dl class="span-6 start-7 perfil">
-            {
-              perfil.map((p) => (
-                <div>
-                  <dt>{p.dt}</dt>
-                  <dd>{p.dd}</dd>
-                </div>
-              ))
-            }
-          </dl>
+    <section class="bloque bloque--tinte" id="perfil" aria-labelledby="perfil-h">
+      <div class="container bloque__grid">
+        <div class="bloque__texto">
+          <h2 id="perfil-h">Lo que ves de cada profesional</h2>
+          <p class="lead">Sin precios: la tarifa la acuerdan ustedes.</p>
+          <ul class="chips" aria-label="Filtros del catálogo">
+            {filtros.map((f) => <li>{f}</li>)}
+          </ul>
         </div>
+        <dl class="perfil" data-on>
+          {
+            perfil.map((p) => (
+              <div>
+                <dt>{p.dt}</dt>
+                <dd>{p.dd}</dd>
+              </div>
+            ))
+          }
+        </dl>
       </div>
     </section>
 
@@ -118,14 +113,14 @@ const filtros = [
     <Bloque
       id="orden"
       titulo="Un orden que no se compra"
-      respuesta="El catálogo ordena por puntuación, por el cumplimiento real de los clientes de cada profesional, por su tiempo de respuesta y por cercanía. Nadie paga para salir arriba."
+      respuesta="Ordena por puntuación, cumplimiento real de sus clientes, tiempo de respuesta y cercanía. Nadie paga para salir arriba."
       fondo="surface"
       invertir
     >
       <ul slot="visual" class="lista-grande">
-        <li><b>Reseñas verificadas:</b> solo puntúa quien fue cliente al menos dos semanas, con una nueva oportunidad cada mes.</li>
+        <li><b>Reseñas verificadas:</b> solo puntúa quien fue cliente dos semanas o más.</li>
         <li><b>Derecho a responder:</b> el profesional puede contestar cada reseña.</li>
-        <li><b>Moderación:</b> las reseñas falsas u ofensivas se revisan, con ayuda de la IA para detectarlas.</li>
+        <li><b>Moderación:</b> las reseñas falsas u ofensivas se revisan.</li>
       </ul>
     </Bloque>
 
@@ -162,56 +157,3 @@ const filtros = [
   />
 </Base>
 
-<style is:global>
-  .estado {
-    display: inline-flex;
-    align-items: center;
-    gap: var(--s-2);
-    font-weight: 600;
-  }
-  .estado__punto {
-    width: 10px;
-    height: 10px;
-    border-radius: 50%;
-    background: var(--rc-color-naranja);
-  }
-  .chips {
-    list-style: none;
-    margin: 0;
-    padding: 0;
-    display: flex;
-    flex-wrap: wrap;
-    gap: var(--s-2);
-  }
-  .chips li {
-    padding: 6px 14px;
-    border: 1px solid var(--line-strong);
-    border-radius: 999px;
-    font-size: var(--t-small);
-  }
-  .perfil {
-    margin: 0;
-  }
-  .perfil > div {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
-    gap: var(--s-5);
-    padding-block: var(--s-5);
-    border-top: 1px solid var(--line);
-  }
-  .perfil > div:first-child {
-    border-top: 2px solid var(--ink);
-  }
-  .perfil dt {
-    font-weight: 600;
-  }
-  .perfil dd {
-    margin: 0;
-    font: 400 clamp(19px, 1.5vw, 24px) / 1.3 var(--font-display);
-  }
-  @media (max-width: 1023px) {
-    .perfil {
-      margin-top: var(--s-7);
-    }
-  }
-</style>

@@ -1,31 +1,62 @@
 ---
-// La captura real de la app Android dentro de un marco de teléfono. Sin pie de foto.
+// La app Android real en el marco de teléfono. Con `video`, la pantalla es una grabación de la app
+// usándose (public/videos/<video>.mp4): arranca sola al entrar en pantalla, en bucle y sin sonido.
 import { Picture } from "astro:assets"
 import { app } from "../lib/img"
 
 export interface Props {
-  shot: string
+  shot?: string
+  video?: string
   alt: string
   eager?: boolean
   sizes?: string
   class?: string
   style?: string
 }
-const { shot, alt, eager = false, sizes = "(min-width: 1024px) 320px, 60vw", class: cls, style } = Astro.props
-const src = app(shot)
+const { shot, video, alt, eager = false, class: cls, style } = Astro.props
+// El teléfono nunca pasa de 320 px de ancho; en el celular, dos lado a lado.
+const sizes = "(min-width: 60rem) 320px, 45vw"
 ---
 
-<figure class:list={["phone", cls]} style={style}>
-  <Picture
-    src={src}
-    alt={alt}
-    formats={["avif", "webp"]}
-    widths={[300, 420, 646, 1080]}
-    sizes={sizes}
-    loading={eager ? "eager" : "lazy"}
-    fetchpriority={eager ? "high" : "auto"}
-    decoding="async"
-    data-source="client"
-    data-subject="app Android de Rutina Club"
-  />
-</figure>
+<div class:list={["tel captura", video && "tel--video", cls]} style={style}>
+  <div class="tel__pantalla" data-slot={video ?? shot} data-kind="product">
+    {
+      video ? (
+        <video
+          class="tel__video"
+          src={`/videos/${video}.mp4`}
+          poster={`/videos/${video}.webp`}
+          data-fin={`/videos/${video}-fin.webp`}
+          data-video
+          muted
+          loop
+          playsinline
+          preload={eager ? "auto" : "none"}
+          aria-label={alt}
+          width="640"
+          height="1422"
+        />
+      ) : (
+        shot && (
+          <Picture
+            src={app(shot)}
+            alt={alt}
+            formats={["avif", "webp"]}
+            widths={[320, 480, 646, 960]}
+            sizes={sizes}
+            loading={eager ? "eager" : "lazy"}
+            fetchpriority={eager ? "high" : "auto"}
+            decoding="async"
+          />
+        )
+      )
+    }
+  </div>
+  {
+    video && (
+      <button type="button" class="tel__pausa" data-video-toggle aria-pressed="false">
+        Pausar
+      </button>
+    )
+  }
+</div>

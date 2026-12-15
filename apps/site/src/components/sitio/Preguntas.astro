@@ -1,0 +1,26 @@
+---
+// Preguntas frecuentes del sistema nuevo: details nativos, el signo gira al abrir.
+export interface Props {
+  preguntas: { q: string; a: string }[]
+  titulo?: string
+  mas?: boolean
+}
+const { preguntas, titulo = "Lo que nos preguntan", mas = true } = Astro.props
+---
+
+<section class="faq" aria-labelledby="faq-h">
+  <div class="container faq__grid">
+    <h2 id="faq-h">{titulo}</h2>
+    <div class="faq__lista">
+      {
+        preguntas.map((p) => (
+          <details>
+            <summary>{p.q}</summary>
+            <p>{p.a}</p>
+          </details>
+        ))
+      }
+      {mas && <a class="faq__mas" href="/preguntas">Ver todas las preguntas</a>}
+    </div>
+  </div>
+</section>

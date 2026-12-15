@@ -34,8 +34,7 @@ const lasPreguntas = preguntas(
       migas={migas}
     >
       <div class="duo">
-        <Phone shot="inicio-al-dia" alt="Inicio de Karla: la caja para pedirle a la IA y el aviso Todo al día" eager sizes="(min-width: 1024px) 290px, 150px" />
-        <Phone shot="conversando" alt="Karla pide «cambia la sentadilla por prensa» y la IA cambia esa fila del borrador de Sofía" eager sizes="(min-width: 1024px) 290px, 150px" />
+        <Phone video="rutina" alt="Karla le pide a la IA una rutina para Ana, responde lo que pregunta, revisa el borrador y la asigna deslizando" eager />
       </div>
     </PageHero>
 
@@ -47,8 +46,7 @@ const lasPreguntas = preguntas(
     >
       <p class="muted">Si a la IA le falta un dato importante, por ejemplo una lesión, te lo pregunta antes de armar.</p>
       <div slot="visual" class="phones">
-        <Phone shot="borrador" alt="El borrador Cuerpo completo 3 días para Sofía con la explicación de la IA" sizes="(min-width: 1024px) 270px, 45vw" />
-        <Phone shot="tocando" alt="Editar una fila tocándola: series, repeticiones y descanso, y ejercicios parecidos del catálogo para cambiar" sizes="(min-width: 1024px) 270px, 45vw" />
+        <Phone video="editar" alt="Karla le pide a la IA «cambia el bicho muerto por plancha», ve la fila cambiada con Deshacer, y luego toca otra fila para subir series, poner peso y cambiarla por remo en máquina" />
       </div>
     </Bloque>
 
@@ -61,8 +59,7 @@ const lasPreguntas = preguntas(
       enlace={{ href: "/como-funciona-la-ia", texto: "Ver la regla «tú apruebas»" }}
     >
       <div slot="visual" class="phones">
-        <Phone shot="ajuste-advertencia" alt="Antes de aprobar: advertencias de nivel y el motivo de Karla para seguir, con Desliza para aprobar" sizes="(min-width: 1024px) 270px, 45vw" />
-        <Phone shot="asignado" alt="Rutina asignada a Sofía: empieza el lunes 14, y la IA avisa si no completa una sesión" sizes="(min-width: 1024px) 270px, 45vw" />
+        <Phone video="aprobar" alt="El pedido de Lucía, «Hoy entreno en casa, solo tengo mancuernas de 6 kg», con la alternativa de la IA; Karla lo aprueba" />
       </div>
     </Bloque>
 
@@ -73,8 +70,7 @@ const lasPreguntas = preguntas(
       enlace={{ href: "/funciones/ajustes", texto: "Ver ajustes y pedidos de cambio" }}
     >
       <div slot="visual" class="phones">
-        <Phone shot="por-aprobar" alt="Inicio con Por aprobar: el pedido de cambio de Sofía, con lo de ahora y la propuesta" sizes="(min-width: 1024px) 270px, 45vw" />
-        <Phone shot="propuesta-pedido" alt="El pedido de Sofía, «Hoy entreno en casa, no tengo máquinas, solo mancuernas de 6 kg», con la propuesta de la IA para el día C" sizes="(min-width: 1024px) 270px, 45vw" />
+        <Phone video="vigila" alt="Lucía mencionó dolor en la rodilla: la IA deja a Karla un ajuste listo, con el motivo, y Karla lo aprueba" />
       </div>
     </Bloque>
 
@@ -87,8 +83,7 @@ const lasPreguntas = preguntas(
       enlace={{ href: "/funciones/mensajes", texto: "Ver mensajes" }}
     >
       <div slot="visual" class="phones">
-        <Phone shot="respuesta-sugerida" alt="Chat con Sofía: la respuesta sugerida por la IA a su pregunta sobre dolor de rodilla, con Editar y Descartar" sizes="(min-width: 1024px) 270px, 45vw" />
-        <Phone shot="respuesta-enviada" alt="La respuesta ya enviada a Sofía, marcada como sugerida por la IA y aprobada por ti" sizes="(min-width: 1024px) 270px, 45vw" />
+        <Phone video="chat" alt="Lucía pregunta si puede correr con dolor de rodilla; la IA sugiere una respuesta prudente y Karla la envía" />
       </div>
     </Bloque>
 
@@ -98,25 +93,23 @@ const lasPreguntas = preguntas(
       respuesta={`Le pides la dieta con las calorías, las restricciones y los gustos del cliente. La IA elige de los ${CATALOGO.alimentos} alimentos de las Tablas Peruanas del INS/CENAN, y tú la ajustas: «baja a 1800 kcal», «sin lácteos».`}
       enlace={{ href: "/funciones/nutricion", texto: "Ver dietas y foto del plato" }}
     >
-      <p class="muted">Tu cliente registra lo que come con una foto del plato y tú ves si cumple, sin pedirle capturas.</p>
-      <div slot="visual" class="phones">
-        <Phone shot="cliente-hoy" alt="La app de Sofía con su dieta de hoy: 870 de 2000 kcal, proteína, carbohidratos y grasas, y el botón Foto del plato" sizes="(min-width: 1024px) 270px, 45vw" />
-        <Phone shot="resultado" alt="Foto del plato: la app propone lomo saltado con arroz y la porción, y calcula 374 kcal con proteína, carbohidratos y grasas" sizes="(min-width: 1024px) 270px, 45vw" />
+            <div slot="visual" class="phones">
+        <Phone video="comer" alt="Lucía registra su almuerzo: elige lomo saltado con arroz de la tabla peruana, medio plato, y su meta del día se actualiza" />
       </div>
     </Bloque>
 
     <Bloque
       id="catalogo"
       titulo="Consigue clientes en el catálogo, sin comisión"
-      respuesta="Si eliges aparecer, quienes entrenan por su cuenta te encuentran por especialidad, zona, estrellas y resultados reales. La tarifa la acuerdan ustedes; Rutina Club no se queda con nada."
+      respuesta="Quienes entrenan por su cuenta te encuentran por especialidad, zona y resultados. La tarifa la acuerdan ustedes."
       fondo="surface"
       invertir
       enlace={{ href: "/profesionales", texto: "Ver el catálogo de profesionales" }}
     >
       <ul slot="visual" class="lista-grande">
-        <li><b>Te ordena tu trabajo,</b> no tu presupuesto: puntuación, cumplimiento de tus clientes, tiempo de respuesta y cercanía.</li>
-        <li><b>Reseñas de verdad:</b> solo puntúa quien fue tu cliente al menos dos semanas, y tú puedes responder.</li>
-        <li><b>Su historial viene con él:</b> cuando un usuario te contrata, su ficha y su progreso pasan a tu espacio.</li>
+        <li><b>Te ordena tu trabajo,</b> no tu presupuesto.</li>
+        <li><b>Reseñas de verdad:</b> solo puntúa quien fue tu cliente, y tú respondes.</li>
+        <li><b>Su historial viene con él:</b> su ficha y su progreso pasan a tu espacio.</li>
       </ul>
     </Bloque>
 

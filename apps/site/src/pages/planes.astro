@@ -4,6 +4,7 @@ import Faq from "../components/Faq.astro"
 import Migas from "../components/Migas.astro"
 import Nav from "../components/Nav.astro"
 import Base from "../layouts/Base.astro"
+import { ic } from "../lib/iconos"
 import { faq } from "../lib/schema"
 import { DEMO, escribir, PROBAR, PROBAR_TEXTO, preguntas } from "../lib/site"
 
@@ -20,26 +21,16 @@ const planes = [
   {
     id: "gym",
     quien: "Gimnasios",
-    paga: "El gym paga por los usuarios de su gym.",
-    incluye: [
-      "La app con IA para todo tu equipo",
-      "Panel web de reportes y equipo",
-      "Tu nombre y tu color en la app",
-      "Roles: dueño, administrador, entrenador y nutricionista",
-    ],
+    paga: "Por cada usuario de tu gym.",
+    incluye: ["La IA para tu equipo", "Panel web de reportes", "Tu marca en la app"],
     accion: "Pide una demo",
     href: DEMO,
   },
   {
     id: "profesional",
     quien: "Entrenadores y nutricionistas",
-    paga: "Pagas por los usuarios de tu espacio. Tus clientes no pagan nada.",
-    incluye: [
-      "La app con IA: crear, ajustar y aprobar",
-      "Tus clientes en la app, con tu nombre y tu color",
-      "Mensajes con respuesta sugerida",
-      "Aparecer en el catálogo, sin comisión",
-    ],
+    paga: "Por cada usuario tuyo.",
+    incluye: ["La IA arma, tú apruebas", "Tu marca en la app", "Respuestas sugeridas"],
     accion: PROBAR_TEXTO,
     href: PROBAR,
     destacado: true,
@@ -47,13 +38,8 @@ const planes = [
   {
     id: "directo",
     quien: "Entrena por tu cuenta",
-    paga: "Pagas tu propio cupo. Si contratas a un profesional, desde ahí lo paga él.",
-    incluye: [
-      "La IA como entrenador y nutricionista",
-      "Filtro de salud y límites prudentes",
-      "Sesión guiada y foto del plato",
-      "Acceso al catálogo de profesionales",
-    ],
+    paga: "Tu cupo; si contratas a alguien, lo paga él.",
+    incluye: ["La IA te arma rutina y dieta", "Filtro de salud", "Sesión guiada y foto del plato"],
     accion: "Quiero la app",
     href: escribir("Quiero entrenar con Rutina Club", "Hola, quiero entrenar por mi cuenta con Rutina Club."),
   },
@@ -69,39 +55,31 @@ const planes = [
 >
   <Nav current="/planes" />
   <main id="top">
-    <section class="section pagina-texto" aria-labelledby="hero-h">
-      <div class="wrap">
-        <div class="grid grid--top">
-          <div class="span-7 stack-5">
-            <Migas migas={migas} />
-            <h1 id="hero-h">Pagas por usuario de la app, y solo el dueño de la cuenta</h1>
-            <p class="t-lead">
-              El gym paga por los usuarios de su gym y el entrenador independiente por los suyos. Tus clientes no le pagan
-              nada a Rutina Club. Tu primera prueba es gratis.
-            </p>
-          </div>
-        </div>
-        <div class="grid planes">
-          {
-            planes.map((p) => (
-              <article class:list={["span-4 plan", p.destacado && "plan--destacado"]} aria-labelledby={`plan-${p.id}`}>
-                <h2 id={`plan-${p.id}`}>{p.quien}</h2>
-                <p class="plan__paga">{p.paga}</p>
-                <ul class="lista-check">
-                  {p.incluye.map((i) => (
-                    <li>{i}</li>
-                  ))}
-                </ul>
-                <a class:list={["btn", p.destacado ? "btn--primary" : "btn--secondary"]} href={p.href}>
-                  {p.accion}
-                </a>
-              </article>
-            ))
-          }
-        </div>
-        <p class="muted planes__nota">
-          Los montos dependen de cuántos usuarios tiene tu cuenta. Escríbenos y te contamos los planes vigentes para tu caso.
-        </p>
+    <section class="heroe heroe--pagina heroe--interna heroe--solo" aria-labelledby="heroe-h">
+      <div class="container">
+        <Migas migas={migas} />
+        <h1 id="heroe-h"><span class="ln"><span>Pagas por usuario. Tus clientes, nada.</span></span></h1>
+        <p class="lead heroe__lead">Tu primera prueba es gratis.</p>
+      </div>
+    </section>
+    <section class="planes" aria-label="Quién paga y qué incluye">
+      <div class="container planes__grid">
+        {
+          planes.map((p) => (
+            <article class:list={["plan", p.destacado && "plan--destacado"]} aria-labelledby={`plan-${p.id}`} data-on>
+              <h2 id={`plan-${p.id}`}>{p.quien}</h2>
+              <p class="plan__paga">{p.paga}</p>
+              <ul class="plan__lista">
+                {p.incluye.map((i) => (
+                  <li><Fragment set:html={ic.check} />{i}</li>
+                ))}
+              </ul>
+              <a class:list={["btn", p.destacado ? "btn--primary" : "btn--secondary"]} href={p.href}>
+                {p.accion}
+              </a>
+            </article>
+          ))
+        }
       </div>
     </section>
     <Faq preguntas={lasPreguntas} titulo="Preguntas sobre los planes" />
@@ -109,41 +87,3 @@ const planes = [
   <Closing title="Pruébala gratis con tus clientes" line="Crea tu espacio, invita a tus clientes y deja que la IA arme tu primera rutina." segunda={{ href: "/preguntas#planes", texto: "Más preguntas" }} />
 </Base>
 
-<style is:global>
-  .planes {
-    margin-top: var(--s-8);
-    align-items: stretch;
-  }
-  .plan {
-    display: flex;
-    flex-direction: column;
-    gap: var(--s-5);
-    padding: var(--s-6);
-    border: 1px solid var(--line-strong);
-    border-radius: var(--r-lg);
-    background: var(--surface);
-  }
-  .plan--destacado {
-    border: 2px solid var(--rc-color-naranja);
-  }
-  .plan h2 {
-    font-size: var(--t-h3, 28px);
-  }
-  .plan__paga {
-    font-size: var(--t-lead);
-  }
-  .plan .lista-check {
-    flex: 1;
-  }
-  .plan .btn {
-    align-self: flex-start;
-  }
-  .planes__nota {
-    margin-top: var(--s-6);
-  }
-  @media (max-width: 1023px) {
-    .plan {
-      grid-column: 1 / -1;
-    }
-  }
-</style>

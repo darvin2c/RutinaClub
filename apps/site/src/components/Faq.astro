@@ -1,6 +1,7 @@
 ---
-// Preguntas en forma de pregunta y respuesta. El FAQPage del JSON-LD sale de la misma lista (schema.ts).
+// Preguntas frecuentes en el sistema nuevo. El FAQPage del JSON-LD sale de la misma lista (schema.ts).
 import type { Pregunta } from "../lib/site"
+import Preguntas from "./sitio/Preguntas.astro"
 
 export interface Props {
   preguntas: Pregunta[]
@@ -8,36 +9,9 @@ export interface Props {
   intro?: string
   id?: string
   todas?: boolean
-  fondo?: "base" | "surface"
+  fondo?: string
 }
-const {
-  preguntas,
-  titulo = "Preguntas frecuentes",
-  intro = "Respuestas cortas a las dudas que más nos hacen.",
-  id = "preguntas",
-  todas = true,
-  fondo = "surface",
-} = Astro.props
+const { preguntas, titulo = "Preguntas frecuentes", todas = true } = Astro.props
 ---
 
-<section class:list={["section seccion-auto", fondo === "surface" && "ground-surface"]} id={id} aria-labelledby={`${id}-h`}>
-  <div class="wrap">
-    <div class="grid grid--top">
-      <div class="span-5 stack-4">
-        <h2 id={`${id}-h`}>{titulo}</h2>
-        <p class="muted">{intro}</p>
-        {todas && <a class="link" href="/preguntas">Ver todas las preguntas</a>}
-      </div>
-      <div class="faq span-6 start-7">
-        {
-          preguntas.map((p) => (
-            <div class="faq__item">
-              <h3>{p.q}</h3>
-              <p>{p.a}</p>
-            </div>
-          ))
-        }
-      </div>
-    </div>
-  </div>
-</section>
+<Preguntas preguntas={preguntas} titulo={titulo} mas={todas} />
