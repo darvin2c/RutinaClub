@@ -21,17 +21,22 @@ const {
   shot = "asignar",
   alt = "Asignar a Sofía: cuándo empieza, el mensaje que leerá y Desliza para asignar",
 } = Astro.props
+// Nunca enlazar a la misma página: si la acción secundaria apunta aquí, lleva a entrenadores.
+const segundaReal =
+  segunda.href.replace(/\/$/, "") === Astro.url.pathname.replace(/\/$/, "")
+    ? { href: "/entrenadores", texto: "Para entrenadores" }
+    : segunda
 const year = 2026
 ---
 
-<section class="close" aria-labelledby="cierre-h">
+<section class="close band" aria-labelledby="cierre-h">
   <div class="container grid close__grid">
     <div class="c1-6 close__text">
       <h2 id="cierre-h">{title}</h2>
       <p class="lead">{line}</p>
       <div class="actions">
         <a class="btn btn--primary" href={PROBAR}>{PROBAR_TEXTO}</a>
-        <a class="btn" href={segunda.href}>{segunda.texto}</a>
+        <a class="btn" href={segundaReal.href}>{segundaReal.texto}</a>
       </div>
     </div>
     <div class="c8-12">

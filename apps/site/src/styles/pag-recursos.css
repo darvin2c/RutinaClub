@@ -1,0 +1,486 @@
+/* Hallmark · pages: /planes, /contacto, /preguntas, /guias, /guias/[slug], /404 · shape: Offer and Table (/planes), Counter (/contacto), Conversational FAQ (/preguntas), Index-First (/guias), Long Document (/guias/[slug]), Corridor (/404) · hero: Banner (/planes, /preguntas, /guias, /guias/[slug]), Counter (/contacto), Corridor (/404) · genre: atmospheric · theme: Ribbon (locked in design.md, brand kept) · posture: restrained · job: try · redesign: full · see sitio.css for the full stamp */
+/* Hallmark · pre-emit critique: P4 H4 E4 S4 R5 V4 · weakest: S on /planes, which has no price to set huge; the offer leads with who pays and the professional plan's action instead of an invented figure */
+/* Hallmark · waive 78 · shape: Long Document on /guias/[slug], whose h2 heads are the guide's own inline subheads at text-2xl inside the 52ch prose column · the guía is read as one column (min de lectura on the byline), and a 52px head every few paragraphs would break its measure */
+/* Hallmark · dismissed F20 · the /guias row is one link: the title spans both rows of its left track, the summary and the reading time stack on the right; no item is orphaned */
+/* Hallmark · waive 59 · on /planes the Banner hands over to the plans on a hairline 89px down, so the plans and their actions sit in the first screen; /preguntas has seven topic sections parted by paper · the planes and the preguntas de cada tema keep the order lib/site gives them, and every later seam keeps 240px or more */
+/* Hallmark · waive 77 · utility pages that keep the sections they had: /contacto is its Counter hero and the close, /guias the index and the close, each guía its document and the close; on /preguntas each tema is a head on four columns beside its questions on seven · nothing is padded in to reach six sections, and the preguntas column stays at a reading measure */
+/* Hallmark · waive 44c · hero: Banner on /planes, /preguntas, /guias and /guias/[slug], where the first section shows above the fold · the render tier takes sitio.css's hero field (Counter, the home page) for every route, so these Banner heroes read as Counter screens that end early; on /contacto the screenshots centre on the email and the paths panel together, not on the head alone */
+
+/* ── Banner: la cabeza ancha sola, y la primera sección asoma antes del pliegue ────────── */
+.re-banner {
+  padding-block: var(--space-2xl) var(--space-3xl);
+}
+.re-banner__grid {
+  display: grid;
+  gap: var(--space-lg);
+  justify-items: start;
+}
+.re-banner .lead {
+  max-width: 52ch;
+}
+
+/* ── /planes: Offer and Table ─────────────────────────────────────────────────────────── */
+.re-planes h1 {
+  text-wrap: balance;
+  font-size: var(--text-display-s);
+  max-width: 22ch;
+}
+/* La regla de cobro a la izquierda, la línea que la explica a la derecha, sobre la misma base. */
+.re-planes .re-banner {
+  padding-bottom: var(--space-2xl);
+}
+.re-planes__hero {
+  display: grid;
+  grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+  column-gap: var(--gap-columns);
+  row-gap: var(--space-lg);
+  align-items: end;
+}
+.re-planes__hero .crumbs {
+  grid-column: 1 / -1;
+}
+.re-planes__lead {
+  display: grid;
+  gap: var(--space-xs);
+  padding-bottom: var(--space-2xs);
+}
+.re-planes__gratis {
+  font-weight: 700;
+  color: var(--color-ink);
+}
+.re-offer {
+  padding-bottom: var(--section-gap);
+}
+/* Los tres planes en columnas sobre una hairline; subgrid alinea nombre, acción y lista entre columnas. */
+.re-offer__list {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  column-gap: var(--gap-columns);
+}
+.re-plan {
+  display: grid;
+  grid-row: span 3;
+  grid-template-rows: subgrid;
+  row-gap: var(--space-lg);
+  align-content: start;
+  padding-top: var(--space-lg);
+  border-top: var(--rule-hair) solid var(--color-rule);
+}
+.re-plan--destacado {
+  border-top: 2px solid var(--color-ink);
+}
+.re-plan h2 {
+  text-wrap: balance;
+  font-size: clamp(2.25rem, 1.5vw + 1.5rem, 3rem);
+  max-width: 14ch;
+  align-self: start;
+}
+.re-plan__accion {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-sm) var(--space-md);
+}
+.re-plan .checks {
+  align-content: start;
+  padding-top: var(--space-lg);
+  border-top: var(--rule-hair) solid var(--color-rule);
+}
+
+.re-table {
+  width: 100%;
+  border-collapse: collapse;
+  border-bottom: var(--rule-hair) solid var(--color-rule);
+}
+.re-table thead th {
+  padding-block: 0 var(--space-sm);
+  font: 500 var(--text-sm) / 1.35 var(--font-body);
+  color: var(--color-muted);
+  text-align: left;
+  white-space: nowrap;
+}
+.re-table tbody tr {
+  border-top: var(--rule-hair) solid var(--color-rule);
+}
+.re-table tbody th,
+.re-table td {
+  padding-block: var(--space-lg);
+  text-align: left;
+  vertical-align: baseline;
+}
+.re-table tbody th {
+  width: 42%;
+  padding-right: var(--gap-columns);
+  font: var(--display-weight) var(--text-title) / 1.2 var(--font-display);
+  letter-spacing: -0.015em;
+  color: var(--color-ink);
+}
+.re-table td {
+  font-size: var(--text-lead);
+  line-height: 1.45;
+  color: var(--color-ink-2);
+}
+.re-oculto {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* ── /contacto: Counter, el correo y los tres caminos son el visual ───────────────────── */
+.re-counter {
+  min-height: calc(100dvh - var(--nav-h));
+  display: grid;
+  align-items: center;
+  padding-block: var(--space-xl);
+}
+.re-counter__grid {
+  display: grid;
+  grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+  grid-template-areas:
+    "text shots"
+    "caminos shots";
+  column-gap: var(--space-3xl);
+  row-gap: var(--space-lg);
+  align-items: center;
+}
+.re-counter__text {
+  grid-area: text;
+  display: grid;
+  gap: var(--space-md);
+  justify-items: start;
+}
+.re-counter h1 {
+  text-wrap: balance;
+  font-size: var(--text-display-s);
+  max-width: 16ch;
+}
+.re-counter .lead {
+  max-width: 46ch;
+}
+.re-correo {
+  font: var(--display-weight) clamp(1.75rem, 1.6vw + 1.1rem, 2.625rem) / 1.1 var(--font-display);
+  letter-spacing: var(--tracking-display);
+  overflow-wrap: break-word;
+  min-width: 0;
+}
+.re-correo a {
+  color: var(--color-ink);
+  text-decoration: underline;
+  text-decoration-color: var(--color-accent);
+  text-decoration-thickness: 3px;
+  text-underline-offset: 0.16em;
+  transition: color var(--dur-micro) var(--ease-out);
+}
+@media (hover: hover) and (pointer: fine) {
+  .re-correo a:hover {
+    color: var(--color-accent-text);
+  }
+}
+.re-caminos {
+  grid-area: caminos;
+  list-style: none;
+  margin: 0;
+  padding: var(--space-xs) var(--space-xl);
+}
+.re-caminos > li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  column-gap: var(--space-lg);
+  align-items: center;
+  padding-block: var(--space-md);
+}
+.re-caminos > li + li {
+  border-top: var(--rule-hair) solid var(--color-rule);
+}
+.re-caminos__text {
+  display: grid;
+  gap: var(--space-2xs);
+}
+.re-caminos h2 {
+  text-wrap: balance;
+  font-size: var(--text-title);
+  line-height: 1.15;
+  max-width: none;
+}
+.re-caminos p {
+  color: var(--color-muted);
+}
+.re-counter__shots {
+  grid-area: shots;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-lg);
+  align-items: start;
+}
+.re-counter__shots > :last-child {
+  margin-top: var(--space-2xl);
+}
+
+/* ── /preguntas: Conversational FAQ ───────────────────────────────────────────────────── */
+.re-pq-hero {
+  padding-bottom: var(--space-xl);
+}
+.re-pq-hero h1 {
+  max-width: none;
+}
+.re-temas {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  border-bottom: var(--rule-hair) solid var(--color-rule);
+}
+.re-temas li {
+  border-top: var(--rule-hair) solid var(--color-rule);
+}
+.re-temas a {
+  display: flex;
+  align-items: center;
+  min-height: 48px;
+  font: var(--display-weight) var(--text-lg) / 1.25 var(--font-display);
+  letter-spacing: -0.01em;
+  color: var(--color-ink);
+  text-decoration: none;
+  transition: color var(--dur-micro) var(--ease-out);
+}
+@media (hover: hover) and (pointer: fine) {
+  .re-temas a:hover {
+    color: var(--color-accent-text);
+  }
+}
+.re-tema {
+  padding-block: var(--section-gap-s);
+}
+.re-tema--base {
+  padding-block: var(--section-gap);
+}
+.re-tema__h {
+  text-wrap: balance;
+  font-size: clamp(2.25rem, 1.6vw + 1.25rem, 3.25rem);
+  align-self: start;
+}
+@media (min-width: 60.01rem) {
+  .re-tema__h {
+    position: sticky;
+    top: calc(var(--nav-h) + var(--space-xl));
+  }
+}
+
+/* ── /guias: Index-First, la fila entera es el enlace ─────────────────────────────────── */
+.re-gu-hero h1 {
+  max-width: 18ch;
+}
+.re-index {
+  padding-bottom: var(--section-gap);
+}
+.re-index__list {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  border-bottom: var(--rule-hair) solid var(--color-rule);
+}
+.re-index__list > li {
+  border-top: var(--rule-hair) solid var(--color-rule);
+}
+.re-index__list a {
+  display: grid;
+  grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+  grid-template-rows: auto 1fr;
+  column-gap: var(--gap-columns);
+  row-gap: var(--space-sm);
+  padding-block: var(--space-xl);
+  color: inherit;
+  text-decoration: none;
+}
+.re-index__list h2 {
+  text-wrap: balance;
+  grid-row: 1 / 3;
+  font-size: clamp(2rem, 1.4vw + 1.25rem, 2.75rem);
+  max-width: 22ch;
+  transition: color var(--dur-micro) var(--ease-out);
+}
+.re-index__list p {
+  color: var(--color-ink-2);
+  max-width: 48ch;
+}
+.re-index__list .label {
+  align-self: end;
+}
+@media (hover: hover) and (pointer: fine) {
+  .re-index__list a:hover h2 {
+    color: var(--color-accent-text);
+  }
+}
+
+/* ── /guias/[slug]: Long Document ─────────────────────────────────────────────────────── */
+.re-art__head h1 {
+  text-wrap: balance;
+  font-size: var(--text-display-s);
+  max-width: 24ch;
+}
+.re-art__body {
+  padding-bottom: var(--section-gap);
+}
+.re-art__prose {
+  max-width: 52ch;
+}
+.re-art__resumen {
+  padding: var(--space-lg) var(--space-xl);
+  border-radius: var(--radius-card);
+  background: var(--color-paper-2);
+  font-size: var(--text-lead);
+  line-height: 1.5;
+  color: var(--color-ink);
+}
+.re-art__prose > .re-art__resumen + * {
+  margin-top: var(--space-xl);
+}
+.re-art__aside {
+  display: grid;
+  gap: var(--space-lg);
+  align-self: start;
+  padding: var(--space-xl);
+}
+.re-art__aside p {
+  color: var(--color-ink-2);
+}
+.re-art__aside b {
+  color: var(--color-ink);
+}
+@media (min-width: 60.01rem) {
+  .re-art__aside {
+    position: sticky;
+    top: calc(var(--nav-h) + var(--space-xl));
+  }
+}
+
+/* ── /404: Corridor, una columna centrada ─────────────────────────────────────────────── */
+.re-corridor {
+  min-height: calc(100dvh - var(--nav-h));
+  display: grid;
+  align-items: center;
+  padding-block: var(--space-2xl);
+}
+.re-corridor__col {
+  display: grid;
+  justify-items: center;
+  gap: var(--space-lg);
+  text-align: center;
+}
+.re-corridor h1 {
+  text-wrap: balance;
+  font-size: clamp(3rem, 5.5vw + 1.5rem, 6.5rem);
+  max-width: 12ch;
+  line-height: 0.98;
+}
+.re-corridor .lead {
+  max-width: 44ch;
+}
+.re-corridor .actions {
+  justify-content: center;
+}
+.re-corridor__nav ul {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0 var(--space-lg);
+  max-width: 44ch;
+}
+.re-corridor__nav {
+  margin-top: var(--space-md);
+  padding-top: var(--space-md);
+  border-top: var(--rule-hair) solid var(--color-rule);
+}
+
+/* Estados de los enlaces propios: el anillo al instante y un paso de color al presionar. */
+.re-correo a:focus-visible,
+.re-temas a:focus-visible,
+.re-index__list a:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 4px;
+}
+.re-correo a:active,
+.re-temas a:active,
+.re-index__list a:active h2 {
+  color: var(--color-accent-text);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .re-correo a,
+  .re-temas a,
+  .re-index__list h2 {
+    transition: none;
+  }
+}
+
+/* ── Tablet y celular ─────────────────────────────────────────────────────────────────── */
+@media (max-width: 60rem) {
+  .re-planes__hero {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .re-offer__list {
+    grid-template-columns: minmax(0, 1fr);
+    row-gap: var(--space-2xl);
+  }
+  .re-plan {
+    grid-row: auto;
+    grid-template-rows: none;
+  }
+  .re-table thead {
+    display: none;
+  }
+  .re-table tbody tr {
+    display: grid;
+    gap: var(--space-xs);
+    padding-block: var(--space-lg);
+  }
+  .re-table tbody th,
+  .re-table td {
+    width: auto;
+    padding: 0;
+  }
+  .re-counter {
+    min-height: 0;
+  }
+  .re-counter__grid {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas:
+      "text"
+      "caminos"
+      "shots";
+  }
+  .re-counter__shots {
+    max-width: 440px;
+  }
+  .re-index__list a {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: none;
+  }
+  .re-index__list h2 {
+    grid-row: auto;
+  }
+}
+@media (max-width: 40rem) {
+  .re-art__resumen {
+    padding: var(--space-md) var(--space-lg);
+  }
+  .re-caminos {
+    padding-inline: var(--space-lg);
+  }
+  .re-caminos > li {
+    grid-template-columns: minmax(0, 1fr);
+    row-gap: var(--space-md);
+    justify-items: start;
+  }
+  .re-counter__shots > :last-child {
+    margin-top: var(--space-xl);
+  }
+}

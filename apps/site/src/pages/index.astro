@@ -128,12 +128,11 @@ const cliente = [
 ]
 
 // Las preguntas que ordenan la página, con sus respuestas del sitio (lib/site).
-const [pManda, pDecir, pCatalogo, pVigila, pQue] = preguntas(
+const [pManda, pDecir, pCatalogo, pVigila] = preguntas(
   "¿La IA le manda planes a mis clientes sin que yo los vea?",
   "¿Qué le tengo que decir a la IA?",
   "¿De dónde saca los ejercicios y los alimentos?",
   "¿Qué hace la IA cuando no le pido nada?",
-  "¿Qué es Rutina Club?",
 )
 ---
 
@@ -146,7 +145,6 @@ const [pManda, pDecir, pCatalogo, pVigila, pQue] = preguntas(
   <Nav />
   <main id="top" class="inicio">
     <section class="hero band" aria-labelledby="hero-h">
-      <canvas class="hero__grain" aria-hidden="true" data-grain></canvas>
       <div class="hero__horizon" aria-hidden="true"></div>
       <div class="container hero__grid">
         <div class="hero__text">
@@ -229,7 +227,7 @@ const [pManda, pDecir, pCatalogo, pVigila, pQue] = preguntas(
           {
             pasos.map((p, i) => (
               <div role="tabpanel" id={`pantalla-${i}`} aria-labelledby={`momento-${i}`}>
-                <Phone shot={p.shot} alt={p.alt} sizes="(min-width: 1024px) 340px, 70vw" />
+                <Phone shot={p.shot} alt={p.alt} class={i === 0 ? "shot--top" : undefined} sizes="(min-width: 1024px) 340px, 70vw" />
               </div>
             ))
           }
@@ -307,19 +305,20 @@ const [pManda, pDecir, pCatalogo, pVigila, pQue] = preguntas(
                 </li>
               ))
             }
+            <li class="p-vigila__more"><a class="link" href="/funciones/ajustes">Ver ajustes y pedidos de cambio</a></li>
           </ol>
           <div class="c8-12 p-vigila__pin" aria-hidden="true">
             {vigila.map((v) => <Phone shot={v.shot} alt={v.alt} sizes="340px" />)}
           </div>
         </div>
-        <p><a class="link" href="/funciones/ajustes">Ver ajustes y pedidos de cambio</a></p>
+
       </div>
     </section>
 
     <section class="section" id="para-quien" aria-labelledby="para-h">
       <div class="container">
         <div class="head head--split">
-          <h2 id="para-h">{pQue.q}</h2>
+          <h2 id="para-h">¿Sirve para mi gym o solo para entrenadores?</h2>
           <p class="lead">Una app para cada forma de entrenar: la misma app Android, y cada persona ve lo suyo según su rol.</p>
         </div>
         <ul class="rows p-who">
@@ -340,7 +339,7 @@ const [pManda, pDecir, pCatalogo, pVigila, pQue] = preguntas(
 
     <Faq
       preguntas={lasPreguntas.filter((p) => ![pManda.q, pCatalogo.q].includes(p.q))}
-      titulo="Lo que nos preguntan antes de empezar"
+      titulo="Antes de pedirle tu primera rutina"
       intro="Respuestas cortas para entrenadores, nutricionistas y dueños de gym."
     />
   </main>
@@ -348,26 +347,6 @@ const [pManda, pDecir, pCatalogo, pVigila, pQue] = preguntas(
 </Base>
 
 <script>
-  // El grano del héroe (Ribbon): un mosaico de ruido de 160 px dibujado una vez, sin animación.
-  const grano = document.querySelector<HTMLCanvasElement>("[data-grain]")
-  if (grano) {
-    grano.width = 160
-    grano.height = 160
-    const g = grano.getContext("2d")
-    if (g) {
-      const img = g.createImageData(160, 160)
-      for (let i = 0; i < img.data.length; i += 4) {
-        const v = Math.random() * 255
-        img.data[i] = v
-        img.data[i + 1] = v
-        img.data[i + 2] = v
-        img.data[i + 3] = 255
-      }
-      g.putImageData(img, 0, 0)
-      grano.closest<HTMLElement>(".hero")?.style.setProperty("--grain", `url(${grano.toDataURL()})`)
-    }
-  }
-
   // Un momento a la vez, con pestañas y flechas. Sin script se ven las cuatro pantallas.
   const pedir = document.querySelector<HTMLElement>("[data-momentos]")
   if (pedir) {

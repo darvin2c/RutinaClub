@@ -1,10 +1,13 @@
 ---
+/* Contacto. Hallmark (design.md): forma Counter, héroe Counter. La acción es el visual: el correo en grande y los tres
+   caminos en un panel mecanizado, junto a las dos pantallas con que empieza la app. Sin formulario: cada camino abre
+   un correo ya escrito (lib/site, escribir). Estilos en sitio.css y pag-recursos.css (prefijo re-). */
 import Closing from "../components/Closing.astro"
 import Migas from "../components/Migas.astro"
 import Nav from "../components/Nav.astro"
 import Phone from "../components/Phone.astro"
 import Base from "../layouts/Base.astro"
-import "../styles/contacto.css"
+import "../styles/pag-recursos.css"
 import { CANAL, CORREO, DEMO, escribir, MAILTO, PLAY } from "../lib/site"
 
 const migas = [{ nombre: "Contacto", href: "/contacto" }]
@@ -41,43 +44,54 @@ const caminos = [
 >
   <Nav />
   <main id="top">
-    <section class="rc-hero" aria-labelledby="hero-h">
-      <div class="rc-container rc-grid rc-grid--centro">
-        <div class="rc-hero__texto c-1-6">
+    <section class="re-counter" aria-labelledby="hero-h">
+      <div class="container re-counter__grid">
+        <div class="re-counter__text">
           <Migas migas={migas} />
           <h1 id="hero-h">{PLAY ? "Escríbenos" : "Pide la app y pruébala gratis"}</h1>
-          <p class="rc-lead">
+          <p class="lead">
             {
               PLAY
                 ? "Para pedir una demo, hablar de tu plan o resolver una duda, escríbenos."
                 : `La app está en acceso anticipado para Android. Escríbenos por ${CANAL} y te mandamos el enlace de descarga.`
             }
           </p>
-          <p class="ct-correo"><a href={MAILTO}>{CORREO}</a></p>
-          <ul class="rc-rows ct-caminos">
-            {
-              caminos.map((c) => (
-                <li>
-                  <div>
-                    <h2>{c.titulo}</h2>
-                    <p>{c.texto}</p>
-                  </div>
-                  <a class="rc-link" href={c.href}>
-                    {c.accion}
-                  </a>
-                </li>
-              ))
-            }
-          </ul>
+          <p class="re-correo"><a href={MAILTO}>{CORREO}</a></p>
         </div>
-        <div class="rc-hero__visual c-8-12">
-          <div class="ct-duo">
-            <Phone shot="bienvenida" alt="La bienvenida de la app: «Tu plan, armado con IA», con Empezar y Ya tengo cuenta" eager sizes="(min-width: 1024px) 290px, 45vw" />
-            <Phone shot="camino" alt="«¿Cómo vas a usar Rutina Club?»: tengo una invitación, soy entrenador o nutricionista, tengo un gym o quiero entrenar por mi cuenta" eager sizes="(min-width: 1024px) 290px, 45vw" />
-          </div>
+        <ul class="panel re-caminos">
+          {
+            caminos.map((c, i) => (
+              <li>
+                <div class="re-caminos__text">
+                  <h2 id={`camino-${i}`}>{c.titulo}</h2>
+                  <p>{c.texto}</p>
+                </div>
+                <a class:list={["btn", i === 0 && "btn--primary"]} href={c.href} aria-describedby={`camino-${i}`}>
+                  {c.accion}
+                </a>
+              </li>
+            ))
+          }
+        </ul>
+        <div class="re-counter__shots">
+          <Phone
+            shot="bienvenida"
+            alt="La bienvenida de la app: «Tu plan, armado con IA», con Empezar y Ya tengo cuenta"
+            eager
+            sizes="(min-width: 1024px) 260px, 42vw"
+          />
+          <Phone
+            shot="camino"
+            alt="«¿Cómo vas a usar Rutina Club?»: tengo una invitación, soy entrenador o nutricionista, tengo un gym o quiero entrenar por mi cuenta"
+            eager
+            sizes="(min-width: 1024px) 260px, 42vw"
+          />
         </div>
       </div>
     </section>
   </main>
-  <Closing title="¿Prefieres leer antes?" line="Mira cómo arma la IA una rutina, paso a paso, y por qué nada llega a tu cliente sin tu visto bueno." />
+  <Closing
+    title="¿Prefieres leer antes?"
+    line="Mira cómo arma la IA una rutina, paso a paso, y por qué nada llega a tu cliente sin tu visto bueno."
+  />
 </Base>

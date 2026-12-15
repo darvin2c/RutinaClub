@@ -1,12 +1,13 @@
 ---
-// Funciones: el índice. Las del profesional en una fila de capturas; las del cliente y el gym en filas con hairline.
+// Funciones: el índice (Hallmark: Index-First, héroe Banner). Siete funciones en dos grupos, cada una una fila que
+// lleva a su página, con un recorte de su pantalla real. Estilos en sitio.css y pag-funciones.css.
 import Closing from "../../components/Closing.astro"
 import Nav from "../../components/Nav.astro"
 import PageHero from "../../components/PageHero.astro"
 import Phone from "../../components/Phone.astro"
 import Base from "../../layouts/Base.astro"
 import { aplicacion } from "../../lib/schema"
-import "../../styles/funciones-pro.css"
+import "../../styles/pag-funciones.css"
 
 const migas = [{ nombre: "Funciones", href: "/funciones" }]
 const grupos = [
@@ -19,6 +20,7 @@ const grupos = [
         nombre: "Crear con IA",
         texto: "Pides la rutina o la dieta con contexto, la ajustas conversando o tocando y la apruebas.",
         shot: "borrador",
+        y: "13%",
         alt: "Borrador de la IA para Sofía",
       },
       {
@@ -26,6 +28,7 @@ const grupos = [
         nombre: "Ajustes y pedidos de cambio",
         texto: "La IA vigila a tus clientes y te deja el ajuste listo en «Por aprobar».",
         shot: "propuesta-ajuste",
+        y: "9%",
         alt: "Ajuste propuesto por la IA para Lucía, con el motivo",
       },
       {
@@ -33,6 +36,7 @@ const grupos = [
         nombre: "Mensajes",
         texto: "Chat con cada cliente y una respuesta sugerida que tú editas y envías.",
         shot: "respuesta-sugerida",
+        y: "52%",
         alt: "Respuesta sugerida por la IA en el chat con Sofía",
       },
       {
@@ -40,6 +44,7 @@ const grupos = [
         nombre: "Tu marca",
         texto: "Tu espacio con tu nombre y tu color, en la app de cada cliente.",
         shot: "inicio-al-dia",
+        y: "9%",
         alt: "La app con el nombre de Gym Titan arriba, en su color",
       },
     ],
@@ -53,6 +58,7 @@ const grupos = [
         nombre: "App del cliente",
         texto: "Lo que toca hoy, la sesión guiada y pedir un cambio cuando hace falta.",
         shot: "cliente-hoy",
+        y: "5%",
         alt: "La app de Sofía con su rutina y su dieta de hoy",
       },
       {
@@ -60,6 +66,7 @@ const grupos = [
         nombre: "Nutrición",
         texto: "Dietas con las Tablas Peruanas y foto del plato con calorías de tabla.",
         shot: "cajas",
+        y: "22%",
         alt: "Foto del plato con el lomo saltado reconocido",
       },
       {
@@ -67,12 +74,12 @@ const grupos = [
         nombre: "Panel del gym",
         texto: "Reportes de uso y cumplimiento, tu equipo y tu marca, en la web.",
         shot: "gym",
+        y: "2%",
         alt: "Crear el gym: qué se hace en la app y qué en el panel web",
       },
     ],
   },
 ]
-const [profesional, cliente] = grupos
 ---
 
 <Base
@@ -90,49 +97,33 @@ const [profesional, cliente] = grupos
       migas={migas}
     />
 
-    <section class="rc-section rc-section--2" id={profesional.id} aria-labelledby={`g-${profesional.id}`}>
-      <div class="rc-container">
-        <div class="rc-head">
-          <h2 id={`g-${profesional.id}`}>{profesional.titulo}</h2>
-        </div>
-        <ul class="rc-shots rc-shots--rail fp-lista" style="--n:4">
-          {
-            profesional.items.map((f) => (
-              <li>
-                <a class="fp-funcion" href={f.href}>
-                  <Phone shot={f.shot} alt={f.alt} recorte sizes="(min-width: 1024px) 320px, 72vw" />
-                  <p class="rc-caption">
-                    <strong>{f.nombre}</strong>
-                    <span>{f.texto}</span>
-                  </p>
-                </a>
-              </li>
-            ))
-          }
-        </ul>
-      </div>
-    </section>
-
-    <section class="rc-section" id={cliente.id} aria-labelledby={`g-${cliente.id}`}>
-      <div class="rc-container">
-        <div class="rc-head">
-          <h2 id={`g-${cliente.id}`}>{cliente.titulo}</h2>
-        </div>
-        <ul class="rc-rows fp-filas">
-          {
-            cliente.items.map((f) => (
-              <li>
-                <a class="rc-row" href={f.href}>
-                  <h3>{f.nombre}</h3>
-                  <p>{f.texto}</p>
-                  <Phone shot={f.shot} alt={f.alt} recorte sizes="140px" />
-                </a>
-              </li>
-            ))
-          }
-        </ul>
-      </div>
-    </section>
+    {
+      grupos.map((g, n) => (
+        <section class:list={["fa-indice", n === 1 && "section--2"]} id={g.id} aria-labelledby={`g-${g.id}`}>
+          <div class="container grid">
+            <h2 class="c1-4 fa-indice__h" id={`g-${g.id}`}>
+              {g.titulo}
+            </h2>
+            <ul class="c5-12 fa-indice__lista">
+              {g.items.map((f) => (
+                <li>
+                  <a class="fa-entrada" href={f.href}>
+                    <h3>{f.nombre}</h3>
+                    <p>{f.texto}</p>
+                    <Phone class="fa-entrada__shot" shot={f.shot} alt={f.alt} sizes="360px" style={`--y: ${f.y}`} />
+                  </a>
+                </li>
+              ))}
+            </ul>
+          </div>
+        </section>
+      ))
+    }
   </main>
-  <Closing />
+  <Closing
+    title="Empieza por tu próxima rutina"
+    line="Pídesela a la IA, ajústala conversando y apruébala. Tu cliente la recibe en su app, con su sesión guiada."
+    shot="cliente-sesion"
+    alt="La sesión guiada de Sofía: Día C, Cuerpo completo C, ejercicio 5 de 6, los ejercicios de hoy y Terminar sesión"
+  />
 </Base>

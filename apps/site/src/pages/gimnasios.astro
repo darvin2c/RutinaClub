@@ -1,7 +1,8 @@
 ---
-/* Gimnasios. Héroe con dos capturas; el equipo con texto y par de capturas; el panel con la captura real de reportes
-   a lo ancho y su lista al lado; la regla en tinta con el visual a la izquierda; la marca sobre una foto grande.
-   Estilos propios en src/styles/audiencias.css. */
+/* Gimnasios · Hallmark (design.md): Split Studio, héroe Stage con el visual a la izquierda. La prueba se queda a la
+   izquierda en toda la página (capturas de la app, la captura real del panel de reportes y la foto de una clase), y
+   el texto a la derecha; las filas cambian de proporción (7 y 4, 8 y 4, 6 y 5). Estilos en
+   src/styles/pag-audiencias.css. */
 import { Picture } from "astro:assets"
 import Browser from "../components/Browser.astro"
 import Closing from "../components/Closing.astro"
@@ -13,7 +14,7 @@ import Base from "../layouts/Base.astro"
 import { foto } from "../lib/img"
 import { faq } from "../lib/schema"
 import { DEMO, preguntas } from "../lib/site"
-import "../styles/audiencias.css"
+import "../styles/pag-audiencias.css"
 
 const migas = [{ nombre: "Gimnasios", href: "/gimnasios" }]
 const lasPreguntas = preguntas(
@@ -22,7 +23,7 @@ const lasPreguntas = preguntas(
   "¿Cómo se cobra Rutina Club?",
   "¿Qué pasa con los datos si un cliente se va?",
 )
-const par = "(min-width: 1024px) 270px, 45vw"
+const par = "(min-width: 1024px) 280px, 44vw"
 ---
 
 <Base
@@ -33,105 +34,106 @@ const par = "(min-width: 1024px) 270px, 45vw"
   schema={[faq(lasPreguntas)]}
 >
   <Nav />
-  <main id="top">
+  <main id="top" class="au au-gim">
     <PageHero
       titulo="Todo tu equipo armando planes con IA, y tú viendo los resultados"
       lead="Tus entrenadores y nutricionistas crean y ajustan en la app, siempre con su aprobación. Tú ves en el panel quién cumple, quién se va y cómo rinde cada profesional."
       migas={migas}
       accion="Pide una demo"
       href={DEMO}
+      lado="izquierda"
     >
-      <div class="au-par">
-        <Phone shot="gym" alt="Crear el gym en la app: nombre, distrito, cuántos entrenadores y nutricionistas, y qué se hace en la app y en el panel web" eager sizes="(min-width: 1024px) 290px, 45vw" />
-        <Phone shot="por-aprobar" alt="Inicio de Karla, entrenadora de Gym Titan, con lo que tiene por aprobar" eager sizes="(min-width: 1024px) 290px, 45vw" />
+      <div class="au-par au-par--cruce">
+        <Phone shot="gym" alt="Crear el gym en la app: nombre, distrito, cuántos entrenadores y nutricionistas, y qué se hace en la app y en el panel web" eager sizes="(min-width: 1024px) 270px, 44vw" />
+        <Phone shot="por-aprobar" alt="Inicio de Karla, entrenadora de Gym Titan, con lo que tiene por aprobar" eager sizes="(min-width: 1024px) 270px, 44vw" />
       </div>
     </PageHero>
 
-    <section class="rc-section" id="equipo" aria-labelledby="equipo-h">
-      <div class="rc-container rc-grid rc-grid--centro">
-        <div class="c-1-5 au-texto">
+    <section class="section au-fila au-espejo" id="equipo" aria-labelledby="equipo-h">
+      <div class="container grid grid--centro">
+        <div class="c9-12 au-texto">
           <h2 id="equipo-h">Cada profesional trabaja con sus clientes, con la misma IA</h2>
-          <p class="rc-lead">
+          <p class="lead">
             El dueño o administrador asigna los clientes. Cada entrenador y nutricionista ve solo a los suyos, les arma planes
             con la IA y los aprueba. Tú puedes hacer lo mismo desde la app.
           </p>
-          <a class="rc-link" href="/entrenadores">Ver cómo trabaja cada profesional</a>
+          <a class="link" href="/entrenadores">Ver cómo trabaja cada profesional</a>
         </div>
-        <div class="c-7-12 au-par">
+        <div class="c1-7 au-par au-par--escalon">
           <Phone shot="borrador" alt="Un borrador de la IA para Sofía, que aún no lo ve" sizes={par} />
           <Phone shot="asignar" alt="Asignar la rutina a Sofía con la fecha de inicio y el mensaje que leerá" sizes={par} />
         </div>
       </div>
     </section>
 
-    <section class="rc-section rc-section--2" id="panel" aria-labelledby="panel-h">
-      <div class="rc-container">
-        <div class="rc-head rc-head--split">
+    <section class="section section--2 au-fila" id="panel" aria-labelledby="panel-h">
+      <div class="container">
+        <div class="head head--split">
           <h2 id="panel-h">El panel web: reportes y equipo, nada más</h2>
-          <p class="rc-lead">
+          <p class="lead">
             En el navegador ves cómo va tu gym y manejas a tu gente. Las rutinas y las dietas no se arman ahí: se crean en la
             app, con la IA, y las aprueba el profesional.
           </p>
         </div>
-        <div class="rc-grid">
-          <div class="c-1-8">
+        <div class="grid">
+          <div class="c1-8">
             <Browser
               shot="reportes"
               alt="Reportes de Gym Titan en diciembre: usuarios activos, cumplimiento, propuestas de la IA revisadas, tiempo hasta aprobar, el cumplimiento por semana, el resumen del mes y la tabla por profesional"
-              sizes="(min-width: 1024px) 900px, 100vw"
+              sizes="(min-width: 1024px) 860px, 100vw"
             />
           </div>
-          <div class="c-9-12 au-texto">
-            <ul class="au-lista">
+          <div class="c9-12 au-texto">
+            <ul class="au-lista au-lista--corta">
               <li><b>Usuarios activos</b> y cuántas sesiones planeadas se hicieron.</li>
               <li><b>Quién dejó de entrenar:</b> cada cliente con una semana sin entrenar, con su profesional.</li>
               <li><b>Cada profesional:</b> cuántos clientes lleva, cómo les va y cuánto tarda en aprobar.</li>
               <li><b>Equipo y marca:</b> invitar, cambiar rol, quitar, y tu logo y tu color.</li>
             </ul>
-            <a class="rc-link" href="/funciones/panel">Ver el panel del gym</a>
+            <a class="link" href="/funciones/panel">Ver el panel del gym</a>
           </div>
         </div>
       </div>
     </section>
 
-    <section class="rc-section rc-section--tinta" id="regla" aria-labelledby="regla-h">
-      <div class="rc-container rc-grid rc-grid--centro au-fila">
-        <div class="c-8-12 au-texto">
+    <section class="section band au-fila au-espejo" id="regla" aria-labelledby="regla-h">
+      <div class="container grid grid--centro">
+        <div class="c8-12 au-texto">
           <h2 id="regla-h">La IA nunca le habla a tu cliente por encima de tu equipo</h2>
-          <p class="rc-lead">
+          <p class="lead">
             Todo lo que propone la IA pasa por un profesional de tu gym antes de llegar al cliente. Solo si tú lo activas, los
             reemplazos simples de equipo se aprueban solos; viene apagado.
           </p>
-          <a class="rc-link" href="/como-funciona-la-ia">Ver cómo funciona la IA</a>
+          <a class="link" href="/como-funciona-la-ia">Ver cómo funciona la IA</a>
         </div>
-        <div class="c-1-6 au-par">
+        <div class="c1-6 au-par au-par--raso">
           <Phone shot="cliente-esperando" alt="La clienta ve «Esperando a Karla» mientras su entrenadora revisa el pedido" sizes={par} />
           <Phone shot="cliente-aprobado" alt="La clienta ve que Karla aprobó el cambio y su rutina de hoy" sizes={par} />
         </div>
       </div>
     </section>
 
-    <section class="rc-section" id="marca" aria-labelledby="marca-h">
-      <div class="rc-container rc-grid rc-grid--abajo">
-        <figure class="rc-foto au-foto--ancha c-1-7">
+    <section class="section section--l au-fila au-espejo" id="marca" aria-labelledby="marca-h">
+      <div class="container grid grid--fin">
+        <div class="c9-12 au-texto">
+          <h2 id="marca-h">La app de tu gym, con tu nombre y tu color</h2>
+          <p class="lead">
+            Tus socios abren Rutina Club y ven tu gym: tu nombre y tu color en cada pantalla. Si alguno entrena también con un
+            entrenador por su cuenta, elige arriba el espacio.
+          </p>
+          <a class="link" href="/funciones/tu-marca">Ver cómo pones tu marca</a>
+        </div>
+        <figure class="photo au-foto au-foto--ancha c1-8">
           <Picture
             src={foto("clase-estiramiento")}
             alt="Una clase grupal estirando en un gimnasio"
             formats={["avif", "webp"]}
             widths={[640, 960, 1280]}
-            sizes="(min-width: 1024px) 870px, 92vw"
+            sizes="(min-width: 1024px) 860px, 92vw"
             loading="lazy"
             data-source="stand-in"
           />
         </figure>
-        <div class="c-8-12 au-texto">
-          <h2 id="marca-h">La app de tu gym, con tu nombre y tu color</h2>
-          <p class="rc-lead">
-            Tus socios abren Rutina Club y ven tu gym: tu nombre y tu color en cada pantalla. Si alguno entrena también con un
-            entrenador por su cuenta, elige arriba el espacio.
-          </p>
-          <a class="rc-link" href="/funciones/tu-marca">Ver cómo pones tu marca</a>
-        </div>
       </div>
     </section>
 
@@ -141,5 +143,7 @@ const par = "(min-width: 1024px) 270px, 45vw"
     title="Mira tu gym con IA en una demo"
     line="Te mostramos la app del entrenador, la del socio y el panel de reportes con un gym de ejemplo."
     segunda={{ href: "/planes", texto: "Ver cómo se cobra" }}
+    shot="progreso"
+    alt="Progreso de Lucía: 66,5 kg, la curva de peso desde el 12 de noviembre y sus check-ins"
   />
 </Base>

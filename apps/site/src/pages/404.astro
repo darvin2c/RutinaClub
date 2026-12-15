@@ -1,29 +1,30 @@
 ---
+/* 404. Hallmark (design.md): Corridor. Una columna centrada: la cabeza grande, una línea, volver al inicio y las
+   funciones como enlaces. Estilos en pag-recursos.css (prefijo re-). */
 import Closing from "../components/Closing.astro"
 import Nav from "../components/Nav.astro"
 import Base from "../layouts/Base.astro"
 import { funciones } from "../lib/site"
+import "../styles/pag-recursos.css"
 ---
 
 <Base title="Página no encontrada | Rutina Club" description="Esta página no existe. Vuelve al inicio de Rutina Club o revisa sus funciones." path="/404" noindex>
   <Nav />
   <main id="top">
-    <section class="rc-hero" aria-labelledby="hero-h">
-      <div class="rc-container rc-grid rc-grid--abajo">
-        <div class="rc-hero__texto c-1-7">
-          <h1 id="hero-h">No encontramos esta página</h1>
-          <p class="rc-lead">Puede que el enlace esté mal escrito o que la página ya no exista.</p>
-          <div class="rc-acciones">
-            <a class="rc-btn rc-btn--primario rc-btn--grande" href="/">Ir al inicio</a>
-            <a class="rc-btn rc-btn--secundario rc-btn--grande" href="/funciones">Ver funciones</a>
-          </div>
+    <section class="re-corridor" aria-labelledby="hero-h">
+      <div class="container re-corridor__col">
+        <h1 id="hero-h">No encontramos esta página</h1>
+        <p class="lead">Puede que el enlace esté mal escrito o que la página ya no exista.</p>
+        <div class="actions">
+          <a class="btn btn--primary" href="/">Ir al inicio</a>
+          <a class="btn" href="/funciones">Ver funciones</a>
         </div>
-        <nav class="c-9-12" aria-label="Funciones">
-          <ul class="nf-funciones">
+        <nav class="re-corridor__nav" aria-label="Funciones">
+          <ul>
             {
               funciones.map((f) => (
                 <li>
-                  <a class="rc-link" href={f.href}>
+                  <a class="link" href={f.href}>
                     {f.nombre}
                   </a>
                 </li>
@@ -36,26 +37,3 @@ import { funciones } from "../lib/site"
   </main>
   <Closing />
 </Base>
-
-<style>
-  /* Las funciones, como enlaces sobre hairlines. */
-  .nf-funciones {
-    list-style: none;
-    padding: 0;
-    border-bottom: var(--rule-hair) solid var(--color-rule);
-  }
-  .nf-funciones li {
-    border-top: var(--rule-hair) solid var(--color-rule);
-  }
-  .nf-funciones .rc-link {
-    text-decoration: none;
-  }
-  @media (hover: hover) and (pointer: fine) {
-    .nf-funciones .rc-link {
-      transition: color var(--dur-micro) var(--ease-out);
-    }
-    .nf-funciones .rc-link:hover {
-      color: var(--color-accent-text);
-    }
-  }
-</style>

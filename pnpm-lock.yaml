@@ -254,12 +254,6 @@ importers:
       '@fontsource-variable/figtree':
         specifier: ^5.3.1
         version: 5.3.1
-      '@fontsource-variable/onest':
-        specifier: ^5.3.2
-        version: 5.3.2
-      '@fontsource-variable/outfit':
-        specifier: ^5.3.1
-        version: 5.3.1
       astro:
         specifier: ^7.5.0
         version: 7.5.0(@types/node@26.6.11)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15)(yaml@2.9.1)
@@ -1415,12 +1409,6 @@ packages:
 
   '@fontsource-variable/manrope@5.3.2':
     resolution: {integrity: sha512-j5bkPIJfdCdwLbeqxTn+/eCWEA5MYDC47nQTQI55OaXT6JfjjeHZpSkFpVsEVHaZC9DU63RITWnw0UDoro6raw==}
-
-  '@fontsource-variable/onest@5.3.2':
-    resolution: {integrity: sha512-rxvxSvCVTwzIX8tg6GCrvhlumgTmLF1ehIVlUXrw+uiX4neFgS5g8eT3zalksoXjlUzY3igg9Rr72h3hKbwc4w==}
-
-  '@fontsource-variable/outfit@5.3.1':
-    resolution: {integrity: sha512-o4c2iq5H9aqz5Rwq+JIG+HWDWms24n1FBPsAFp8r5a02iez7e6OYfv5bjpopzeDEhm+UC2k4azdkyMyFlLNfxg==}
 
   '@hono/node-server@2.1.11':
     resolution: {integrity: sha512-KzKz9vl4vvr1vgLHamj+g5uonbrj5NwAdO3yzOS6cd2HjALVeOgTgeZOyAzNxejbkfOOPIcvuf/Tg8l1pEFLog==}
@@ -5813,10 +5801,6 @@ snapshots:
   '@fontsource-variable/figtree@5.3.1': {}
 
   '@fontsource-variable/manrope@5.3.2': {}
-
-  '@fontsource-variable/onest@5.3.2': {}
-
-  '@fontsource-variable/outfit@5.3.1': {}
 
   '@hono/node-server@2.1.11(hono@4.13.23)':
     dependencies:

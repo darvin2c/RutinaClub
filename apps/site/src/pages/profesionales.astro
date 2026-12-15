@@ -1,7 +1,8 @@
 ---
-/* Catálogo de profesionales. Héroe con foto alta y el aviso de que abre pronto; la ficha de cada profesional en filas
-   con los filtros como píldoras; contratar sobre una foto grande; el orden que no se compra en tinta; y la invitación a
-   los profesionales con su foto. Estilos propios en src/styles/audiencias.css. */
+/* Catálogo de profesionales · Hallmark (design.md): Photographic, héroe Stage con una foto alta a la derecha.
+   Las fotos mandan (la corrección, el plan, la banca) y entre ellas van secciones solo de tipo: la ficha en filas con
+   sus filtros y el orden que no se compra en la banda de noche. No hay profesionales, estrellas ni resultados de
+   muestra: el catálogo abre pronto y la página dice solo lo que tendrá. Estilos en src/styles/pag-audiencias.css. */
 import { Picture } from "astro:assets"
 import Closing from "../components/Closing.astro"
 import Faq from "../components/Faq.astro"
@@ -11,7 +12,7 @@ import Base from "../layouts/Base.astro"
 import { foto } from "../lib/img"
 import { faq } from "../lib/schema"
 import { escribir, preguntas } from "../lib/site"
-import "../styles/audiencias.css"
+import "../styles/pag-audiencias.css"
 
 const migas = [{ nombre: "Catálogo de profesionales", href: "/profesionales" }]
 const lasPreguntas = preguntas(
@@ -39,6 +40,14 @@ const filtros = [
   "Estrellas",
   "Disponibilidad",
 ]
+const orden = [
+  {
+    nombre: "Reseñas verificadas",
+    linea: "Solo puntúa quien fue cliente al menos dos semanas, con una nueva oportunidad cada mes.",
+  },
+  { nombre: "Derecho a responder", linea: "El profesional puede contestar cada reseña." },
+  { nombre: "Moderación", linea: "Las reseñas falsas u ofensivas se revisan, con ayuda de la IA para detectarlas." },
+]
 ---
 
 <Base
@@ -49,21 +58,21 @@ const filtros = [
   schema={[faq(lasPreguntas)]}
 >
   <Nav />
-  <main id="top">
+  <main id="top" class="au au-pro">
     <PageHero
       titulo="Encuentra a tu entrenador o nutricionista por resultados"
       lead="Un catálogo dentro de la app, como pedir un auto: filtras por objetivo y zona, comparas estrellas y cumplimiento real de sus clientes, y le envías tu ficha."
       migas={migas}
       segunda={{ href: "/entrena-por-tu-cuenta", texto: "Entrenar por tu cuenta" }}
     >
-      <p slot="nota"><span class="rc-pill rc-pill--acento">El catálogo abre pronto en la app.</span></p>
-      <figure class="rc-foto au-foto--alta">
+      <p slot="nota" class="label">El catálogo abre pronto en la app.</p>
+      <figure class="photo au-foto au-foto--heroe">
         <Picture
           src={foto("entrenador-correccion")}
           alt="Una entrenadora corrige las flexiones de su cliente"
           formats={["avif", "webp"]}
           widths={[640, 960, 1280]}
-          sizes="(min-width: 1024px) 560px, 100vw"
+          sizes="(min-width: 1024px) 620px, 100vw"
           loading="eager"
           fetchpriority="high"
           data-source="stand-in"
@@ -71,18 +80,13 @@ const filtros = [
       </figure>
     </PageHero>
 
-    <section class="rc-section rc-section--2" id="perfil" aria-labelledby="perfil-h">
-      <div class="rc-container rc-grid">
-        <div class="c-1-5 au-texto">
+    <section class="section section--l section--2" id="perfil" aria-labelledby="perfil-h">
+      <div class="container">
+        <div class="head au-head">
           <h2 id="perfil-h">Lo que ves de cada profesional</h2>
-          <p class="rc-lead">
-            Sin precios: la tarifa la acuerdan tú y el profesional. Lo que sí ves es cómo trabaja y cómo les va a sus clientes.
-          </p>
-          <ul class="au-pills" aria-label="Filtros del catálogo">
-            {filtros.map((f) => <li class="rc-pill">{f}</li>)}
-          </ul>
+          <p class="lead">Sin precios: la tarifa la acuerdan tú y el profesional.</p>
         </div>
-        <dl class="c-7-12 rc-rows au-perfil">
+        <dl class="au-ficha">
           {
             perfil.map((p) => (
               <div>
@@ -92,75 +96,83 @@ const filtros = [
             ))
           }
         </dl>
+        <ul class="au-filtros" aria-label="Filtros del catálogo">
+          {filtros.map((f) => <li>{f}</li>)}
+        </ul>
       </div>
     </section>
 
-    <section class="rc-section" id="contratar" aria-labelledby="contratar-h">
-      <div class="rc-container rc-grid rc-grid--abajo">
-        <figure class="rc-foto au-foto--ancha c-1-7">
-          <Picture
-            src={foto("entrenador-plan")}
-            alt="Un entrenador repasa el plan con su clienta"
-            formats={["avif", "webp"]}
-            widths={[640, 960, 1280]}
-            sizes="(min-width: 1024px) 800px, 92vw"
-            loading="lazy"
-            data-source="stand-in"
-          />
-        </figure>
-        <div class="c-8-12 au-texto">
+    <section class="au-placa-sec" id="contratar" aria-labelledby="contratar-h">
+      <figure class="photo au-foto au-foto--banda">
+        <Picture
+          src={foto("entrenador-plan")}
+          alt="Un entrenador repasa el plan con su clienta"
+          formats={["avif", "webp"]}
+          widths={[960, 1280, 1920]}
+          sizes="100vw"
+          loading="lazy"
+          data-source="stand-in"
+        />
+      </figure>
+      <div class="container">
+        <div class="au-placa au-texto">
           <h2 id="contratar-h">Contratas en dos pasos y tu historial va contigo</h2>
-          <p class="rc-lead">
+          <p class="lead">
             Eliges al profesional y le envías tu ficha. Cuando acepta, pasas a ser su cliente: tu historial de entrenamiento y
             tu progreso van con él, y desde ahí él aprueba lo que te arma la IA.
           </p>
-          <p class="rc-muted">Desde ese momento tu cupo lo paga tu profesional, no tú.</p>
-          <a class="rc-link" href="/como-funciona-la-ia">Por qué tú apruebas siempre</a>
+          <p class="muted">Desde ese momento tu cupo lo paga tu profesional, no tú.</p>
+          <a class="link" href="/como-funciona-la-ia">Por qué tú apruebas siempre</a>
         </div>
       </div>
     </section>
 
-    <section class="rc-section rc-section--tinta" id="orden" aria-labelledby="orden-h">
-      <div class="rc-container">
-        <div class="rc-head rc-head--split">
+    <section class="section band au-banda-l" id="orden" aria-labelledby="orden-h">
+      <div class="container">
+        <div class="head head--split">
           <h2 id="orden-h">Un orden que no se compra</h2>
-          <p class="rc-lead">
+          <p class="lead">
             El catálogo ordena por puntuación, por el cumplimiento real de los clientes de cada profesional, por su tiempo de
-            respuesta y por cercanía. Nadie paga para salir arriba.
+            respuesta y por cercanía.
           </p>
         </div>
-        <div class="rc-grid">
-          <ul class="c-5-12 au-lista">
-            <li><b>Reseñas verificadas:</b> solo puntúa quien fue cliente al menos dos semanas, con una nueva oportunidad cada mes.</li>
-            <li><b>Derecho a responder:</b> el profesional puede contestar cada reseña.</li>
-            <li><b>Moderación:</b> las reseñas falsas u ofensivas se revisan, con ayuda de la IA para detectarlas.</li>
-          </ul>
-        </div>
+        <ul class="rows au-reglas au-reglas--anchas">
+          {
+            orden.map((o) => (
+              <li>
+                <h3>{o.nombre}</h3>
+                <p>{o.linea}</p>
+              </li>
+            ))
+          }
+        </ul>
       </div>
     </section>
 
-    <section class="rc-section" id="profesionales" aria-labelledby="profesionales-h">
-      <div class="rc-container rc-grid rc-grid--centro">
-        <div class="c-1-5 au-texto">
+    <section class="section section--l" id="profesionales" aria-labelledby="profesionales-h">
+      <div class="container grid grid--centro">
+        <div class="c1-5 au-texto">
           <h2 id="profesionales-h">¿Eres profesional? Consigue clientes sin comisión</h2>
-          <p class="rc-lead">
+          <p class="lead">
             Si entrenas o haces nutrición con Rutina Club, independiente o en un gym, eliges si apareces en el catálogo. Cada
             cliente nuevo es un usuario más de tu cuenta; el catálogo no se queda con una parte de tu tarifa.
           </p>
-          <a
-            class="rc-btn rc-btn--secundario"
-            href={escribir("Quiero aparecer en el catálogo", "Hola, soy entrenador(a) / nutricionista y quiero aparecer en el catálogo de Rutina Club.")}
-            >Quiero aparecer en el catálogo</a
-          >
-          <a class="rc-link" href="/entrenadores">Ver Rutina Club para profesionales</a>
+          <div class="actions">
+            <a
+              class="btn"
+              href={escribir("Quiero aparecer en el catálogo", "Hola, soy entrenador(a) / nutricionista y quiero aparecer en el catálogo de Rutina Club.")}
+              >Quiero aparecer en el catálogo</a
+            >
+          </div>
+          <a class="link" href="/entrenadores">Ver Rutina Club para profesionales</a>
         </div>
-        <figure class="rc-foto au-foto--alta c-7-12">
+        <figure class="photo au-foto au-foto--alta c7-12">
           <Picture
             src={foto("entrenador-banca")}
             alt="Un entrenador asiste a su cliente en el press de banca"
             formats={["avif", "webp"]}
             widths={[640, 960, 1280]}
-            sizes="(min-width: 1024px) 560px, 92vw"
+            sizes="(min-width: 1024px) 640px, 92vw"
             loading="lazy"
             data-source="stand-in"
           />
@@ -174,5 +186,7 @@ const filtros = [
     title="Empieza con la IA y elige a tu profesional después"
     line="Entrena por tu cuenta con límites prudentes, y cuando quieras pasa a un entrenador o nutricionista del catálogo."
     segunda={{ href: "/entrena-por-tu-cuenta", texto: "Entrenar por tu cuenta" }}
+    shot="camino"
+    alt="«¿Cómo vas a usar Rutina Club?» con la opción Quiero entrenar por mi cuenta"
   />
 </Base>

@@ -1,10 +1,12 @@
 ---
+/* Una guía. Hallmark (design.md): forma Long Document, héroe Banner. El título y su firma, el resumen en un pozo y
+   la prosa en una columna de lectura, con Rutina Club en un panel al lado. Estilos en pag-recursos.css (prefijo re-). */
 import { getCollection, render } from "astro:content"
 import Closing from "../../components/Closing.astro"
 import Migas from "../../components/Migas.astro"
 import Nav from "../../components/Nav.astro"
 import Base from "../../layouts/Base.astro"
-import "../../styles/guias.css"
+import "../../styles/pag-recursos.css"
 import { articulo } from "../../lib/schema"
 import { PROBAR, PROBAR_TEXTO } from "../../lib/site"
 
@@ -46,30 +48,28 @@ const fecha = new Intl.DateTimeFormat("es", { day: "numeric", month: "long", yea
   <Nav current="/guias" />
   <main id="top">
     <article aria-labelledby="hero-h">
-      <header class="rc-hero gu-cabeza">
-        <div class="rc-container rc-grid">
-          <div class="rc-hero__texto c-1-8">
-            <Migas migas={migas} />
-            <h1 id="hero-h">{guia.data.titulo}</h1>
-            <p class="rc-muted">Por el equipo de Rutina Club. Actualizada el {fecha}. {guia.data.lectura} min de lectura.</p>
-          </div>
+      <header class="re-banner re-art__head">
+        <div class="container re-banner__grid">
+          <Migas migas={migas} />
+          <h1 id="hero-h">{guia.data.titulo}</h1>
+          <p class="muted">Por el equipo de Rutina Club. Actualizada el {fecha}. {guia.data.lectura} min de lectura.</p>
         </div>
       </header>
-      <div class="rc-section gu-cuerpo">
-        <div class="rc-container rc-grid">
-          <div class="c-1-8 rc-prose">
-            <p class="rc-well rc-lead gu-resumen">{guia.data.resumen}</p>
+      <section class="re-art__body" aria-label="La guía">
+        <div class="container grid">
+          <div class="c1-8 prose re-art__prose">
+            <p class="re-art__resumen">{guia.data.resumen}</p>
             <Content />
           </div>
-          <aside class="c-9-12 rc-well gu-aside" aria-label="Rutina Club">
+          <aside class="c9-12 panel re-art__aside" aria-label="Rutina Club">
             <p><b>Rutina Club</b> es la app con IA para entrenadores y nutricionistas: la IA arma el borrador y tú lo apruebas.</p>
-            <div class="rc-acciones">
-              <a class="rc-btn rc-btn--primario" href={PROBAR}>{PROBAR_TEXTO}</a>
-              <a class="rc-btn rc-btn--secundario" href="/como-funciona-la-ia">Cómo funciona la IA</a>
+            <div class="actions">
+              <a class="btn btn--primary" href={PROBAR}>{PROBAR_TEXTO}</a>
+              <a class="btn" href="/como-funciona-la-ia">Cómo funciona la IA</a>
             </div>
           </aside>
         </div>
-      </div>
+      </section>
     </article>
   </main>
   <Closing />

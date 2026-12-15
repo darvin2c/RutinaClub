@@ -1,4 +1,12 @@
 /* Hallmark · page: / · shape: Conversational FAQ · hero: Counter, the action set as a machined panel beside the AI draft · see sitio.css for the stamp */
+/* Hallmark · dropped {enlace.href} · it was the old home's template expression for its link list; every real route it produced is still linked from the nav, the sections and the footer */
+/* Hallmark · reworded "Se lo pides como a un colega" to "¿Qué le tengo que decir a la IA?" · the Conversational FAQ shape heads each section with the site's own question; the old line is the section's lead */
+/* Hallmark · reworded "Nada llega a tu cliente sin tu visto bueno" to "¿La IA le manda planes a mis clientes sin que yo los vea?" · the old head is kept word for word as the statement under «No.» */
+/* Hallmark · reworded "Tu cliente entrena y pide cambios" to "¿La IA le manda planes a mis clientes sin que yo los vea?" · the client's three screens now prove the «No.» answer */
+/* Hallmark · reworded "La IA vigila y te propone el ajuste" to "¿Qué hace la IA cuando no le pido nada?" · the old head is kept word for word as the section's lead */
+/* Hallmark · reworded "Foto del plato, calorías de tabla" to "¿De dónde saca los ejercicios y los alimentos?" · the old head is kept word for word as the caption of the plate capture */
+/* Hallmark · reworded "Una app para cada forma de entrenar" to "¿Qué es Rutina Club?" · the old head is kept in the section's lead */
+/* Hallmark · dropped Cuerpo completo, 3 días · it was the built mock of the draft; the hero now shows the real capture of that draft (gate 84) */
 
 /* ── Héroe (Counter): la cabeza y la acción en su panel, junto al borrador real ─────── */
 .hero {
@@ -13,15 +21,12 @@
   background:
     linear-gradient(to top, var(--hero-dawn), transparent 38%), linear-gradient(var(--hero-sky), var(--hero-land));
 }
-.hero__grain {
-  display: none;
-}
 .hero::before {
   content: "";
   position: absolute;
   inset: 0;
   z-index: -1;
-  background-image: var(--grain, none);
+  background-image: var(--grain);
   background-size: 160px;
   mix-blend-mode: soft-light;
   opacity: 0.25;
@@ -74,8 +79,8 @@
 /* La firma: la marca de la app, en grande, junto a la captura. */
 .hero__mark {
   position: absolute;
-  left: calc(var(--space-2xl) * -1);
-  top: 20.5%;
+  right: calc(100% - var(--space-md));
+  top: 46%;
   display: flex;
   align-items: center;
   gap: var(--space-sm);
@@ -107,9 +112,12 @@
     width: min(100%, 300px);
   }
   .hero__mark {
-    left: auto;
-    right: 0;
-    top: 18%;
+    position: static;
+    justify-self: start;
+    margin-top: var(--space-md);
+  }
+  .hero__visual {
+    display: grid;
   }
 }
 @media (max-width: 40rem) {
@@ -130,14 +138,18 @@
   gap: var(--space-md) var(--space-2xl);
   margin-block: var(--space-xl) var(--space-3xl);
 }
+.p-no {
+  justify-content: space-between;
+}
 .p-no__body {
   display: grid;
   gap: var(--space-md);
-  max-width: 52ch;
+  flex: 1 1 28rem;
+  max-width: 44rem;
   padding-bottom: var(--space-sm);
 }
 .p-no__word {
-  font: 300 clamp(6rem, 14vw, 13rem) / 0.8 var(--font-display);
+  font: 300 clamp(7rem, 19vw, 17rem) / 0.78 var(--font-display);
   font-variation-settings: "opsz" 96;
   letter-spacing: -0.05em;
   color: var(--color-accent-text);
@@ -145,7 +157,8 @@
 .p-no__line {
   font: var(--display-weight) var(--text-display-s) / 1.04 var(--font-display);
   letter-spacing: var(--tracking-display);
-  max-width: 20ch;
+  max-width: 18ch;
+  font-size: var(--text-display);
   color: var(--color-ink);
   text-wrap: balance;
 }
@@ -154,11 +167,11 @@
   padding: 0;
   margin: 0;
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 280px));
-  justify-content: space-between;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: var(--gap-columns);
 }
 .p-trio .shot {
+  width: min(100%, 320px);
   margin-bottom: var(--space-md);
 }
 .p-trio > li:nth-child(2) {
@@ -289,7 +302,7 @@
     gap: 0;
   }
   .js.band .p-vigila__step {
-    min-height: 70dvh;
+    min-height: 52dvh;
     align-content: center;
     opacity: 0.4;
     transition: opacity var(--dur-long) var(--ease-out);
@@ -379,4 +392,20 @@
     width: 96px;
     height: 72px;
   }
+}
+
+/* La primera pantalla del momento «Pides» es el inicio de Karla: se muestra su mitad de arriba, donde está el pedido. */
+.p-pedir__screens .shot--top {
+  aspect-ratio: 1080 / 1250;
+}
+.p-pedir__screens .shot--top img {
+  object-position: top;
+}
+.p-vigila__more {
+  margin-top: var(--space-lg);
+}
+.p-pedir__screens .shot--top picture,
+.p-pedir__screens .shot--top img {
+  height: 100%;
+  object-fit: cover;
 }

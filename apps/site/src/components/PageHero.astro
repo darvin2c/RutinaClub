@@ -16,6 +16,8 @@ export interface Props {
   segunda?: { href: string; texto: string } | null
   /** Stage pone el visual a la izquierda cuando vale «izquierda». */
   lado?: "derecha" | "izquierda"
+  /** «ancho» da 7 columnas al visual (capturas apaisadas del panel). */
+  visual?: "angosto" | "ancho"
 }
 const {
   titulo,
@@ -25,12 +27,13 @@ const {
   href = PROBAR,
   segunda = { href: "/como-funciona-la-ia", texto: "Cómo funciona la IA" },
   lado = "derecha",
+  visual = "angosto",
 } = Astro.props
 const conVisual = Astro.slots.has("default")
 ---
 
 <section
-  class:list={["page-hero", conVisual ? "page-hero--stage" : "page-hero--banner", lado === "izquierda" && "page-hero--izq"]}
+  class:list={["page-hero", conVisual ? "page-hero--stage" : "page-hero--banner", lado === "izquierda" && "page-hero--izq", visual === "ancho" && "page-hero--ancho"]}
   aria-labelledby="hero-h"
 >
   <div class="container page-hero__grid">

@@ -1,9 +1,12 @@
 ---
+/* Preguntas. Hallmark (design.md): forma Conversational FAQ, héroe Banner. La cabeza ancha con el índice de temas a
+   su lado; luego cada tema con su título fijo mientras bajas y sus preguntas que se abren. El FAQPage del JSON-LD sale
+   de la misma lista. Estilos en sitio.css y pag-recursos.css (prefijo re-). */
 import Closing from "../components/Closing.astro"
 import Migas from "../components/Migas.astro"
 import Nav from "../components/Nav.astro"
 import Base from "../layouts/Base.astro"
-import "../styles/preguntas.css"
+import "../styles/pag-recursos.css"
 import { faq } from "../lib/schema"
 import { escribir, PREGUNTAS } from "../lib/site"
 
@@ -20,18 +23,25 @@ const todas = PREGUNTAS.flatMap((g) => g.preguntas)
 >
   <Nav />
   <main id="top">
-    <section class="rc-hero" aria-labelledby="hero-h">
-      <div class="rc-container rc-grid rc-grid--abajo">
-        <div class="rc-hero__texto c-1-7">
+    <section class="re-banner re-pq-hero" aria-labelledby="hero-h">
+      <div class="container grid grid--fin">
+        <div class="c1-7 re-banner__grid">
           <Migas migas={migas} />
           <h1 id="hero-h">Preguntas frecuentes</h1>
-          <p class="rc-lead">Respuestas cortas a lo que nos preguntan entrenadores, nutricionistas, dueños de gym y quienes entrenan por su cuenta.</p>
-          <div class="rc-acciones">
-            <a class="rc-btn rc-btn--secundario" href={escribir("Una pregunta sobre Rutina Club", "Hola, tengo una pregunta sobre Rutina Club: ")}>¿Otra duda? Escríbenos</a>
+          <p class="lead">
+            Respuestas cortas a lo que nos preguntan entrenadores, nutricionistas, dueños de gym y quienes entrenan por su
+            cuenta.
+          </p>
+          <div class="actions">
+            <a
+              class="btn btn--primary"
+              href={escribir("Una pregunta sobre Rutina Club", "Hola, tengo una pregunta sobre Rutina Club: ")}
+              >¿Otra duda? Escríbenos</a
+            >
           </div>
         </div>
-        <nav class="c-9-12" aria-label="Temas">
-          <ul class="pq-temas">
+        <nav class="c9-12" aria-label="Temas">
+          <ul class="re-temas">
             {
               PREGUNTAS.map((g) => (
                 <li>
@@ -45,16 +55,20 @@ const todas = PREGUNTAS.flatMap((g) => g.preguntas)
     </section>
     {
       PREGUNTAS.map((g, i) => (
-        <section class:list={["rc-section", i % 2 === 0 && "rc-section--2"]} id={g.id} aria-labelledby={`${g.id}-h`}>
-          <div class="rc-container rc-grid">
-            <h2 id={`${g.id}-h`} class="c-1-4 pq-grupo">
+        <section
+          class:list={["re-tema", i % 2 === 0 ? "section--2" : "re-tema--base"]}
+          id={g.id}
+          aria-labelledby={`${g.id}-h`}
+        >
+          <div class="container grid">
+            <h2 id={`${g.id}-h`} class="c1-4 re-tema__h">
               {g.titulo}
             </h2>
-            <div class="rc-faq c-6-12">
+            <div class="qa c6-12">
               {g.preguntas.map((p, j) => (
                 <details open={i === 0 && j === 0}>
                   <summary>{p.q}</summary>
-                  <div>
+                  <div class="qa__answer">
                     <p>{p.a}</p>
                   </div>
                 </details>

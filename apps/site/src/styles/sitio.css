@@ -1,11 +1,16 @@
 /* Hallmark · shape: Conversational FAQ (/), per route in design.md · genre: atmospheric · theme: Ribbon (deal 1/3, seed app-personal-trainers-nutritionists-a671·a1929101·2026-12-15·r0), brand kept (marca.mjs: orange, graphite, Bricolage Grotesque, Figtree) · redesign: full
- * hero: Counter (/) · nav: slab · footer: statement · imagery: screenshots of the real app (assets/ia, assets/app, assets/panel), library-free, 2 own photos · signature: the AI draft marked «Sofía aún no lo ve», set big beside the action · ribbon: dawn (claro) and two-in-the-morning (oscuro), machined pills, knurled caps
+ * hero: Counter (/), Banner (/funciones, /planes, /preguntas, /guias, /guias/*, /terminos, /privacidad, /creditos), Counter (/contacto), Corridor (/como-funciona-la-ia, /404), Stage (the other routes) · nav: slab · footer: statement · imagery: screenshots of the real app (assets/ia, assets/app, assets/panel), library-free, 2 own photos · signature: the AI draft marked «Sofía aún no lo ve», set big beside the action · ribbon: dawn (claro) and two-in-the-morning (oscuro), machined pills, knurled caps
  * axes: light/grotesk-sans/chromatic-orange · posture: restrained · modes: light+dark · contrast: pass · fold: pass · draw: bce6b6 · job: try · v2.0.0 */
 /* Hallmark · pre-emit critique: P4 H4 E4 S4 R4 V4 · weakest: S, a trainer app could fall back on stock gym photos; every answer shows the real app screen instead, and the two photos left are the plate and the room */
+/* Hallmark · finish-review: subagent · 7 findings · 6 resolved 1 partial (the «Pides» capture is cropped to its request; a fresh capture with a draft in progress is the material ask) · gap: the night now carries into the band and the close */
 /* Hallmark · dismissed 41 · white bold on the brand orange is the owner's rule (marca.mjs); the label is 19px at 700, large text, 3.07:1 over the 3:1 floor */
 /* Hallmark · dismissed 40 · the hero text is band ink (L 96) on the night sky (L 15 to 22), about 15:1; the sampler reads the 160px grain tile, not the ground */
 /* Hallmark · hero-review: fix · 5 findings · 5 resolved (the night drawn behind the hero, the mark set large over the capture's own line, the capture sized by height, Bricolage with its opsz axis, the panel box removed) */
 /* Hallmark · dismissed F4 · .p-tabs buttons are tabs on a transparent ground; the accent is a 3px marker on the selected one, not a fill */
+/* Hallmark · waive 44c · terminos, privacidad and creditos open with a short head · they are Long Documents and the legal text itself starts on the first screen, under the date and the draft note */
+/* Hallmark · waive 79 · terminos, privacidad and creditos leave room under the head · the room is the first paragraphs of the legal text, which read as body, not as hero */
+/* Hallmark · waive 77 · the questions band on the home page is 67% wide · its sticky head sits on four columns beside the answer rows, so the band is one two-column object */
+/* Hallmark · dismissed F20 · ul.p-trio is three captures in three columns; the middle one is offset down on purpose */
 /* Hallmark · dismissed 42 · the footer is a statement (one closing sentence at display-s) with the sitemap beneath; the site has 26 real routes */
 
 @import url("./tokens.css");
@@ -40,7 +45,7 @@ h3 {
   line-height: 1.04;
 }
 h1 {
-  max-width: 12ch;
+  max-width: 18ch;
 }
 h3 {
   letter-spacing: -0.015em;
@@ -133,6 +138,8 @@ h3 {
 }
 /* La banda de noche: la marca en grafito, con su texto propio. */
 .band {
+  position: relative;
+  isolation: isolate;
   background: var(--color-band);
   color: var(--color-band-ink);
   padding-block: var(--section-gap-s);
@@ -568,8 +575,9 @@ h3 {
   gap: var(--space-lg);
 }
 .close .shot--app {
-  width: min(100%, 300px);
-  justify-self: end;
+  width: min(100%, 280px, calc((100dvh - 160px) * 1080 / 2340));
+  justify-self: center;
+  box-shadow: var(--shadow-panel);
 }
 .footer {
   padding-block: var(--space-3xl) var(--space-xl);
@@ -675,7 +683,7 @@ html:not([data-scheme="oscuro"]) .mode [data-cuando="oscuro"] {
 
 /* ── Prosa (legales, guías) ────────────────────────────────────────────────────────── */
 .prose {
-  max-width: 68ch;
+  max-width: 60ch;
   font-size: var(--text-lg);
   line-height: 1.7;
   color: var(--color-ink-2);
@@ -901,8 +909,7 @@ html:not([data-scheme="oscuro"]) .mode [data-cuando="oscuro"] {
   min-width: 0;
 }
 .page-hero__visual .shot--app {
-  width: min(100%, 320px);
-  max-height: 76dvh;
+  width: min(100%, 300px, calc((100dvh - var(--nav-h) - 160px) * 1080 / 2340));
 }
 @media (max-width: 60rem) {
   .page-hero__grid,
@@ -924,8 +931,10 @@ html:not([data-scheme="oscuro"]) .mode [data-cuando="oscuro"] {
 .doc__grid {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  justify-items: start;
-  gap: var(--space-2xl);
+  gap: var(--space-xl);
+}
+.doc__body > :first-child {
+  margin-top: 0;
 }
 .doc__head {
   display: grid;
@@ -937,10 +946,98 @@ html:not([data-scheme="oscuro"]) .mode [data-cuando="oscuro"] {
 }
 .doc__note {
   padding: var(--space-md) var(--space-lg);
-  border-left: 3px solid var(--color-accent);
-  background: var(--color-paper-2);
+  background: var(--color-accent-soft);
   border-radius: var(--radius-part);
 }
 .doc__body {
-  max-width: 68ch;
+  max-width: 60ch;
+  min-width: 0;
+}
+.doc__body table {
+  display: block;
+  max-width: 100%;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  border-collapse: collapse;
+}
+.doc__body td,
+.doc__body th {
+  padding: var(--space-xs) var(--space-md) var(--space-xs) 0;
+  border-bottom: var(--rule-hair) solid var(--color-rule);
+  text-align: left;
+  vertical-align: top;
+}
+.doc__body td a {
+  white-space: nowrap;
+}
+@media (max-width: 40rem) {
+  /* En el teléfono cada fila de la tabla se apila: nada queda fuera de la pantalla. */
+  .doc__body table,
+  .doc__body tbody,
+  .doc__body tr,
+  .doc__body td {
+    display: block;
+    overflow: visible;
+  }
+  .doc__body thead {
+    display: none;
+  }
+  .doc__body tr {
+    padding-block: var(--space-sm);
+    border-bottom: var(--rule-hair) solid var(--color-rule);
+  }
+  .doc__body td {
+    padding: 0;
+    border: 0;
+    overflow-wrap: anywhere;
+  }
+  .doc__body td a {
+    white-space: normal;
+  }
+}
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.page-hero--ancho .page-hero__grid {
+  grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+}
+@media (max-width: 60rem) {
+  .page-hero--ancho .page-hero__grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+/* Respuesta cerrada fuera del flujo: no cuenta ni se lee hasta abrirla. */
+.qa details:not([open]) > .qa__answer {
+  display: none;
+}
+
+/* La noche de Ribbon con su grano: el mismo material en la franja oscura, el héroe y el cierre. */
+.band::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background-image: var(--grain);
+  background-size: 160px;
+  mix-blend-mode: soft-light;
+  opacity: 0.22;
+  pointer-events: none;
+}
+.footer.band::before {
+  opacity: 0.12;
+}
+/* El cierre sube a la noche: la última pregunta con su luz de amanecer, como el héroe. */
+.close.band {
+  padding-block: var(--section-gap);
+  background:
+    linear-gradient(to top, var(--hero-dawn), transparent 45%), linear-gradient(var(--hero-land), var(--hero-sky));
+}
+.close.band + .footer.band {
+  border-top: var(--rule-hair) solid var(--color-band-rule);
 }

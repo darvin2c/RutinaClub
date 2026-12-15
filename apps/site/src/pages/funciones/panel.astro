@@ -1,6 +1,6 @@
 ---
-/* El panel del gym. Héroe con los reportes, la captura ancha de reportes con sus cuatro filas, el equipo partido,
-   el alta en la banda de tinta y la marca con la captura a la izquierda. Estilos en producto.css. */
+/* El panel del gym. Hallmark (design.md): forma Workbench, héroe Stage. Un recorrido por el panel real: cada captura
+   en su figura con un dato al pie, y el texto corto al lado. Estilos en sitio.css y pag-producto.css (pb-). */
 import Browser from "../../components/Browser.astro"
 import Closing from "../../components/Closing.astro"
 import Faq from "../../components/Faq.astro"
@@ -9,7 +9,7 @@ import PageHero from "../../components/PageHero.astro"
 import Base from "../../layouts/Base.astro"
 import { faq } from "../../lib/schema"
 import { DEMO, preguntas } from "../../lib/site"
-import "../../styles/producto.css"
+import "../../styles/pag-producto.css"
 
 const migas = [
   { nombre: "Funciones", href: "/funciones" },
@@ -36,7 +36,7 @@ const reportes = [
   schema={[faq(lasPreguntas)]}
 >
   <Nav />
-  <main id="top">
+  <main id="top" class="pb-workbench">
     <PageHero
       titulo="El panel del gym: reportes y equipo"
       lead="Los planes se crean en la app, con la IA. El panel web es para el dueño y los administradores: ver cómo va el gym y manejar al equipo."
@@ -49,97 +49,101 @@ const reportes = [
         path="/"
         alt="Reportes de Gym Titan en diciembre: usuarios activos, cumplimiento, propuestas de la IA revisadas, tiempo hasta aprobar, el cumplimiento por semana, el resumen del mes y la tabla por profesional"
         eager
-        sizes="(min-width: 1024px) 720px, 92vw"
+        sizes="(min-width: 1024px) 760px, 92vw"
       />
     </PageHero>
 
-    <section class="rc-section rc-section--2" id="reportes" aria-labelledby="reportes-h">
-      <div class="rc-container">
-        <div class="rc-head rc-head--split">
+    <section class="section section--2" id="reportes" aria-labelledby="reportes-h">
+      <div class="container">
+        <div class="head head--split">
           <h2 id="reportes-h">Reportes que responden lo que preguntas como dueño</h2>
-          <p class="rc-lead">
+          <p class="lead">
             ¿Cuánta gente usa la app? ¿Cumplen lo que les toca? ¿Cuánto tarda mi equipo en revisar lo que propone la IA?
-            ¿Cómo le va a cada profesional? Cada cifra se compara con el mismo tramo del período anterior.
+            ¿Cómo le va a cada profesional?
           </p>
         </div>
-        <Browser
-          shot="reportes-resumen"
-          path="/"
-          alt="El cumplimiento por semana con el promedio, y el resumen del mes con lo que hay que revisar: quién tarda en aprobar y qué cliente lleva 7 días sin entrenar, con su profesional"
-          sizes="(min-width: 1440px) 1312px, 92vw"
-        />
-        <ul class="rc-rows pd-filas">
+        <figure class="pb-fig">
+          <Browser
+            class="pb-wide"
+            shot="reportes-resumen"
+            path="/"
+            alt="El cumplimiento por semana con el promedio, y el resumen del mes con lo que hay que revisar: quién tarda en aprobar y qué cliente lleva 7 días sin entrenar, con su profesional"
+            sizes="(min-width: 1440px) 1312px, 92vw"
+          />
+          <figcaption>Cada cifra se compara con el mismo tramo del período anterior.</figcaption>
+        </figure>
+        <dl class="pb-facts">
           {
             reportes.map((r) => (
-              <li>
-                <h3>{r.titulo}</h3>
-                <p>{r.texto}</p>
-              </li>
+              <div>
+                <dt>{r.titulo}</dt>
+                <dd>{r.texto}</dd>
+              </div>
             ))
           }
-        </ul>
+        </dl>
       </div>
     </section>
 
-    <section class="rc-section" id="equipo" aria-labelledby="equipo-h">
-      <div class="rc-container rc-grid rc-grid--centro">
-        <div class="c-1-5 pd-texto">
+    <section class="section" id="equipo" aria-labelledby="equipo-h">
+      <div class="container grid grid--centro">
+        <div class="c1-4 pb-text">
           <h2 id="equipo-h">Tu equipo, ordenado</h2>
-          <p class="rc-lead">
+          <p class="lead">
             Invitas a entrenadores y nutricionistas por correo o con un enlace para WhatsApp, les cambias el rol y los
-            quitas. Ves cuántos clientes lleva cada uno, si está en el catálogo y cuándo usó la app por última vez.
+            quitas.
           </p>
-          <p class="rc-muted">
+          <p class="muted">
             Ahí también ves cuántas personas usaron la app en el mes, que es lo que cuenta para tu cuenta, y en Ajustes
             decides si todo el equipo ve a todos los clientes o cada uno solo a los suyos.
           </p>
         </div>
-        <div class="c-6-12">
+        <figure class="c5-12 pb-fig">
           <Browser
             shot="equipo"
             path="/equipo"
             alt="Equipo de Gym Titan: el dueño, dos entrenadores y una nutricionista con sus clientes, su estado en el catálogo y su último uso; al lado, los usuarios que usaron la app en diciembre"
-            sizes="(min-width: 1024px) 780px, 92vw"
+            sizes="(min-width: 1024px) 860px, 92vw"
           />
-        </div>
+          <figcaption>Ves cuántos clientes lleva cada uno, si está en el catálogo y cuándo usó la app por última vez.</figcaption>
+        </figure>
       </div>
     </section>
 
-    <section class="rc-section rc-section--tinta" id="alta" aria-labelledby="alta-h">
-      <div class="rc-container">
-        <div class="rc-head rc-head--split">
+    <section class="section band" id="alta" aria-labelledby="alta-h">
+      <div class="container">
+        <div class="head head--split">
           <h2 id="alta-h">Tu gym listo en tres pasos</h2>
-          <p class="rc-lead">
-            Creas la cuenta del gym, le pones tu logo y tu color, e invitas a tu equipo. Mientras llegan los primeros datos,
-            Reportes te muestra qué falta para empezar.
-          </p>
+          <p class="lead">Creas la cuenta del gym, le pones tu logo y tu color, e invitas a tu equipo.</p>
         </div>
-        <Browser
-          shot="primeros-pasos"
-          path="/"
-          alt="Reportes de un gym recién creado: los primeros pasos con la marca lista, tres profesionales invitados y uno que ya se unió"
-          sizes="(min-width: 1440px) 1312px, 92vw"
-        />
+        <figure class="pb-fig">
+          <Browser
+            class="pb-shot-band"
+            shot="primeros-pasos"
+            path="/"
+            alt="Reportes de un gym recién creado: los primeros pasos con la marca lista, tres profesionales invitados y uno que ya se unió"
+            sizes="(min-width: 1440px) 1312px, 92vw"
+          />
+          <figcaption>Mientras llegan los primeros datos, Reportes te muestra qué falta para empezar.</figcaption>
+        </figure>
       </div>
     </section>
 
-    <section class="rc-section" id="marca" aria-labelledby="marca-h">
-      <div class="rc-container rc-grid rc-grid--centro">
-        <div class="c-9-12 pd-texto pd-fila">
+    <section class="section" id="marca" aria-labelledby="marca-h">
+      <div class="container grid grid--centro">
+        <div class="c9-12 pb-text pb-row1">
           <h2 id="marca-h">Tu marca, en la app de tus clientes</h2>
-          <p class="rc-lead">
-            Eliges el logo, el color y si la app de tus clientes va en claro u oscuro, y lo ves al instante en una vista
-            previa de la app.
-          </p>
+          <p class="lead">Eliges el logo, el color y si la app de tus clientes va en claro u oscuro.</p>
         </div>
-        <div class="c-1-8 pd-fila">
+        <figure class="c1-8 pb-fig pb-row1">
           <Browser
             shot="marca"
             path="/marca"
             alt="La página Marca del panel: logo, color y fondo, con la vista previa de la pantalla Hoy de la app del cliente"
             sizes="(min-width: 1024px) 860px, 92vw"
           />
-        </div>
+          <figcaption>Lo ves al instante en una vista previa de la app.</figcaption>
+        </figure>
       </div>
     </section>
 
