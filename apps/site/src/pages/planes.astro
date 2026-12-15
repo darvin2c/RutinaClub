@@ -1,7 +1,4 @@
 ---
-/* Planes. Hallmark (design.md): forma Offer and Table, héroe Banner. La regla de cobro como cabeza, los tres planes
-   lado a lado sobre hairlines (el de profesionales con la acción principal), la tabla de quién paga y las preguntas.
-   Estilos en sitio.css y pag-recursos.css (prefijo re-). */
 import Closing from "../components/Closing.astro"
 import Faq from "../components/Faq.astro"
 import Migas from "../components/Migas.astro"
@@ -9,7 +6,6 @@ import Nav from "../components/Nav.astro"
 import Base from "../layouts/Base.astro"
 import { faq } from "../lib/schema"
 import { DEMO, escribir, PROBAR, PROBAR_TEXTO, preguntas } from "../lib/site"
-import "../styles/pag-recursos.css"
 
 const migas = [{ nombre: "Planes", href: "/planes" }]
 const lasPreguntas = preguntas(
@@ -71,88 +67,83 @@ const planes = [
   migas={migas}
   schema={[faq(lasPreguntas)]}
 >
-  <Nav />
-  <main id="top" class="re-planes">
-    <section class="re-banner" aria-labelledby="hero-h">
-      <div class="container re-planes__hero">
-        <Migas migas={migas} />
-        <h1 id="hero-h">Pagas por usuario de la app, y solo el dueño de la cuenta</h1>
-        <div class="re-planes__lead">
-          <p class="lead">
-            El gym paga por los usuarios de su gym y el entrenador independiente por los suyos. Tus clientes no le pagan
-            nada a Rutina Club.
-          </p>
-          <p class="re-planes__gratis">Tu primera prueba es gratis.</p>
+  <Nav current="/planes" />
+  <main id="top">
+    <section class="section pagina-texto" aria-labelledby="hero-h">
+      <div class="wrap">
+        <div class="grid grid--top">
+          <div class="span-7 stack-5">
+            <Migas migas={migas} />
+            <h1 id="hero-h">Pagas por usuario de la app, y solo el dueño de la cuenta</h1>
+            <p class="t-lead">
+              El gym paga por los usuarios de su gym y el entrenador independiente por los suyos. Tus clientes no le pagan
+              nada a Rutina Club. Tu primera prueba es gratis.
+            </p>
+          </div>
         </div>
-      </div>
-    </section>
-
-    <section class="re-offer" aria-label="Los planes">
-      <div class="container">
-        <ul class="re-offer__list">
+        <div class="grid planes">
           {
             planes.map((p) => (
-              <li class:list={["re-plan", p.destacado && "re-plan--destacado"]}>
+              <article class:list={["span-4 plan", p.destacado && "plan--destacado"]} aria-labelledby={`plan-${p.id}`}>
                 <h2 id={`plan-${p.id}`}>{p.quien}</h2>
-                <div class="re-plan__accion">
-                  <a class:list={["btn", p.destacado && "btn--primary"]} href={p.href} aria-describedby={`plan-${p.id}`}>
-                    {p.accion}
-                  </a>
-                  {p.destacado && <span class="label">Recomendado</span>}
-                </div>
-                <ul class="checks">
+                <p class="plan__paga">{p.paga}</p>
+                <ul class="lista-check">
                   {p.incluye.map((i) => (
-                    <li>
-                      <svg viewBox="0 0 20 20" aria-hidden="true">
-                        <path d="M4 10.5l4 4 8-9" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
-                      </svg>
-                      {i}
-                    </li>
+                    <li>{i}</li>
                   ))}
                 </ul>
-              </li>
+                <a class:list={["btn", p.destacado ? "btn--primary" : "btn--secondary"]} href={p.href}>
+                  {p.accion}
+                </a>
+              </article>
             ))
           }
-        </ul>
-      </div>
-    </section>
-
-    <section class="section section--2" id="quien-paga" aria-labelledby="quien-paga-h">
-      <div class="container">
-        <div class="head head--split">
-          <h2 id="quien-paga-h">Quién paga en cada plan</h2>
-          <p class="lead">
-            Los montos dependen de cuántos usuarios tiene tu cuenta. Escríbenos y te contamos los planes vigentes para tu
-            caso.
-          </p>
         </div>
-        <table class="re-table">
-          <caption class="re-oculto">Quién paga en cada plan de Rutina Club</caption>
-          <thead>
-            <tr>
-              <th scope="col">Plan</th>
-              <th scope="col">Quién paga</th>
-            </tr>
-          </thead>
-          <tbody>
-            {
-              planes.map((p) => (
-                <tr>
-                  <th scope="row">{p.quien}</th>
-                  <td>{p.paga}</td>
-                </tr>
-              ))
-            }
-          </tbody>
-        </table>
+        <p class="muted planes__nota">
+          Los montos dependen de cuántos usuarios tiene tu cuenta. Escríbenos y te contamos los planes vigentes para tu caso.
+        </p>
       </div>
     </section>
-
-    <Faq preguntas={lasPreguntas} titulo="Preguntas sobre los planes" fondo="base" />
+    <Faq preguntas={lasPreguntas} titulo="Preguntas sobre los planes" />
   </main>
-  <Closing
-    title="Pruébala gratis con tus clientes"
-    line="Crea tu espacio, invita a tus clientes y deja que la IA arme tu primera rutina."
-    segunda={{ href: "/preguntas#planes", texto: "Más preguntas" }}
-  />
+  <Closing title="Pruébala gratis con tus clientes" line="Crea tu espacio, invita a tus clientes y deja que la IA arme tu primera rutina." segunda={{ href: "/preguntas#planes", texto: "Más preguntas" }} />
 </Base>
+
+<style is:global>
+  .planes {
+    margin-top: var(--s-8);
+    align-items: stretch;
+  }
+  .plan {
+    display: flex;
+    flex-direction: column;
+    gap: var(--s-5);
+    padding: var(--s-6);
+    border: 1px solid var(--line-strong);
+    border-radius: var(--r-lg);
+    background: var(--surface);
+  }
+  .plan--destacado {
+    border: 2px solid var(--rc-color-naranja);
+  }
+  .plan h2 {
+    font-size: var(--t-h3, 28px);
+  }
+  .plan__paga {
+    font-size: var(--t-lead);
+  }
+  .plan .lista-check {
+    flex: 1;
+  }
+  .plan .btn {
+    align-self: flex-start;
+  }
+  .planes__nota {
+    margin-top: var(--s-6);
+  }
+  @media (max-width: 1023px) {
+    .plan {
+      grid-column: 1 / -1;
+    }
+  }
+</style>

@@ -1,17 +1,16 @@
 ---
-/* Inicio · «La IA propone. Tú apruebas.»
-   Hallmark (design.md): forma Conversational FAQ, héroe Counter. Cada sección responde una pregunta que el sitio ya
-   hace, con la pantalla real de la app (Gym Titan). Estilos en sitio.css y portada.css. */
+/* Inicio · "La IA propone, tú apruebas"
+   type: software · marca Check (@easygym/brand): letra blanca en negrita sobre el naranja
+   orden de venta: oferta → cómo se pide → la regla → la IA vigila → el cliente cumple → foto del plato →
+   catálogo real → para quién → objeciones → cierre. Todas las capturas son de la app real (Gym Titan, naranja). */
 import { Picture } from "astro:assets"
 import Closing from "../components/Closing.astro"
-import Faq from "../components/Faq.astro"
 import Nav from "../components/Nav.astro"
 import Phone from "../components/Phone.astro"
 import Base from "../layouts/Base.astro"
 import { foto } from "../lib/img"
 import { aplicacion, faq } from "../lib/schema"
 import { CATALOGO, PROBAR, PROBAR_TEXTO, preguntas } from "../lib/site"
-import "../styles/portada.css"
 
 const pasos = [
   {
@@ -78,394 +77,342 @@ const lasPreguntas = preguntas(
   "¿Cómo se cobra Rutina Club?",
   "¿Funciona en iPhone?",
 )
-
-// Etapa 4: lo que la IA vigila y cómo llega el ajuste, con las tres capturas reales.
-const vigila = [
-  {
-    titulo: "Lucía no completa la sentadilla y avisa que le duele la rodilla",
-    texto: "Lo encuentras en «Por aprobar» con el cambio listo y el motivo en una línea.",
-    lista: [
-      "Series sin completar y pesos estancados",
-      "Comidas fuera del plan y check-ins con cambios",
-      "Mensajes de dolor, con prudencia y sin diagnosticar",
-    ],
-    shot: "propuesta-ajuste",
-    alt: "Ajuste propuesto por la IA para Lucía: cambiar el press inclinado con mancuernas por aperturas planas, con el motivo y las advertencias",
-  },
-  {
-    titulo: "Te advierte si algo no le corresponde a su nivel",
-    texto: "Lo cambias, o sigues y anotas tu motivo para el registro.",
-    shot: "ajuste-advertencia",
-    alt: "Aprobar ajuste para Lucía: el mensaje que leerá, cuatro advertencias de nivel y el motivo de Karla para seguir: «Ya domina la técnica, lo vimos en el gimnasio»",
-  },
-  {
-    titulo: "Apruebas y a Lucía le llega el plan ya cambiado",
-    texto: "Si no completa una sesión, la IA te vuelve a avisar.",
-    shot: "ajuste-aprobado",
-    alt: "El ajuste ya asignado a Lucía, con el cambio marcado en Torso / Pierna 4 días y el aviso de la IA si no completa una sesión",
-  },
-]
-
-const cliente = [
-  {
-    titulo: "Pide un cambio",
-    texto: "No tiene el equipo, tiene menos tiempo o le duele algo: lo pide en la app.",
-    shot: "cliente-pedir",
-    alt: "Sofía pide un cambio: «¿Qué cambiamos hoy?» con las opciones No tengo el equipo, Me duele algo, Tengo menos tiempo, y su mensaje para Karla",
-  },
-  {
-    titulo: "Ve que lo estás revisando",
-    texto: "Mientras esperas, no ve la propuesta de la IA.",
-    shot: "cliente-esperando",
-    alt: "Sofía ve «Esperando a Karla» con su pedido: «Hoy solo tengo 30 minutos, salgo tarde del trabajo»",
-  },
-  {
-    titulo: "Recibe lo que apruebas",
-    texto: "Le llega tu nota y el día de hoy ya cambiado.",
-    shot: "cliente-aprobado",
-    alt: "Karla aprobó el cambio: Sofía ve su nota y el Día C de hoy en 30 minutos y 5 ejercicios",
-  },
-]
-
-// Las preguntas que ordenan la página, con sus respuestas del sitio (lib/site).
-const [pManda, pDecir, pCatalogo, pVigila] = preguntas(
-  "¿La IA le manda planes a mis clientes sin que yo los vea?",
-  "¿Qué le tengo que decir a la IA?",
-  "¿De dónde saca los ejercicios y los alimentos?",
-  "¿Qué hace la IA cuando no le pido nada?",
-)
 ---
 
 <Base
   title="App con IA para entrenadores y nutricionistas | Rutina Club"
   description={`Pídele a la IA la rutina o la dieta de tu cliente. Arma el borrador con ${CATALOGO.ejercicios} ejercicios y las Tablas Peruanas de Alimentos, y nada llega sin tu aprobación.`}
   path="/"
+  moments={["letters-assemble", "liquid-hover"]}
   schema={[aplicacion, faq(lasPreguntas)]}
 >
-  <Nav />
-  <main id="top" class="inicio">
-    <section class="hero band" aria-labelledby="hero-h">
-      <div class="hero__horizon" aria-hidden="true"></div>
-      <div class="container hero__grid">
-        <div class="hero__text">
-          <h1 id="hero-h"><span class="hero__line">La IA propone.</span> <span class="hero__line">Tú apruebas.</span></h1>
-          <p class="lead">Para entrenadores y nutricionistas que arman rutinas y dietas con IA.</p>
-          <div class="hero__counter">
-            <div class="actions">
+  <Nav variant="centre" />
+  <main id="top">
+    <section class="hero hero--collage" data-enter aria-labelledby="hero-h">
+      <div class="wrap">
+        <div class="hero-text grid hero__grid">
+          <div class="hero__text span-5">
+            <p class="hero__claim">La IA propone. Tú apruebas.</p>
+            <h1 id="hero-h">La app con IA para entrenadores y nutricionistas</h1>
+            <p class="hero__lead">
+              Pídele la rutina o la dieta como a un colega. La IA arma el borrador con el catálogo real y nada llega a tu
+              cliente sin tu visto bueno.
+            </p>
+            <div class="btn-row">
               <a class="btn btn--primary" href={PROBAR}>{PROBAR_TEXTO}</a>
-              <a class="btn" href="/como-funciona-la-ia">Cómo funciona la IA</a>
+              <a class="btn btn--secondary" href="/como-funciona-la-ia">Cómo funciona la IA</a>
             </div>
-            <p class="label">App Android. Tu primera prueba es gratis.</p>
+            <p class="hero__nota">App Android. Tu primera prueba es gratis.</p>
           </div>
-        </div>
-        <div class="hero__visual" data-demo>
-          <div class="hero__stack">
-            <Phone
-              class="hero__shot"
-              shot="borrador"
-              alt="Borrador de la IA: Cuerpo completo 3 días para Sofía, con su explicación y el día A. Dice «Sofía aún no lo ve»"
-              eager
-              sizes="(min-width: 1024px) 330px, 70vw"
-            />
-            <Phone
-              class="hero__shot hero__shot--b"
-              shot="asignado"
-              alt="El mismo plan ya aprobado y asignado a Sofía"
-              sizes="(min-width: 1024px) 330px, 70vw"
-            />
+          <div class="hero__art span-7 start-6">
+            <div class="duo">
+              <Phone
+                shot="por-aprobar"
+                alt="Inicio de Karla en Gym Titan: la caja para pedirle a la IA, dos check-ins por revisar y, en Por aprobar, el pedido de cambio de Sofía Rojas"
+                eager
+                sizes="(min-width: 1024px) 290px, 150px"
+              />
+              <Phone
+                shot="borrador"
+                alt="Borrador de la IA: Cuerpo completo 3 días para Sofía, con su explicación; Sofía aún no lo ve"
+                eager
+                sizes="(min-width: 1024px) 290px, 150px"
+              />
+            </div>
           </div>
-          <p class="hero__mark" aria-hidden="true">
-            <span class="hero__mark-a">
-              <svg viewBox="0 0 24 24"><path d="M3 3l18 18M10.6 10.6a2 2 0 002.8 2.8M9.4 5.2A9.7 9.7 0 0112 5c5 0 9 5 9 7 0 .9-.8 2.4-2.2 3.8M6.2 6.6C4.2 8 3 10.2 3 12c0 2 4 7 9 7 1.6 0 3.1-.4 4.4-1.1" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"></path></svg>
-              Sofía aún no lo ve
-            </span>
-            <span class="hero__mark-b">
-              <svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"></path></svg>
-              Sofía ya lo ve
-            </span>
-          </p>
         </div>
       </div>
     </section>
 
-    <section class="section" id="cliente" aria-labelledby="cliente-h">
-      <div class="container">
-        <h2 id="cliente-h" class="p-no__q">{pManda.q}</h2>
-        <div class="p-no">
-          <p class="p-no__word">No.</p>
-          <div class="p-no__body">
-            <p class="p-no__line">Nada llega a tu cliente sin tu visto bueno.</p>
-            <p class="muted">{pManda.a.replace(/^No\. /, "")}</p>
-          </div>
+    <section class="section" id="pedir" aria-labelledby="pedir-h">
+      <div class="wrap">
+        <div class="grid grid--top">
+          <h2 id="pedir-h" class="span-5">Se lo pides como a un colega</h2>
+          <p class="span-6 start-7 t-lead muted">
+            «Rutina para Sofía, 3 días, empieza de cero, trabaja de pie todo el día.» La IA suma su ficha, arma el plan y
+            te explica por qué. Tú lo dejas como quieres.
+          </p>
         </div>
-        <ul class="p-trio">
+        <ol class="grid pasos rail-movil">
           {
-            cliente.map((c) => (
-              <li>
-                <Phone shot={c.shot} alt={c.alt} sizes="(min-width: 1024px) 340px, 72vw" />
-                <p class="caption">
-                  <strong>{c.titulo}</strong>
-                  <span>{c.texto}</span>
-                </p>
+            pasos.map((p) => (
+              <li class="span-3 paso">
+                <Phone shot={p.shot} alt={p.alt} sizes="(min-width: 1024px) 260px, 62vw" />
+                <h3>{p.titulo}</h3>
+                <p class="muted">{p.texto}</p>
               </li>
             ))
           }
-        </ul>
+        </ol>
       </div>
     </section>
 
-    <section class="section section--2" id="pedir" aria-labelledby="pedir-h" data-momentos>
-      <div class="container grid grid--centro">
-        <div class="c1-5 p-pedir__text">
-          <h2 id="pedir-h">{pDecir.q}</h2>
-          <p class="lead">Se lo pides como a un colega. Escribes o dictas lo que sabes de tu cliente; la IA arma, tú ajustas conversando.</p>
-          <div class="p-tabs" role="tablist" aria-label="Cómo se arma un plan" hidden data-pestanas>
-            {
-              pasos.map((p, i) => (
-                <button
-                  type="button"
-                  role="tab"
-                  id={`momento-${i}`}
-                  aria-controls={`pantalla-${i}`}
-                  aria-selected={i === 0 ? "true" : "false"}
-                  tabindex={i === 0 ? 0 : -1}
-                >
-                  <strong>{p.titulo}</strong>
-                  <span>{p.texto}</span>
-                </button>
-              ))
-            }
+    <section class="section ground-naranja banda" id="regla" data-moment="letters-assemble" aria-labelledby="regla-h">
+      <div class="wrap">
+        <h2 id="regla-h" class="mo-la__type">Nada llega a tu cliente sin tu visto bueno</h2>
+        <p class="mo-la__sub">Rutinas, dietas, ajustes y respuestas: la IA los prepara, tú los apruebas.</p>
+      </div>
+    </section>
+
+    <section class="section" id="vigila" aria-labelledby="vigila-h">
+      <div class="wrap">
+        <div class="grid grid--top">
+          <div class="span-4 stack-5">
+            <h2 id="vigila-h">La IA vigila y te propone el ajuste</h2>
+            <p class="t-lead">
+              Si Lucía no completa la sentadilla dos semanas y avisa que le duele la rodilla, lo encuentras en «Por
+              aprobar» con el cambio listo y el motivo en una línea.
+            </p>
+            <ul class="lista-check">
+              <li>Series sin completar y pesos estancados</li>
+              <li>Comidas fuera del plan y check-ins con cambios</li>
+              <li>Mensajes de dolor, con prudencia y sin diagnosticar</li>
+            </ul>
+            <a class="link" href="/funciones/ajustes">Ver ajustes y pedidos de cambio</a>
+          </div>
+          <div class="span-8 start-5 phones-row rail-movil">
+            <Phone shot="propuesta-ajuste" alt="Ajuste propuesto por la IA para Lucía: cambiar el press inclinado con mancuernas por aperturas planas, con el motivo y las advertencias" />
+            <Phone shot="ajuste-advertencia" alt="Aprobar ajuste para Lucía: el mensaje que leerá, cuatro advertencias de nivel y el motivo de Karla para seguir: «Ya domina la técnica, lo vimos en el gimnasio»" />
+            <Phone shot="ajuste-aprobado" alt="El ajuste ya asignado a Lucía, con el cambio marcado en Torso / Pierna 4 días y el aviso de la IA si no completa una sesión" />
           </div>
         </div>
-        <div class="c7-12 p-pedir__screens">
-          {
-            pasos.map((p, i) => (
-              <div role="tabpanel" id={`pantalla-${i}`} aria-labelledby={`momento-${i}`}>
-                <Phone shot={p.shot} alt={p.alt} class={i === 0 ? "shot--top" : undefined} sizes="(min-width: 1024px) 340px, 70vw" />
-              </div>
-            ))
-          }
+      </div>
+    </section>
+
+    <section class="section ground-surface" id="cliente" aria-labelledby="cliente-h">
+      <div class="wrap">
+        <div class="grid grid--top">
+          <div class="span-4 stack-5">
+            <h2 id="cliente-h">Tu cliente cumple y pide cambios en la app</h2>
+            <p class="t-lead">
+              Ve lo que le toca hoy y entrena guiado. Si un día no tiene el equipo o el tiempo, lo pide en la app; la IA
+              prepara la alternativa y tú la apruebas.
+            </p>
+            <p class="muted">Mientras esperas, tu cliente no ve la propuesta de la IA: ve que lo estás revisando.</p>
+            <a class="link" href="/funciones/app-del-cliente">Ver la app del cliente</a>
+          </div>
+          <div class="span-8 start-5 phones-row rail-movil">
+            <Phone shot="cliente-pedir" alt="Sofía pide un cambio: «¿Qué cambiamos hoy?» con las opciones No tengo el equipo, Me duele algo, Tengo menos tiempo, y su mensaje para Karla" />
+            <Phone shot="cliente-esperando" alt="Sofía ve «Esperando a Karla» con su pedido: «Hoy solo tengo 30 minutos, salgo tarde del trabajo»" />
+            <Phone shot="cliente-aprobado" alt="Karla aprobó el cambio: Sofía ve su nota y el Día C de hoy en 30 minutos y 5 ejercicios" />
+          </div>
         </div>
       </div>
     </section>
 
-    <section class="section section--l" id="catalogo" aria-labelledby="catalogo-h">
-      <div class="container">
-        <div class="head head--split">
-          <h2 id="catalogo-h">{pCatalogo.q}</h2>
-          <p class="lead">La IA elige del catálogo real de la app; no inventa ejercicios ni alimentos, y las calorías salen de la tabla.</p>
-        </div>
-        <ul class="levels">
-          <li>
-            <h3>Ejercicios</h3>
-            <p>Cada uno con su técnica, el músculo y el equipo que pide.</p>
-            <span class="figure num" data-count={CATALOGO.ejercicios}>{CATALOGO.ejercicios}</span>
-          </li>
-          <li>
-            <h3>Alimentos</h3>
-            <p>De las Tablas Peruanas de Composición de Alimentos del INS/CENAN.</p>
-            <span class="figure num" data-count={CATALOGO.alimentos}>{CATALOGO.alimentos}</span>
-          </li>
-        </ul>
-        <div class="grid grid--fin p-plato">
-          <figure class="photo c1-8 p-plato__foto">
+    <section class="section" id="nutricion" aria-labelledby="nutricion-h">
+      <div class="wrap">
+        <div class="grid grid--top">
+          <div class="span-4 stack-5">
+            <h2 id="nutricion-h">Foto del plato con calorías de tabla</h2>
+            <p class="t-lead">
+              Tu cliente fotografía su almuerzo, confirma el plato y la porción, y la app suma calorías y macros.
+            </p>
+            <p class="muted">
+              Los valores salen de las Tablas Peruanas de Composición de Alimentos del INS/CENAN: lomo saltado, ají de
+              gallina o causa, con su porción casera.
+            </p>
+            <a class="link" href="/funciones/nutricion">Ver dietas y foto del plato</a>
+          </div>
+          <figure class="span-4 nutri-photo" data-moment="liquid-hover" data-moment-opts='{"strength": 0.7}'>
             <Picture
               src={foto("plato")}
               alt="Un lomo saltado servido con arroz"
               formats={["avif", "webp"]}
-              widths={[640, 960, 1280]}
-              sizes="(min-width: 1024px) 860px, 92vw"
+              widths={[420, 640, 840]}
+              sizes="(min-width: 1024px) 410px, 92vw"
               loading="lazy"
+              data-source="stand-in"
+              data-subject="plato de comida"
             />
           </figure>
-          <div class="c9-12 p-plato__app">
-            <Phone shot="cajas" alt="La app reconoce arroz, carne y camote en la foto de un lomo saltado y propone el plato y la porción" sizes="(min-width: 1024px) 300px, 60vw" />
-            <p class="caption">
-              <strong>Foto del plato, calorías de tabla</strong>
-              <span>Tu cliente fotografía su almuerzo, confirma el plato y la porción, y la app suma calorías y macros.</span>
-            </p>
-            <a class="link" href="/funciones/nutricion">Ver dietas y foto del plato</a>
+          <div class="span-4 nutri-phone">
+            <Phone shot="cajas" alt="La app reconoce arroz, carne y camote en la foto de un lomo saltado y propone el plato y la porción" />
           </div>
         </div>
       </div>
     </section>
 
-    <section class="section band" id="vigila" aria-labelledby="vigila-h" data-vigila>
-      <div class="container">
-        <div class="head head--split">
-          <h2 id="vigila-h">{pVigila.q}</h2>
-          <p class="lead">La IA vigila y te propone el ajuste. Tú decides.</p>
+    <section class="section seccion-auto ground-surface" id="catalogo" aria-labelledby="catalogo-h">
+      <div class="wrap">
+        <div class="grid grid--top">
+          <h2 id="catalogo-h" class="span-5">La IA elige del catálogo real, no inventa</h2>
+          <p class="span-6 start-7 t-lead muted">
+            Cada ejercicio y cada alimento que propone existe en la app, con su técnica o su tabla. Si algo no le
+            corresponde al nivel de tu cliente, te lo advierte antes de aprobar.
+          </p>
         </div>
-        <div class="grid p-vigila">
-          <ol class="c1-6 p-vigila__steps">
-            {
-              vigila.map((v, i) => (
-                <li class="p-vigila__step" data-paso={i}>
-                  <h3>{v.titulo}</h3>
-                  <p>{v.texto}</p>
-                  {v.lista && (
-                    <ul class="checks">
-                      {v.lista.map((l) => (
-                        <li>
-                          <svg viewBox="0 0 20 20" aria-hidden="true">
-                            <path d="M4 10.5l4 4 8-9" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
-                          </svg>
-                          {l}
-                        </li>
-                      ))}
-                    </ul>
-                  )}
-                  <Phone shot={v.shot} alt={v.alt} sizes="(min-width: 1024px) 340px, 70vw" />
-                </li>
-              ))
-            }
-            <li class="p-vigila__more"><a class="link" href="/funciones/ajustes">Ver ajustes y pedidos de cambio</a></li>
-          </ol>
-          <div class="c8-12 p-vigila__pin" aria-hidden="true">
-            {vigila.map((v) => <Phone shot={v.shot} alt={v.alt} sizes="340px" />)}
+        <dl class="grid cifras">
+          <div class="span-4 cifra">
+            <dt>Ejercicios con su técnica</dt>
+            <dd>{CATALOGO.ejercicios}</dd>
           </div>
-        </div>
-
+          <div class="span-4 cifra">
+            <dt>Alimentos de las Tablas Peruanas</dt>
+            <dd>{CATALOGO.alimentos.toLocaleString("es-PE")}</dd>
+          </div>
+          <div class="span-4 cifra">
+            <dt>Planes que llegan sin tu aprobación</dt>
+            <dd>0</dd>
+          </div>
+        </dl>
       </div>
     </section>
 
     <section class="section" id="para-quien" aria-labelledby="para-h">
-      <div class="container">
-        <div class="head head--split">
-          <h2 id="para-h">¿Sirve para mi gym o solo para entrenadores?</h2>
-          <p class="lead">Una app para cada forma de entrenar: la misma app Android, y cada persona ve lo suyo según su rol.</p>
+      <div class="wrap">
+        <div class="grid grid--top">
+          <h2 id="para-h" class="span-5">Una app para cada forma de entrenar</h2>
+          <p class="span-6 start-7 t-lead muted">
+            La misma app Android: cada persona ve lo suyo según su rol, y puede estar en varios espacios a la vez.
+          </p>
         </div>
-        <ul class="rows p-who">
+        <div class="grid audiencias rail-movil">
           {
             audiencias.map((a) => (
-              <li>
-                <a href={a.href}>
-                  <h3>{a.titulo}</h3>
-                  <p>{a.texto}</p>
-                  <Picture src={foto(a.foto)} alt={a.alt} formats={["avif", "webp"]} widths={[240, 360]} sizes="160px" loading="lazy" />
-                </a>
-              </li>
+              <a class="card card--open card--link span-3" href={a.href}>
+                <div class="panel audience">
+                  <Picture
+                    src={foto(a.foto)}
+                    alt={a.alt}
+                    formats={["avif", "webp"]}
+                    widths={[420, 640, 840]}
+                    sizes="(min-width: 1024px) 310px, 80vw"
+                    loading="lazy"
+                    data-source="stand-in"
+                  />
+                </div>
+                <h3>{a.titulo}</h3>
+                <p>{a.texto}</p>
+              </a>
             ))
           }
-        </ul>
+        </div>
       </div>
     </section>
 
-    <Faq
-      preguntas={lasPreguntas.filter((p) => ![pManda.q, pCatalogo.q].includes(p.q))}
-      titulo="Antes de pedirle tu primera rutina"
-      intro="Respuestas cortas para entrenadores, nutricionistas y dueños de gym."
-    />
+    <section class="section ground-surface" id="preguntas" aria-labelledby="faq-h">
+      <div class="wrap">
+        <div class="grid grid--top">
+          <div class="span-5 stack-4">
+            <h2 id="faq-h">Lo que nos preguntan antes de empezar</h2>
+            <p class="muted">Respuestas cortas a las dudas de entrenadores, nutricionistas y dueños de gym.</p>
+            <a class="link" href="/preguntas">Ver todas las preguntas</a>
+          </div>
+          <div class="faq span-6 start-7">
+            {
+              lasPreguntas.map((p) => (
+                <div class="faq__item">
+                  <h3>{p.q}</h3>
+                  <p>{p.a}</p>
+                </div>
+              ))
+            }
+          </div>
+        </div>
+      </div>
+    </section>
   </main>
   <Closing />
 </Base>
 
-<script>
-  const quieto = matchMedia("(prefers-reduced-motion: reduce)").matches
-
-  // La demo del héroe: la IA propone, tú apruebas. Cada 7 s el borrador pasa a asignado y vuelve.
-  // Se pausa si el visitante pasa el mouse o el foco por la captura, si el héroe sale de la pantalla o la pestaña se oculta.
-  const demo = document.querySelector<HTMLElement>("[data-demo]")
-  if (demo && !quieto) {
-    demo.classList.add("js")
-    let visible = true
-    let pausa = false
-    let timer = 0
-    const paso = () => {
-      if (visible && !pausa && !document.hidden) demo.toggleAttribute("data-aprobado")
-      timer = window.setTimeout(paso, demo.hasAttribute("data-aprobado") ? 3200 : 3800)
-    }
-    timer = window.setTimeout(paso, 2600)
-    demo.addEventListener("pointerenter", () => (pausa = true))
-    demo.addEventListener("pointerleave", () => (pausa = false))
-    demo.closest(".hero")?.addEventListener("focusin", () => (pausa = true))
-    demo.closest(".hero")?.addEventListener("focusout", () => (pausa = false))
-    const heroe = demo.closest<HTMLElement>(".hero")
-    new IntersectionObserver(([e]) => {
-      visible = e.isIntersecting
-      heroe?.classList.toggle("is-fuera", !visible)
-    }).observe(demo)
-    window.addEventListener("pagehide", () => clearTimeout(timer))
+<style is:global>
+  .pasos {
+    list-style: none;
+    padding: 0;
+    margin: var(--s-7) 0 0;
+    counter-reset: paso;
   }
-
-  // Las cifras del catálogo cuentan desde cero cuando entran. Sin script, se ven los números reales.
-  if (!quieto) {
-    const cifras = [...document.querySelectorAll<HTMLElement>("[data-count]")]
-    const io = new IntersectionObserver(
-      (es) => {
-        for (const e of es) {
-          if (!e.isIntersecting) continue
-          io.unobserve(e.target)
-          const el = e.target as HTMLElement
-          const fin = Number(el.dataset.count)
-          const t0 = performance.now()
-          const dur = 1100
-          const tick = (t: number) => {
-            const k = Math.min(1, (t - t0) / dur)
-            el.textContent = String(Math.round(fin * (1 - (1 - k) ** 4)))
-            if (k < 1) requestAnimationFrame(tick)
-          }
-          requestAnimationFrame(tick)
-        }
-      },
-      { threshold: 0.6 },
-    )
-    for (const c of cifras) {
-      if (c.getBoundingClientRect().top > innerHeight) {
-        c.textContent = "0"
-        io.observe(c)
-      }
+  .paso {
+    counter-increment: paso;
+  }
+  .paso .phone {
+    width: min(100%, 230px);
+    margin: 0 auto var(--s-5);
+  }
+  .paso h3 {
+    font-size: var(--t-card, 20px);
+  }
+  .paso h3::before {
+    content: counter(paso) ". ";
+    color: var(--accent);
+  }
+  .paso p {
+    margin-top: var(--s-2);
+  }
+  .phones-row {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: var(--s-5);
+    align-items: start;
+  }
+  .nutri-photo {
+    margin: 0;
+    overflow: hidden;
+    border-radius: var(--r-lg);
+    aspect-ratio: 4 / 5;
+  }
+  .nutri-photo img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+  }
+  .nutri-phone .phone {
+    width: min(100%, 280px);
+    margin-inline: auto;
+  }
+  .cifras {
+    margin: var(--s-8) 0 0;
+  }
+  .cifra {
+    display: flex;
+    flex-direction: column-reverse;
+    gap: var(--s-3);
+    padding-top: var(--s-5);
+    border-top: 2px solid var(--ink);
+  }
+  .cifra dd {
+    margin: 0;
+    font: var(--display-weight) clamp(64px, 9vw, 140px) / 0.9 var(--font-display);
+    letter-spacing: -0.04em;
+  }
+  .cifra dt {
+    font-size: var(--t-lead);
+    color: var(--muted);
+  }
+  .audiencias {
+    margin-top: var(--s-7);
+  }
+  .audience {
+    aspect-ratio: 4 / 5;
+    overflow: hidden;
+  }
+  .audience img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+  }
+  @media (max-width: 1023px) {
+    .phones-row {
+      margin-top: var(--s-6);
     }
   }
-
-  // Un momento a la vez, con pestañas y flechas. Sin script se ven las cuatro pantallas.
-  const pedir = document.querySelector<HTMLElement>("[data-momentos]")
-  if (pedir) {
-    const lista = pedir.querySelector<HTMLElement>("[data-pestanas]")!
-    const tabs = [...lista.querySelectorAll<HTMLButtonElement>('[role="tab"]')]
-    const paneles = [...pedir.querySelectorAll<HTMLElement>('[role="tabpanel"]')]
-    const elegir = (i: number, foco = false) => {
-      tabs.forEach((t, j) => {
-        t.setAttribute("aria-selected", String(i === j))
-        t.tabIndex = i === j ? 0 : -1
-      })
-      paneles.forEach((p, j) => {
-        p.toggleAttribute("data-fuera", i !== j)
-        p.inert = i !== j
-      })
-      if (foco) tabs[i].focus()
+  @media (max-width: 639px) {
+    .phones-row.rail-movil,
+    .pasos.rail-movil {
+      grid-template-columns: none;
+      grid-auto-columns: 62%;
     }
-    tabs.forEach((t, i) => {
-      t.addEventListener("click", () => elegir(i))
-      t.addEventListener("keydown", (e) => {
-        const d = e.key === "ArrowDown" || e.key === "ArrowRight" ? 1 : e.key === "ArrowUp" || e.key === "ArrowLeft" ? -1 : 0
-        if (!d) return
-        e.preventDefault()
-        elegir((i + d + tabs.length) % tabs.length, true)
-      })
-    })
-    lista.hidden = false
-    pedir.classList.add("js")
-    elegir(0)
-  }
-
-  // En escritorio la captura queda fija y cambia con el paso que estás leyendo.
-  const vigila = document.querySelector<HTMLElement>("[data-vigila]")
-  if (vigila) {
-    const pasos = [...vigila.querySelectorAll<HTMLElement>("[data-paso]")]
-    const fijos = [...vigila.querySelectorAll<HTMLElement>(".p-vigila__pin .shot")]
-    const marcar = (i: number) => {
-      pasos.forEach((p, j) => p.classList.toggle("is-current", i === j))
-      fijos.forEach((f, j) => f.classList.toggle("is-current", i === j))
+    .audiencias.rail-movil {
+      grid-auto-columns: 72%;
     }
-    vigila.classList.add("js")
-    marcar(0)
-    const io = new IntersectionObserver(
-      (es) => {
-        for (const e of es) if (e.isIntersecting) marcar(Number((e.target as HTMLElement).dataset.paso))
-      },
-      { rootMargin: "-45% 0px -45% 0px" },
-    )
-    for (const p of pasos) io.observe(p)
+    .audience {
+      aspect-ratio: 4 / 3;
+    }
+    .cifra dd {
+      font-size: 64px;
+    }
   }
-</script>
+</style>

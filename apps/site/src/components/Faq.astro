@@ -1,5 +1,5 @@
 ---
-// Preguntas en filas que se abren (details). El FAQPage del JSON-LD sale de la misma lista (schema.ts).
+// Preguntas en forma de pregunta y respuesta. El FAQPage del JSON-LD sale de la misma lista (schema.ts).
 import type { Pregunta } from "../lib/site"
 
 export interface Props {
@@ -20,24 +20,24 @@ const {
 } = Astro.props
 ---
 
-<section class:list={["section", fondo === "surface" && "section--2"]} id={id} aria-labelledby={`${id}-h`}>
-  <div class="container grid">
-    <div class="c1-4 faq__head">
-      <h2 id={`${id}-h`}>{titulo}</h2>
-      <p class="muted">{intro}</p>
-      {todas && <a class="link" href="/preguntas">Ver todas las preguntas</a>}
-    </div>
-    <div class="qa c6-12">
-      {
-        preguntas.map((p) => (
-          <details>
-            <summary>{p.q}</summary>
-            <div class="qa__answer">
+<section class:list={["section seccion-auto", fondo === "surface" && "ground-surface"]} id={id} aria-labelledby={`${id}-h`}>
+  <div class="wrap">
+    <div class="grid grid--top">
+      <div class="span-5 stack-4">
+        <h2 id={`${id}-h`}>{titulo}</h2>
+        <p class="muted">{intro}</p>
+        {todas && <a class="link" href="/preguntas">Ver todas las preguntas</a>}
+      </div>
+      <div class="faq span-6 start-7">
+        {
+          preguntas.map((p) => (
+            <div class="faq__item">
+              <h3>{p.q}</h3>
               <p>{p.a}</p>
             </div>
-          </details>
-        ))
-      }
+          ))
+        }
+      </div>
     </div>
   </div>
 </section>

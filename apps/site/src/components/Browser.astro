@@ -1,5 +1,6 @@
 ---
-// Una captura real del panel web, sin barra de navegador dibujada (Hallmark 47a). Salen de apps/web/docs/revision.
+// La captura real del panel web dentro de un marco de navegador. Las capturas salen de
+// apps/web/docs/revision (e2e/revision/*.spec.ts): cuando el panel cambia, se vuelven a exportar.
 import { Picture } from "astro:assets"
 import { panel } from "../lib/img"
 
@@ -11,10 +12,14 @@ export interface Props {
   sizes?: string
   class?: string
 }
-const { shot, alt, eager = false, sizes = "(min-width: 1024px) 860px, 100vw", class: cls } = Astro.props
+const { shot, alt, path = "", eager = false, sizes = "(min-width: 1024px) 720px, 100vw", class: cls } = Astro.props
 ---
 
-<figure class:list={["shot shot--panel", cls]} data-slot={`panel-${shot}`} data-kind="product" data-alt={alt}>
+<figure class:list={["browser", cls]}>
+  <div class="browser__bar" aria-hidden="true">
+    <span class="browser__dots"><i></i><i></i><i></i></span>
+    <span class="browser__url">app.rutinaclub.com{path}</span>
+  </div>
   <Picture
     src={panel(shot)}
     alt={alt}
@@ -24,5 +29,7 @@ const { shot, alt, eager = false, sizes = "(min-width: 1024px) 860px, 100vw", cl
     loading={eager ? "eager" : "lazy"}
     fetchpriority={eager ? "high" : "auto"}
     decoding="async"
+    data-source="client"
+    data-subject="panel web de Rutina Club"
   />
 </figure>

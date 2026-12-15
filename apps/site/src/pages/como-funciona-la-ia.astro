@@ -1,16 +1,13 @@
 ---
-/* Cómo funciona la IA. Hallmark (design.md): forma Manifesto, héroe Corridor. La regla en una columna sobre la noche,
-   las cuatro reglas como afirmaciones grandes, y cada una probada con la pantalla real de la app.
-   Estilos en sitio.css y pag-producto.css (prefijo pb-). */
+import Bloque from "../components/Bloque.astro"
 import Closing from "../components/Closing.astro"
 import Faq from "../components/Faq.astro"
-import Migas from "../components/Migas.astro"
 import Nav from "../components/Nav.astro"
+import PageHero from "../components/PageHero.astro"
 import Phone from "../components/Phone.astro"
 import Base from "../layouts/Base.astro"
 import { faq } from "../lib/schema"
-import { CATALOGO, PROBAR, PROBAR_TEXTO, preguntas } from "../lib/site"
-import "../styles/pag-producto.css"
+import { CATALOGO, preguntas } from "../lib/site"
 
 const migas = [{ nombre: "Cómo funciona la IA", href: "/como-funciona-la-ia" }]
 const lasPreguntas = preguntas(
@@ -41,11 +38,6 @@ const reglas = [
       "Detecta series sin completar, pesos estancados, comidas fuera del plan, check-ins con cambios y mensajes de dolor. Con eso prepara un ajuste con su motivo, que espera tu aprobación.",
   },
 ]
-const modelos = [
-  { titulo: "Decide", texto: "Qué ejercicio, qué alimento, quién necesita atención, cuánta porción hay en el plato." },
-  { titulo: "Redacta", texto: "El porqué del plan, la nota para el cliente y la respuesta que tú editas y envías." },
-  { titulo: "Nunca se inventan datos", texto: "Los números salen del catálogo y de la tabla, no del modelo." },
-]
 ---
 
 <Base
@@ -55,33 +47,30 @@ const modelos = [
   migas={migas}
   schema={[faq(lasPreguntas)]}
 >
-  <Nav />
+  <Nav current="/como-funciona-la-ia" />
   <main id="top">
-    <section class="pb-corridor band" aria-labelledby="hero-h">
-      <div class="container pb-corridor__col">
-        <Migas migas={migas} />
-        <h1 id="hero-h">Cómo funciona la IA: ella propone, tú apruebas</h1>
-        <p class="lead">
-          La IA de Rutina Club hace el trabajo pesado (armar, buscar en el catálogo, vigilar, redactar) y el profesional pone
-          el criterio. Esta es la regla, y así se ve en la app.
-        </p>
-        <div class="actions">
-          <a class="btn btn--primary" href={PROBAR}>{PROBAR_TEXTO}</a>
-          <a class="btn" href="/entrenadores">Para entrenadores</a>
-        </div>
+    <PageHero
+      titulo="Cómo funciona la IA: ella propone, tú apruebas"
+      lead="La IA de Rutina Club hace el trabajo pesado (armar, buscar en el catálogo, vigilar, redactar) y el profesional pone el criterio. Esta es la regla, y así se ve en la app."
+      migas={migas}
+      segunda={{ href: "/entrenadores", texto: "Para entrenadores" }}
+    >
+      <div class="duo">
+        <Phone shot="borrador" alt="Un borrador de la IA con la marca «Sofía aún no lo ve»" eager sizes="(min-width: 1024px) 290px, 150px" />
+        <Phone shot="asignado" alt="La rutina ya asignada a Sofía después de la aprobación" eager sizes="(min-width: 1024px) 290px, 150px" />
       </div>
-    </section>
+    </PageHero>
 
-    <section class="section" id="reglas" aria-labelledby="reglas-h">
-      <div class="container">
-        <div class="head head--split">
-          <h2 id="reglas-h" class="pb-quiet-h">Las cuatro reglas de la IA</h2>
-          <p class="lead">Valen para todo lo que hace la IA, en todas las pantallas.</p>
+    <section class="section seccion-auto ground-surface" id="reglas" aria-labelledby="reglas-h">
+      <div class="wrap">
+        <div class="grid grid--top">
+          <h2 id="reglas-h" class="span-5">Las cuatro reglas de la IA</h2>
+          <p class="span-6 start-7 t-lead muted">Valen para todo lo que hace la IA, en todas las pantallas.</p>
         </div>
-        <ol class="pb-rules">
+        <ol class="grid reglas">
           {
             reglas.map((r) => (
-              <li>
+              <li class="span-6">
                 <h3>{r.titulo}</h3>
                 <p>{r.texto}</p>
               </li>
@@ -91,109 +80,99 @@ const modelos = [
       </div>
     </section>
 
-    <section class="section section--2" id="borrador" aria-labelledby="borrador-h">
-      <div class="container grid grid--centro">
-        <div class="c1-5 pb-text">
-          <h2 id="borrador-h">Todo empieza como borrador</h2>
-          <p class="lead">
-            Lo que arma la IA lleva el borde punteado de borrador y la marca «tu cliente aún no lo ve». Trae una explicación
-            corta de por qué lo armó así, para que lo revises en segundos.
-          </p>
-          <p class="muted">
-            Lo cambias conversando («cambia la sentadilla por prensa») o tocando la fila, y cada cambio se puede deshacer.
-          </p>
-        </div>
-        <div class="c7-12 pb-pair">
-          <Phone shot="borrador" alt="Un borrador de la IA con la marca «Sofía aún no lo ve»" sizes="(min-width: 1024px) 280px, 45vw" />
-          <Phone shot="conversando" alt="La IA cambia la sentadilla por prensa en el día A y lo explica" sizes="(min-width: 1024px) 280px, 45vw" />
-        </div>
+    <Bloque
+      id="borrador"
+      titulo="Todo empieza como borrador"
+      respuesta="Lo que arma la IA lleva el borde punteado de borrador y la marca «tu cliente aún no lo ve». Trae una explicación corta de por qué lo armó así, para que lo revises en segundos."
+    >
+      <p class="muted">Lo cambias conversando («cambia la sentadilla por prensa») o tocando la fila, y cada cambio se puede deshacer.</p>
+      <div slot="visual" class="phones">
+        <Phone shot="borrador" alt="Borrador Cuerpo completo 3 días con la explicación de la IA" sizes="(min-width: 1024px) 270px, 45vw" />
+        <Phone shot="conversando" alt="La IA cambia la sentadilla por prensa en el día A y lo explica" sizes="(min-width: 1024px) 270px, 45vw" />
       </div>
-    </section>
+    </Bloque>
 
-    <section class="section" id="advertencias" aria-labelledby="advertencias-h">
-      <div class="container grid grid--centro">
-        <div class="c8-12 pb-text pb-row1">
-          <h2 id="advertencias-h">Te advierte antes de aprobar</h2>
-          <p class="lead">
-            Si un ejercicio es de un nivel más alto que el de tu cliente, la app te lo dice antes de aprobar y te pide el
-            motivo para seguir igual. El motivo queda registrado con tu nombre.
-          </p>
-          <p class="muted">
-            Los reemplazos siguen una regla dura: mismo músculo y mismo patrón de movimiento, y primero con el equipo que el
-            cliente tiene.
-          </p>
-        </div>
-        <div class="c1-6 pb-pair pb-pair--start pb-row1">
-          <Phone shot="ajuste-advertencia" alt="Advertencias de nivel y el motivo de Karla para seguir: «Ya domina la técnica, lo vimos en el gimnasio»" sizes="(min-width: 1024px) 280px, 45vw" />
-          <Phone shot="ajuste-aprobado" alt="El ajuste aprobado y asignado a Lucía" sizes="(min-width: 1024px) 280px, 45vw" />
-        </div>
+    <Bloque
+      id="advertencias"
+      titulo="Te advierte antes de aprobar"
+      respuesta="Si un ejercicio es de un nivel más alto que el de tu cliente, la app te lo dice antes de aprobar y te pide el motivo para seguir igual. El motivo queda registrado con tu nombre."
+      fondo="surface"
+      invertir
+    >
+      <p class="muted">Los reemplazos siguen una regla dura: mismo músculo y mismo patrón de movimiento, y primero con el equipo que el cliente tiene.</p>
+      <div slot="visual" class="phones">
+        <Phone shot="ajuste-advertencia" alt="Advertencias de nivel y el motivo de Karla para seguir: «Ya domina la técnica, lo vimos en el gimnasio»" sizes="(min-width: 1024px) 270px, 45vw" />
+        <Phone shot="ajuste-aprobado" alt="El ajuste aprobado y asignado a Lucía" sizes="(min-width: 1024px) 270px, 45vw" />
       </div>
-    </section>
+    </Bloque>
 
-    <section class="section section--l section--2 pb-statement" id="cliente" aria-labelledby="cliente-h">
-      <div class="container">
-        <h2 id="cliente-h">Tu cliente no ve a la IA, te ve a ti</h2>
-        <div class="grid pb-statement__body">
-          <div class="c1-5 pb-text">
-            <p class="lead">
-              Cuando tu cliente pide un cambio, la IA prepara la alternativa, pero él no la ve: ve que lo estás revisando.
-              Cuando apruebas, le llega tu versión con tu nota.
-            </p>
-            <a class="link" href="/funciones/ajustes">Ver ajustes y pedidos de cambio</a>
-          </div>
-          <div class="c7-12 pb-pair">
-            <Phone shot="cliente-esperando" alt="Sofía ve «Esperando a Karla» con su pedido y una sugerencia para calentar mientras tanto" sizes="(min-width: 1024px) 280px, 45vw" />
-            <Phone shot="pedido-aprobado" alt="Pedido de Sofía aprobado: lo de ahora, la propuesta y Aprobado por ti, solo el viernes 11" sizes="(min-width: 1024px) 280px, 45vw" />
-          </div>
-        </div>
+    <Bloque
+      id="cliente"
+      titulo="Tu cliente no ve a la IA, te ve a ti"
+      respuesta="Cuando tu cliente pide un cambio, la IA prepara la alternativa, pero él no la ve: ve que lo estás revisando. Cuando apruebas, le llega tu versión con tu nota."
+      enlace={{ href: "/funciones/ajustes", texto: "Ver ajustes y pedidos de cambio" }}
+    >
+      <div slot="visual" class="phones">
+        <Phone shot="cliente-esperando" alt="Sofía ve «Esperando a Karla» con su pedido y una sugerencia para calentar mientras tanto" sizes="(min-width: 1024px) 270px, 45vw" />
+        <Phone shot="pedido-aprobado" alt="Pedido de Sofía aprobado: lo de ahora, la propuesta y Aprobado por ti, solo el viernes 11" sizes="(min-width: 1024px) 270px, 45vw" />
       </div>
-    </section>
+    </Bloque>
 
-    <section class="section section--l" id="modelos" aria-labelledby="modelos-h">
-      <div class="container">
-        <div class="head head--split">
-          <h2 id="modelos-h">Una IA decide, otra redacta</h2>
-          <p class="lead">
-            Rutina Club usa dos modelos, cada uno en su papel. Uno clasifica y decide: elige ejercicios y alimentos del
-            catálogo, detecta riesgo y estima porciones de la foto. El otro redacta: explicaciones, resúmenes de check-in y
-            respuestas sugeridas.
-          </p>
-        </div>
-        <ul class="rows">
-          {
-            modelos.map((m) => (
-              <li>
-                <h3>{m.titulo}</h3>
-                <p>{m.texto}</p>
-              </li>
-            ))
-          }
-        </ul>
+    <Bloque
+      id="modelos"
+      titulo="Una IA decide, otra redacta"
+      respuesta="Rutina Club usa dos modelos, cada uno en su papel. Uno clasifica y decide: elige ejercicios y alimentos del catálogo, detecta riesgo y estima porciones de la foto. El otro redacta: explicaciones, resúmenes de check-in y respuestas sugeridas."
+      fondo="surface"
+      invertir
+    >
+      <ul slot="visual" class="lista-grande">
+        <li><b>Decide:</b> qué ejercicio, qué alimento, quién necesita atención, cuánta porción hay en el plato.</li>
+        <li><b>Redacta:</b> el porqué del plan, la nota para el cliente y la respuesta que tú editas y envías.</li>
+        <li><b>Nunca se inventan datos:</b> los números salen del catálogo y de la tabla, no del modelo.</li>
+      </ul>
+    </Bloque>
+
+    <Bloque
+      id="solo"
+      titulo="Sin profesional, más prudente"
+      respuesta="Quien entrena por su cuenta recibe los planes de la IA directo. Por eso ahí las reglas son más conservadoras y, ante una señal de riesgo, la IA no ajusta sola y recomienda ver a un profesional."
+      enlace={{ href: "/entrena-por-tu-cuenta", texto: "Ver entrenar por tu cuenta" }}
+    >
+      <div slot="visual" class="phones">
+        <Phone shot="salud" alt="El filtro de salud tipo PAR-Q antes del primer plan" sizes="(min-width: 1024px) 270px, 45vw" />
+        <Phone shot="riesgo" alt="«Antes de entrenar solo, consulta a un médico»" sizes="(min-width: 1024px) 270px, 45vw" />
       </div>
-    </section>
+    </Bloque>
 
-    <section class="section section--2" id="solo" aria-labelledby="solo-h">
-      <div class="container grid grid--centro">
-        <div class="c1-5 pb-text">
-          <h2 id="solo-h">Sin profesional, más prudente</h2>
-          <p class="lead">
-            Quien entrena por su cuenta recibe los planes de la IA directo. Por eso ahí las reglas son más conservadoras y,
-            ante una señal de riesgo, la IA no ajusta sola y recomienda ver a un profesional.
-          </p>
-          <a class="link" href="/entrena-por-tu-cuenta">Ver entrenar por tu cuenta</a>
-        </div>
-        <div class="c7-12 pb-pair">
-          <Phone shot="salud" alt="El filtro de salud tipo PAR-Q antes del primer plan" sizes="(min-width: 1024px) 280px, 45vw" />
-          <Phone shot="riesgo" alt="«Antes de entrenar solo, consulta a un médico»" sizes="(min-width: 1024px) 280px, 45vw" />
-        </div>
-      </div>
-    </section>
-
-    <Faq preguntas={lasPreguntas} titulo="Preguntas sobre la IA" fondo="base" />
+    <Faq preguntas={lasPreguntas} titulo="Preguntas sobre la IA" fondo="surface" />
   </main>
-  <Closing
-    segunda={{ href: "/entrenadores", texto: "Para entrenadores" }}
-    shot="asignado"
-    alt="La rutina ya asignada a Sofía después de la aprobación"
-  />
+  <Closing />
 </Base>
+
+<style is:global>
+  .reglas {
+    list-style: none;
+    margin: var(--s-8) 0 0;
+    padding: 0;
+    counter-reset: regla;
+    row-gap: var(--s-7);
+  }
+  .reglas li {
+    counter-increment: regla;
+    padding-top: var(--s-5);
+    border-top: 2px solid var(--ink);
+  }
+  .reglas h3 {
+    font-size: var(--t-h3, 28px);
+  }
+  .reglas h3::before {
+    content: counter(regla) ". ";
+    color: var(--accent);
+  }
+  .reglas p {
+    margin-top: var(--s-3);
+    font-size: var(--t-lead);
+    color: var(--muted);
+    max-width: 46ch;
+  }
+</style>

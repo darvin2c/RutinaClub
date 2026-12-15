@@ -1,12 +1,9 @@
 ---
-/* Guías. Hallmark (design.md): forma Index-First, héroe Banner. Una cabeza corta y la lista de guías en filas con
-   hairline desde la primera pantalla: el enlace es la fila. Estilos en sitio.css y pag-recursos.css (prefijo re-). */
 import { getCollection } from "astro:content"
 import Closing from "../../components/Closing.astro"
 import Migas from "../../components/Migas.astro"
 import Nav from "../../components/Nav.astro"
 import Base from "../../layouts/Base.astro"
-import "../../styles/pag-recursos.css"
 
 const migas = [{ nombre: "Guías", href: "/guias" }]
 const guias = (await getCollection("guias")).sort((a, b) => a.data.titulo.localeCompare(b.data.titulo, "es"))
@@ -30,23 +27,23 @@ const lista = {
 >
   <Nav current="/guias" />
   <main id="top">
-    <section class="re-banner re-gu-hero" aria-labelledby="hero-h">
-      <div class="container re-banner__grid">
-        <Migas migas={migas} />
-        <h1 id="hero-h">Guías para entrenadores y nutricionistas</h1>
-        <p class="lead">Cómo pedirle un plan a la IA y revisarlo, armar rutinas, hacer seguimiento y contar calorías de la comida de todos los días.</p>
-      </div>
-    </section>
-    <section class="re-index" aria-label="Todas las guías">
-      <div class="container">
-        <ul class="re-index__list">
+    <section class="section pagina-texto" aria-labelledby="hero-h">
+      <div class="wrap">
+        <div class="grid grid--top">
+          <div class="span-5 stack-5">
+            <Migas migas={migas} />
+            <h1 id="hero-h">Guías para entrenadores y nutricionistas</h1>
+            <p class="t-lead">Cómo pedirle un plan a la IA y revisarlo, armar rutinas, hacer seguimiento y contar calorías de la comida de todos los días.</p>
+          </div>
+        </div>
+        <ul class="guias-lista">
           {
             guias.map((g) => (
               <li>
-                <a href={`/guias/${g.id}`}>
+                <a class="guia-item" href={`/guias/${g.id}`}>
                   <h2>{g.data.titulo}</h2>
                   <p>{g.data.descripcion}</p>
-                  <span class="label">{g.data.lectura} min de lectura</span>
+                  <span class="muted">{g.data.lectura} min de lectura</span>
                 </a>
               </li>
             ))
@@ -57,3 +54,37 @@ const lista = {
   </main>
   <Closing />
 </Base>
+
+<style is:global>
+  .guias-lista {
+    list-style: none;
+    margin: var(--s-8, 64px) 0 0;
+    padding: 0;
+    border-top: 1px solid var(--line);
+  }
+  .guia-item {
+    display: grid;
+    grid-template-columns: minmax(0, 5fr) minmax(0, 6fr) auto;
+    gap: var(--s-6);
+    align-items: baseline;
+    padding-block: var(--s-6);
+    border-bottom: 1px solid var(--line);
+    color: var(--ink);
+    text-decoration: none;
+  }
+  .guia-item h2 {
+    font-size: var(--t-h3, 28px);
+  }
+  .guia-item p {
+    color: var(--muted);
+  }
+  .guia-item:hover h2 {
+    color: var(--accent);
+  }
+  @media (max-width: 1023px) {
+    .guia-item {
+      grid-template-columns: 1fr;
+      gap: var(--s-3);
+    }
+  }
+</style>

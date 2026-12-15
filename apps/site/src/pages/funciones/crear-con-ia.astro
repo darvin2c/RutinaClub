@@ -1,6 +1,5 @@
 ---
-// Crear con IA (Hallmark: Narrative Workflow, héroe Stage). Los cuatro pasos reales (pides, arma, ajustas, apruebas),
-// numerados en el título y separados por una regla; cada paso muestra otro objeto junto a su pantalla real.
+import Bloque from "../../components/Bloque.astro"
 import Closing from "../../components/Closing.astro"
 import Faq from "../../components/Faq.astro"
 import Nav from "../../components/Nav.astro"
@@ -9,7 +8,6 @@ import Phone from "../../components/Phone.astro"
 import Base from "../../layouts/Base.astro"
 import { faq } from "../../lib/schema"
 import { preguntas } from "../../lib/site"
-import "../../styles/pag-funciones.css"
 
 const migas = [
   { nombre: "Funciones", href: "/funciones" },
@@ -30,146 +28,70 @@ const lasPreguntas = preguntas(
   migas={migas}
   schema={[faq(lasPreguntas)]}
 >
-  <Nav />
+  <Nav current="/funciones" />
   <main id="top">
     <PageHero
       titulo="Crea rutinas y dietas con IA, como se lo pedirías a un colega"
       lead="Escribes o dictas lo que sabes del cliente. La IA suma su ficha, arma el borrador con el catálogo real y te explica por qué. Lo ajustas y lo apruebas."
       migas={migas}
     >
-      <Phone
-        shot="inicio-al-dia"
-        alt="La caja «¿Qué armamos hoy, Karla?» en el inicio, con el micrófono para dictar"
-        eager
-        sizes="(min-width: 1024px) 320px, 70vw"
-      />
+      <div class="duo">
+        <Phone shot="inicio-al-dia" alt="La caja «¿Qué armamos hoy, Karla?» en el inicio" eager sizes="(min-width: 1024px) 290px, 150px" />
+        <Phone shot="borrador" alt="El borrador Cuerpo completo 3 días para Sofía" eager sizes="(min-width: 1024px) 290px, 150px" />
+      </div>
     </PageHero>
 
-      <section class="section fa-etapa fa-regla" id="pedir" aria-labelledby="pedir-h">
-        <div class="container grid grid--centro">
-          <div class="c1-6 fa-texto">
-            <h2 id="pedir-h">1. Pides con contexto</h2>
-            <p class="lead">Para quién, qué (rutina, dieta o ajuste) y lo que sabes, escrito o por voz.</p>
-            <blockquote class="fa-pedido">
-              <p>«Rutina para Sofía, 3 días, empieza de cero, trabaja de pie todo el día»</p>
-            </blockquote>
-            <p class="muted">
-              Si la ficha ya está completa, el contexto es opcional. La IA te muestra qué datos de la ficha va a usar (edad,
-              peso, nivel, equipo, tiempo) y te pregunta lo que falta, como las lesiones.
-            </p>
-          </div>
-          <div class="c8-12 fa-prueba">
-            <Phone
-              shot="por-aprobar"
-              alt="Inicio con la caja para pedir y lo que está por aprobar"
-              sizes="(min-width: 1024px) 320px, 70vw"
-            />
-          </div>
-        </div>
-      </section>
+    <Bloque
+      id="pedir"
+      titulo="1. Pides con contexto"
+      respuesta="Para quién, qué (rutina, dieta o ajuste) y lo que sabes, escrito o por voz: «Rutina para Sofía, 3 días, empieza de cero, trabaja de pie todo el día». Si la ficha ya está completa, el contexto es opcional."
+    >
+      <p class="muted">La IA te muestra qué datos de la ficha va a usar (edad, peso, nivel, equipo, tiempo) y te pregunta lo que falta, como las lesiones.</p>
+      <div slot="visual" class="phones">
+        <Phone shot="inicio-al-dia" alt="Inicio con la caja para pedirle a la IA y el micrófono para dictar" sizes="(min-width: 1024px) 270px, 45vw" />
+        <Phone shot="por-aprobar" alt="Inicio con la caja para pedir y lo que está por aprobar" sizes="(min-width: 1024px) 270px, 45vw" />
+      </div>
+    </Bloque>
 
-      <section class="section section--2 fa-etapa" id="borrador" aria-labelledby="borrador-h">
-        <div class="container grid grid--centro">
-          <div class="c1-5 fa-texto">
-            <h2 id="borrador-h">2. La IA arma el borrador</h2>
-            <p class="lead">Todo sale del catálogo real, con una explicación corta del porqué.</p>
-            <dl class="fa-contiene">
-              <div>
-                <dt>Una rutina</dt>
-                <dd>Días, ejercicios, series, repeticiones, descanso y progresión.</dd>
-              </div>
-              <div>
-                <dt>Una dieta</dt>
-                <dd>Comidas, porciones, calorías y macros.</dd>
-              </div>
-            </dl>
-          </div>
-          <div class="c6-12 fa-par">
-            <Phone
-              shot="borrador"
-              alt="Borrador de la IA: la explicación y el día A con Sentadilla en Smith, Press de pecho en máquina y más"
-              sizes="(min-width: 1024px) 300px, 45vw"
-            />
-            <Phone
-              shot="propuesta-pedido"
-              alt="Un borrador de cambio para el día C, con lo de ahora y la propuesta"
-              sizes="(min-width: 1024px) 300px, 45vw"
-            />
-          </div>
-        </div>
-      </section>
+    <Bloque
+      id="borrador"
+      titulo="2. La IA arma el borrador"
+      respuesta="Una rutina con días, ejercicios, series, repeticiones, descanso y progresión, o una dieta con comidas, porciones, calorías y macros. Todo sale del catálogo real, con una explicación corta del porqué."
+      fondo="surface"
+      invertir
+    >
+      <div slot="visual" class="phones">
+        <Phone shot="borrador" alt="Borrador de la IA: la explicación y el día A con Sentadilla en Smith, Press de pecho en máquina y más" sizes="(min-width: 1024px) 270px, 45vw" />
+        <Phone shot="propuesta-pedido" alt="Un borrador de cambio para el día C, con lo de ahora y la propuesta" sizes="(min-width: 1024px) 270px, 45vw" />
+      </div>
+    </Bloque>
 
-      <section class="section band fa-etapa" id="editar" aria-labelledby="editar-h">
-        <div class="container">
-          <div class="head head--split">
-            <h2 id="editar-h">3. Lo ajustas conversando o tocando</h2>
-            <p class="lead">Todo se puede deshacer.</p>
-          </div>
-          <ul class="fa-dos">
-            <li>
-              <Phone
-                shot="conversando"
-                alt="«cambia la sentadilla por prensa»: 1 fila cambiada, con Deshacer"
-                sizes="(min-width: 1024px) 300px, 70vw"
-              />
-              <p class="caption">
-                <strong>Conversando</strong>
-                <span>«cambia la sentadilla por prensa», «baja a 1800 kcal», «sin lácteos».</span>
-              </p>
-            </li>
-            <li>
-              <Phone
-                shot="tocando"
-                alt="Editando una fila: series, repeticiones, descanso y ejercicios parecidos del catálogo"
-                sizes="(min-width: 1024px) 300px, 70vw"
-              />
-              <p class="caption">
-                <strong>Tocando</strong>
-                <span>Cambias un ejercicio por otro parecido del catálogo o mueves series, repeticiones y descanso.</span>
-              </p>
-            </li>
-          </ul>
-        </div>
-      </section>
+    <Bloque
+      id="editar"
+      titulo="3. Lo ajustas conversando o tocando"
+      respuesta="Conversando: «cambia la sentadilla por prensa», «baja a 1800 kcal», «sin lácteos». Tocando: cambias un ejercicio por otro parecido del catálogo o mueves series, repeticiones y descanso. Todo se puede deshacer."
+    >
+      <div slot="visual" class="phones">
+        <Phone shot="conversando" alt="«cambia la sentadilla por prensa»: 1 fila cambiada, con Deshacer" sizes="(min-width: 1024px) 270px, 45vw" />
+        <Phone shot="tocando" alt="Editando una fila: series, repeticiones, descanso y ejercicios parecidos del catálogo" sizes="(min-width: 1024px) 270px, 45vw" />
+      </div>
+    </Bloque>
 
-      <section class="section fa-etapa" id="aprobar" aria-labelledby="aprobar-h">
-        <div class="container grid grid--centro">
-          <div class="c1-5 fa-texto">
-            <h2 id="aprobar-h">4. Apruebas y asignas</h2>
-            <p class="lead">
-              Eliges cuándo empieza y revisas el mensaje que leerá tu cliente, redactado por la IA y editable. Deslizas para
-              asignar, le llega un aviso y recién ahí lo ve.
-            </p>
-            <p class="muted">Después, la IA te avisa si no completa una sesión o si algo le molesta.</p>
-          </div>
-          <div class="c6-12 fa-par fa-par--antes">
-            <div class="fa-quien">
-              <Phone
-                shot="asignar"
-                alt="Asignar a Sofía: Lunes 14, el mensaje que leerá y Desliza para asignar"
-                sizes="(min-width: 1024px) 300px, 45vw"
-              />
-              <p class="label">Tu pantalla</p>
-            </div>
-            <div class="fa-quien">
-              <Phone
-                shot="cliente-hoy"
-                alt="Sofía ve en su app que su plan empieza el lunes 14 y que se lo armó Karla"
-                sizes="(min-width: 1024px) 300px, 45vw"
-              />
-              <p class="label">La app de Sofía</p>
-            </div>
-          </div>
-        </div>
-      </section>
+    <Bloque
+      id="aprobar"
+      titulo="4. Apruebas y asignas"
+      respuesta="Eliges cuándo empieza y revisas el mensaje que leerá tu cliente, redactado por la IA y editable. Deslizas para asignar, le llega un aviso y recién ahí lo ve."
+      fondo="surface"
+      invertir
+    >
+      <p class="muted">Después, la IA te avisa si no completa una sesión o si algo le molesta.</p>
+      <div slot="visual" class="phones">
+        <Phone shot="asignar" alt="Asignar a Sofía: Lunes 14, el mensaje que leerá y Desliza para asignar" sizes="(min-width: 1024px) 270px, 45vw" />
+        <Phone shot="cliente-hoy" alt="Sofía ve en su app que su plan empieza el lunes 14 y que se lo armó Karla" sizes="(min-width: 1024px) 270px, 45vw" />
+      </div>
+    </Bloque>
 
-    <Faq preguntas={lasPreguntas} titulo="Preguntas sobre crear con IA" fondo="surface" />
+    <Faq preguntas={lasPreguntas} titulo="Preguntas sobre crear con IA" fondo="base" />
   </main>
-  <Closing
-    title="Pídele tu próxima rutina a la IA"
-    line="Del pedido al plan asignado, con tu visto bueno en cada paso."
-    segunda={{ href: "/funciones/ajustes", texto: "Ver ajustes y pedidos" }}
-    shot="asignado"
-    alt="Rutina para Sofía, asignada: Cuerpo completo 3 días empieza el lunes 14, y la IA avisa si no completa una sesión"
-  />
+  <Closing />
 </Base>

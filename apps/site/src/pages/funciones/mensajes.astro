@@ -1,6 +1,5 @@
 ---
-// Mensajes (Hallmark: Split Studio, héroe Stage). Texto a la izquierda, la prueba a la derecha en cada fila: la
-// respuesta sugerida que no se envía sola, y la prudencia cuando hay dolor.
+import Bloque from "../../components/Bloque.astro"
 import Closing from "../../components/Closing.astro"
 import Faq from "../../components/Faq.astro"
 import Nav from "../../components/Nav.astro"
@@ -9,7 +8,6 @@ import Phone from "../../components/Phone.astro"
 import Base from "../../layouts/Base.astro"
 import { faq } from "../../lib/schema"
 import { preguntas } from "../../lib/site"
-import "../../styles/pag-funciones.css"
 
 const migas = [
   { nombre: "Funciones", href: "/funciones" },
@@ -28,86 +26,46 @@ const lasPreguntas = preguntas(
   migas={migas}
   schema={[faq(lasPreguntas)]}
 >
-  <Nav />
+  <Nav current="/funciones" />
   <main id="top">
     <PageHero
       titulo="Responde a tiempo, con la ayuda de la IA y con tus palabras"
       lead="Cada cliente tiene su chat contigo. La IA lee el contexto (su rutina, su ficha, lo que te contó) y te deja una respuesta sugerida. Tú la editas y la envías."
       migas={migas}
     >
-      <Phone
-        shot="respuesta-sugerida"
-        alt="Chat con Sofía con la respuesta sugerida por la IA ante su dolor de rodilla, sin diagnóstico, con Editar y Descartar: «no se envía sola»"
-        eager
-        sizes="(min-width: 1024px) 320px, 70vw"
-      />
+      <div class="duo">
+        <Phone shot="respuesta-sugerida" alt="Chat con Sofía con la respuesta sugerida por la IA: «no se envía sola»" eager sizes="(min-width: 1024px) 290px, 150px" />
+        <Phone shot="respuesta-enviada" alt="La respuesta enviada a Sofía: sugerida por la IA, aprobada por ti" eager sizes="(min-width: 1024px) 290px, 150px" />
+      </div>
     </PageHero>
 
-    <section class="section section--2 fa-split" id="sugerida" aria-labelledby="sugerida-h">
-      <div class="container grid grid--centro">
-        <div class="c1-6 fa-texto">
-          <h2 id="sugerida-h">La respuesta sugerida no se envía sola</h2>
-          <p class="lead">
-            Aparece como borrador debajo del último mensaje. La editas, la descartas o la envías tal cual. En el chat queda dicho
-            que la sugirió la IA y la aprobaste tú.
-          </p>
-          <dl class="fa-marcas">
-            <div>
-              <dt>«no se envía sola»</dt>
-              <dd>En el borrador.</dd>
-            </div>
-            <div>
-              <dt>«sugerido por la IA, aprobado por ti»</dt>
-              <dd>En el chat, al enviarla.</dd>
-            </div>
-          </dl>
-        </div>
-        <div class="c8-12 fa-prueba">
-          <Phone
-            shot="respuesta-enviada"
-            alt="Respuesta enviada: «sugerido por la IA, aprobado por ti»"
-            sizes="(min-width: 1024px) 320px, 70vw"
-          />
-        </div>
+    <Bloque
+      id="sugerida"
+      titulo="La respuesta sugerida no se envía sola"
+      respuesta="Aparece como borrador debajo del último mensaje, con la marca «no se envía sola». La editas, la descartas o la envías tal cual. En el chat queda dicho que la sugirió la IA y la aprobaste tú."
+    >
+      <div slot="visual" class="phones">
+        <Phone shot="respuesta-sugerida" alt="Respuesta sugerida con Editar y Descartar" sizes="(min-width: 1024px) 270px, 45vw" />
+        <Phone shot="respuesta-enviada" alt="Respuesta enviada: «sugerido por la IA, aprobado por ti»" sizes="(min-width: 1024px) 270px, 45vw" />
       </div>
-    </section>
+    </Bloque>
 
-    <section class="section band fa-split" id="prudencia" aria-labelledby="prudencia-h">
-      <div class="container grid grid--centro">
-        <div class="c1-7 fa-texto">
-          <h2 id="prudencia-h">Prudente cuando hay dolor</h2>
-          <p class="lead">
-            Si tu cliente escribe que le duele algo, la sugerencia lo toma con calma: no diagnostica, propone bajar o cambiar lo
-            que molesta y te avisa. La IA, además, puede dejarte un ajuste de la rutina en «Por aprobar».
-          </p>
-          <figure class="fa-cita">
-            <blockquote>
-              <p>
-                «Si te duele la rodilla, mejor no salgas a correr el sábado ni hagas algo que aumente la molestia. Puedes
-                descansar o elegir una actividad suave que no te incomode.»
-              </p>
-            </blockquote>
-            <figcaption class="label">Ejemplo real de sugerencia</figcaption>
-          </figure>
-          <a class="link" href="/funciones/ajustes">Ver ajustes y pedidos</a>
-        </div>
-        <div class="c9-12 fa-prueba">
-          <Phone
-            shot="propuesta-ajuste"
-            alt="Un ajuste de rutina propuesto por la IA, esperando aprobación"
-            sizes="(min-width: 1024px) 300px, 70vw"
-          />
-        </div>
+    <Bloque
+      id="prudencia"
+      titulo="Prudente cuando hay dolor"
+      respuesta="Si tu cliente escribe que le duele algo, la sugerencia lo toma con calma: no diagnostica, propone bajar o cambiar lo que molesta y te avisa. La IA, además, puede dejarte un ajuste de la rutina en «Por aprobar»."
+      fondo="surface"
+      invertir
+      enlace={{ href: "/funciones/ajustes", texto: "Ver ajustes y pedidos" }}
+    >
+      <p class="muted">Ejemplo real de sugerencia: «Si te duele la rodilla, mejor no salgas a correr el sábado ni hagas algo que aumente la molestia. Puedes descansar o elegir una actividad suave que no te incomode.»</p>
+      <div slot="visual" class="phones">
+        <Phone shot="respuesta-sugerida" alt="La sugerencia ante el dolor de rodilla de Sofía, sin diagnóstico" sizes="(min-width: 1024px) 270px, 45vw" />
+        <Phone shot="propuesta-ajuste" alt="Un ajuste de rutina propuesto por la IA, esperando aprobación" sizes="(min-width: 1024px) 270px, 45vw" />
       </div>
-    </section>
+    </Bloque>
 
-    <Faq preguntas={lasPreguntas} titulo="Preguntas sobre mensajes" fondo="surface" />
+    <Faq preguntas={lasPreguntas} titulo="Preguntas sobre mensajes" fondo="base" />
   </main>
-  <Closing
-    title="Responde con tus palabras"
-    line="La IA sugiere con el contexto de cada cliente; tú editas y envías. Nada sale solo."
-    segunda={{ href: "/funciones/crear-con-ia", texto: "Ver crear con IA" }}
-    shot="cliente-esperando"
-    alt="Sofía ve «Esperando a Karla» con su pedido: «Hoy solo tengo 30 minutos, salgo tarde del trabajo»"
-  />
+  <Closing />
 </Base>
