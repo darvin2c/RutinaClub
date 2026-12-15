@@ -3,13 +3,13 @@
  * axes: light/grotesk-sans/chromatic-orange · posture: restrained · modes: light+dark · contrast: pass · fold: pass · draw: bce6b6 · job: try · v2.0.0 */
 /* Hallmark · pre-emit critique: P4 H4 E4 S4 R4 V4 · weakest: S, a trainer app could fall back on stock gym photos; every answer shows the real app screen instead, and the two photos left are the plate and the room */
 /* Hallmark · finish-review: subagent · 7 findings · 6 resolved 1 partial (the «Pides» capture is cropped to its request; a fresh capture with a draft in progress is the material ask) · gap: the night now carries into the band and the close */
+/* Hallmark · answered F8 · the owner asked for a page that moves («no hay animaciones no hay nada»), and the user's words beat the one-pattern budget: the site-wide entrance on view() and the «No.» landing are both scroll-linked, reversible, transform and opacity only, and off under reduced motion */
 /* Hallmark · dismissed 41 · white bold on the brand orange is the owner's rule (marca.mjs); the label is 19px at 700, large text, 3.07:1 over the 3:1 floor */
 /* Hallmark · dismissed 40 · the hero text is band ink (L 96) on the night sky (L 15 to 22), about 15:1; the sampler reads the 160px grain tile, not the ground */
 /* Hallmark · hero-review: fix · 5 findings · 5 resolved (the night drawn behind the hero, the mark set large over the capture's own line, the capture sized by height, Bricolage with its opsz axis, the panel box removed) */
 /* Hallmark · dismissed F4 · .p-tabs buttons are tabs on a transparent ground; the accent is a 3px marker on the selected one, not a fill */
-/* Hallmark · waive 44c · terminos, privacidad and creditos open with a short head · they are Long Documents and the legal text itself starts on the first screen, under the date and the draft note */
+/* Hallmark · waive 44c · Banner and Long Document routes (/funciones, /planes, /preguntas, /guias, /guias/*, /contacto, /terminos, /privacidad, /creditos) open with a short head · design.md gives them a Banner or a Long Document, so their first section or their text starts on the first screen; the render tier reads the home Counter for every route */
 /* Hallmark · waive 79 · terminos, privacidad and creditos leave room under the head · the room is the first paragraphs of the legal text, which read as body, not as hero */
-/* Hallmark · waive 77 · the questions band on the home page is 67% wide · its sticky head sits on four columns beside the answer rows, so the band is one two-column object */
 /* Hallmark · dismissed F20 · ul.p-trio is three captures in three columns; the middle one is offset down on purpose */
 /* Hallmark · dismissed 42 · the footer is a statement (one closing sentence at display-s) with the sitemap beneath; the site has 26 real routes */
 
@@ -198,7 +198,7 @@ h3 {
   font-weight: 700;
 }
 .btn:active {
-  transform: translateY(1px);
+  transform: scale(0.97);
 }
 .btn:disabled,
 .btn[aria-disabled="true"] {
@@ -212,6 +212,10 @@ h3 {
   }
   .btn--primary:hover {
     border-color: var(--color-accent-text);
+    transform: translateY(-2px);
+  }
+  .btn--primary:hover:active {
+    transform: translateY(-2px) scale(0.97);
   }
 }
 .actions {
@@ -1040,4 +1044,50 @@ html:not([data-scheme="oscuro"]) .mode [data-cuando="oscuro"] {
 }
 .close.band + .footer.band {
   border-top: var(--rule-hair) solid var(--color-band-rule);
+}
+
+/* ── Entradas al hacer scroll (Emil Kowalski: animate + choreograph) ──────────────────
+   CSS scroll-driven: sin script, atadas al scroll (se pueden revertir), una entrada por contenedor y escalonadas por
+   importancia. Sin soporte o con movimiento reducido, todo está quieto y visible. Los elementos que ya tienen su propio
+   fundido (las capturas fijas y las pestañas) no entran aquí. */
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    @keyframes rc-in {
+      from {
+        opacity: 0;
+        transform: translateY(var(--in-y, 32px)) scale(var(--in-s, 1));
+      }
+    }
+    main .section :is(h2, .lead, .head p),
+    main .section .shot:not(.p-vigila__pin .shot, [role="tabpanel"] .shot),
+    main .section .photo,
+    main .section :is(.levels, .rows, .checks) > li,
+    main .section .qa > details,
+    main .page-hero ~ * .panel,
+    .close__text > *,
+    .close .shot,
+    .footer__statement {
+      animation: rc-in var(--ease-out) both;
+      animation-timeline: view();
+      animation-range: entry 0% entry 55%;
+    }
+    main .section .shot,
+    main .section .photo,
+    .close .shot {
+      --in-y: 64px;
+      --in-s: 0.96;
+    }
+    /* El escalón: el segundo y el tercero entran un poco después, con pasos que se acortan. */
+    main .section :is(li, details):nth-child(2),
+    main .section :is(li, details):nth-child(2) .shot {
+      animation-range: entry 8% entry 62%;
+    }
+    main .section :is(li, details):nth-child(3),
+    main .section :is(li, details):nth-child(3) .shot {
+      animation-range: entry 14% entry 66%;
+    }
+    main .section :is(li, details):nth-child(n + 4) {
+      animation-range: entry 18% entry 68%;
+    }
+  }
 }

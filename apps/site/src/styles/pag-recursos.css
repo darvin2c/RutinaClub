@@ -4,7 +4,6 @@
 /* Hallmark · dismissed F20 · the /guias row is one link: the title spans both rows of its left track, the summary and the reading time stack on the right; no item is orphaned */
 /* Hallmark · waive 59 · on /planes the Banner hands over to the plans on a hairline 89px down, so the plans and their actions sit in the first screen; /preguntas has seven topic sections parted by paper · the planes and the preguntas de cada tema keep the order lib/site gives them, and every later seam keeps 240px or more */
 /* Hallmark · waive 77 · utility pages that keep the sections they had: /contacto is its Counter hero and the close, /guias the index and the close, each guía its document and the close; on /preguntas each tema is a head on four columns beside its questions on seven · nothing is padded in to reach six sections, and the preguntas column stays at a reading measure */
-/* Hallmark · waive 44c · hero: Banner on /planes, /preguntas, /guias and /guias/[slug], where the first section shows above the fold · the render tier takes sitio.css's hero field (Counter, the home page) for every route, so these Banner heroes read as Counter screens that end early; on /contacto the screenshots centre on the email and the paths panel together, not on the head alone */
 
 /* ── Banner: la cabeza ancha sola, y la primera sección asoma antes del pliegue ────────── */
 .re-banner {
@@ -156,6 +155,7 @@
   justify-items: start;
 }
 .re-counter h1 {
+  font-variant-numeric: tabular-nums;
   text-wrap: balance;
   font-size: var(--text-display-s);
   max-width: 16ch;

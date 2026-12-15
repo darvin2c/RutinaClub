@@ -1,4 +1,5 @@
 /* Hallmark · page: / · shape: Conversational FAQ · hero: Counter, the action set as a machined panel beside the AI draft · see sitio.css for the stamp */
+/* Hallmark · waive 77 · the questions band on the home page is 67% wide · its sticky head sits on four columns beside the answer rows, so the band is one two-column object */
 /* Hallmark · dropped {enlace.href} · it was the old home's template expression for its link list; every real route it produced is still linked from the nav, the sections and the footer */
 /* Hallmark · reworded "Se lo pides como a un colega" to "¿Qué le tengo que decir a la IA?" · the Conversational FAQ shape heads each section with the site's own question; the old line is the section's lead */
 /* Hallmark · reworded "Nada llega a tu cliente sin tu visto bueno" to "¿La IA le manda planes a mis clientes sin que yo los vea?" · the old head is kept word for word as the statement under «No.» */
@@ -94,10 +95,38 @@
   color: var(--color-band-ink);
   white-space: nowrap;
 }
+.hero__mark {
+  display: grid;
+}
+.hero__mark > span {
+  grid-area: 1 / 1;
+  display: flex;
+  align-items: center;
+  gap: var(--space-sm);
+  transition:
+    opacity 600ms var(--ease-in-out),
+    transform 600ms var(--ease-in-out);
+}
 .hero__mark svg {
   width: 26px;
   height: 26px;
   color: var(--color-accent);
+}
+/* Sin script la demo no existe: solo el borrador y su marca. Con script, el segundo estado espera oculto. */
+.hero__mark-b,
+.hero__shot--b {
+  display: none;
+}
+.js .hero__mark-b {
+  display: flex;
+  opacity: 0;
+  transform: translateY(8px);
+}
+.hero__mark-b svg {
+  color: var(--color-band-ink);
+  padding: var(--space-2xs);
+  border-radius: 50%;
+  background: var(--color-accent);
 }
 @media (max-width: 60rem) {
   .hero {
@@ -305,7 +334,7 @@
     min-height: 52dvh;
     align-content: center;
     opacity: 0.4;
-    transition: opacity var(--dur-long) var(--ease-out);
+    transition: opacity 300ms var(--ease-out);
   }
   .js.band .p-vigila__step.is-current {
     opacity: 1;
@@ -408,4 +437,163 @@
 .p-pedir__screens .shot--top img {
   height: 100%;
   object-fit: cover;
+}
+
+/* ── Movimiento (Emil Kowalski: choreograph + animate) ─────────────────────────────── */
+/* La demo: el borrador real pasa a asignado y la marca a «Aprobado». Fundido cruzado, misma familia de curva. */
+.hero__stack {
+  display: grid;
+}
+.hero__stack > .shot {
+  grid-area: 1 / 1;
+}
+.js .hero__shot--b {
+  display: block;
+  opacity: 0;
+  transform: scale(0.985);
+  transition:
+    opacity 600ms var(--ease-in-out),
+    transform 600ms var(--ease-in-out);
+}
+.js[data-aprobado] .hero__shot--b {
+  opacity: 1;
+  transform: none;
+}
+.js[data-aprobado] .hero__mark-a {
+  opacity: 0;
+  transform: translateY(-8px);
+}
+.js[data-aprobado] .hero__mark-b {
+  opacity: 1;
+  transform: none;
+}
+
+/* El amanecer respira detrás del héroe: decoración lenta, solo transform y opacidad. */
+.hero::after {
+  content: "";
+  position: absolute;
+  left: -10%;
+  right: -10%;
+  bottom: -30%;
+  height: 70%;
+  z-index: -1;
+  background: radial-gradient(closest-side, var(--hero-dawn), transparent);
+  pointer-events: none;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  @keyframes rc-rise {
+    from {
+      opacity: 0;
+      transform: translateY(var(--rise, 24px));
+    }
+  }
+  @keyframes rc-arrive {
+    from {
+      opacity: 0;
+      transform: translateY(32px) rotate(2deg) scale(0.96);
+    }
+  }
+  @keyframes rc-pop {
+    from {
+      opacity: 0;
+      transform: scale(0.92);
+    }
+  }
+  @keyframes rc-fade {
+    from {
+      opacity: 0;
+    }
+  }
+  @keyframes rc-breathe {
+    from {
+      opacity: 0.55;
+      transform: scaleX(0.88) translateY(4%);
+    }
+    to {
+      opacity: 1;
+      transform: scaleX(1.06) translateY(0);
+    }
+  }
+  @keyframes rc-horizon {
+    from {
+      opacity: 0;
+      transform: scaleX(0.2);
+    }
+  }
+  .hero__line {
+    display: inline-block;
+    animation: rc-rise 800ms var(--ease-out) both;
+    --rise: 28px;
+  }
+  .hero__line + .hero__line {
+    animation-delay: 110ms;
+  }
+  .hero .lead {
+    animation: rc-rise 600ms var(--ease-out) 200ms both;
+    --rise: 14px;
+  }
+  .hero__counter .actions {
+    animation: rc-rise 500ms var(--ease-out) 260ms both;
+    --rise: 10px;
+  }
+  .hero__counter .label {
+    animation: rc-fade 500ms var(--ease-out) 320ms both;
+  }
+  .hero__stack {
+    animation: rc-arrive 700ms var(--ease-out) 180ms both;
+    transform-origin: 30% 100%;
+  }
+  .hero__mark {
+    animation: rc-pop 300ms var(--ease-out) 600ms both;
+    transform-origin: right center;
+  }
+  .hero__horizon {
+    animation: rc-horizon 1400ms var(--ease-out) both;
+  }
+  .hero::after {
+    animation: rc-breathe 12s var(--ease-in-out) infinite alternate;
+  }
+  .hero.is-fuera::after {
+    animation-play-state: paused;
+  }
+}
+
+/* «No.» aterriza con el scroll: de más grande y desenfocado a su sitio. */
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    @keyframes rc-no {
+      from {
+        opacity: 0;
+        transform: scale(1.18);
+        filter: blur(8px);
+      }
+    }
+    .p-no__word {
+      transform-origin: left bottom;
+      animation: rc-no linear both;
+      animation-timeline: view();
+      animation-range: entry 10% cover 40%;
+    }
+    .p-no__line {
+      animation: rc-in var(--ease-out) both;
+      animation-timeline: view();
+      animation-range: entry 20% cover 42%;
+    }
+  }
+}
+/* Los pasos de «vigila»: la captura fija cambia con fundido y un leve crecimiento. */
+@media (min-width: 60.01rem) {
+  .js.band .p-vigila__pin .shot {
+    transform: scale(0.97);
+    filter: blur(2px);
+    transition:
+      opacity 300ms var(--ease-out),
+      transform 300ms var(--ease-out),
+      filter 300ms var(--ease-out);
+  }
+  .js.band .p-vigila__pin .shot.is-current {
+    transform: none;
+    filter: none;
+  }
 }
