@@ -1,0 +1,382 @@
+/* Hallmark · page: / · shape: Conversational FAQ · hero: Counter, the action set as a machined panel beside the AI draft · see sitio.css for the stamp */
+
+/* ── Héroe (Counter): la cabeza y la acción en su panel, junto al borrador real ─────── */
+.hero {
+  position: relative;
+  isolation: isolate;
+  min-height: calc(100dvh - var(--nav-h));
+  display: grid;
+  align-items: center;
+  padding-block: var(--space-2xl);
+  overflow: hidden;
+  /* La hora dibujada como luz (Ribbon): cielo de noche, la tierra y un amanecer bajo, a las cinco, antes de entrenar. */
+  background:
+    linear-gradient(to top, var(--hero-dawn), transparent 38%), linear-gradient(var(--hero-sky), var(--hero-land));
+}
+.hero__grain {
+  display: none;
+}
+.hero::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background-image: var(--grain, none);
+  background-size: 160px;
+  mix-blend-mode: soft-light;
+  opacity: 0.25;
+  pointer-events: none;
+}
+.hero__horizon {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 22%;
+  z-index: -1;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, var(--hero-line) 30%, var(--hero-line) 70%, transparent);
+}
+.hero__grid {
+  display: grid;
+  grid-template-columns: auto auto;
+  justify-content: center;
+  gap: var(--space-3xl);
+  align-items: center;
+}
+.hero__text {
+  display: grid;
+  gap: var(--space-lg);
+}
+.hero h1 {
+  font-size: clamp(3rem, 5.5vw + 1rem, 6.5rem);
+  font-variation-settings: "opsz" 96;
+  max-width: 11ch;
+  line-height: 0.96;
+}
+.hero .lead {
+  max-width: 34ch;
+}
+.hero__counter {
+  display: grid;
+  gap: var(--space-md);
+  justify-items: start;
+  margin-top: var(--space-md);
+}
+.hero__visual {
+  position: relative;
+}
+.hero__shot {
+  height: min(78dvh, 720px);
+  width: auto;
+  aspect-ratio: 1080 / 2340;
+  box-shadow: var(--shadow-panel);
+}
+/* La firma: la marca de la app, en grande, junto a la captura. */
+.hero__mark {
+  position: absolute;
+  left: calc(var(--space-2xl) * -1);
+  top: 20.5%;
+  display: flex;
+  align-items: center;
+  gap: var(--space-sm);
+  padding: var(--space-sm) var(--space-lg) var(--space-sm) var(--space-md);
+  border: var(--rule-hair) solid var(--color-band-rule);
+  border-radius: var(--radius-pill);
+  background: linear-gradient(var(--color-band-metal-hi), var(--color-band-metal-lo));
+  box-shadow: var(--edge-light), var(--shadow-panel);
+  font: var(--display-weight) var(--text-title) / 1 var(--font-display);
+  letter-spacing: -0.015em;
+  color: var(--color-band-ink);
+  white-space: nowrap;
+}
+.hero__mark svg {
+  width: 26px;
+  height: 26px;
+  color: var(--color-accent);
+}
+@media (max-width: 60rem) {
+  .hero {
+    min-height: 0;
+  }
+  .hero__grid {
+    grid-template-columns: minmax(0, 1fr);
+    row-gap: var(--space-xl);
+  }
+  .hero__shot {
+    height: auto;
+    width: min(100%, 300px);
+  }
+  .hero__mark {
+    left: auto;
+    right: 0;
+    top: 18%;
+  }
+}
+@media (max-width: 40rem) {
+  .hero__mark {
+    font-size: var(--text-md);
+  }
+}
+
+/* ── ¿La IA le manda planes…? «No.» y lo que ve tu cliente ─────────────────────────── */
+.p-no__q {
+  font-size: var(--text-2xl);
+  max-width: 24ch;
+}
+.p-no {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--space-md) var(--space-2xl);
+  margin-block: var(--space-xl) var(--space-3xl);
+}
+.p-no__body {
+  display: grid;
+  gap: var(--space-md);
+  max-width: 52ch;
+  padding-bottom: var(--space-sm);
+}
+.p-no__word {
+  font: 300 clamp(6rem, 14vw, 13rem) / 0.8 var(--font-display);
+  font-variation-settings: "opsz" 96;
+  letter-spacing: -0.05em;
+  color: var(--color-accent-text);
+}
+.p-no__line {
+  font: var(--display-weight) var(--text-display-s) / 1.04 var(--font-display);
+  letter-spacing: var(--tracking-display);
+  max-width: 20ch;
+  color: var(--color-ink);
+  text-wrap: balance;
+}
+.p-trio {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 280px));
+  justify-content: space-between;
+  gap: var(--gap-columns);
+}
+.p-trio .shot {
+  margin-bottom: var(--space-md);
+}
+.p-trio > li:nth-child(2) {
+  margin-top: var(--space-2xl);
+}
+
+/* ── ¿Qué le tengo que decir a la IA? Pestañas y una pantalla ──────────────────────── */
+.p-pedir__text {
+  display: grid;
+  gap: var(--space-lg);
+  align-content: start;
+}
+.p-tabs {
+  display: grid;
+  margin-top: var(--space-md);
+  border-bottom: var(--rule-hair) solid var(--color-rule);
+}
+.p-tabs button {
+  display: grid;
+  gap: var(--space-2xs);
+  padding: var(--space-md) 0 var(--space-md) var(--space-lg);
+  border: 0;
+  border-top: var(--rule-hair) solid var(--color-rule);
+  background: none;
+  text-align: left;
+  cursor: pointer;
+  position: relative;
+  color: var(--color-muted);
+  transition: color var(--dur-micro) var(--ease-out);
+}
+.p-tabs button::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: var(--space-md);
+  bottom: var(--space-md);
+  width: 3px;
+  border-radius: var(--radius-pill);
+  background: var(--color-accent);
+  transform: scaleY(0);
+  transition: transform var(--dur-short) var(--ease-out);
+}
+.p-tabs strong {
+  font: var(--display-weight) var(--text-title) / 1.15 var(--font-display);
+  letter-spacing: -0.015em;
+}
+.p-tabs button[aria-selected="true"] {
+  color: var(--color-ink);
+}
+.p-tabs button[aria-selected="true"]::before {
+  transform: scaleY(1);
+}
+@media (hover: hover) and (pointer: fine) {
+  .p-tabs button:hover {
+    color: var(--color-ink);
+  }
+}
+.p-pedir__screens {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--gap-columns);
+}
+.js.section .p-pedir__screens {
+  grid-template-columns: minmax(0, 1fr);
+  justify-items: center;
+}
+.js.section .p-pedir__screens > * {
+  grid-area: 1 / 1;
+  width: min(100%, 340px);
+  transition:
+    opacity 200ms var(--ease-out),
+    filter 200ms var(--ease-out);
+}
+/* Cambio de pantalla: fundido cruzado con 2px de desenfoque (Emil), sin moverse de su sitio. */
+.js.section .p-pedir__screens > [data-fuera] {
+  opacity: 0;
+  filter: blur(2px);
+  pointer-events: none;
+}
+
+/* ── ¿De dónde saca…? Niveles y el plato ───────────────────────────────────────────── */
+.p-plato {
+  margin-top: var(--space-3xl);
+}
+.p-plato__foto {
+  aspect-ratio: 4 / 3;
+}
+.p-plato__app {
+  display: grid;
+  gap: var(--space-md);
+}
+.p-plato__app .shot {
+  width: min(100%, 280px);
+}
+
+/* ── ¿Qué hace la IA cuando no le pido nada? Pasos y la captura fija ───────────────── */
+.p-vigila {
+  margin-bottom: var(--space-2xl);
+}
+.p-vigila__steps {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: grid;
+  gap: var(--space-3xl);
+}
+.p-vigila__step {
+  display: grid;
+  gap: var(--space-md);
+}
+.p-vigila__step h3 {
+  font-size: var(--text-2xl);
+  max-width: 22ch;
+}
+.p-vigila__step > p {
+  color: var(--color-muted);
+  max-width: 48ch;
+}
+.p-vigila__step .shot {
+  width: min(100%, 300px);
+  margin-top: var(--space-md);
+}
+.p-vigila__pin {
+  display: none;
+}
+@media (min-width: 60.01rem) {
+  .js.band .p-vigila__steps {
+    gap: 0;
+  }
+  .js.band .p-vigila__step {
+    min-height: 70dvh;
+    align-content: center;
+    opacity: 0.4;
+    transition: opacity var(--dur-long) var(--ease-out);
+  }
+  .js.band .p-vigila__step.is-current {
+    opacity: 1;
+  }
+  .js.band .p-vigila__step .shot {
+    display: none;
+  }
+  .js.band .p-vigila__pin {
+    display: grid;
+    position: sticky;
+    top: calc(var(--nav-h) + var(--space-xl));
+    align-self: start;
+    justify-items: center;
+  }
+  .js.band .p-vigila__pin .shot {
+    grid-area: 1 / 1;
+    width: min(100%, 330px);
+    opacity: 0;
+    transition: opacity var(--dur-long) var(--ease-out);
+  }
+  .js.band .p-vigila__pin .shot.is-current {
+    opacity: 1;
+  }
+}
+
+/* ── ¿Qué es Rutina Club? Filas con su foto ────────────────────────────────────────── */
+.p-who > li {
+  display: block;
+  padding: 0;
+}
+.p-who a {
+  display: grid;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 5fr) 160px;
+  column-gap: var(--gap-columns);
+  align-items: center;
+  padding: var(--space-lg) 0;
+  color: inherit;
+  text-decoration: none;
+}
+.p-who img {
+  width: 160px;
+  height: 104px;
+  object-fit: cover;
+  border-radius: var(--radius-part);
+  filter: saturate(0.8);
+}
+.p-who h3 {
+  transition: color var(--dur-micro) var(--ease-out);
+}
+@media (hover: hover) and (pointer: fine) {
+  .p-who a:hover h3 {
+    color: var(--color-accent-text);
+  }
+}
+
+@media (max-width: 60rem) {
+  .p-trio {
+    grid-template-columns: none;
+    grid-auto-flow: column;
+    grid-auto-columns: 72%;
+    overflow-x: auto;
+    scroll-snap-type: x mandatory;
+    overscroll-behavior-x: contain;
+    padding-bottom: var(--space-xs);
+  }
+  .p-trio > li {
+    scroll-snap-align: start;
+  }
+  .p-trio > li:nth-child(2) {
+    margin-top: 0;
+  }
+  .p-who a {
+    grid-template-columns: minmax(0, 1fr) 96px;
+    row-gap: var(--space-xs);
+  }
+  .p-who h3,
+  .p-who p {
+    grid-column: 1;
+  }
+  .p-who picture,
+  .p-who img {
+    grid-column: 2;
+    grid-row: 1 / 3;
+    width: 96px;
+    height: 72px;
+  }
+}

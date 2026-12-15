@@ -1,80 +1,77 @@
 ---
-// El menú de todas las páginas: una píldora flotante. En celular se abre como hoja.
+// El menú de todas las páginas: una barra completa (slab), fija arriba. En celular, una hoja que baja de la barra.
 import { audiencias, funciones, PANEL, PROBAR, PROBAR_TEXTO } from "../lib/site"
 import Logo from "./Logo.astro"
 
 export interface Props {
-  /** Compatibilidad con las páginas antiguas; ya no cambia nada. */
+  /** Compatibilidad: la página activa sale de la URL. */
   variant?: string
   current?: string
 }
 const { current } = Astro.props
-const ruta = current ?? Astro.url.pathname.replace(/\/$/, "") ?? "/"
+const ruta = current ?? Astro.url.pathname.replace(/\/$/, "")
 const words = [
   { href: "/como-funciona-la-ia", label: "La IA" },
   { href: "/entrenadores", label: "Entrenadores" },
   { href: "/gimnasios", label: "Gimnasios" },
   { href: "/planes", label: "Planes" },
 ]
-const todas = [...funciones]
 const actual = (href: string) => (ruta === href || ruta.startsWith(`${href}/`) ? "page" : undefined)
 ---
 
-<a class="rc-skip" href="#top">Saltar al contenido</a>
-<header class="rc-nav" data-nav>
-  <div class="rc-container">
-    <div class="rc-nav__bar">
-      <a class="rc-nav__logo" href="/" aria-label="Rutina Club, inicio"><Logo /></a>
-      <ul class="rc-nav__links" id="rc-menu">
-        <li class="rc-nav__item" data-desplegable>
-          <button class="rc-nav__link" type="button" aria-expanded="false" aria-controls="rc-funciones" aria-current={actual("/funciones")}>
-            Funciones
-            <svg viewBox="0 0 12 12" aria-hidden="true"><path d="M3 4.5l3 3 3-3" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"></path></svg>
-          </button>
-          <div class="rc-nav__menu" id="rc-funciones">
-            <div>
-              <p class="rc-label">Funciones</p>
-              {
-                todas.map((f) => (
-                  <a href={f.href}>
-                    {f.nombre}
-                    <span>{f.linea}</span>
-                  </a>
-                ))
-              }
-              <a href="/funciones">Ver todas las funciones</a>
-            </div>
-            <div>
-              <p class="rc-label">Para quién</p>
-              {audiencias.map((a) => <a href={a.href}>{a.nombre}</a>)}
-              <a href="/guias">Guías</a>
-              <a href="/preguntas">Preguntas</a>
-            </div>
-          </div>
-        </li>
-        {
-          words.map((w) => (
-            <li class="rc-nav__item">
-              <a class="rc-nav__link" href={w.href} aria-current={actual(w.href)}>
-                {w.label}
-              </a>
-            </li>
-          ))
-        }
-      </ul>
-      <div class="rc-nav__acciones">
-        <a class="rc-nav__link rc-nav__panel" href={PANEL}>Panel del gym</a>
-        <a class="rc-btn rc-btn--primario" href={PROBAR}>{PROBAR_TEXTO}</a>
-        <button class="rc-nav__toggle" type="button" aria-expanded="false" aria-controls="rc-menu" aria-label="Abrir el menú" data-toggle>
-          <svg viewBox="0 0 18 18" aria-hidden="true"><path d="M2 6h14M2 12h14" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"></path></svg>
+<a class="skip" href="#top">Saltar al contenido</a>
+<header class="nav" data-nav>
+  <div class="container nav__bar">
+    <a class="nav__logo" href="/" aria-label="Rutina Club, inicio"><Logo /></a>
+    <ul class="nav__links" id="menu">
+      <li class="nav__item" data-desplegable>
+        <button class="nav__link" type="button" aria-expanded="false" aria-controls="menu-funciones" aria-current={actual("/funciones")}>
+          Funciones
+          <svg viewBox="0 0 12 12" aria-hidden="true"><path d="M3 4.5l3 3 3-3" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"></path></svg>
         </button>
-      </div>
+        <div class="nav__menu" id="menu-funciones">
+          <div>
+            <p class="label">Funciones</p>
+            {
+              funciones.map((f) => (
+                <a href={f.href}>
+                  {f.nombre}
+                  <span>{f.linea}</span>
+                </a>
+              ))
+            }
+            <a href="/funciones">Ver todas las funciones</a>
+          </div>
+          <div>
+            <p class="label">Para quién</p>
+            {audiencias.map((a) => <a href={a.href}>{a.nombre}</a>)}
+            <a href="/guias">Guías</a>
+            <a href="/preguntas">Preguntas</a>
+          </div>
+        </div>
+      </li>
+      {
+        words.map((w) => (
+          <li class="nav__item">
+            <a class="nav__link" href={w.href} aria-current={actual(w.href)}>
+              {w.label}
+            </a>
+          </li>
+        ))
+      }
+    </ul>
+    <div class="nav__actions">
+      <a class="nav__link nav__panel" href={PANEL}>Panel del gym</a>
+      <a class="btn btn--primary" href={PROBAR}>{PROBAR_TEXTO}</a>
+      <button class="btn nav__toggle" type="button" aria-expanded="false" aria-controls="menu" aria-label="Abrir el menú" data-toggle>
+        <svg viewBox="0 0 18 18" aria-hidden="true"><path d="M2 6h14M2 12h14" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"></path></svg>
+      </button>
     </div>
   </div>
 </header>
 
 <script>
-  // Menú: el desplegable de Funciones (clic, hover con mouse y Escape) y la hoja del celular.
+  // Desplegable de Funciones (clic, hover con mouse, Escape) y la hoja del celular.
   const nav = document.querySelector<HTMLElement>("[data-nav]")
   if (nav) {
     nav.classList.add("js")
@@ -92,7 +89,7 @@ const actual = (href: string) => (ruta === href || ruta.startsWith(`${href}/`) ?
     }
     boton.addEventListener("click", () => abrirMenu(!item.hasAttribute("data-abierto")))
     toggle.addEventListener("click", () => abrirHoja(!nav.hasAttribute("data-abierto")))
-    const fino = matchMedia("(hover: hover) and (pointer: fine) and (min-width: 60rem)")
+    const fino = matchMedia("(hover: hover) and (pointer: fine) and (min-width: 60.01rem)")
     let cierre = 0
     item.addEventListener("pointerenter", () => {
       if (!fino.matches) return

@@ -1,6 +1,6 @@
 ---
-// El héroe de las páginas internas: migas, H1, la respuesta corta, una acción rellena y otra en contorno, y a la
-// derecha el producto (lo que va en el slot: capturas reales de la app).
+// El héroe de las páginas internas (design.md): migas, H1, una frase y sus acciones. Con un hijo en el slot es Stage
+// (la captura real a la derecha); sin él es Banner (la cabeza ancha, sola).
 import type { Miga } from "../lib/schema"
 import { PROBAR, PROBAR_TEXTO } from "../lib/site"
 import Migas from "./Migas.astro"
@@ -12,8 +12,10 @@ export interface Props {
   /** Texto de la acción principal (por defecto, probar la app). */
   accion?: string
   href?: string
-  /** La acción secundaria; por defecto, cómo funciona la IA. */
+  /** La acción secundaria; por defecto, cómo funciona la IA. null para quitarla. */
   segunda?: { href: string; texto: string } | null
+  /** Stage pone el visual a la izquierda cuando vale «izquierda». */
+  lado?: "derecha" | "izquierda"
 }
 const {
   titulo,
@@ -22,25 +24,29 @@ const {
   accion = PROBAR_TEXTO,
   href = PROBAR,
   segunda = { href: "/como-funciona-la-ia", texto: "Cómo funciona la IA" },
+  lado = "derecha",
 } = Astro.props
 const conVisual = Astro.slots.has("default")
 ---
 
-<section class="rc-hero" aria-labelledby="hero-h">
-  <div class="rc-container rc-grid rc-grid--centro">
-    <div class:list={["rc-hero__texto", conVisual ? "c-1-6" : "c-1-8"]}>
+<section
+  class:list={["page-hero", conVisual ? "page-hero--stage" : "page-hero--banner", lado === "izquierda" && "page-hero--izq"]}
+  aria-labelledby="hero-h"
+>
+  <div class="container page-hero__grid">
+    <div class="page-hero__text">
       <Migas migas={migas} />
       <h1 id="hero-h">{titulo}</h1>
-      <p class="rc-lead">{lead}</p>
-      <div class="rc-acciones">
-        <a class="rc-btn rc-btn--primario" href={href}>{accion}</a>
-        {segunda && <a class="rc-btn rc-btn--secundario" href={segunda.href}>{segunda.texto}</a>}
+      <p class="lead">{lead}</p>
+      <div class="actions">
+        <a class="btn btn--primary" href={href}>{accion}</a>
+        {segunda && <a class="btn" href={segunda.href}>{segunda.texto}</a>}
       </div>
       <slot name="nota" />
     </div>
     {
       conVisual && (
-        <div class="rc-hero__visual c-7-12">
+        <div class="page-hero__visual">
           <slot />
         </div>
       )

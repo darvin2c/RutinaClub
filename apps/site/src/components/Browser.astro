@@ -1,6 +1,5 @@
 ---
-// La captura real del panel web, sin marco de navegador dibujado: la pantalla sobre la superficie.
-// Las capturas salen de apps/web/docs/revision (e2e/revision/*.spec.ts).
+// Una captura real del panel web, sin barra de navegador dibujada (Hallmark 47a). Salen de apps/web/docs/revision.
 import { Picture } from "astro:assets"
 import { panel } from "../lib/img"
 
@@ -12,10 +11,10 @@ export interface Props {
   sizes?: string
   class?: string
 }
-const { shot, alt, eager = false, sizes = "(min-width: 1024px) 720px, 100vw", class: cls } = Astro.props
+const { shot, alt, eager = false, sizes = "(min-width: 1024px) 860px, 100vw", class: cls } = Astro.props
 ---
 
-<figure class:list={["rc-shot rc-shot--panel", cls]}>
+<figure class:list={["shot shot--panel", cls]} data-slot={`panel-${shot}`} data-kind="product" data-alt={alt}>
   <Picture
     src={panel(shot)}
     alt={alt}
@@ -25,7 +24,5 @@ const { shot, alt, eager = false, sizes = "(min-width: 1024px) 720px, 100vw", cl
     loading={eager ? "eager" : "lazy"}
     fetchpriority={eager ? "high" : "auto"}
     decoding="async"
-    data-source="client"
-    data-subject="panel web de Rutina Club"
   />
 </figure>

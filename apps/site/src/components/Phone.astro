@@ -1,5 +1,5 @@
 ---
-// Una captura real de la app Android, sin marco: el producto sobre la superficie, con esquinas redondas.
+// Una captura real de la app Android, sin marco de teléfono: el producto en el radio del tema (Hallmark, imagery § 4).
 import { Picture } from "astro:assets"
 import { app } from "../lib/img"
 
@@ -10,24 +10,13 @@ export interface Props {
   sizes?: string
   class?: string
   style?: string
-  /** Recorta la captura a la parte de arriba (para filas de pantallas). */
-  recorte?: boolean
 }
-const {
-  shot,
-  alt,
-  eager = false,
-  sizes = "(min-width: 1024px) 320px, 70vw",
-  class: cls,
-  style,
-  recorte = false,
-} = Astro.props
-const src = app(shot)
+const { shot, alt, eager = false, sizes = "(min-width: 1024px) 320px, 70vw", class: cls, style } = Astro.props
 ---
 
-<figure class:list={["rc-shot rc-shot--celular", recorte && "rc-shot--recorte", cls]} style={style}>
+<figure class:list={["shot shot--app", cls]} style={style} data-slot={`app-${shot}`} data-kind="product" data-alt={alt}>
   <Picture
-    src={src}
+    src={app(shot)}
     alt={alt}
     formats={["avif", "webp"]}
     widths={[300, 420, 646, 1080]}
@@ -35,7 +24,5 @@ const src = app(shot)
     loading={eager ? "eager" : "lazy"}
     fetchpriority={eager ? "high" : "auto"}
     decoding="async"
-    data-source="client"
-    data-subject="app Android de Rutina Club"
   />
 </figure>

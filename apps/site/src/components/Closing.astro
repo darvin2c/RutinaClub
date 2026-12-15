@@ -1,52 +1,62 @@
 ---
-// El cierre de todas las páginas: la última llamada en el campo naranja y el pie con el logotipo grande.
+// El cierre de todas las páginas: la acción junto a una última pantalla de la app, y el pie con su frase de cierre
+// grande y los enlaces debajo.
 import { audiencias, EMPRESA, funciones, PANEL, PROBAR, PROBAR_TEXTO } from "../lib/site"
 import Logo from "./Logo.astro"
+import Phone from "./Phone.astro"
 
 export interface Props {
   title?: string
   line?: string
   /** La acción secundaria. Por defecto, cómo funciona la IA. */
   segunda?: { href: string; texto: string }
+  /** La última pantalla, junto a la acción. */
+  shot?: string
+  alt?: string
 }
 const {
   title = "Pídele tu próxima rutina a la IA",
   line = "Tú pones el criterio, la IA arma el borrador y nada llega a tu cliente sin tu visto bueno.",
   segunda = { href: "/como-funciona-la-ia", texto: "Cómo funciona la IA" },
+  shot = "asignar",
+  alt = "Asignar a Sofía: cuándo empieza, el mensaje que leerá y Desliza para asignar",
 } = Astro.props
 const year = 2026
 ---
 
-<section class="rc-cierre" aria-labelledby="cierre-h">
-  <div class="rc-container rc-cierre__fila">
-    <div class="rc-cierre__texto">
+<section class="close" aria-labelledby="cierre-h">
+  <div class="container grid close__grid">
+    <div class="c1-6 close__text">
       <h2 id="cierre-h">{title}</h2>
-      <p>{line}</p>
+      <p class="lead">{line}</p>
+      <div class="actions">
+        <a class="btn btn--primary" href={PROBAR}>{PROBAR_TEXTO}</a>
+        <a class="btn" href={segunda.href}>{segunda.texto}</a>
+      </div>
     </div>
-    <div class="rc-acciones">
-      <a class="rc-btn rc-btn--primario rc-btn--grande" href={PROBAR}>{PROBAR_TEXTO}</a>
-      <a class="rc-btn rc-btn--secundario rc-btn--grande" href={segunda.href}>{segunda.texto}</a>
+    <div class="c8-12">
+      <Phone shot={shot} alt={alt} sizes="(min-width: 1024px) 300px, 70vw" />
     </div>
   </div>
 </section>
-<footer class="rc-pie" id="contact">
-  <div class="rc-container">
-    <a class="rc-pie__marca" href="/" aria-label="Rutina Club, inicio"><Logo etiqueta="Rutina Club" /></a>
-    <div class="rc-pie__cols">
-      <p class="rc-pie__lede">La app con IA para entrenadores y nutricionistas. La IA propone; tú apruebas.</p>
+<footer class="footer band" id="contact">
+  <div class="container">
+    <p class="footer__statement">La app con IA para entrenadores y nutricionistas, hecha en Perú.</p>
+    <div class="footer__cols">
+      <a class="footer__logo" href="/" aria-label="Rutina Club, inicio"><Logo /></a>
       <div>
-        <h3>Funciones</h3>
+        <h2>Funciones</h2>
         <ul>{funciones.map((f) => <li><a href={f.href}>{f.nombre}</a></li>)}</ul>
       </div>
       <div>
-        <h3>Para quién</h3>
+        <h2>Para quién</h2>
         <ul>
           {audiencias.map((a) => <li><a href={a.href}>{a.nombre}</a></li>)}
           <li><a href="/planes">Planes</a></li>
         </ul>
       </div>
       <div>
-        <h3>Recursos</h3>
+        <h2>Recursos</h2>
         <ul>
           <li><a href="/como-funciona-la-ia">Cómo funciona la IA</a></li>
           <li><a href="/guias">Guías</a></li>
@@ -56,7 +66,7 @@ const year = 2026
         </ul>
       </div>
       <div>
-        <h3>Legal</h3>
+        <h2>Legal</h2>
         <ul>
           <li><a href="/terminos">Términos</a></li>
           <li><a href="/privacidad">Privacidad</a></li>
@@ -64,10 +74,10 @@ const year = 2026
         </ul>
       </div>
     </div>
-    <div class="rc-pie__legal">
+    <div class="footer__legal">
       <span>&copy; {year} Rutina Club, de {EMPRESA.razonSocial} (RUC {EMPRESA.ruc})</span>
-      <a href="/creditos">Fotos: Unsplash, Pexels y Wikimedia Commons</a>
-      <button class="rc-modo" type="button" data-mode-toggle
+      <a href="/creditos" data-credits>Créditos de las fotos</a>
+      <button class="btn mode" type="button" data-mode-toggle
         ><span data-cuando="claro">Modo oscuro</span><span data-cuando="oscuro">Modo claro</span></button
       >
     </div>
