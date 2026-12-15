@@ -1,0 +1,72 @@
+---
+import fuenteTitulos from "@fontsource-variable/bricolage-grotesque/files/bricolage-grotesque-latin-standard-normal.woff2?url"
+import fuenteTexto from "@fontsource-variable/figtree/files/figtree-latin-wght-normal.woff2?url"
+// Layout del sitio nuevo (Hallmark · Piste con la marca Rutina Club). Las páginas que aún no pasan al sistema nuevo
+// siguen en Base.astro hasta que les toque.
+import "@fontsource-variable/bricolage-grotesque/standard.css"
+import "@fontsource-variable/figtree/wght.css"
+import "../styles/sitio.css"
+import { type Miga, migas, organizacion, sitioWeb } from "../lib/schema"
+import { SITIO } from "../lib/site"
+
+export interface Props {
+  title: string
+  description: string
+  path: string
+  noindex?: boolean
+  migas?: Miga[]
+  schema?: Record<string, unknown>[]
+  tipo?: "website" | "article"
+}
+
+const { title, description, path, noindex = false, migas: lasMigas = [], schema = [], tipo = "website" } = Astro.props
+const canonical = new URL(path, Astro.site).href
+const slug = path === "/" ? "inicio" : path.replace(/^\//, "").replaceAll("/", "-")
+const ogImage = new URL(`/og/${slug}.png`, Astro.site).href
+const grafo = {
+  "@context": "https://schema.org",
+  "@graph": [organizacion, sitioWeb, ...(lasMigas.length ? [migas(lasMigas)] : []), ...schema],
+}
+---
+
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>{title}</title>
+    <meta name="description" content={description} />
+    {noindex ? <meta name="robots" content="noindex" /> : <link rel="canonical" href={canonical} />}
+    <meta property="og:type" content={tipo} />
+    <meta property="og:locale" content="es_419" />
+    <meta property="og:site_name" content={SITIO.nombre} />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    <meta property="og:url" content={canonical} />
+    <meta property="og:image" content={ogImage} />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content={title} />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content={title} />
+    <meta name="twitter:description" content={description} />
+    <meta name="twitter:image" content={ogImage} />
+    <link rel="icon" href="/favicon.ico" sizes="48x48" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <link rel="manifest" href="/site.webmanifest" />
+    <link rel="preload" href={fuenteTitulos} as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href={fuenteTexto} as="font" type="font/woff2" crossorigin />
+    <meta name="theme-color" content="#FF5A1F" />
+    <link rel="alternate" type="text/plain" href="/llms.txt" title="Rutina Club para modelos de lenguaje" />
+    <script is:inline>document.documentElement.classList.add("js")</script>
+    <script type="application/ld+json" set:html={JSON.stringify(grafo)} />
+    <slot name="head" />
+  </head>
+  <body>
+    <slot />
+    <script>
+      import "../scripts/sitio"
+    </script>
+  </body>
+</html>

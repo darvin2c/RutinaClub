@@ -1,6 +1,6 @@
 ---
-// Una sección de contenido: el H2, una primera frase que responde directo (para buscadores y asistentes),
-// el detalle y, al lado, la imagen real (slot "visual"). Una idea por pantalla.
+// Una sección de las páginas internas en el sistema nuevo: el título grande, la respuesta directa, el detalle y,
+// al lado, las capturas reales (slot "visual"). Las capturas del panel ocupan todo el ancho, debajo del texto.
 export interface Props {
   id: string
   titulo: string
@@ -12,18 +12,16 @@ export interface Props {
 const { id, titulo, respuesta, invertir = false, fondo = "base", enlace } = Astro.props
 ---
 
-<section class:list={["section bloque", fondo === "surface" && "ground-surface", invertir && "bloque--invertir"]} id={id} aria-labelledby={`${id}-h`}>
-  <div class="wrap">
-    <div class="grid grid--top bloque__grid">
-      <div class="span-4 stack-5 bloque__texto">
-        <h2 id={`${id}-h`}>{titulo}</h2>
-        <p class="t-lead">{respuesta}</p>
-        <slot />
-        {enlace && <a class="link" href={enlace.href}>{enlace.texto}</a>}
-      </div>
-      <div class="span-8 start-5 bloque__visual">
-        <slot name="visual" />
-      </div>
+<section class:list={["bloque", fondo === "surface" && "bloque--tinte"]} id={id} aria-labelledby={`${id}-h`}>
+  <div class:list={["container bloque__grid", invertir && "bloque__grid--al-reves"]}>
+    <div class="bloque__texto">
+      <h2 id={`${id}-h`}>{titulo}</h2>
+      <p class="lead">{respuesta}</p>
+      <slot />
+      {enlace && <a class="bloque__link" href={enlace.href}>{enlace.texto}</a>}
+    </div>
+    <div class="bloque__visual" data-on>
+      <slot name="visual" />
     </div>
   </div>
 </section>

@@ -1,0 +1,50 @@
+---
+// La pantalla real «Tu espacio» (captura marca-espacio): nombre, qué armas y el color. Los colores se pueden tocar,
+// y cambian la app del cliente que está al lado (data-controla apunta a su MarcaDemo).
+import { ic } from "../../lib/iconos"
+import Logo from "../Logo.astro"
+import Telefono from "../sitio/Telefono.astro"
+
+export interface Props {
+  controla: string
+  class?: string
+}
+const { controla, class: clase } = Astro.props
+const colores = [
+  ["naranja", "Naranja"],
+  ["rosado", "Rosado"],
+  ["verde", "Verde"],
+  ["azul", "Azul"],
+  ["morado", "Morado"],
+  ["grafito", "Grafito"],
+]
+---
+
+<figure class:list={["espacio-demo", clase]} data-espacio data-controla={controla} data-loop data-c="azul">
+  <Telefono slot_="espacio" interactivo alt="La pantalla Tu espacio de la app: el nombre Coach Rosa y el color que verán tus clientes">
+    <div class="a-vista esp">
+      <div class="esp__top"><span class="a-flecha" set:html={ic.atras} /><Logo forma="simbolo" etiqueta="" /></div>
+      <div>
+        <p class="esp__h">Tu espacio.</p>
+        <p class="a-p">Tus clientes verán la app con tu nombre y tu color.</p>
+      </div>
+      <div class="esp__campo"><span set:html={ic.casa} /><div><small>Nombre del espacio</small><b>Coach Rosa</b></div></div>
+      <p class="esp__t">¿Qué armas para tus clientes?</p>
+      <div class="esp__chips"><span>Rutinas</span><span>Dietas</span><span class="is-on">Las dos</span></div>
+      <p class="esp__t">Color</p>
+      <div class="esp__colores" role="radiogroup" aria-label="Color del espacio">
+        {
+          colores.map(([id, nombre]) => (
+            <button type="button" role="radio" aria-checked={id === "azul" ? "true" : "false"} tabindex={id === "azul" ? 0 : -1} aria-label={nombre} data-color={id} class={`esp__c esp__c--${id}`}>
+              <Fragment set:html={ic.check} />
+            </button>
+          ))
+        }
+      </div>
+      <div class="esp__vista"><span class="a-av a-av--lg esp__av">CR</span><div><b>Coach Rosa</b><small>Así verán tus clientes la app</small></div></div>
+      <p class="esp__nota">Tu primera prueba es gratis. Luego pagas por cada cliente que usa la app.</p>
+      <div class="a-boton esp__crear">Crear mi espacio</div>
+    </div>
+  </Telefono>
+  <figcaption class="espacio-demo__pie">Toca un color.</figcaption>
+</figure>

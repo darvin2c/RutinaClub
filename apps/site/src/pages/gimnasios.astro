@@ -37,8 +37,7 @@ const lasPreguntas = preguntas(
       href={DEMO}
     >
       <div class="duo">
-        <Phone shot="gym" alt="Crear el gym en la app: nombre, distrito, cuántos entrenadores y nutricionistas, y qué se hace en la app y en el panel web" eager sizes="(min-width: 1024px) 290px, 150px" />
-        <Phone shot="por-aprobar" alt="Inicio de Karla, entrenadora de Gym Titan, con lo que tiene por aprobar" eager sizes="(min-width: 1024px) 290px, 150px" />
+        <Phone video="gym" alt="Crear el gym en la app: nombre, distrito y color; al crearlo, la app de Jorge ya va en el verde de Power Gym" eager />
       </div>
     </PageHero>
 
@@ -49,15 +48,14 @@ const lasPreguntas = preguntas(
       enlace={{ href: "/entrenadores", texto: "Ver cómo trabaja cada profesional" }}
     >
       <div slot="visual" class="phones">
-        <Phone shot="borrador" alt="Un borrador de la IA para Sofía, que aún no lo ve" sizes="(min-width: 1024px) 270px, 45vw" />
-        <Phone shot="asignar" alt="Asignar la rutina a Sofía con la fecha de inicio y el mensaje que leerá" sizes="(min-width: 1024px) 270px, 45vw" />
+        <Phone video="rutina" alt="Karla le pide a la IA una rutina para Ana, responde lo que pregunta, revisa el borrador y la asigna deslizando" />
       </div>
     </Bloque>
 
     <Bloque
       id="panel"
       titulo="El panel web: reportes y equipo, nada más"
-      respuesta="En el navegador ves cómo va tu gym y manejas a tu gente. Las rutinas y las dietas no se arman ahí: se crean en la app, con la IA, y las aprueba el profesional."
+      respuesta="En el navegador ves cómo va tu gym y manejas a tu gente. Los planes se arman en la app."
       fondo="surface"
       invertir
       enlace={{ href: "/funciones/panel", texto: "Ver el panel del gym" }}
@@ -77,8 +75,7 @@ const lasPreguntas = preguntas(
       enlace={{ href: "/como-funciona-la-ia", texto: "Ver cómo funciona la IA" }}
     >
       <div slot="visual" class="phones">
-        <Phone shot="cliente-esperando" alt="La clienta ve «Esperando a Karla» mientras su entrenadora revisa el pedido" sizes="(min-width: 1024px) 270px, 45vw" />
-        <Phone shot="cliente-aprobado" alt="La clienta ve que Karla aprobó el cambio y su rutina de hoy" sizes="(min-width: 1024px) 270px, 45vw" />
+        <Phone video="pedido" alt="Lucía pide un cambio desde su app: elige «No tengo el equipo», escribe el motivo y queda «Esperando a Karla»" />
       </div>
     </Bloque>
 

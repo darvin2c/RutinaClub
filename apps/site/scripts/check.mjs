@@ -71,7 +71,7 @@ for (const [r, h] of paginas) {
     }
   }
   for (const [img] of h.matchAll(/<img\b[^>]*>/g)) {
-    if (!/\salt="/.test(img)) fallo(r, `imagen sin alt: ${img.slice(0, 80)}`)
+    if (!/\salt(="|[\s/>])/.test(img)) fallo(r, `imagen sin alt: ${img.slice(0, 80)}`)
     if (!/\swidth="/.test(img) || !/\sheight="/.test(img)) fallo(r, `imagen sin width/height: ${img.slice(0, 80)}`)
   }
   for (const [, ref] of h.matchAll(/\s(?:href|src)="([^"]+)"/g)) {

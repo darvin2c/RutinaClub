@@ -1,13 +1,17 @@
 ---
-import Bloque from "../components/Bloque.astro"
-import Closing from "../components/Closing.astro"
-import Faq from "../components/Faq.astro"
-import Nav from "../components/Nav.astro"
-import PageHero from "../components/PageHero.astro"
+/* Cómo funciona la IA · sistema nuevo (Hallmark · Piste con la marca). El recorrido completo con las capturas reales
+   de la app: el teléfono queda fijo y cada paso entra con un barrido al bajar. */
+import { Image } from "astro:assets"
 import Phone from "../components/Phone.astro"
-import Base from "../layouts/Base.astro"
+import Cierre from "../components/sitio/Cierre.astro"
+import NavSitio from "../components/sitio/NavSitio.astro"
+import PieSitio from "../components/sitio/PieSitio.astro"
+import Preguntas from "../components/sitio/Preguntas.astro"
+import Sitio from "../layouts/Sitio.astro"
+import { ic } from "../lib/iconos"
+import { app } from "../lib/img"
 import { faq } from "../lib/schema"
-import { CATALOGO, preguntas } from "../lib/site"
+import { CATALOGO, PROBAR, PROBAR_TEXTO, preguntas } from "../lib/site"
 
 const migas = [{ nombre: "Cómo funciona la IA", href: "/como-funciona-la-ia" }]
 const lasPreguntas = preguntas(
@@ -17,162 +21,172 @@ const lasPreguntas = preguntas(
   "¿Qué hace la IA cuando no le pido nada?",
   "¿La IA da consejos médicos?",
 )
-const reglas = [
+const pasos = [
   {
-    titulo: "La IA propone y tú apruebas",
-    texto:
-      "Nada de lo que genera la IA le llega a tu cliente sin tu aprobación: rutinas, dietas, ajustes y respuestas. La única excepción es quien entrena por su cuenta, sin profesional.",
+    shot: "inicio-al-dia",
+    t: "Le dictas lo que sabes",
+    p: "Como a un colega: «rutina para Sofía, 3 días, empieza de cero». La IA suma su ficha, su historial y sus check-ins.",
+    alt: "El inicio de la app: «¿Qué armamos hoy, Karla?» con la caja para dictarle a la IA",
   },
   {
-    titulo: "Se le pide con contexto",
-    texto:
-      "Le escribes o le dictas lo que sabes. Ella suma la ficha del cliente, su historial, sus check-ins y sus comidas, te muestra qué va a usar y te pregunta lo que falta.",
+    shot: "borrador",
+    t: "Arma un borrador",
+    p: `Con los ${CATALOGO.ejercicios} ejercicios reales del catálogo. Te explica por qué lo armó así, y Sofía aún no lo ve.`,
+    alt: "El borrador Cuerpo completo 3 días con la explicación de la IA y la marca «Sofía aún no lo ve»",
   },
   {
-    titulo: "Solo elige del catálogo real",
-    texto: `${CATALOGO.ejercicios} ejercicios con su técnica y ${CATALOGO.alimentos} alimentos de las Tablas Peruanas (INS/CENAN). No inventa ejercicios ni alimentos, y las calorías salen de la tabla.`,
+    shot: "conversando",
+    t: "Lo cambias conversando",
+    p: "«Cambia la sentadilla por prensa». La fila cambia, te dice qué hizo y cada cambio se puede deshacer.",
+    alt: "La IA cambia la sentadilla por prensa en el día A y lo explica, con el botón Deshacer",
   },
   {
-    titulo: "Vigila y propone ajustes",
-    texto:
-      "Detecta series sin completar, pesos estancados, comidas fuera del plan, check-ins con cambios y mensajes de dolor. Con eso prepara un ajuste con su motivo, que espera tu aprobación.",
+    shot: "tocando",
+    t: "O tocas la fila",
+    p: "Series, repeticiones y descanso a mano, o un parecido del catálogo: mismo músculo y mismo movimiento.",
+    alt: "Editando Fondos en máquina: series, repeticiones, descanso y ejercicios parecidos del catálogo",
+  },
+  {
+    shot: "ajuste-advertencia",
+    t: "Te advierte antes",
+    p: "Si un ejercicio es de un nivel más alto que el de tu cliente, te lo dice y te pide el motivo. Queda con tu nombre.",
+    alt: "Advertencias de nivel antes de aprobar y el motivo de Karla para seguir igual",
+  },
+  {
+    shot: "asignado",
+    t: "Tú apruebas",
+    p: "Recién ahí le llega a tu cliente, con un aviso. Nada sale sin tu visto bueno.",
+    alt: "La rutina asignada a Sofía después de la aprobación",
+  },
+  {
+    shot: "cliente-esperando",
+    t: "Tu cliente te ve a ti",
+    p: "Cuando pide un cambio, la IA prepara la propuesta, pero él ve que tú lo estás revisando.",
+    alt: "Sofía ve «Esperando a Karla» con su pedido de cambio",
   },
 ]
 ---
 
-<Base
+<Sitio
   title="Cómo funciona la IA de Rutina Club: tú apruebas"
   description="La IA arma rutinas y dietas con contexto y con el catálogo real, vigila a tus clientes y te propone ajustes. Nada llega al cliente sin la aprobación del profesional."
   path="/como-funciona-la-ia"
   migas={migas}
   schema={[faq(lasPreguntas)]}
 >
-  <Nav current="/como-funciona-la-ia" />
+  <NavSitio campo actual="/como-funciona-la-ia" />
   <main id="top">
-    <PageHero
-      titulo="Cómo funciona la IA: ella propone, tú apruebas"
-      lead="La IA de Rutina Club hace el trabajo pesado (armar, buscar en el catálogo, vigilar, redactar) y el profesional pone el criterio. Esta es la regla, y así se ve en la app."
-      migas={migas}
-      segunda={{ href: "/entrenadores", texto: "Para entrenadores" }}
-    >
-      <div class="duo">
-        <Phone shot="borrador" alt="Un borrador de la IA con la marca «Sofía aún no lo ve»" eager sizes="(min-width: 1024px) 290px, 150px" />
-        <Phone shot="asignado" alt="La rutina ya asignada a Sofía después de la aprobación" eager sizes="(min-width: 1024px) 290px, 150px" />
-      </div>
-    </PageHero>
-
-    <section class="section seccion-auto ground-surface" id="reglas" aria-labelledby="reglas-h">
-      <div class="wrap">
-        <div class="grid grid--top">
-          <h2 id="reglas-h" class="span-5">Las cuatro reglas de la IA</h2>
-          <p class="span-6 start-7 t-lead muted">Valen para todo lo que hace la IA, en todas las pantallas.</p>
+    <section class="heroe heroe--pagina" aria-labelledby="heroe-h">
+      <div class="container heroe__grid">
+        <div class="heroe__texto">
+          <h1 id="heroe-h">
+            <span class="ln"><span>Ella propone.</span></span>
+            <span class="ln"><span>Tú apruebas.</span></span>
+          </h1>
+          <p class="lead heroe__lead">La IA arma, busca en el catálogo, vigila y redacta. El criterio lo pones tú.</p>
+          <div class="heroe__acciones">
+            <a class="btn btn--primary" href={PROBAR}>{PROBAR_TEXTO}</a>
+            <a class="btn btn--secondary" href="#recorrido">Ver el recorrido</a>
+          </div>
         </div>
-        <ol class="grid reglas">
-          {
-            reglas.map((r) => (
-              <li class="span-6">
-                <h3>{r.titulo}</h3>
-                <p>{r.texto}</p>
-              </li>
-            ))
-          }
-        </ol>
+        <figure class="heroe__demo pila" data-pila data-loop data-i="1">
+          <div class="tel captura">
+            <div class="tel__pantalla" data-slot="ia-heroe" data-kind="product">
+              <Image class="pila__img" src={app("borrador")} alt="El borrador de la IA con la marca «Sofía aún no lo ve»" widths={[320, 646]} sizes="320px" loading="eager" />
+              <Image class="pila__img" src={app("asignado")} alt="La misma rutina ya asignada a Sofía después de aprobarla" widths={[320, 646]} sizes="320px" loading="eager" />
+            </div>
+          </div>
+          <p class="pila__sello" aria-hidden="true">
+            <span class="pila__no"><Fragment set:html={ic.ojoNo} />Sofía aún no lo ve</span>
+            <span class="pila__si"><Fragment set:html={ic.check} />Aprobado por Karla</span>
+          </p>
+          <figcaption class="heroe__pie">
+            <span>Del borrador a la rutina asignada.</span>
+            <button type="button" class="btn btn--quiet loop-toggle" data-loop-toggle aria-pressed="false">Pausar</button>
+          </figcaption>
+        </figure>
       </div>
     </section>
 
-    <Bloque
-      id="borrador"
-      titulo="Todo empieza como borrador"
-      respuesta="Lo que arma la IA lleva el borde punteado de borrador y la marca «tu cliente aún no lo ve». Trae una explicación corta de por qué lo armó así, para que lo revises en segundos."
-    >
-      <p class="muted">Lo cambias conversando («cambia la sentadilla por prensa») o tocando la fila, y cada cambio se puede deshacer.</p>
-      <div slot="visual" class="phones">
-        <Phone shot="borrador" alt="Borrador Cuerpo completo 3 días con la explicación de la IA" sizes="(min-width: 1024px) 270px, 45vw" />
-        <Phone shot="conversando" alt="La IA cambia la sentadilla por prensa en el día A y lo explica" sizes="(min-width: 1024px) 270px, 45vw" />
+    <section class="rel" id="recorrido" aria-labelledby="rel-h" data-relato>
+      <div class="container rel__grid">
+        <div>
+          <h2 id="rel-h"><span>Así trabaja,</span> <span>paso a paso.</span></h2>
+          <ol class="rel__pasos">
+            {
+              pasos.map((p, i) => (
+                <li data-i={i} class:list={[i === 0 && "is-actual"]}>
+                  <h3>{p.t}</h3>
+                  <p>{p.p}</p>
+                </li>
+              ))
+            }
+          </ol>
+        </div>
+        <div class="rel__pin">
+          <div class="tel captura rel__tel">
+            <div class="tel__pantalla" data-slot="ia-recorrido" data-kind="product">
+              {
+                pasos.map((p, i) => (
+                  <Image class:list={["rel__img", i === 0 && "is-visto"]} src={app(p.shot)} alt={p.alt} widths={[320, 646]} sizes="(min-width: 60rem) 320px, 50vw" />
+                ))
+              }
+            </div>
+          </div>
+        </div>
       </div>
-    </Bloque>
+    </section>
 
-    <Bloque
-      id="advertencias"
-      titulo="Te advierte antes de aprobar"
-      respuesta="Si un ejercicio es de un nivel más alto que el de tu cliente, la app te lo dice antes de aprobar y te pide el motivo para seguir igual. El motivo queda registrado con tu nombre."
-      fondo="surface"
-      invertir
-    >
-      <p class="muted">Los reemplazos siguen una regla dura: mismo músculo y mismo patrón de movimiento, y primero con el equipo que el cliente tiene.</p>
-      <div slot="visual" class="phones">
-        <Phone shot="ajuste-advertencia" alt="Advertencias de nivel y el motivo de Karla para seguir: «Ya domina la técnica, lo vimos en el gimnasio»" sizes="(min-width: 1024px) 270px, 45vw" />
-        <Phone shot="ajuste-aprobado" alt="El ajuste aprobado y asignado a Lucía" sizes="(min-width: 1024px) 270px, 45vw" />
+    <section class="bloque dos-ia" aria-labelledby="dos-h">
+      <div class="container">
+        <h2 id="dos-h"><span>Una IA decide.</span> <span>Otra redacta.</span></h2>
+        <div class="dos-ia__grid">
+          <div class="dos-ia__col" data-on>
+            <p class="dos-ia__w">Decide</p>
+            <ul>
+              <li>Qué ejercicio y qué alimento, del catálogo.</li>
+              <li>Quién necesita atención.</li>
+              <li>Cuánta porción hay en el plato.</li>
+            </ul>
+          </div>
+          <div class="dos-ia__col" data-on>
+            <p class="dos-ia__w">Redacta</p>
+            <ul>
+              <li>El porqué del plan.</li>
+              <li>El resumen del check-in.</li>
+              <li>La respuesta que tú editas y envías.</li>
+            </ul>
+          </div>
+        </div>
       </div>
-    </Bloque>
+    </section>
 
-    <Bloque
-      id="cliente"
-      titulo="Tu cliente no ve a la IA, te ve a ti"
-      respuesta="Cuando tu cliente pide un cambio, la IA prepara la alternativa, pero él no la ve: ve que lo estás revisando. Cuando apruebas, le llega tu versión con tu nota."
-      enlace={{ href: "/funciones/ajustes", texto: "Ver ajustes y pedidos de cambio" }}
-    >
-      <div slot="visual" class="phones">
-        <Phone shot="cliente-esperando" alt="Sofía ve «Esperando a Karla» con su pedido y una sugerencia para calentar mientras tanto" sizes="(min-width: 1024px) 270px, 45vw" />
-        <Phone shot="pedido-aprobado" alt="Pedido de Sofía aprobado: lo de ahora, la propuesta y Aprobado por ti, solo el viernes 11" sizes="(min-width: 1024px) 270px, 45vw" />
+    <section class="bloque cifras-ia" aria-labelledby="cifras-h">
+      <div class="container">
+        <h2 id="cifras-h"><span>No inventa.</span> <span>Elige del catálogo.</span></h2>
+        <div class="cifras-ia__grid" data-on>
+          <p><b data-cuenta={CATALOGO.ejercicios}>{CATALOGO.ejercicios}</b>ejercicios reales, con su técnica</p>
+          <p><b data-cuenta={CATALOGO.alimentos}>{CATALOGO.alimentos}</b>alimentos de las Tablas Peruanas (INS/CENAN)</p>
+        </div>
+        <p class="lead">Las calorías salen de la tabla, no del modelo. Los reemplazos mantienen el músculo y el movimiento, y primero usan el equipo que tu cliente tiene.</p>
       </div>
-    </Bloque>
+    </section>
 
-    <Bloque
-      id="modelos"
-      titulo="Una IA decide, otra redacta"
-      respuesta="Rutina Club usa dos modelos, cada uno en su papel. Uno clasifica y decide: elige ejercicios y alimentos del catálogo, detecta riesgo y estima porciones de la foto. El otro redacta: explicaciones, resúmenes de check-in y respuestas sugeridas."
-      fondo="surface"
-      invertir
-    >
-      <ul slot="visual" class="lista-grande">
-        <li><b>Decide:</b> qué ejercicio, qué alimento, quién necesita atención, cuánta porción hay en el plato.</li>
-        <li><b>Redacta:</b> el porqué del plan, la nota para el cliente y la respuesta que tú editas y envías.</li>
-        <li><b>Nunca se inventan datos:</b> los números salen del catálogo y de la tabla, no del modelo.</li>
-      </ul>
-    </Bloque>
-
-    <Bloque
-      id="solo"
-      titulo="Sin profesional, más prudente"
-      respuesta="Quien entrena por su cuenta recibe los planes de la IA directo. Por eso ahí las reglas son más conservadoras y, ante una señal de riesgo, la IA no ajusta sola y recomienda ver a un profesional."
-      enlace={{ href: "/entrena-por-tu-cuenta", texto: "Ver entrenar por tu cuenta" }}
-    >
-      <div slot="visual" class="phones">
-        <Phone shot="salud" alt="El filtro de salud tipo PAR-Q antes del primer plan" sizes="(min-width: 1024px) 270px, 45vw" />
-        <Phone shot="riesgo" alt="«Antes de entrenar solo, consulta a un médico»" sizes="(min-width: 1024px) 270px, 45vw" />
+    <section class="bloque bloque--noche" id="solo" aria-labelledby="solo-h">
+      <div class="container bloque__grid">
+        <div>
+          <h2 id="solo-h"><span>Sin profesional,</span> <span>más prudente.</span></h2>
+          <p class="lead">Quien entrena por su cuenta recibe los planes directo. Por eso ahí la IA es más conservadora y, ante una señal de riesgo, recomienda ver a un profesional.</p>
+          <a class="bloque__link" href="/entrena-por-tu-cuenta">Ver entrenar por tu cuenta</a>
+        </div>
+        <div class="telefonos" data-on>
+          <Phone video="salud" alt="Las preguntas de salud antes del primer plan; al responder «Sí» a una, la app pide el visto bueno de un médico" />
+        </div>
       </div>
-    </Bloque>
+    </section>
 
-    <Faq preguntas={lasPreguntas} titulo="Preguntas sobre la IA" fondo="surface" />
+    <Preguntas preguntas={lasPreguntas} titulo="Preguntas sobre la IA" />
+    <Cierre />
   </main>
-  <Closing />
-</Base>
-
-<style is:global>
-  .reglas {
-    list-style: none;
-    margin: var(--s-8) 0 0;
-    padding: 0;
-    counter-reset: regla;
-    row-gap: var(--s-7);
-  }
-  .reglas li {
-    counter-increment: regla;
-    padding-top: var(--s-5);
-    border-top: 2px solid var(--ink);
-  }
-  .reglas h3 {
-    font-size: var(--t-h3, 28px);
-  }
-  .reglas h3::before {
-    content: counter(regla) ". ";
-    color: var(--accent);
-  }
-  .reglas p {
-    margin-top: var(--s-3);
-    font-size: var(--t-lead);
-    color: var(--muted);
-    max-width: 46ch;
-  }
-</style>
+  <PieSitio />
+</Sitio>

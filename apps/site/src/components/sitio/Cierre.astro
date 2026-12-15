@@ -1,0 +1,51 @@
+---
+// El cierre naranja de cada página: pruébala gratis y el inicio de la app con el cursor esperando.
+import { ic } from "../../lib/iconos"
+import { PROBAR, PROBAR_TEXTO } from "../../lib/site"
+import Pestanas from "../app/Pestanas.astro"
+import Telefono from "./Telefono.astro"
+
+export interface Props {
+  titulo?: string
+  lead?: string
+  enlace?: { href: string; texto: string }
+}
+const {
+  titulo = "Pruébala gratis.",
+  lead = "App Android para ti y tus clientes. Tu primera prueba es gratis.",
+  enlace = { href: "/gimnasios", texto: "¿Tienes un gimnasio? Mira el panel web" },
+} = Astro.props
+const largo = titulo.length > 18
+---
+
+<section class:list={["cierre", largo && "cierre--largo"]} aria-labelledby="cierre-h" data-on>
+  <div class="container cierre__grid">
+    <div class="cierre__texto">
+      <h2 id="cierre-h">{titulo}</h2>
+      <p class="lead">{lead}</p>
+      <div class="cierre__acciones">
+        <a class="btn btn--primary" href={PROBAR}>{PROBAR_TEXTO}</a>
+        <a class="cierre__link" href={enlace.href}>{enlace.texto}</a>
+      </div>
+    </div>
+    <Telefono class="cierre__tel" slot_="cierre" alt="Inicio de la app: ¿Qué armamos hoy, Karla?, con la caja para dictarle a la IA">
+      <div class="a-vista a-vista--tibia">
+        <div class="a-top">
+          <div class="a-org"><span class="a-av">GT</span><div><b>Gym Titan</b><small>2 espacios</small></div><Fragment set:html={ic.abajo} /></div>
+          <span class="a-campana"><Fragment set:html={ic.campana} /><i>1</i></span>
+          <span class="a-av a-av--lg">KM</span>
+        </div>
+        <div class="a-card">
+          <p class="a-saludo">¿Qué armamos hoy, Karla?</p>
+          <div class="a-input a-input--alto a-sep"><span>Rutina para Sofía, 3 días, empieza de cero…<i class="caret"></i></span><span class="a-mic" set:html={ic.mic} /></div>
+        </div>
+        <div class="a-card a-lista">
+          <p class="a-aldia"><span set:html={ic.check} />Todo al día</p>
+          <p class="a-p">Tus clientes tienen su plan y nadie lleva una semana sin entrenar. Si alguien necesita algo, aparece aquí.</p>
+          <p class="a-boton--borde a-boton"><Fragment set:html={ic.invitar} />Invitar a un cliente</p>
+        </div>
+        <Pestanas />
+      </div>
+    </Telefono>
+  </div>
+</section>

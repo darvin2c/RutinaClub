@@ -1,0 +1,61 @@
+---
+import { funciones, PROBAR, PROBAR_TEXTO } from "../../lib/site"
+import Logo from "../Logo.astro"
+
+export interface Props {
+  actual?: string
+  /** La barra empieza sobre el campo naranja del héroe y pasa a papel al bajar. */
+  campo?: boolean
+}
+const { actual, campo = false } = Astro.props
+const enlaces = [
+  { href: "/como-funciona-la-ia", label: "La IA" },
+  { href: "/funciones", label: "Funciones" },
+  { href: "/entrenadores", label: "Entrenadores" },
+  { href: "/gimnasios", label: "Gimnasios" },
+  { href: "/planes", label: "Planes" },
+]
+---
+
+<header class:list={["nav", campo && "nav--campo"]} data-nav>
+  <a class="skip" href="#top">Saltar al contenido</a>
+  <div class="container nav__bar">
+    <a class="nav__logo" href="/" aria-label="Rutina Club, inicio"><Logo /><Logo forma="simbolo" /></a>
+    <nav class="nav__links" id="nav-links" aria-label="Principal">
+      {
+        enlaces.map((e) =>
+          e.href === "/funciones" ? (
+            <div class="nav__grupo" data-sub>
+              <a href={e.href} aria-current={actual === e.href ? "page" : undefined}>
+                {e.label}
+              </a>
+              <button class="nav__sub-btn" type="button" aria-expanded="false" aria-controls="sub-funciones" aria-label="Ver las funciones" data-sub-btn>
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6" fill="none" stroke="currentColor" stroke-width="2.5"></path></svg>
+              </button>
+              <ul class="nav__sub" id="sub-funciones">
+                {funciones.map((f) => (
+                  <li>
+                    <a href={f.href}>
+                      <b>{f.nombre}</b>
+                      <span>{f.linea}</span>
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ) : (
+            <a href={e.href} aria-current={actual === e.href ? "page" : undefined}>
+              {e.label}
+            </a>
+          ),
+        )
+      }
+    </nav>
+    <div class="nav__acciones">
+      <a class="btn btn--primary" href={PROBAR}>{PROBAR_TEXTO}</a>
+      <button class="nav__menu" type="button" aria-expanded="false" aria-controls="nav-links" aria-label="Menú" data-nav-toggle>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h18M3 17h18" stroke="currentColor" stroke-width="2.5"></path></svg>
+      </button>
+    </div>
+  </div>
+</header>

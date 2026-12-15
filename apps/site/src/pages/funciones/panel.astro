@@ -38,9 +38,9 @@ const lasPreguntas = preguntas(
     >
       <div class="hero__panel">
         <Browser
-          shot="reportes"
+          video="preportes"
           path="/"
-          alt="Reportes de Gym Titan en diciembre: usuarios activos, cumplimiento, propuestas de la IA revisadas, tiempo hasta aprobar, el cumplimiento por semana, el resumen del mes y la tabla por profesional"
+          alt="Reportes de Gym Titan: el dueño cambia entre semana, mes y trimestre y las cifras se comparan con el período anterior; en diciembre: usuarios activos, cumplimiento, propuestas de la IA revisadas, tiempo hasta aprobar, el cumplimiento por semana, el resumen del mes y la tabla por profesional"
           eager
           sizes="(min-width: 1024px) 1120px, 640px"
         />
@@ -50,7 +50,7 @@ const lasPreguntas = preguntas(
     <Bloque
       id="reportes"
       titulo="Reportes que responden lo que preguntas como dueño"
-      respuesta="¿Cuánta gente usa la app? ¿Cumplen lo que les toca? ¿Cuánto tarda mi equipo en revisar lo que propone la IA? ¿Cómo le va a cada profesional? Cada cifra se compara con el mismo tramo del período anterior."
+      respuesta="Cada cifra se compara con el mismo tramo del período anterior."
     >
       <ul class="lista-grande">
         <li><b>Usuarios activos:</b> quiénes usaron la app en la semana, el mes o el trimestre.</li>
@@ -70,19 +70,15 @@ const lasPreguntas = preguntas(
     <Bloque
       id="equipo"
       titulo="Tu equipo, ordenado"
-      respuesta="Invitas a entrenadores y nutricionistas por correo o con un enlace para WhatsApp, les cambias el rol y los quitas. Ves cuántos clientes lleva cada uno, si está en el catálogo y cuándo usó la app por última vez."
+      respuesta="Invitas a tu equipo por correo o WhatsApp, cambias roles y ves cuántos clientes lleva cada uno y cuándo usó la app."
       fondo="surface"
       invertir
     >
-      <p class="muted">
-        Ahí también ves cuántas personas usaron la app en el mes, que es lo que cuenta para tu cuenta, y en Ajustes
-        decides si todo el equipo ve a todos los clientes o cada uno solo a los suyos.
-      </p>
       <Browser
         slot="visual"
-        shot="equipo"
+        video="pequipo"
         path="/equipo"
-        alt="Equipo de Gym Titan: el dueño, dos entrenadores y una nutricionista con sus clientes, su estado en el catálogo y su último uso; al lado, los usuarios que usaron la app en diciembre"
+        alt="Invitar a una entrenadora por correo desde Equipo, y queda en Invitaciones pendientes. Equipo de Gym Titan: el dueño, dos entrenadores y una nutricionista con sus clientes, su estado en el catálogo y su último uso; al lado, los usuarios que usaron la app en diciembre"
         sizes="(min-width: 1024px) 620px, 100vw"
       />
     </Bloque>
@@ -110,9 +106,9 @@ const lasPreguntas = preguntas(
     >
       <Browser
         slot="visual"
-        shot="marca"
+        video="pmarca"
         path="/marca"
-        alt="La página Marca del panel: logo, color y fondo, con la vista previa de la pantalla Hoy de la app del cliente"
+        alt="Al tocar azul, verde, rosado y morado, y claro u oscuro, la vista previa de la app del cliente cambia al instante. La página Marca del panel: logo, color y fondo, con la vista previa de la pantalla Hoy de la app del cliente"
         sizes="(min-width: 1024px) 620px, 100vw"
       />
     </Bloque>

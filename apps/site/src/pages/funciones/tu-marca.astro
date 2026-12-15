@@ -1,79 +1,109 @@
 ---
-// Personalización: la única página donde salen capturas con colores propios (Coach Rosa en azul, Coach Karla en rosado).
-import Bloque from "../../components/Bloque.astro"
-import Closing from "../../components/Closing.astro"
-import Faq from "../../components/Faq.astro"
-import Nav from "../../components/Nav.astro"
-import PageHero from "../../components/PageHero.astro"
+/* Tu marca · sistema nuevo (Hallmark · Piste con la marca). La app del cliente cambia de espacio en el héroe;
+   después la pantalla real «Tu espacio» maneja los colores de la app de al lado. Pantallas copiadas de las capturas
+   (marca-espacio, marca-inicio, hoy, hoy-oscuro); la invitación y los espacios van con su captura real. */
+import EspacioDemo from "../../components/app/EspacioDemo.astro"
+import MarcaDemo from "../../components/app/MarcaDemo.astro"
 import Phone from "../../components/Phone.astro"
-import Base from "../../layouts/Base.astro"
+import Cierre from "../../components/sitio/Cierre.astro"
+import NavSitio from "../../components/sitio/NavSitio.astro"
+import PieSitio from "../../components/sitio/PieSitio.astro"
+import Preguntas from "../../components/sitio/Preguntas.astro"
+import Sitio from "../../layouts/Sitio.astro"
+import { ic } from "../../lib/iconos"
 import { faq } from "../../lib/schema"
-import { preguntas } from "../../lib/site"
+import { PROBAR, PROBAR_TEXTO, preguntas } from "../../lib/site"
 
 const migas = [
   { nombre: "Funciones", href: "/funciones" },
   { nombre: "Tu marca", href: "/funciones/tu-marca" },
 ]
 const lasPreguntas = preguntas("¿Qué pasa si mi cliente entrena en dos lugares?", "¿Cómo entran mis clientes a la app?")
+const rosa = (id: string) => ({
+  id,
+  nombre: "Coach Rosa",
+  ini: "CR",
+  sub: "Entrenadora",
+  coach: "Rosa Quispe",
+  modo: "claro" as const,
+})
+const colores = ["naranja", "rosado", "verde", "azul", "morado", "grafito"].map(rosa)
 ---
 
-<Base
+<Sitio
   title="Tu nombre y tu color en la app de tus clientes | Rutina Club"
   description="Cada espacio de Rutina Club lleva su nombre y su color: tus clientes ven tu marca en la invitación, en su inicio y en cada pantalla. Sin color elegido, va el naranja."
   path="/funciones/tu-marca"
   migas={migas}
   schema={[faq(lasPreguntas)]}
 >
-  <Nav current="/funciones" />
+  <NavSitio campo actual="/funciones" />
   <main id="top">
-    <PageHero
-      titulo="Tu espacio, con tu nombre y tu color"
-      lead="Al crear tu espacio eliges su nombre y su color. Tus clientes ven tu marca desde la invitación, y tu equipo trabaja con ella en la app."
-      migas={migas}
-    >
-      <div class="duo">
-        <Phone shot="marca-espacio" alt="Crear el espacio Coach Rosa: rutinas, dietas o las dos, y el color azul elegido" eager sizes="(min-width: 1024px) 290px, 150px" />
-        <Phone shot="marca-invitacion" alt="La invitación de Coach Rosa en azul: «Entrena con Coach Rosa»" eager sizes="(min-width: 1024px) 290px, 150px" />
+    <section class="heroe heroe--pagina" aria-labelledby="heroe-h">
+      <div class="container heroe__grid">
+        <div class="heroe__texto">
+          <h1 id="heroe-h">
+            <span class="ln"><span>Tu nombre.</span></span>
+            <span class="ln"><span>Tu color.</span></span>
+            <span class="ln"><span>Su app.</span></span>
+          </h1>
+          <p class="lead heroe__lead">Tus clientes ven tu marca desde la invitación hasta cada pantalla. No la nuestra.</p>
+          <div class="heroe__acciones">
+            <a class="btn btn--primary" href={PROBAR}>{PROBAR_TEXTO}</a>
+            <a class="btn btn--secondary" href="#color">Elige un color</a>
+          </div>
+        </div>
+        <div class="heroe__demo">
+          <MarcaDemo slot_="marca-heroe" />
+        </div>
       </div>
-    </PageHero>
+    </section>
 
-    <Bloque
-      id="color"
-      titulo="Eliges el color una vez y se usa en todo"
-      respuesta="Botones, el inicio, la invitación y los avisos toman tu color. Si no eliges uno, tu espacio usa el naranja de Rutina Club. Sobre los colores fuertes la letra va en blanco, para que se lea bien."
-    >
-      <div slot="visual" class="phones phones--3">
-        <Phone shot="marca-inicio" alt="El inicio de Coach Rosa en azul: la caja para pedirle a la IA y el resumen del día" sizes="(min-width: 1024px) 200px, 30vw" />
-        <Phone shot="marca-clientes" alt="La lista de clientes de Coach Rosa en azul: por aprobar, necesitan atención y sin plan" sizes="(min-width: 1024px) 200px, 30vw" />
-        <Phone shot="marca-biblioteca" alt="La biblioteca de ejercicios de Coach Rosa en azul" sizes="(min-width: 1024px) 200px, 30vw" />
+    <section class="bloque" id="color" aria-labelledby="color-h">
+      <div class="container bloque__grid bloque__grid--color">
+        <div>
+          <h2 id="color-h"><span>Eliges el color una vez.</span> <span>Se usa en todo.</span></h2>
+          <p class="lead">Toca un color en la pantalla «Tu espacio» y mira cómo cambia la app de tu cliente.</p>
+          <ul class="bloque__puntos">
+            <li><b>Botones, inicio, invitación y avisos</b>toman tu color.</li>
+            <li><b>Sin color elegido</b>tu espacio usa el naranja de Rutina Club.</li>
+            <li><b>Sobre los colores fuertes</b>la letra va en blanco, para que se lea bien.</li>
+          </ul>
+        </div>
+        <div class="telefonos telefonos--espacio">
+          <EspacioDemo controla="app-espacio" />
+          <span class="telefonos__flecha" set:html={ic.flecha} />
+          <MarcaDemo id="app-espacio" slot_="marca-espacio" marcas={colores} inicial="azul" controles={false} auto={false} />
+        </div>
       </div>
-    </Bloque>
+    </section>
 
-    <Bloque
-      id="cliente"
-      titulo="Tu cliente entra por tu invitación"
-      respuesta="Le mandas un enlace por WhatsApp desde la app. Lo abre y ve tu nombre y tu color; al aceptar responde sus preguntas guiadas, también con tu marca."
-      fondo="surface"
-      invertir
-    >
-      <div slot="visual" class="phones">
-        <Phone shot="marca-invitacion" alt="«Entrena con Coach Rosa»: la invitación con el correo verificado del cliente, que vence en 5 días" sizes="(min-width: 1024px) 270px, 45vw" />
-        <Phone shot="marca-ficha" alt="La pregunta «¿Te duele algo o tuviste alguna lesión?» con los botones en el azul de Coach Rosa" sizes="(min-width: 1024px) 270px, 45vw" />
+    <section class="bloque bloque--noche" id="cliente" aria-labelledby="cliente-h">
+      <div class="container bloque__grid">
+        <div>
+          <h2 id="cliente-h"><span>Tu cliente entra</span> <span>por tu invitación.</span></h2>
+          <p class="lead">Le mandas un enlace por WhatsApp desde la app. Lo abre y ve tu nombre y tu color; sus preguntas de inicio también van con tu marca.</p>
+        </div>
+        <div class="telefonos" data-on>
+          <Phone video="invita" alt="La invitación de Coach Karla en rosado: Daniela se une, ve «¡Ya eres parte de Coach Karla!» y responde sus primeras preguntas con la marca de Karla" />
+        </div>
       </div>
-    </Bloque>
+    </section>
 
-    <Bloque
-      id="espacios"
-      titulo="Varios espacios en la misma app"
-      respuesta="Una persona puede estar en varios espacios: entrenar en un gym y tener su espacio propio, o ser cliente de dos profesionales. Arriba elige el espacio y cada uno se ve con su marca."
-    >
-      <div slot="visual" class="phones">
-        <Phone shot="hoy-oscuro" alt="La app de Coach Karla en rosado y fondo oscuro: Lucía con Torso 2 y una racha de 6 días" sizes="(min-width: 1024px) 270px, 45vw" />
-        <Phone shot="organizaciones" alt="«Tus espacios»: Coach Karla en rosado, el elegido, y Gym Titan en naranja" sizes="(min-width: 1024px) 270px, 45vw" />
+    <section class="bloque" id="espacios" aria-labelledby="espacios-h">
+      <div class="container bloque__grid bloque__grid--al-reves">
+        <div>
+          <h2 id="espacios-h"><span>Varios espacios,</span> <span>una sola app.</span></h2>
+          <p class="lead">Una persona puede entrenar en un gym y ser cliente de otra profesional. Arriba elige el espacio y cada uno se ve con su marca, en claro o en oscuro.</p>
+        </div>
+        <div class="telefonos" data-on>
+          <Phone video="marca" alt="Lucía cambia de espacio: de Gym Titan en naranja y fondo claro a Coach Karla en rosado y fondo oscuro, y vuelve" />
+        </div>
       </div>
-    </Bloque>
+    </section>
 
-    <Faq preguntas={lasPreguntas} titulo="Preguntas sobre tu marca" fondo="surface" />
+    <Preguntas preguntas={lasPreguntas} titulo="Preguntas sobre tu marca" />
+    <Cierre />
   </main>
-  <Closing />
-</Base>
+  <PieSitio />
+</Sitio>

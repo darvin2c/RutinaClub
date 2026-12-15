@@ -1,0 +1,102 @@
+---
+// La app del cliente (pantalla Hoy) cambiando de espacio: Gym Titan en naranja, Coach Rosa en azul y Coach Karla
+// en rosado con fondo oscuro. Copiada de las capturas reales (hoy, marca-inicio, hoy-oscuro). Los colores se
+// interpolan; los nombres se cruzan. Gira sola (con pausa) hasta que alguien elige un espacio.
+import { ic } from "../../lib/iconos"
+import Telefono from "../sitio/Telefono.astro"
+
+type Marca = { id: string; nombre: string; ini: string; sub: string; coach: string; modo: "claro" | "oscuro" }
+export interface Props {
+  class?: string
+  /** Identificador para el slot de captura real. */
+  slot_?: string
+  /** Para que otra demo (la pantalla Tu espacio) la maneje. */
+  id?: string
+  marcas?: Marca[]
+  inicial?: string
+  controles?: boolean
+  auto?: boolean
+}
+const tres: Marca[] = [
+  { id: "titan", nombre: "Gym Titan", ini: "GT", sub: "2 espacios", coach: "Karla Mendoza", modo: "claro" },
+  { id: "rosa", nombre: "Coach Rosa", ini: "CR", sub: "Entrenadora", coach: "Rosa Quispe", modo: "claro" },
+  { id: "karla", nombre: "Coach Karla", ini: "CK", sub: "Fondo oscuro", coach: "Karla Mendoza", modo: "oscuro" },
+]
+const { class: clase, slot_ = "marca", id, marcas = tres, controles = true, auto = true } = Astro.props
+const inicial = Astro.props.inicial ?? marcas[0].id
+const dias = ["L", "M", "M", "J", "V", "S", "D"]
+const ejercicios = [
+  ["Press inclinado con mancuernas", "3×8-10"],
+  ["Jalón al pecho", "3×8-10"],
+  ["Elevaciones laterales con mancuernas", "3×12-15"],
+]
+const tabs = [
+  ["Hoy", ic.casa],
+  ["Entreno", ic.pesa],
+  ["Comer", ic.cubiertos],
+  ["Progreso", ic.progreso],
+  ["Mensajes", ic.mensajes],
+]
+const cruce = (campo: "nombre" | "ini" | "sub" | "coach") =>
+  marcas.map((m) => `<span class="mx mx--${m.id}${m.id === inicial ? " is-on" : ""}">${m[campo]}</span>`).join("")
+---
+
+<figure class:list={["marca-demo", clase]} id={id} data-marca-demo data-loop={auto ? "" : undefined} data-auto={auto ? undefined : "no"} data-m={inicial} data-ids={marcas.map((m) => m.id).join(" ")}>
+  <Telefono slot_={slot_} alt="La app del cliente con la marca de su entrenador: Gym Titan en naranja, Coach Rosa en azul y Coach Karla en rosado con fondo oscuro">
+    <div class="a-vista mh">
+      <div class="a-top">
+        <div class="a-org mh__org">
+          <span class="a-av mh__av" set:html={cruce("ini")} />
+          <div><b class="mh__x" set:html={cruce("nombre")} /><small class="mh__x" set:html={cruce("sub")} /></div>
+          <Fragment set:html={ic.abajo} />
+        </div>
+        <span class="a-campana mh__btn"><Fragment set:html={ic.campana} /></span>
+        <span class="a-av a-av--lg mh__av">LF</span>
+      </div>
+      <div class="mh__saludo">
+        <p class="mh__fecha">Jueves 10 de diciembre</p>
+        <div class="mh__fila">
+          <p class="mh__hola">Hola, Lucía</p>
+          <span class="mh__racha"><Fragment set:html={ic.llama} /><b>11</b> días</span>
+        </div>
+      </div>
+      <div class="mh__semana">
+        {
+          dias.map((d, i) => (
+            <span class:list={[i === 3 && "is-hoy"]}>
+              <small>{d}</small>
+              {7 + i}
+              {i < 2 && <i />}
+            </span>
+          ))
+        }
+      </div>
+      <div class="mh__card">
+        <div class="mh__chips"><span>Hoy toca</span><span><Fragment set:html={ic.reloj} />23 min</span></div>
+        <p class="mh__torso">Torso 2</p>
+        <p class="mh__con">4 ejercicios, con <span class="mh__x" set:html={cruce("coach")} /></p>
+        <ol class="mh__ej">
+          {ejercicios.map(([n, s], i) => (<li><i>{i + 1}</i><span>{n}</span><b>{s}</b></li>))}
+        </ol>
+        <p class="mh__mas">+1 más</p>
+        <div class="mh__empezar"><span set:html={ic.play} />Empezar entrenamiento<Fragment set:html={ic.flecha} /></div>
+      </div>
+      <div class="a-tabs mh__tabs">
+        {tabs.map(([t, i], n) => <span class:list={[n === 0 && "is-on"]}><Fragment set:html={i} />{t}</span>)}
+      </div>
+    </div>
+  </Telefono>
+  {controles && (<figcaption class="marca-demo__pie">
+    <div class="marcas" role="radiogroup" aria-label="Ver la app con la marca de">
+      {
+        marcas.map((m) => (
+          <button type="button" role="radio" aria-checked={m.id === inicial ? "true" : "false"} data-elige={m.id} class={`marcas__b marcas__b--${m.id}`}>
+            <span class="marcas__punto" aria-hidden="true" />
+            {m.modo === "oscuro" ? `${m.nombre}, en oscuro` : m.nombre}
+          </button>
+        ))
+      }
+    </div>
+    <button type="button" class="btn btn--quiet loop-toggle" data-loop-toggle aria-pressed="false">Pausar</button>
+  </figcaption>)}
+</figure>
