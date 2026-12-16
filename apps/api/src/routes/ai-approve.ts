@@ -52,6 +52,7 @@ import { adjustNoteBase } from "../services/change-words"
 import { applyInPlace, planOut, supersedePending } from "../services/plan-draft"
 import { insertDiet, insertRoutine, startingOn } from "../services/plan-insert"
 import { afterDecision, writeOverride } from "../services/proposals"
+import { dayText } from "../services/reminders"
 
 /** Una clave sin resultado más vieja que esto viene de una caída: se libera (o se rearma su resultado). */
 const STALE_KEY_MS = 2 * 60_000
@@ -257,7 +258,9 @@ export function aiApproveRoutes(deps: Deps) {
       const parts: AiPart[] = [{ type: "assigned", plan: ref, startDate: input.startDate, at: now.toISOString() }]
       const msg = await addMessage(txDeps, thread.id, {
         authorKind: "system",
-        body: subject ? `Asignado a ${subject.firstName} desde el ${input.startDate}.` : "Guardado como plantilla.",
+        body: subject
+          ? `Asignado a ${subject.firstName} desde el ${dayText(input.startDate)}.`
+          : "Guardado como plantilla.",
         parts,
       })
       const [message] = await messagesOut(txDeps, ctx.org.timezone, [msg])
