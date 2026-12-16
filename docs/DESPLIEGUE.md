@@ -68,17 +68,17 @@ gestorIA 3201. **Rutina Club: API en `127.0.0.1:3301`** (8787 dentro del contene
    - Cloudflare crea el CNAME con proxy.
    - Límites del plan gratuito: 100 MB por petición y 100 s por respuesta. Los avisos en vivo (SSE) mandan un latido cada 25 s, así que no se cortan.
 
-### 2. El VPS: la llave de Firebase (push)
+### 2. La llave de Firebase (push)
 
 ```bash
-sudo mkdir -p /etc/rutinaclub
-sudo install -m 0400 fcm-service-account.json /etc/rutinaclub/fcm-service-account.json
+python3 -c 'import json,sys;print(json.dumps(json.load(open(sys.argv[1])),separators=(",",":")))' fcm-service-account.json \
+  | ssh vps 'IFS= read -r v; ~/.openship/bin/openship --local project env set <id> --set "FCM_SERVICE_ACCOUNT_JSON=$v" --secret'
 ```
 
-- Es el JSON de la cuenta de servicio del proyecto de Firebase de la app.
-- `compose.prod.yaml` monta `/etc/rutinaclub` (o la carpeta en `RUTINACLUB_SECRETS_DIR`) en `/run/secrets/rutinaclub`, de solo lectura.
-- Con el archivo en su lugar, poner `FCM_SERVICE_ACCOUNT_JSON=/run/secrets/rutinaclub/fcm-service-account.json`. Vacía, no hay push: los avisos quedan en la bandeja.
-- Si la variable tiene la ruta y el archivo no está, la API no arranca. Es a propósito, para que no se pierda el push en silencio.
+- Es el JSON de la cuenta de servicio del proyecto de Firebase de la app, en una sola línea.
+- Va como secreto de OpenShip: la instancia no permite montar carpetas del VPS (`OPENSHIP_ALLOW_HOST_BIND_MOUNTS` apagado), y prenderlo afectaría a todos los proyectos.
+- Vacía, no hay push: los avisos quedan en la bandeja.
+- Si el JSON no tiene `project_id`, `client_email` y `private_key`, la API no arranca. Es a propósito, para que no se pierda el push en silencio.
 
 ### 3. OpenShip: el proyecto
 
@@ -189,7 +189,7 @@ npx wrangler pages dev dist --port 3000     # el panel servido como en Pages (_r
 
 Qué se comprobó:
 
-- `migrate` carga el catálogo y termina en 0. La API arranca con Postgres y lee la llave de FCM montada de solo lectura.
+- `migrate` carga el catálogo y termina en 0. La API arranca con Postgres y lee la llave de FCM de su variable.
 - CORS: solo `WEB_ORIGIN`. En HTTPS la cookie sale `__Secure-…; Secure; SameSite=Lax`.
 - Una foto subida sigue después de `down` y `up`, gracias al volumen `uploads`.
 - Las rutas profundas del panel responden 200.
