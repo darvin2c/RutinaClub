@@ -45,8 +45,8 @@ services:
       context: .
       dockerfile: Dockerfile
     # tsx directo (no pnpm): pnpm 12 se descargaría a sí mismo en cada arranque.
-    working_dir: /app/packages/db
-    command: ["./node_modules/.bin/tsx", "seed/cli.ts"]
+    # El cd va en el comando porque OpenShip no aplica working_dir y arrancaría en apps/api.
+    command: ["sh", "-c", "cd /app/packages/db && exec ./node_modules/.bin/tsx seed/cli.ts"]
     env_file: *runtime-env-file
     environment: *app-env
     depends_on:
