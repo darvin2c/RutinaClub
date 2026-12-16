@@ -281,6 +281,9 @@ describe("resúmenes (§11.2 y §11.3)", () => {
     const staff = (await w.env.request("GET", `/api/checkins?clientId=${w.client.id}`, trainer())).data
     const mine = staff.find((x: { id: string }) => x.id === ck.id)
     expect(mine.aiSummary.text).toMatch(/bajó 1,5 kg/)
+    // la fecha del check-in anterior va escrita («1 de diciembre»), nunca como 2026-12-01
+    expect(mine.aiSummary.text).toMatch(/desde el \d{1,2} de [a-z]+\./)
+    expect(mine.aiSummary.text).not.toMatch(/\d{4}-\d{2}-\d{2}/)
     expect(mine.aiSummary.text).toMatch(/Cintura 78,5 cm|Cintura 78.5 cm/)
     const own = (await w.env.request("GET", "/api/checkins", client())).data
     expect(own.find((x: { id: string }) => x.id === ck.id)).not.toHaveProperty("aiSummary")

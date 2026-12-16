@@ -25,6 +25,7 @@ import type { OrgCtx } from "../lib/context"
 import { stripNames } from "./ai-context"
 import { authorText, usageRecorder } from "./ai-generate"
 import { ALARM_OPEN, detectPain, PAIN_MENTION, PAIN_OPEN, painOf } from "./ai-pain"
+import { dayText } from "./reminders"
 
 type OrgRow = OrgCtx["org"]
 type CheckinRow = typeof checkins.$inferSelect
@@ -299,8 +300,8 @@ export async function summarizeCheckin(deps: Deps, org: OrgRow, c: CheckinRow): 
     const weekly = ((c.weightKg - prev.weightKg) / prev.weightKg) * 100 * (7 / days)
     parts.push(
       delta === 0
-        ? `${first} mantiene ${kg(c.weightKg)} desde el ${prev.date}.`
-        : `${first} pesa ${kg(c.weightKg)}: ${delta < 0 ? "bajó" : "subió"} ${kg(Math.abs(delta))} desde el ${prev.date}.`,
+        ? `${first} mantiene ${kg(c.weightKg)} desde el ${dayText(prev.date)}.`
+        : `${first} pesa ${kg(c.weightKg)}: ${delta < 0 ? "bajó" : "subió"} ${kg(Math.abs(delta))} desde el ${dayText(prev.date)}.`,
     )
     if (weekly < -1) flags.push("weight_fast")
   } else if (c.weightKg != null) parts.push(`${first} registró ${kg(c.weightKg)}.`)
