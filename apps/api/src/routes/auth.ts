@@ -70,7 +70,7 @@ const tooMany = (c: Context, ms: number) => {
   c.header("Retry-After", String(Math.ceil(ms / 1000)))
   return c.json(
     {
-      error: { code: "limit_reached", message: `Demasiados intentos. Prueba de nuevo en ${minutesText(ms)}.` },
+      error: { code: "limit_reached", message: `Demasiados intentos. Intenta de nuevo en ${minutesText(ms)}.` },
     },
     429,
   )

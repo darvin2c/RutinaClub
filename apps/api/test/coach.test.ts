@@ -438,7 +438,7 @@ describe("riesgo (§8.4)", () => {
       alarm: string | null
       joint: string
     }
-    expect(risk).toMatchObject({ title: "Esto no lo ajusto sola", joint: "rodilla" })
+    expect(risk).toMatchObject({ title: "Esto no lo ajusto por mi cuenta", joint: "rodilla" })
     expect(risk.alarm).toMatch(/ve a un médico/)
     expect(risk.paused.length).toBeGreaterThan(0)
     expect(part(m, "actions")?.items).toEqual([

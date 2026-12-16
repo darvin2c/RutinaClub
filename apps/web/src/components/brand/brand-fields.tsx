@@ -76,7 +76,7 @@ export function LogoField({ hint, toastId }: { hint?: string; toastId?: string }
           ) : (
             <>
               <ImageUpIcon className="size-4 shrink-0" aria-hidden />
-              {upload.isPending ? "Subiendo…" : "Suelta aquí el logo o toca para elegirlo"}
+              {upload.isPending ? "Subiendo…" : "Suelta aquí el logo o haz clic para elegirlo"}
             </>
           )}
         </button>

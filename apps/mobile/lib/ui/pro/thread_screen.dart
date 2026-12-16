@@ -642,7 +642,7 @@ class ThreadController extends ChangeNotifier {
       _Local.ai(
         kind == DraftKind.diet
             ? '${chosen ? 'Una plantilla de dieta' : 'Te armo una plantilla de dieta, sin cliente'}: queda en tu biblioteca y, al usarla '
-                  'con alguien, la llevo a su meta con sus datos. Dime para unas cuántas kcal y si es para bajar, mantener o '
+                  'con alguien, la llevo a su meta con sus datos. Dime para cuántas kcal, más o menos, y si es para bajar, mantener o '
                   'subir; también si es vegetariana o sin algún alimento.'
             : '${chosen ? 'Una plantilla de rutina' : 'Te armo una plantilla de rutina, sin cliente'}: queda en tu biblioteca y la usas '
                   'con quien quieras. Cuéntame cuántos días, para qué nivel y dónde entrenan.',
@@ -1285,7 +1285,7 @@ class _ThreadScreenState extends ConsumerState<ThreadScreen> {
     if (_c.assigned) return _c.thread?.adjust == true ? 'Aprobado' : _c.kind == DraftKind.diet ? 'Asignada' : 'Asignado';
     if (_c.waitingClient) return 'Esperando a ${_c.clientName.split(' ').first}';
     if (_c.saving) return 'Guardando…';
-    if (_c.editing != null) return 'Editando en el sitio';
+    if (_c.editing != null) return 'Editando aquí';
     if (_c.editMode) return 'Editando a mano · se guarda solo';
     if (_c.unchangedAdjust && _c.template) return 'La plantilla de hoy · cámbiala aquí';
     if (_c.unchangedAdjust) return _c.kind == DraftKind.diet ? 'Su dieta de hoy · cámbiala aquí' : 'Su rutina de hoy · cámbiala aquí';

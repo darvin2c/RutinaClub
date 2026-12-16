@@ -177,7 +177,7 @@ export async function runReminders(deps: Deps, now = new Date()): Promise<Remind
           ...base,
           kind: "checkin_reminder",
           category: "weeklyCheckin",
-          title: "Toca tu check-in semanal",
+          title: "Te toca tu check-in semanal",
           body: "Anota tu peso y tus medidas para ver tu progreso.",
           dedupeKey: (u) => `checkin:${org.id}:${u}:${today}`,
         })

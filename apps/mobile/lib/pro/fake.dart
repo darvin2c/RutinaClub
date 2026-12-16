@@ -431,7 +431,7 @@ class FakeAiRepository implements AiRepository {
           AiMsg(
             id: _id('m'),
             author: AiAuthor.ai,
-            body: '¿Para unas cuántas kcal armo la plantilla? Con eso resuelvo las porciones; al usarla con alguien, la llevo a su meta.',
+            body: '¿Para cuántas kcal armo la plantilla, más o menos? Con eso resuelvo las porciones; al usarla con alguien, la llevo a su meta.',
             parts: [
               QuestionPart(
                 field: 'templateKcal',
@@ -1497,7 +1497,7 @@ final sampleTemplates = [
       notes: 'Para bajar grasa sin pasar hambre: proteína en cada comida.',
       meals: [
         Meal(id: 'm1', name: 'Desayuno', time: '07:30', order: 1, exampleMenu: 'Avena con leche y plátano'),
-        Meal(id: 'm2', name: 'Media mañana', time: '10:30', order: 2, exampleMenu: 'Yogur natural con fresas'),
+        Meal(id: 'm2', name: 'Media mañana', time: '10:30', order: 2, exampleMenu: 'Yogurt natural con fresas'),
         Meal(id: 'm3', name: 'Almuerzo', time: '13:30', order: 3, exampleMenu: 'Pechuga a la plancha, quinua y ensalada'),
         Meal(id: 'm4', name: 'Cena', time: '19:30', order: 4, exampleMenu: 'Tortilla de verduras con papa sancochada'),
       ],

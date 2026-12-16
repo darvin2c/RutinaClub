@@ -942,7 +942,7 @@ class RiskCard extends StatelessWidget {
             children: [
               Icon(Icons.warning_amber_rounded, size: 20, color: context.brand.danger),
               SizedBox(width: 8),
-              Expanded(child: Eyebrow('Esto no lo ajusto sola', color: context.brand.danger)),
+              Expanded(child: Eyebrow('Esto no lo ajusto por mi cuenta', color: context.brand.danger)),
             ],
           ),
           const SizedBox(height: 10),

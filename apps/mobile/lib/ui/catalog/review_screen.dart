@@ -98,7 +98,7 @@ class _ReviewScreenState extends ConsumerState<ReviewScreen> {
             return const Center(
               child: Padding(
                 padding: EdgeInsets.all(24),
-                child: Muted('Podrás puntuar a quien te entrene después de dos semanas juntos.', size: 16, align: TextAlign.center),
+                child: Muted('Podrás calificar a quien te entrene después de dos semanas juntos.', size: 16, align: TextAlign.center),
               ),
             );
           }
@@ -136,7 +136,7 @@ class _ReviewScreenState extends ConsumerState<ReviewScreen> {
               ),
               const SizedBox(height: 20),
               if (locked) ...[
-                Notice(text: 'Ya la puntuaste este mes. Podrás actualizarla desde el ${_day(r.canWriteAt!)}.'),
+                Notice(text: 'Ya la calificaste este mes. Podrás actualizarla desde el ${_day(r.canWriteAt!)}.'),
                 const SizedBox(height: 16),
               ],
               Row(
