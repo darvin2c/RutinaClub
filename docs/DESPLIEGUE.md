@@ -17,7 +17,7 @@ por Cloudflare Tunnel. Las pantallas están en Cloudflare.
 - `compose.prod.yaml`, en la raíz, con nombre `rutinaclub-prod`:
   - `postgres`: Postgres 18 con volumen `pgdata`.
   - `migrate`: migraciones y catálogo de ejercicios, alimentos, platos e intercambios. Termina y la API espera a que acabe.
-  - `api`: con volumen `uploads` y la carpeta de secretos montada de solo lectura.
+  - `api`: con volumen `uploads`; la llave de Firebase llega como variable.
   - `tunnel`: cloudflared.
   - `backup`: respaldo diario de la base y de `uploads`, comprobado y subido a R2 (`infra/backup/`).
 - `infra/prod/.env.example`: todas las variables de producción, con qué es cada una.
