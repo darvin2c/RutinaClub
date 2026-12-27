@@ -118,7 +118,6 @@ jobs:
       # Como en el VPS: las variables llegan por infra/prod/.env (aquí, valores de prueba).
       - name: Entorno de prueba
         run: |
-          mkdir -p .ci-secrets
           cat > infra/prod/.env <<EOF
           POSTGRES_DB=rutinaclub
           POSTGRES_USER=rutinaclub
@@ -129,7 +128,6 @@ jobs:
           WEB_ORIGIN=http://localhost:3000
           CLIENT_IP_HEADER=cf-connecting-ip
           CLOUDFLARE_TUNNEL_TOKEN=solo-para-validar
-          RUTINACLUB_SECRETS_DIR=$GITHUB_WORKSPACE/.ci-secrets
           EOF
           sed -i 's/^ *//' infra/prod/.env
       - run: docker compose --env-file infra/prod/.env -f compose.prod.yaml config --quiet
