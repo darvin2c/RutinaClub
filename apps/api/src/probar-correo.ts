@@ -9,7 +9,7 @@ import { loadRootEnv } from "@easygym/db"
 import { configFromEnv } from "./config"
 import { redactor } from "./lib/redact"
 import { invitationMail, resetPasswordMail, rutinaClubBrand, verifyEmailMail } from "./mail/templates"
-import { checkMailEnv, SmtpMailer } from "./mailer"
+import { checkMailEnv, normalizeSmtpUrl, SmtpMailer } from "./mailer"
 
 loadRootEnv()
 const redact = redactor(process.env, { production: false })
@@ -24,7 +24,7 @@ if (problem) {
   say(`✗ ${problem}`)
   process.exit(1)
 }
-const url = process.env.SMTP_URL?.trim()
+const url = process.env.SMTP_URL?.trim() && normalizeSmtpUrl(process.env.SMTP_URL)
 if (!url) {
   say("✗ Falta SMTP_URL en el .env. Formato: smtps://usuario:clave@host:465 (docs/CORREO.md).")
   process.exit(1)
