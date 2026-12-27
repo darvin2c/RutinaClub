@@ -27,7 +27,7 @@ Las plantillas están en `apps/api/src/mail/templates.ts`: texto plano y HTML de
    ```
    - Con el puerto 587 es `smtp://…:587`, que usa STARTTLS.
    - Si el usuario es un correo, su `@` va como `%40`: `smtps://no-reply%40rutinaclub.com:clave@smtp.zoho.com:465`.
-   - Si la clave tiene `@`, `:` o `/`, va codificada igual: `%40`, `%3A`, `%2F`.
+   - La clave va tal cual la da el proveedor, aunque tenga `/`, `+`, `=` o `@`: la API la convierte. Si ya viene convertida (`%2F`), también sirve.
 4. **La prueba, sin tocar la base:**
    ```
    docker compose --env-file infra/prod/.env -f compose.prod.yaml up -d api

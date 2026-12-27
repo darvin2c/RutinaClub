@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest"
 import { RC } from "../src/mail/templates"
-import { checkMailEnv, SmtpMailer } from "../src/mailer"
+import { checkMailEnv, normalizeSmtpUrl, SmtpMailer } from "../src/mailer"
 import { createTestEnv } from "./helpers"
 
 /**
@@ -143,5 +143,37 @@ describe("SMTP_URL y MAIL_FROM al arrancar", () => {
     expect(checkMailEnv({ SMTP_URL: "https://smtp.zoho.com" })).toMatch(/no con https:/)
     expect(checkMailEnv({ SMTP_URL: "no es url" })).toMatch(/no es una URL válida/)
     expect(checkMailEnv({ MAIL_FROM: "Rutina Club" })).toMatch(/MAIL_FROM/)
+  })
+})
+
+describe("SMTP_URL con la clave tal cual la da el proveedor", () => {
+  // Forma de una clave de ZeptoMail (inventada): base64 con / + y =.
+  const key = "wSsV/R61x+rET2Da=Z0n2/Klc"
+  const encoded = encodeURIComponent(key)
+
+  it("convierte / + = de la clave y deja el resto igual", () => {
+    const url = normalizeSmtpUrl(`smtps://emailapikey:${key}@smtp.zeptomail.com:465`)
+    expect(url).toBe(`smtps://emailapikey:${encoded}@smtp.zeptomail.com:465`)
+    const u = new URL(url)
+    expect([u.hostname, u.port, u.username, decodeURIComponent(u.password)]).toEqual([
+      "smtp.zeptomail.com",
+      "465",
+      "emailapikey",
+      key,
+    ])
+    expect(checkMailEnv({ SMTP_URL: `smtps://emailapikey:${key}@smtp.zeptomail.com:465` })).toBeNull()
+  })
+
+  it("respeta una clave ya convertida y una con @", () => {
+    expect(normalizeSmtpUrl(`smtps://emailapikey:${encoded}@smtp.zeptomail.com:465`)).toBe(
+      `smtps://emailapikey:${encoded}@smtp.zeptomail.com:465`,
+    )
+    const u = new URL(normalizeSmtpUrl("smtp://u:a@b/c@smtp.test:587"))
+    expect([u.hostname, decodeURIComponent(u.password)]).toEqual(["smtp.test", "a@b/c"])
+  })
+
+  it("no toca lo que no es una URL de SMTP con usuario y clave", () => {
+    for (const raw of ["smtp.zoho.com:465", "https://smtp.zoho.com", "no es url", "smtp://smtp.test:587"])
+      expect(normalizeSmtpUrl(raw)).toBe(raw)
   })
 })
